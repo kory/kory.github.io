@@ -13,7 +13,7 @@
   for (const [x, y] of [[-30, 440], [36, 442], [102, 440], [560, 441], [620, 440], [680, 441]]) fern(x, y, 13, LEAF);
   drift(-54, 112, 440, 447, 18, [TULIP, DAFF, LILAC]); drift(506, 684, 440, 447, 19, [TULIP, DAFF, LILAC]);
 
-  // the patio: chalk from this morning, a red wagon, a ball, herbs along the edge, and a cat who found the warm spot
+  // the patio: chalk from this morning, a red wagon, a ball, and herbs along the edge
   const chalk = (x, y, m, q = 6) => { if (y >= 417 && R() < .86) P.put(x, y, m, q); }, stroke = (x0, y0, x1, y1, m) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) chalk(lerp(x0, x1, i / n), lerp(y0, y1, i / n), m); };
   const square = (x, y, m) => { stroke(x, y, x + 8, y, m); stroke(x, y + 6, x + 8, y + 6, m); stroke(x, y, x, y + 6, m); stroke(x + 8, y, x + 8, y + 6, m); };
   [[134, 429, WHITE], [142, 426, BLOOM], [142, 432, DAFF], [150, 429, WHITE], [158, 426, LILAC], [158, 432, BLOOM], [166, 429, WHITE]].forEach(([x, y, m], i) => { square(x, y, m); P.put(x + 4, y + 3, m, 6); if (i & 1) P.put(x + 5, y + 3, m, 6); });   // hopscotch
@@ -22,7 +22,6 @@
   for (const [x, y, m] of [[122, 424, LEAF], [119, 431, SAGE], [116, 438, LEAF], [113, 445, SAGE]]) { P.ell(x, y, 4.4, 3, m, 3.6, .3); P.ell(x, y - 1, 3, 2, m, 5.6, .3); P.put(x - 1, y - 2, LILAC, 6); P.put(x + 2, y - 1, WHITE, 6); }
   { const x = 181, y = 435; P.poly([[x - 7, y - 6], [x + 7, y - 6], [x + 6, y - 1], [x - 6, y - 1]], TAIL, (a, b) => 5.4 - (b - y + 6) * .3); P.box(x - 7, y - 7, x + 7, y - 6, TAIL, 7); P.box(x - 4, y - 5, x + 4, y - 4, WHITE, 6); for (const k of [-4, 4]) { P.ell(x + k, y, 2, 2, DARK, 1); P.put(x + k, y, WHITE, 6); } P.line(x - 7, y - 3, x - 11, y - 9, DARK, 3); P.line(x - 12, y - 9, x - 10, y - 10, DARK, 4); P.ell(x - 2, y - 8, 2.4, 2, BUTTER, 5.4); P.ell(x + 3, y - 8, 2.2, 2, NAVY, 5); }   // the wagon, loaded
   P.ell(170, 440, 3.2, 3.2, TAIL, 5); P.ell(170, 440, 3.2, 1, WHITE, 6); P.put(169, 438, WHITE, 7);
-  { const x = 195, y = 421, m = SLATE; P.ell(x + 1, y + 2.4, 8, 1.4, DARK, 1); P.ell(x + 1, y - .6, 7, 3.2, m, 5.6); for (const k of [-1, 2, 5]) P.line(x + k, y - 3.4, x + k + .6, y - 1, m, 3); P.tube(x + 7, y, x + 1, y + 2, 1.2, 1, m, 4.6); P.ell(x - 5, y - .4, 2.9, 2.5, m, 6.2); P.put(x - 7, y - 4, m, 5); P.put(x - 7, y - 3, m, 5); P.put(x - 3, y - 4, m, 5); P.put(x - 3, y - 3, m, 5); P.put(x - 7, y, DARK, 1); P.put(x - 4, y, DARK, 1); P.put(x - 5, y + 1, BLOOM, 6); P.ell(x - 1, y + 2, 1.6, .9, WHITE, 6); }   // the cat, out cold
   for (let i = 0; i < 26; i++) { const y = between(418, 447) & ~3, x = between(124, 206); P.put(x, y, LEAF, between(3, 5)); if (R() < .5) P.put(x + 1, y, HEDGE, 4); }   // green in the cracks
 
   // two pots at the edge of the bricks

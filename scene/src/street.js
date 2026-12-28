@@ -110,7 +110,14 @@ const FLEET = [{x: 12, y: 304, w: 56, h: 22, art: portrait(56, 30, p => beetle(p
 }
 conifer(mid, 139, 207, 61, 5, FIR, .66); { const R = seeded(8); for (let i = 0; i < 900; i++) { const t = Math.pow(R(), .7), y = 147 + t * 56, w = 4 + 15 * Math.pow(t, .7); mid.put(139 + (R() - .5) * 2 * w, y, FIR, 1 + R() * 2.4); } }   // the great dark tree
 blueHouse(mid, 0); garage(mid, 0, NAVY); craftsman(mid, 0, SAGE, BUTTER, BRICK); bungalow(mid, 0, 1, BUTTER, CLAY, NAVY); rambler(mid, 0); creamHouse(mid, 0); bungalow(mid, 520, 1, SAGE, SIDE);
-for (const [x, h, f] of [[500, 86, .62], [486, 50, .6], [12, 62, .7], [-8, 72, .64], [-22, 54, .6]]) conifer(mid, x, x > 400 ? 214 : 226, h, x + 77, FIR, f); blob(mid, 499, 158, 19, 20, 5, FIR, 1.5); blob(mid, 494, 178, 21, 12, 6, FIR, 1.4);
+{ // the edge of the photo: one big old evergreen with a ragged outline, and shrubs crowding its feet
+  const R = seeded(29), cx = -3, base = 236, h = 88; for (const [x, y, a, b, m] of [[-52, 226, 15, 15, HEDGE], [-34, 232, 13, 12, SAGE], [-46, 238, 14, 8, FIR]]) blob(mid, x, y, a, b, x + 700, m, 2.4);
+  mid.tube(cx, base, cx + 1, base - h + 6, 2.4, .8, WOOD, 2); for (let y = 3; y < h - 9; y += 3.4) { const t = y / h; for (const d of R() < .5 ? [-1, 1] : [1, -1]) {
+    const len = (3 + Math.pow(t, .75) * 27) * (.5 + R() * .62), y0 = base - h + y, drop = len * (.16 + R() * .2); mid.tube(cx, y0, cx + d * len, y0 + drop, 2 + t, 1.1, FIR, 2.2 - d * .7);
+    for (let q = .25; q <= 1; q += 3 / (len + 3)) mid.ell(cx + d * len * q, y0 + drop * q + 1.6 + R() * 2, 2.6 + R() * 1.8, 1.8 + R() * 1.3, FIR, 2.1 - d * .8 + R() * 1.2, .55); } }
+  mid.line(cx + .5, base - h - 4, cx + .5, base - h + 6, FIR, 2.4); blob(mid, -16, 238, 13, 9, 731, HEDGE, 2.8); blob(mid, 6, 240, 11, 7, 733, LEAF, 2.2);
+}
+for (const [x, h, f] of [[500, 86, .62], [486, 50, .6]]) conifer(mid, x, x > 400 ? 214 : 226, h, x + 77, FIR, f); blob(mid, 499, 158, 19, 20, 5, FIR, 1.5); blob(mid, 494, 178, 21, 12, 6, FIR, 1.4);
 { // yards, the wall, the pavement and the street
   const lawn = (y0, y1, s) => { for (let x = X0; x < X0 + WORLD; x++) for (let y = y0; y < y1; y++) mid.put(x, y, GRASS, s + noise(x * .12, y * .3) * 2.4 + (cell(x, y) - .5) * 1.4 - 1); };
   for (let x = X0; x < X0 + WORLD; x++) { const t = 243 + noise(x * .07, 40) * 2.4; for (let y = t; y < 271; y++) mid.put(x, y, GRASS, 2.2 + noise(x * .1, y * .22) * 2.6 + (cell(x, y) - .5) * 1.3 - (y > 266 ? 1 : 0)); }

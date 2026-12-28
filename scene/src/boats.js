@@ -11,7 +11,7 @@ const BARGE = (() => { const p = new Sprite(74, 20, 2, 16), box = [K.RED, K.TEAL
   p.line(13, -3, 20, -3, K.INK, 3); p.poly([[19, -4], [51, -4], [49, 1], [21, 1]], K.BROWN, (x, y) => 3.6 - y * .5); p.box(19, -4, 51, -3, K.GREY, 5);
   for (let i = 0; i < 5; i++) for (let j = 0; j < (i === 0 || i === 4 ? 1 : 2); j++) { const x = 21 + i * 6, y = -7 - j * 3; p.box(x, y, x + 5, y + 3, box[(i * 5 + j * 3) % 12], 4.6); p.box(x, y, x + 5, y + 1, box[(i * 5 + j * 3) % 12], 6); } return p; })();
 const FAINT = FLUT.map(c => pack(mix([c & 255, c >> 8 & 255, c >> 16 & 255], rgb(0x7c6c84), .3)));   // colours seen across a mile of evening air
-function barge(t, L, wtop) {
-  const span = 1030, x = 56 - ((t * .32) % span), X = (x < -290 ? x + span : x) - L, y = wtop + 6 + (Math.sin(t * .5) > .6 ? 1 : 0); if (X < -76 || X > W + 4) return; zone('barge', X - 1, y - 14, X + 52, y + 2); for (let b = 0; b < BARGE.h; b++) for (let a = 0; a < BARGE.w; a++) { const v = BARGE.d[b * BARGE.w + a]; if (v) put(Math.round(X) + a - BARGE.ox, y + b - BARGE.oy, FAINT[v]); }
-  for (let i = 0; i < 50; i++) if (cell(i, 40 + (t * 2 | 0)) > .5) put(X + i + 2, y + 1 + (i & 1), ink(SIDE, 7), 6); for (let i = 0; i < 5; i++) { const q = (t * .3 + i / 5) % 1; if (bay(X + i | 0, i) < 1 - q) put(X + 10 + q * 8, y - 11 - q * 6, ink(SIDE, 3), 8); }
+function barge(t, L, wtop) {                         // heading right, tug in front: the drawing faces left, so it is laid down mirrored
+  const span = 1030, X = (t * .32 + 346) % span - 290 - L, y = wtop + 6 + (Math.sin(t * .5) > .6 ? 1 : 0); if (X < -76 || X > W + 4) return; zone('barge', X - 1, y - 14, X + 52, y + 2); for (let b = 0; b < BARGE.h; b++) for (let a = 0; a < BARGE.w; a++) { const v = BARGE.d[b * BARGE.w + a]; if (v) put(Math.round(X) + 51 - a + BARGE.ox, y + b - BARGE.oy, FAINT[v]); }
+  for (let i = 0; i < 50; i++) if (cell(i, 40 + (t * 2 | 0)) > .5) put(X + i + 2, y + 1 + (i & 1), ink(SIDE, 7), 6); for (let i = 0; i < 5; i++) { const q = (t * .3 + i / 5) % 1; if (bay(X + i | 0, i) < 1 - q) put(X + 41 - q * 8, y - 11 - q * 6, ink(SIDE, 3), 8); }
 }

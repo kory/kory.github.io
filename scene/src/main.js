@@ -11,7 +11,7 @@ function govern(ms) {
 }
 // swipe sideways to walk along the street; swiping up and down still scrolls the page
 let drag = null, glide = 0, dragged = false;
-let swiped = !matchMedia('(pointer: coarse)').matches, peek = 0; const hint = on => cv.parentNode.classList.toggle('swipe', on);
+let swiped = !matchMedia('(pointer: coarse)').matches; const hint = on => cv.parentNode.classList.toggle('swipe', on);
 const walkBy = d => { stroll(d); if (!swiped) { swiped = true; hint(false); } recount(); if (!running) render(clock); };
 cv.addEventListener('pointerdown', e => { dragged = false; if (e.pointerType === 'mouse' || !e.isPrimary || !PANO) return; drag = {x: e.clientX, from: e.clientX, t: e.timeStamp, v: 0}; glide = 0; });
 cv.addEventListener('pointermove', e => {
@@ -23,7 +23,7 @@ cv.addEventListener('pointerup', letGo); cv.addEventListener('pointercancel', le
 function frame(ms) {
   if (!seen || still.matches) { running = false; return; } requestAnimationFrame(frame); effort.ticks++; govern(ms);
   const pace = Math.min(PACES[effort.level], focused ? 120 : 30); if (ms < due - 1) return; due = Math.max(due + 1000 / pace, ms);   // a calmer 30 when another window is in use
-  const dt = Math.min(.1, (ms - last) / 1000), began = performance.now(); last = ms; clock += dt; if (!swiped && clock > 1.5 && clock < 5) { const p = Math.sin((clock - 1.5) / 3.5 * 6.2832) * 26; stroll(p - peek); peek = p; recount(); }   // a look to either side, to show there is more
+  const dt = Math.min(.1, (ms - last) / 1000), began = performance.now(); last = ms; clock += dt;
   if (glide) { walkBy(glide * dt); glide *= Math.exp(-dt * 3.5); if (Math.abs(glide) < 5) glide = 0; } look += (aim - look) * Math.min(1, dt * 1.6); render(clock); chatter(); effort.busy += performance.now() - began;
   const nudge = `translateY(${(clock * 1.25 & 1) * 6 - 3}px)`; if (arrow && nudge !== nudged) arrow.style.transform = nudged = nudge;
 }
@@ -31,7 +31,7 @@ const recount = () => { effort.from = performance.now(); effort.busy = effort.ti
 const start = () => { if (!running && PANO && !(DEV && window.SCENE_AT)) { running = true; last = performance.now(); recount(); requestAnimationFrame(frame); } };
 new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; if (seen) start(); }).observe(cv);
 still.addEventListener('change', start); document.addEventListener('visibilitychange', recount); addEventListener('blur', () => { focused = false; }); addEventListener('focus', () => { focused = true; });
-new ResizeObserver(() => { resize(); if (PANO && !swiped) hint(stroll(0)); if (PANO) render(clock); }).observe(cv);
+new ResizeObserver(() => { resize(); if (PANO && !swiped) hint(stroll(0)); if (PANO) render(clock); }).observe(cv.parentNode);
 cv.addEventListener('click', e => { if (!PANO || dragged) { dragged = false; return; } poke(...spotOf(e)); render(clock); if (still.matches) setTimeout(() => { clock += 6; render(clock); }, 1800); });
 cv.addEventListener('pointermove', e => { if (PANO) cv.style.cursor = findZone(...spotOf(e)) ? 'pointer' : ''; });
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') aim = (e.clientX / innerWidth - .5) * 7; }, {passive: true});

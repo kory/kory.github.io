@@ -3,7 +3,9 @@ const cv = document.getElementById('view'), ctx = cv.getContext('2d'), still = m
 // cx is the middle of the view, in world units: home, plus however far a finger has dragged it
 let home = 256, strolled = 0; const stroll = d => { const lo = 14 + W / 2, hi = 616 - W / 2; cx = lo < hi ? clamp(home + strolled + d, lo, hi) : home; if (lo < hi) strolled = cx - home; return lo < hi; };
 function resize() {
-  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.max(1, r.width * dpr), h = Math.max(1, r.height * dpr), tall = w / h < .8, k = Math.max(1, tall ? Math.round(h / 440) : Math.max(Math.round(h / 372), Math.floor(Math.min(w / 500, h / 284)), Math.ceil(w / (WORLD - 20)))), nw = Math.min(WORLD - 16, Math.ceil(w / k)), nh = Math.ceil(h / k);
+  const view = cv.parentNode.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.max(1, view.width * dpr), h = Math.max(1, view.height * dpr), tall = w / h < .8, most = WORLD - 20;
+  let k = Math.max(1, tall ? Math.round(h / 440) : Math.max(Math.round(h / 372), Math.floor(Math.min(w / 500, h / 284)))); if (w / k > most) k = Math.max(k, Math.min(Math.ceil(w / most), Math.floor(h / 320)));   // on very wide screens zoom in a little, but never crop the sky or the garden
+  const nw = Math.min(most, Math.ceil(w / k)), nh = Math.ceil(h / k), side = w / k > most ? (w / k - most) / 2 : 0; cv.style.left = side * k / dpr + 'px'; cv.style.width = side ? most * k / dpr + 'px' : ''; cv.parentNode.style.setProperty('--side', side * k / dpr + 'px'); livingRoom(side, nh, k / dpr); const r = cv.getBoundingClientRect();
   if (nw === W && nh === H) return; W = nw; H = nh; cv.width = W; cv.height = H; back.shown = null; img = ctx.createImageData(W, H); buf = new Uint32Array(img.data.buffer); home = tall ? 206 : 316; stroll(0); oy = tall ? H - 426 : H >= 382 ? H - 398 : Math.round((H - 382) * .84) - 16;
   { const per = r.height / H, x = (SPOTS[0][0] - Math.round(home - W / 2)) * per, y = (SPOTS[0][1] - 11 + oy) * per, hidden = [...document.querySelectorAll('h1, nav')].some(q => { const b = q.getBoundingClientRect(); return b.left - r.left < x + 11 * per && b.right - r.left > x - 11 * per && b.bottom - r.top > y; }), at = SPOTS[hidden ? 1 : 0]; SUN[0] = at[0]; SUN[1] = at[1]; }   // the sun belongs in the red; if the title would cover it, it steps out to the next gap
   bakeShadows(); paintHills(); clearBack();
@@ -133,7 +135,7 @@ function render(t) {
   // our garden
   layer(near, nearShift, t); spotAt('angel', N, 201, 374, 223, 410); spotAt('urn', N, 141, 353, 163, 391); spotAt('bath', N, 394, 374, 424, 405); spotAt('lamp', N, 424, 343, 441, 399); spotAt('birdhouse', N, 354, 343, 365, 364);
   if (lampOn) lantern(t, N); else for (let y = 351; y < 360; y++) for (let x = 429; x < 435; x++) put(x - N, y + oy, ink(SLATE, 1 + (x + y & 1)));
-  patio(t, N); picnic(t, N); zone('picnic', spot[0] - 36, spot[1] - 27, spot[0] + 34, spot[1] + 6); for (const i of [2, 1]) drawTree(TREES[i], nearShift, t);
+  patio(t, N); cat(t, N); picnic(t, N); zone('picnic', spot[0] - 36, spot[1] - 27, spot[0] + 34, spot[1] + 6); for (const i of [2, 1]) drawTree(TREES[i], nearShift, t);
   if (!petting(t)) kory(t, N); pupRun(t, N); if (petting(t)) kory(t, N); birdhouse(t, N); birds(t, N); fireflies(t, N); petals(t, N); butterflies(t, N);
   spotAt('blossom1', N, 282, 296, 396, 376, PINKS); spotAt('blossom2', N, -90, 280, 90, 380, PINKS); spotAt('leaves0', N, 222, 255, 352, 340, GREENS); spotAt('leaves4', N, 510, 200 + NARROW, 625, 275 + NARROW, GREENS);
   oy += NARROW;

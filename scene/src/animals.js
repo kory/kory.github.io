@@ -50,3 +50,13 @@ function fireflies(t, L) {
   const hot = pack([250, 255, 170]), soft = pack([206, 236, 96]); for (let i = 0; i < 92; i++) { const far = i % 4 === 0, wx = X0 + (i + cell(i, 110)) * WORLD / 92 + Math.sin(t * (.23 + cell(i, 111) * .25) + i) * 13 + Math.sin(t * .9 + i * 3) * 3, wy = far ? 252 + cell(i, 112) * 22 + NARROW : 346 + cell(i, 112) * 62, x = wx - L, y = wy + oy + Math.sin(t * (.4 + cell(i, 113) * .4) + i * 2) * 6; if (x < -4 || x > W + 4) continue;
     const g = Math.pow(Math.max(0, Math.sin(t * (.7 + cell(i, 114) * .7) + i * 1.7)), 2.2); if (g < .06) continue; const r = far ? 2 : 5; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const l = (1 - Math.hypot(a, b) / (r + .6)) * g * 10 + bay(x + a | 0, y + b | 0) - .6 | 0; if (l > 0) put(x + a, y + b, soft, l); } put(x, y, hot, 4 + g * 12 | 0); if (!far && g > .55) put(x + 1, y, hot, 10); }
 }
+/* ---------- a grey cat on the warm bricks, mostly asleep ---------- */
+const CAT = {}, catArt = (awake, f) => {
+  const p = new Sprite(28, 18, 13, 13), m = SLATE, up = awake ? 0 : f * .5; p.ell(1, 2.4, 8, 1.4, DARK, 1); p.ell(1, -.6 - up * .5, 7, 3.2 + up * .5, m, 5.6); for (const k of [-1, 2, 5]) p.line(k, -3.4 - up, k + .6, -1, m, 3);
+  if (awake) { p.tube(7, 0, 10, -4, 1.2, 1, m, 5); p.tube(10, -4, f ? 12 : 8, -8, 1, .8, m, 5.6); } else p.tube(7, 0, 1, 2, 1.2, 1, m, 4.6);
+  const y = awake ? -4 : 0; if (awake) p.tube(-4, -1, -5, y, 2, 2, m, 5); p.ell(-5, y - .4, 3.2, 2.7, m, 6.2); for (const x of [-8, -3]) { p.put(x, y - 4, m, 5); p.put(x, y - 3, m, 6); }
+  for (const x of [-7, -4]) p.put(x, y - (awake ? 1 : 0), awake ? DAFF : DARK, awake ? 7 : 1); p.put(-5, y + 1, BLOOM, 6); p.ell(-1, 2, 1.6, .9, WHITE, 6); return p; };
+function cat(t, L) {
+  const X = 195 - L, Y = 421 + oy; if (X < -16 || X > W + 16 || Y > H + 12) return; const awake = ago('cat') < 3.5, f = Math.floor(t * (awake ? 3 : .8)) & 1, k = (awake ? 'a' : 's') + f; zone('cat', X - 11, Y - 9, X + 11, Y + 6); stamp(CAT[k] || (CAT[k] = catArt(awake, f)), X, Y);
+  if (!awake) for (let i = 0; i < 2; i++) { const q = (t * .35 + i / 2) % 1; if (q < .85) for (const [a, b] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 2], [1, 2], [2, 2]]) put(X - 9 - q * 4 + a, Y - 6 - q * 9 + b, ink(WHITE, 6), 12 * (1 - q) | 0); }   // z z z
+}

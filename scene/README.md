@@ -22,6 +22,7 @@ Files are joined in this order and share one scope, so a name can only be used o
 | `boats.js` | ferry and barge |
 | `cars.js` | van door, truck tailgate, the garage and its 1957 Chevrolet, the school bus |
 | `shadows.js` | evening shadows |
+| `room.js` | curtains and wall beside the view, on very wide screens only |
 | `render.js` | the screen, and `render(t)`: one frame, back to front |
 | `main.js` | swiping along the street, the loop (up to 120 a second, `govern` lowers it on slow machines), mouse, loading |
 | `dev.js` | test tools, left out of the published file |

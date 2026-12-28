@@ -26,7 +26,8 @@ a:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
 .view { position: relative; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; background: linear-gradient(#5f4c62, #c9603f 45%, #37482f 62%); }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: pan-y; opacity: 0; transition: opacity .5s; }
 #view.ready { opacity: 1; }
-.title { position: relative; pointer-events: none; padding: clamp(16px, 2.4vh, 32px) clamp(20px, 4vw, 60px); }
+.room { position: absolute; top: 0; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.title { position: relative; pointer-events: none; padding: clamp(16px, 2.4vh, 32px) clamp(20px, 4vw, 60px); margin: 0 var(--side, 0px); }
 h1 { width: fit-content; pointer-events: auto; font: 600 clamp(42px, 5.2vw, 84px)/1 var(--pixel); color: #fff1e2; text-shadow: .045em .045em 0 #5a2c4c; }
 nav { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
 nav a { pointer-events: auto; font: 500 16px/1 var(--pixel); color: #fff1e2; text-decoration: none; padding: 9px 12px; background: #5a2c4ce8; box-shadow: inset 0 -3px 0 #3a1a34; }
@@ -39,8 +40,9 @@ nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d
 
 .hint { display: none; position: absolute; right: 16px; bottom: 18px; pointer-events: none; padding: 9px 10px; font: 500 15px/1.15 var(--pixel); color: #fff1e2; background: #5a2c4ce8; box-shadow: 0 0 0 3px #3a1a34; text-align: center; max-width: 132px; }
 .swipe .hint { display: block; }
-.hint::before, .hint::after { content: '\25C0'; margin-right: 6px; color: #ffb8cc; }
-.hint::after { content: '\25B6'; margin: 0 0 0 6px; }
+.hint::before, .hint::after { content: '\25C0'; display: inline-block; margin-right: 6px; color: #ffb8cc; animation: beckon 1.6s ease-in-out infinite alternate; }
+.hint::after { content: '\25B6'; margin: 0 0 0 6px; animation-direction: alternate-reverse; }
+@keyframes beckon { from { transform: translateX(-2px); } to { transform: translateX(1px); } }
 
 /* the page below the garden */
 main { max-width: 1040px; margin: 0 auto; padding: 56px 24px 24px; }
@@ -85,6 +87,6 @@ footer { max-width: 1040px; margin: 0 auto; padding: 8px 24px 56px; color: var(-
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .more svg { animation: none; }
+  .more svg, .hint::before, .hint::after { animation: none; }
   #view { transition: none; }
 }
