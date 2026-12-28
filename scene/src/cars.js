@@ -44,20 +44,21 @@ function chevyGarage(t, L) {
 }
 /* ---------- the school bus: click it, and down come the windows ---------- */
 const BUS = {}, RIDERS = [[K.HONEY, K.RED], [K.INK, K.TEAL], [K.AUBURN, K.PLUM], [K.BLOND, K.PINK], [K.BROWN, K.MOSS], [K.HONEY, K.DENIM], [K.BROWN, K.CREAM]];
-function busArt(down, f) {                           // down: how far the windows are open, 0 to 4; f: which way the hands are waving
+const WAVERS = [1, 3, 6];                           // the rest stay behind the glass
+function busArt(open, f) {                           // open: how far the windows are down, 0 to 4; f: which way the hands are waving
   const p = new Sprite(114, 46, 4, 42), flat = (x0, y0, x1, y1, m, q) => p.box(x0, y0, x1, y1, m, q);
   p.poly([[17, -34], [20, -37], [101, -37], [104, -34], [104, -6], [17, -6]], K.GOLD, (x, y) => y < -35 ? 7 : 5.4); p.poly([[1, -8], [1, -16], [4, -19], [18, -20], [18, -6], [2, -6]], K.GOLD, (x, y) => y < -17 ? 6.4 : 5); flat(20, -38, 101, -37, K.SNOW, 6);
   flat(0, -8, 105, -5, K.INK, 2); for (const y of [-18, -12]) flat(20, y, 104, y + 1, K.INK, 1.6); flat(1, -15, 3, -9, K.GREY, 3); flat(2, -17, 5, -15, K.SNOW, 7); flat(103, -16, 104, -12, K.RED, 5); flat(8, -14, 16, -13, K.INK, 2);   // bumper, rails, grille, lights
   p.poly([[17, -31], [23, -31], [23, -20], [15, -20]], K.INK, 2.6); p.line(18, -22, 21, -29, K.DENIM, 6); p.ell(20.5, -23.4, 1.8, 2, K.SKINA, 4.6); flat(19, -26, 23, -25, K.DENIM, 3);   // the driver, in a cap
   [...'SCHOOL BUS'].forEach((ch, i) => [...FONT[ch]].forEach((b, k) => b === '1' && p.put(43 + i * 4 + k % 3, -36 + (k / 3 | 0), K.INK, 1)));
   RIDERS.forEach(([hair, top], i) => {
-    const x = 27 + i * 11, sill = -20, glass = -30 + Math.round(down * 2.2); flat(x - 1, -31, x + 9, sill, K.INK, 1); flat(x, -30, x + 8, sill, K.INK, 2.6);
+    const down = WAVERS.includes(i) ? open : 0, x = 27 + i * 11, sill = -20, glass = -30 + Math.round(down * 2.2); flat(x - 1, -31, x + 9, sill, K.INK, 1); flat(x, -30, x + 8, sill, K.INK, 2.6);
     const lift = down ? (f + i & 1 ? 1 : 0) : 0, hx = x + 3.4, hy = -24.4 - lift; if (down > 1) flat(x + 1, -22, x + 6, sill, top, 5); p.ell(hx, hy - .8, 2.9, 2.8, hair, down ? 4 : 2.4); p.ell(hx, hy + .4, 2.2, 2.2, K.SKINA, down ? 5.8 : 2.6, 0, .4);
     if (down > 1) { for (const k of [-1, 1]) p.put(hx + k, hy + .4, K.INK, .6); p.put(hx, hy + 2, K.RED, 5); }
     if (glass < sill) { p.line(x, glass, x + 7, glass, K.GREY, 6); if (down < 3) { p.line(x + 5, Math.min(sill - 1, glass + 5), x + 7, glass + 1, K.DENIM, 6); } }
     if (down > 3) { const w = [-1.4, 0, 1.4, 0][f + i & 3]; p.tube(x + 6.4, -20.5, x + 7.4, -25, 1.1, 1, top, 6); p.ell(x + 7.6 + w, -27.4, 1.3, 1.4, K.SKINA, 6.4); }   // a hand out in the breeze
   });
-  p.ell(25, -15, 2.6, 2.6, K.RED, 5); p.put(24, -15, K.SNOW, 7); p.put(25, -15, K.SNOW, 7); if (down) flat(f & 1 ? 21 : 98, -39, f & 1 ? 24 : 101, -37, K.RED, 7);   // stop sign, and red lights taking turns
+  p.ell(25, -15, 2.6, 2.6, K.RED, 5); p.put(24, -15, K.SNOW, 7); p.put(25, -15, K.SNOW, 7); if (open) flat(f & 1 ? 21 : 98, -39, f & 1 ? 24 : 101, -37, K.RED, 7);   // stop sign, and red lights taking turns
   for (const x of [13, 84]) { p.ell(x, -4.4, 5.4, 5.4, K.INK, .8); p.ell(x, -4.4, 2.6, 2.6, K.GREY, 5); p.put(x, -4.4, K.INK, 2); } return p;
 }
 function schoolBus(t, x, y, bump, L) {

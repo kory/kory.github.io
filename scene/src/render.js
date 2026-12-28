@@ -159,9 +159,13 @@ const stamp = (p, x, y) => { for (let b = 0; b < p.h; b++) for (let a = 0; a < p
 const vanArt = (() => { const p = new Sprite(88, 40, 4, 34); odyssey(p, 0, 0, 79); return p; })();
 const bikeArt = (() => { const p = new Sprite(20, 14, 9, 12); for (const x of [-4, 4]) { p.ell(x, -3, 3, 3, DARK, 2); p.ell(x, -3, 1.4, 1.4, WHITE, 5); } p.line(-4, -4, 0, -7, WHITE, 6); p.line(0, -7, 4, -4, WHITE, 6); p.line(-4, -4, -3, -9, WHITE, 6); p.line(-5, -9, -2, -9, TAIL, 6); p.box(1, -9, 4, -8, DARK, 3); return p; })();
 const carArt = portrait(58, 30, p => mini(p, 0, 0, 57, TAIL, true)), homeArt = portrait(72, 48, p => iceCream(p, 0, 0, 70));
-function passing(t, L) {                             // once in a while something drives by: the ice cream truck, then the school bus, taking turns
-  const turn = Math.floor((t + 4) / 38), q = (t + 4) % 38, bus = turn & 1, x = 660 - q * (bus ? 46 : 72) - L, y = 317 + oy, bump = Math.sin(t * 11) > .8 ? 1 : 0; if (x < -120 || x > W + 60) return;
-  if (bus) schoolBus(t, x, y, bump, L); else { zone('car9', x, y - 34, x + 70, y); throwShade(homeArt, x, y - 2, 1, 317, L, .4); stamp(homeArt, x, y + bump); }
+// who drives by, in order: [what, seconds until the next one, speed]
+const TRAFFIC = [['ice cream', 17, 72], ['car', 12, 88], ['bus', 22, 46], ['car', 12, 80]], LAP = TRAFFIC.reduce((n, r) => n + r[1], 0);
+const COMMUTERS = [portrait(72, 32, p => wagon(p, 0, 0, 70, SAGE)), portrait(60, 32, p => beetle(p, 0, 0, 58, BLUE)), portrait(72, 32, p => wagon(p, 0, 0, 70, CLAY)), portrait(58, 30, p => mini(p, 0, 0, 56, SLATE))];
+function passing(t, L) {
+  let q = (t + 4) % LAP, n = 0; while (q >= TRAFFIC[n][1]) q -= TRAFFIC[n++][1]; const [kind, , speed] = TRAFFIC[n], x = 660 - q * speed - L, y = 317 + oy, bump = Math.sin(t * 11) > .8 ? 1 : 0; if (x < -120 || x > W + 60) return;
+  if (kind === 'bus') schoolBus(t, x, y, bump, L);
+  else { const art = kind === 'car' ? COMMUTERS[(Math.floor((t + 4) / LAP) * 2 + (n >> 1)) % 4] : homeArt; zone(kind === 'car' ? 'car10' : 'car9', x, y - (kind === 'car' ? 22 : 34), x + art.w - 12, y); throwShade(art, x, y - 2, 1, 317, L, .4); stamp(art, x, y + bump); }
   const c = pack([255, 226, 160]); for (let i = 0; i < 62; i++) { const w = 1.5 + i * .2; for (let j = -w; j <= w; j++) { const l = (1 - i / 62) * 7 * (1 - Math.abs(j) / w * .6) + bay(x - i | 0, j | 0) - .5 | 0; if (l > 0) put(x - i, y - 7 + i * .1 + j, c, l); } }
 }
 let GLOW = null;
