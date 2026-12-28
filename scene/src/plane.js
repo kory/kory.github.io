@@ -15,22 +15,28 @@ function cessna(n, roll, t, aim = [0, 0]) {
   if (n > 14) { const a = t * 47, x = Math.cos(a) * .086, y = Math.sin(a) * .086; bar([-x, .01 - y, .2], [x, .01 + y, .2], .004, K.GREY, 2.4); } disc([0, .01, .2], .012, .012, K.RED, 5.4);   // propeller and spinner
   return {p, at};
 }
-// A barrel roll worked out from the forces: pull up, then roll at a steady rate while lift, always out of the top of the wings, and gravity do the steering, then pull out.
-// Distances are in wingspans. The arc isn't drawn by hand; it is where a plane pulling like that ends up.
+// A barrel roll worked out from the forces. First a shallow dive to one side, for speed and room; then a pull-up, and one wide turn around the inside of the barrel,
+// rolling steadily while lift, always out of the top of the wings, and gravity do the steering; then the pull-out. The loop is much wider than the plane, which is what makes it a barrel roll and not a spin.
 const ROLL = (() => {
-  const dt = 1 / 120, pull = .75, over = 2.1, ramp = .45, lift = 1.5, gravity = 1.05, rate = 6.2832 / (over - ramp), steps = Math.round(over / dt), lean = [0]; for (let i = 1; i <= steps; i++) { const u = i * dt; lean.push(lean[i - 1] + rate * Math.min(1, u / ramp, (over - u) / ramp) * dt); }
-  const fly = up => { let x = 0, y = 0, vx = 0, vy = up; const path = [[0, 0, 0]]; for (let i = 1; i <= steps; i++) { const a = lean[i] * 6.2832 / lean[steps]; vx += Math.sin(a) * lift * dt; vy += (Math.cos(a) * lift - gravity) * dt; x += vx * dt; y += vy * dt; path.push([x, y, a]); } return {path, x, y, vy}; };
-  const up = -fly(0).y / over, mid = fly(up), before = up * pull / 2, all = [], n = Math.round(pull / dt);   // just enough pull-up to come back to the same height
-  for (let i = 0; i < n; i++) { const u = i / n; all.push([0, up * pull * (u ** 3 - u ** 4 / 2), 0]); } for (const [x, y, a] of mid.path) all.push([x, before + y, a]); for (let i = 1; i <= n; i++) { const u = i / n; all.push([mid.x, before + mid.y + mid.vy * pull * (u - u ** 3 + u ** 4 / 2), 6.2832]); }
-  return {all, dt, takes: all.length * dt, drift: mid.x, peak: Math.max(...all.map(p => p[1])), begun: -99, from: 0, room: 1};
+  const dt = 1 / 120, dive = 1.5, over = 3.3, out = 1.5, ramp = .5, lift = 1.45, gravity = .62, steps = Math.round(over / dt), lean = [0]; for (let i = 1; i <= steps; i++) { const u = i * dt; lean.push(lean[i - 1] + Math.min(1, u / ramp, (over - u) / ramp)); }
+  const fly = up => { let x = 0, y = 0, vx = 0, vy = up; const path = []; for (let i = 1; i <= steps; i++) { const a = lean[i] * TURN / lean[steps]; vx += Math.sin(a) * lift * dt; vy += (Math.cos(a) * lift - gravity) * dt; x += vx * dt; y += vy * dt; path.push([x, y, a]); } return {path, x, y, vy}; };
+  const up = -fly(0).y / over, mid = fly(up), side = mid.x / 2, low = .75, all = [], curve = (p0, m0, p1, m1, u) => (2 * u ** 3 - 3 * u * u + 1) * p0 + (u ** 3 - 2 * u * u + u) * m0 + (3 * u * u - 2 * u ** 3) * p1 + (u ** 3 - u * u) * m1;   // just enough pull-up to come back to the same height
+  const n1 = Math.round(dive / dt), n2 = Math.round(out / dt);
+  for (let i = 0; i <= n1; i++) { const u = i / n1; all.push([-side * smooth(0, 1, u), curve(0, 0, -low, up * dive, u), -.5 * Math.sin(u * TURN / 2) ** 2]); }
+  for (const [x, y, a] of mid.path) all.push([x - side, y - low, a]); for (let i = 1; i <= n2; i++) all.push([side, curve(-low, mid.vy * out, 0, 0, i / n2), TURN]);
+  const heights = all.map(p => p[1]); return {all, dt, takes: all.length * dt, side, high: Math.max(...heights), deep: -Math.min(...heights), begun: -99, hello: -99, from: 0, room: 1, late: 0, slow: 0};
 })();
 function rolling(t) {                                // [sideways, up, lean] at this moment; afterwards it banks gently back into its lane
-  const a = t - ROLL.begun; if (a < 0 || a > 12) return [0, 0, 0]; const settle = smooth(0, 5, a), at = Math.min(ROLL.all.length - 1.001, a / ROLL.dt), before = ROLL.all[at | 0], [x, y, lean] = ROLL.all[(at | 0) + 1].map((v, i) => lerp(before[i], v, at % 1)), home = clamp((a - ROLL.takes) / 5), back = smooth(0, 1, home);
-  return [ROLL.from * (1 - settle) + x * (1 - back), y, lean - Math.sin(home * 6.2832) * .16];
+  const a = t - ROLL.begun; if (a < 0 || a > ROLL.takes + 6) return [0, 0, 0]; const settle = smooth(0, 5, a), at = Math.min(ROLL.all.length - 1.001, a / ROLL.dt), before = ROLL.all[at | 0], [x, y, lean] = ROLL.all[(at | 0) + 1].map((v, i) => lerp(before[i], v, at % 1)), home = clamp((a - ROLL.takes) / 5), back = smooth(0, 1, home);
+  return [ROLL.from * (1 - settle) + x * (1 - back), y, lean - Math.sin(home * TURN) * .16];
 }
-const startRoll = t => {                              // the size of the roll, in pixels, is settled at the start: as big as the plane, if there will be sky and screen enough for it at the top
-  if (t - ROLL.begun < ROLL.takes) return; const top = lane(t + ROLL.takes / 2) || lane(t), aside = rolling(t)[0] * ROLL.room;
-  ROLL.room = clamp((top.y - top.n * .2) / ROLL.peak, top.n * .22, Math.min(top.n, W * .3 / ROLL.drift)); ROLL.from = aside / ROLL.room; ROLL.begun = t;
+const laneTime = t => t - ROLL.late - ROLL.slow * smooth(0, ROLL.takes, t - ROLL.begun);   // it comes on more slowly while it's busy
+const stunt = t => {                                 // clicked: a barrel roll if there's room for a good one; too close for that, it rocks its wings hello. Says what it's up to
+  const now = lane(laneTime(t)); if (!now || t - ROLL.begun < ROLL.takes) return 'DO A BARREL ROLL!';
+  const slow = ROLL.takes * .55, top = lane(laneTime(t) + ROLL.takes * .55 - slow * .55) || now;   // the size of the roll, in pixels, is settled at the start: as big as the sky above, the mountains below and the screen allow
+  const room = Math.min(now.n * 1.7, (top.y - top.n * .25) / ROLL.high, Math.max(12, 176 + oy - now.y) / ROLL.deep, W * .3 / ROLL.side);
+  if (now.n > 32 || room < now.n * .85) { if (t - ROLL.hello > 2.6) ROLL.hello = t; return 'NEEEOOOWWW!'; }
+  const aside = rolling(t)[0] * ROLL.room; ROLL.late = t - laneTime(t); ROLL.begun = t; ROLL.slow = slow; ROLL.room = room; ROLL.from = aside / room; return 'DO A BARREL ROLL!';
 };
 // where it would be without any stunts: over the middle of whatever you can see, a little to the right on wide screens, clear of the name, and never wider than the screen
 function lane(t) {
@@ -39,11 +45,11 @@ function lane(t) {
   return {n, x: home + W * ((wide ? .62 : .5) - .5 + near * (wide ? .04 : 0)), y: lerp(FLIGHT.y + oy, -big * .2, Math.pow(near, 2.5)) + Math.sin(t * .8) * Math.min(3, n * .06)};
 }
 function plane(t, L) {
-  const now = lane(t); if (!now) return; const [aside, up, lean] = rolling(t), {n} = now, X = now.x - L + aside * ROLL.room, Y = now.y - up * ROLL.room; if (X < -n || X > W + n || Y < -n) return;
+  const now = lane(laneTime(t)); if (!now) { ROLL.late = ROLL.slow = 0; return; } const [aside, up, lean] = rolling(t), {n} = now, rock = t - ROLL.hello, wag = during(rock, 2.6, .3, 1.1), X = now.x - L + aside * ROLL.room - Math.cos(rock * 7.25) * n * .035 * wag, Y = now.y - up * ROLL.room; if (X < -n || X > W + n || Y < -n) return;
   // the nose leads: it points where the plane will be heading a moment from now
-  const soon = rolling(t + .2), later = rolling(t + .26), aim = [clamp((later[0] - soon[0]) / .06 * .42, -.5, .5), clamp((soon[1] - later[1]) / .06 * .42, -.5, .5)];
-  const roll = Math.sin(t * .7) * .035 + lean, {p, at} = cessna(n, roll, t, aim), inks = n < 26 ? FAINT : FLUT;   // hazy while it's far off
-  zone('plane', X - Math.max(8, n / 2), Y - Math.max(6, n * .16), X + Math.max(8, n / 2), Y + Math.max(6, n * .15)); for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const v = p.d[y * p.w + x]; if (v) put(Math.round(X) + x - p.ox, Math.round(Y) + y - p.oy, inks[v]); }
+  const soon = rolling(t + .2), later = rolling(t + .26), k = ROLL.room / n * .3 / .06, aim = [clamp((later[0] - soon[0]) * k, -.5, .5), clamp((soon[1] - later[1]) * k, -.5, .5)];
+  const roll = Math.sin(t * .7) * .035 + lean + Math.sin(rock * 7.25) * wag * .42, {p, at} = cessna(n, roll, t, aim), inks = n < 26 ? FAINT : FLUT;   // hazy while it's far off
+  zone('plane', X - Math.max(8, n / 2), Y - Math.max(6, n * .16), X + Math.max(8, n / 2), Y + Math.max(6, n * .15)); blit(p, Math.round(X), Math.round(Y), inks);
   const light = (x, y, c, r, l) => { const [u, v] = at(x, y); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const k = (1 - Math.hypot(i, j) / (r + .7)) * l; if (k > 1) put(X + u + i, Y + v + j, c, k | 0); } };
   light(-.2, -.082, pack([255, 244, 208]), Math.min(5, 2 + n * .03 | 0), 18); 
   const lit = t % 1 < .62, r = Math.min(4, 1 + n * .03 | 0), tip = lit ? 18 : 6; light(.5, -.092, pack([255, 60, 50]), r, tip); light(-.5, -.092, pack([70, 255, 130]), r, tip);   // red and green on the wingtips, blinking

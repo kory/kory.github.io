@@ -1,7 +1,7 @@
 /* ---------- the near end of the garden, which only tall screens reach: everything here stays below y 416 ---------- */
 {
   const P = near, R = seeded(123), pick = a => a[R() * a.length | 0], between = (a, b) => a + R() * (b - a);
-  const bush = (x, y, a, b, leaf, flowers, n) => { blob(P, x, y, a, b, x + 400 | 0, leaf, 3); for (let i = 0; i < n; i++) { const k = R() * 6.28, q = Math.sqrt(R()), u = x + Math.cos(k) * q * a, v = Math.max(417, y + Math.sin(k) * q * b - 1), m = pick(flowers); P.put(u, v, m, between(4, 7)); P.put(u + 1, v, m, 3.6); P.put(u, v - 1, m, 6.6); } };
+  const bush = (x, y, a, b, leaf, flowers, n) => { blob(P, x, y, a, b, x + 400 | 0, leaf, 3); scatter(R, n, x, y, a, b, (u, v) => { v = Math.max(417, v - 1); const m = pick(flowers); P.put(u, v, m, between(4, 7)); P.put(u + 1, v, m, 3.6); P.put(u, v - 1, m, 6.6); }); };
   const bloom = (x, y, h, m) => { h = Math.min(h, y - 420); P.line(x, y, x, y - h, LEAF, 3); P.line(x - 1, y - 1, x - 2, y - h * .5, LEAF, 5); P.line(x + 1, y - 1, x + 2, y - h * .4, LEAF, 4); P.ell(x + .5, y - h - 1, 1.6, 1.8, m, 4.4); };
   const fern = (x, y, r, m) => { for (let i = 0; i < 11; i++) { const a = -Math.PI * (i + .5) / 11, q = r * (.75 + R() * .3); for (let k = 0; k < q; k++) P.put(x + Math.cos(a) * k, Math.max(417, y + Math.sin(a) * k * .8 + k * k * .03), m, 2.6 + k / q * 3.4); } };
   const drift = (x0, x1, y0, y1, n, flowers) => { for (let i = 0; i < n; i++) bloom(between(x0, x1), between(y0, y1), between(5, 9), pick(flowers)); };
@@ -14,7 +14,7 @@
   drift(-54, 112, 440, 447, 18, [TULIP, DAFF, LILAC]); drift(506, 684, 440, 447, 19, [TULIP, DAFF, LILAC]);
 
   // the patio: chalk from this morning, a red wagon, a ball, and herbs along the edge
-  const chalk = (x, y, m, q = 6) => { if (y >= 417 && R() < .86) P.put(x, y, m, q); }, stroke = (x0, y0, x1, y1, m) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) chalk(lerp(x0, x1, i / n), lerp(y0, y1, i / n), m); };
+  const chalk = (x, y, m, q = 6) => { if (y >= 417 && R() < .86) P.put(x, y, m, q); }, stroke = (x0, y0, x1, y1, m) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); along(x0, y0, x1, y1, n, (x, y) => chalk(x, y, m)); };
   const square = (x, y, m) => { stroke(x, y, x + 8, y, m); stroke(x, y + 6, x + 8, y + 6, m); stroke(x, y, x, y + 6, m); stroke(x + 8, y, x + 8, y + 6, m); };
   [[134, 429, WHITE], [142, 426, BLOOM], [142, 432, DAFF], [150, 429, WHITE], [158, 426, LILAC], [158, 432, BLOOM], [166, 429, WHITE]].forEach(([x, y, m], i) => { square(x, y, m); P.put(x + 4, y + 3, m, 6); if (i & 1) P.put(x + 5, y + 3, m, 6); });   // hopscotch
   for (let i = 0; i < 8; i++) { const a = i * .785; stroke(140 + Math.cos(a) * 4, 421 + Math.sin(a) * 2.6, 140 + Math.cos(a) * 6.4, 421 + Math.sin(a) * 4, DAFF); } P.ell(140, 421, 2.4, 2, DAFF, 5);

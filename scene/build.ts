@@ -3,7 +3,7 @@
 import { minify } from "npm:terser@5.36.0";
 const here = new URL(".", import.meta.url).pathname, read = (f: string) => Deno.readTextFileSync(here + f);
 const dev = Deno.args.includes("--dev");
-const FILES = ["core", "sky", "street", "garden", "walkers", "clicks", "people", "animals", "boats", "plane", "cars", "shadows", "room", "render", ...(dev ? ["dev"] : []), "main"];   // one scope, in this order
+const FILES = ["core", "engine", "sky", "street", "garden", "walkers", "people", "animals", "boats", "plane", "cars", "clicks", "shadows", "room", "render", ...(dev ? ["dev"] : []), "main"];   // one scope, in this order
 const picture = (f: string, type: string) => `data:image/${type};base64,` + Deno.readFileSync(here + "art/" + f).toBase64();
 
 const code = `(() => {\nconst DEV = ${dev};\n` + FILES.map((f) => read(`src/${f}.js`)).join("\n") + "})();\n";

@@ -15,3 +15,22 @@ function throwShade(p, X, Y, d, base, L, k = .42, l = 6) { // any drawing, tippe
 function treeShade(T, base, rx, L) {                 // trunk, then a dappled pool where the leaves are
   newShade(); const X = T.x - L, Y = T.y + oy, f = fan(T.x, base); for (let i = 0; i < 12; i++) for (let j = -1; j < 2; j++) darken(X + j + f * i, Y + i, 6); const cy = Y + 22, cxx = X + f * 22; for (let y = -10; y <= 10; y++) for (let x = -rx; x <= rx; x++) { const e = Math.hypot(x / rx, y / 10); if (e < 1 && noise(x * .22 + T.x, y * .5) + (1 - e) * .5 > .56) darken(cxx + x + f * y, cy + y, 5); }
 }
+/* ---------- and the lights: windows and the lantern ---------- */
+function lamps(t, L) {                               // windows warm up one by one, and flicker like people live there
+  const c = pack([255, 176, 84]); for (const l0 of LIGHTS) {
+    const [x0, y0, x1, y1, p] = l0, id = x0 * 7 + y0; if (!l0.glass) windowPaint(l0); if (!l0.glass.length) continue;
+    const on = l0[5] ? 0 : still.matches ? 1 : smooth(1 + cell(id, 1) * 9, 2.2 + cell(id, 1) * 9, t), l = Math.min(1.25, p) * on * (.92 + Math.sin(t * 1.7 + id) * .05 + (cell(id, t * 2 | 0) > .93 ? -.12 : 0)); if (l < .05) continue;
+    for (const [x, y, b] of l0.glass) put(x - L, y + oy, ink(LAMP, clamp(Math.round(2.4 + l * 3.6 - (y - y0) * .16 + b), 0, 7)), clamp(l * 15, 0, 16) | 0);
+    for (const [x, y, q, b] of l0.halo) { const a = q * l + b | 0; if (a > 0) put(x - L, y + oy, c, a); }
+  }
+}
+function windowPaint(l) {                            // the glass you can actually see, and the glow around it
+  const [x0, y0, x1, y1] = l; l.glass = []; l.halo = []; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (mid.is(x, y, GLASS)) l.glass.push([x, y, bay(x, y)]);
+  if (l.glass.length < (x1 - x0) * (y1 - y0) * .25) l.glass = [];   // mostly behind a bush
+  for (let y = y0 - 7; y < y1 + 12; y++) for (let x = x0 - 9; x < x1 + 9; x++) { const d = Math.hypot(Math.max(x0 - x, 0, x - x1 + 1) / 9, Math.max(y0 - y, 0, y - y1 + 1) / 11); if (d > 0 && d < 1) l.halo.push([x, y, (1 - d) * 3.4, bay(x, y) - .6]); }
+}
+let GLOW = null;
+function lantern(t, L) {
+  if (!GLOW) { GLOW = []; for (let y = 322; y < 424; y++) for (let x = 392; x < 500; x++) { const d = Math.hypot((x - 432) / 34, (y - 356) / 30), g = Math.hypot((x - 446) / 48, (y - 396) / 20), q = Math.max((1 - d) * 7, (1 - g) * 3), b = bay(x, y) - .6; if (q * 1.06 + b >= 1 && (x < 430 || x > 433 || y < 361)) GLOW.push([x, y, q, b]); } }
+  const c = pack([255, 196, 108]), l = 1 + Math.sin(t * 1.3) * .06; for (const [x, y, q, b] of GLOW) { const a = q * l + b | 0; if (a > 0) put(x - L, y + oy, c, a); }
+}

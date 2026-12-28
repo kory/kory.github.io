@@ -1,47 +1,53 @@
-/* ---------- poke anything: every frame notes where things are, a click finds the topmost one ---------- */
-let ZONES = [], sayings = [], bits = [], lampOn = true; const poked = {}, zone = (name, x0, y0, x1, y1, inks) => ZONES.push({name, x0, y0, x1, y1, inks}), ago = name => clock - (poked[name] ?? -99);
-const inkOf = m => new Set(Array.from({length: 8}, (_, q) => LUT[1 + m * 8 + q])), PINKS = inkOf(BLOOM), GREENS = inkOf(LEAF);
-const FONT = {'C': '011100100100011', 'J': '001001001101010', 'M': '101111111101101', 'Q': '010101101110011', 'R': '110101110101101', 'S': '011100010001110', 'U': '101101101101111', 'V': '101101101101010', 'X': '101101010101101', 'Y': '101101010010010', 'Z': '111001010100111', '0': '111101101101111', '1': '010110010010111', '2': '110001010100111', '3': '110001010001110', '4': '101101111001001', '5': '111100110001110', '6': '011100111101111', '7': '111001010010010', '8': '111101111101111', '9': '111101111001110', '.': '000000000000010', ',': '000000000010100', '?': '110001010000010', '\'': '010010000000000', '+': '000010111010000', '-': '000000111000000', A: '010101111101101', B: '110101110101110', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', K: '101101110101101', L: '100100100100111', N: '110101101101101', O: '010101101101010', P: '110101110100100', T: '111010010010010', W: '101101101111101', '!': '010010010000010', ' ': '000000000000000'};
+/* ---------- who says what, and what happens when you click ---------- */
+let lampOn = true;
+const inkOf = m => new Set(Array.from({length: 8}, (_, q) => ink(m, q))), PINKS = inkOf(BLOOM), GREENS = inkOf(LEAF);
 const TALK = {"kory": ["WELL, OF COURSE I KNOW HIM. HE'S ME.", "I'M NOT LAZY. I'M DOING EARLY STOPPING.", "MY DAD JOKES ARE OVERFIT TO MY KIDS.", "I LIKE BIG BATCHES AND I CANNOT LIE.", "I'D TELL YOU A QUANTIZATION JOKE, BUT IT LOSES A BIT.", "THIS GARDEN? MOSTLY RANDOM FORESTS.", "I JUST RELU. I CAN'T BE NEGATIVE.", "MY COFFEE HAS GREAT TOKENS PER SECOND.", "LONG DAY. MY CONTEXT WINDOW IS FULL."], "patio0": ["I CAME FOR THE SNACKS.", "THAT DOG IS OVERFITTING ON ZOOMIES.", "THIS YARD HAS GREAT THROUGHPUT."], "patio1": ["WHO WANTS A COOKIE?", "MORE COFFEE? IT SPEEDS UP INFERENCE.", "IN MY DAY, THE CLOUD WAS JUST WEATHER."], "baby": ["I'M ON MY FIRST EPOCH.", "GOO GOO GRADIENT!", "FEED ME TOKENS. OR MILK.", "MY LOSS FUNCTION IS NAPS.", "I CRY, YOU ADJUST. THAT'S RLHF.", "GA GA... GENERATIVE AI!", "ZERO TEETH. ZERO-SHOT."], "person0": ["ATTENTION IS ALL MY DOG NEEDS.", "KORY'S TEAM TESTS 265+ MODELS. TWICE A WEEK!", "GOOD GIRL! THAT'S A REWARD MODEL."], "person10": ["I QUANTIZED MY LUNCH. STILL TASTY AT INT4.", "KORY SHIPPED MIL AT APPLE. IT'S LIKE MLIR.", "MY KV CACHE IS FULL. WHO ARE YOU AGAIN?"], "person11": ["IT WORKED IN PYTORCH...", "HE GOT ROBLOX'S MODELS RUNNING ON-DEVICE.", "I DON'T HALLUCINATE. I IMPROVISE."], "person20": ["IN MY DAY WE HAD ONE LAYER. AND WE LIKED IT!", "400K DOWNLOADS? NOT BAD, NEIGHBOR.", "THIS CORGI IS A SMALL LANGUAGE MODEL."], "person30": ["ONE MORE EPOCH... THEN HOME!", "GREAT LATENCY TODAY!", "IS THIS HILL A LOCAL MINIMUM?"], "person40": ["KORY CUT WEEKS OF MODEL ONBOARDING TO UNDER A DAY.", "LOWER THE TEMPERATURE. I'M GETTING CREATIVE.", "MY LAB RUNS ON THE EDGE. OF THE SIDEWALK."], "person50": ["IT'S NOT A ROBOT, SWEETIE. IT'S A TRANSFORMER.", "60+ ENGINEERS BUILD ON KORY'S PLATFORM."], "person51": ["WHAT'S A TOKEN? CAN I EAT IT?", "ARE WE THERE YET? WHAT'S OUR TOKENS PER SECOND?", "WHY? WHY? WHY? I'M A REASONING MODEL!"], "person60": ["TINY DOG. HUGE CONTEXT WINDOW.", "KORY CO-INVENTED A PATENT ON ML IMAGE PREDICTION.", "PRUNED THE DOG. ACCURACY UNCHANGED."], "person70": ["THIS ONE LEARNS FROM A SINGLE EXAMPLE.", "PRE-TRAINING TAKES ABOUT 18 YEARS.", "SHH. THE MODEL IS SLEEPING."], "person80": ["KORY WAS ON TETRA AI'S FOUNDING TEAM.", "10+ DEVICES, 3 RUNTIMES, 3 BACKENDS. HE TESTS THEM ALL!", "FETCH! ...HE RETURNED A 404."]};
-const GREET = ["HI! KORY? HE'S PROBABLY CHASING A REGRESSION.", "OH HI! I'M JUST AN AGENT. LET ME CHECK MY TOOLS.", "HELLO! KORY SPOKE AT MICROSOFT BUILD. TWICE!", "WELCOME! MIND THE GRADIENT ON THE STEPS.", "HI! SORRY, I'M NON-DETERMINISTIC BEFORE COFFEE."], said = {}, nextLine = (list, key) => list[said[key] = ((said[key] ?? -1) + 1) % list.length];
-const wrap = text => { const out = ['']; for (const word of text.split(' ')) { const last = out[out.length - 1]; if (last && last.length + word.length > 21) out.push(word); else out[out.length - 1] = last ? last + ' ' + word : word; } return out; };
-const say = (text, name, wait = 0, dx = 0, dy = 0) => { sayings = sayings.filter(b => b.name !== name || wait); sayings.push({text, lines: wrap(text), name, t0: clock + wait, life: text.length < 12 ? 1.7 : 2 + text.length * .06, dx, dy}); };
+const GREET = ["HI! KORY? HE'S PROBABLY CHASING A REGRESSION.", "OH HI! I'M JUST AN AGENT. LET ME CHECK MY TOOLS.", "HELLO! KORY SPOKE AT MICROSOFT BUILD. TWICE!", "WELCOME! MIND THE GRADIENT ON THE STEPS.", "HI! SORRY, I'M NON-DETERMINISTIC BEFORE COFFEE."];
 let chatAt = 4; const chatter = () => { if (clock < chatAt) return; const near = ZONES.filter(z => TALK[z.name] && z.x0 > 24 && z.x1 < W - 24); if (!near.length || sayings.some(b => TALK[b.name])) { chatAt = clock + 2; return; } const z = near[Math.random() * near.length | 0]; say(nextLine(TALK[z.name], z.name), z.name); if (z.name === 'baby') poked.baby = clock; chatAt = clock + rnd(12, 18); };   // now and then somebody thinks out loud
-const burst = (x, y, n, make) => { for (let i = 0; i < n; i++) bits.push(Object.assign({x, y, vx: 0, vy: 0, g: 0, life: 1.4, t0: clock, c: 0, s: 1}, make(i, i / n * 6.2832))); };
-const rnd = (a, b) => a + Math.random() * (b - a), hearts = (x, y) => burst(x, y, 5, () => ({x: x + rnd(-9, 9), y: y - rnd(0, 5), vy: rnd(-18, -11), vx: rnd(-3, 3), life: 1.6, c: FLUT[1 + K.PINK * 8 + 6], heart: 1}));
-function findZone(x, y) {
-  for (let i = ZONES.length - 1; i >= 0; i--) { const z = ZONES[i]; if (x < z.x0 || x > z.x1 || y < z.y0 || y > z.y1) continue; if (z.inks) { let hit = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) hit += z.inks.has(buf[(y + b | 0) * W + (x + a | 0)]); if (hit < 2) continue; } return z; } return null;
-}
-function poke(x, y) {
-  back.stale = true;
-  const z = findZone(x, y); if (!z) { if (y < HORIZON + oy - 62) burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); return; }
-  const n = z.name, kind = n.replace(/\d+$/, ''), cx = (z.x0 + z.x1) / 2, cy = (z.y0 + z.y1) / 2; poked[n] = clock;
-  if (kind === 'picnic') joy = clock; else if (kind === 'door') { const d = DOORS[+n.slice(4)]; if (clock - d.at > VISIT) { d.at = clock; d.visits++; say(nextLine(GREET, 'door'), n, 1.4); } } else if (kind === 'window') { const l = LIGHTS[+n.slice(6)]; l[5] = !l[5]; } else if (kind === 'lamp') lampOn = !lampOn;
-  else if (n === 'star') { joy = clock; const r = cv.getBoundingClientRect(), row = y => (y - r.top) / r.height * H, button = row(document.querySelector('.more').getBoundingClientRect().top); let heard = 0;
-    for (const [who, wait] of [['picnic', .4], ['patio1', .7], ['kory', 1]]) {   // everybody whose face is on the screen says it
-      const z = ZONES.find(z => z.name === who), middle = z && (z.x0 + z.x1) / 2; if (!z || middle < 6 || middle > W - 6 || z.y0 + 9 > row(innerHeight)) continue;
-      heard++; poked[who] = clock + wait - .3; say('WE LOVE YOU PAPA!', who, wait, 0, Math.min(0, button - 3 - z.y0));
+const takeTurns = (n, list, wait) => say(nextLine(list, n), n, wait);
+const speak = ({n}) => { takeTurns(n, TALK[n] || GREET); hush(); }, hush = () => { chatAt = Math.max(chatAt, clock + 9); };   // and nobody interrupts for a while
+const lines = (...list) => ({n}) => takeTurns(n, list), swings = (h, opening, closing, wait = 0) => ({n}) => { const open = flip(h); say(open ? opening : closing, n, open ? wait : 0); };
+const shed = m => ({x, y}) => burst(x, y, 34, () => ({x: x + rnd(-22, 22), y: y + rnd(-14, 14), vx: rnd(-16, 16), vy: rnd(-16, 6), g: 26, sway: 1, life: rnd(1.6, 2.8), c: ink(m, 3 + (Math.random() * 5 | 0)), s: 2}));
+const toots = (text, x, y, drift, q) => ({n, z}) => { say(text, n); spray(x(z), z.y0 + y, 12, drift, [-16, -5], [ink(SIDE, q)], {life: 2, s: 2}); };
+const paints = (q, ...m) => m.map(m => ink(m, q));
+const petDog = ({n, z, cx}) => { say('WOOF!', n); hearts(cx, z.y0); };
+const WISHERS = [['picnic', .4], ['patio1', .7], ['kory', 1]];
+// what happens when you click it: by its own name first (car6), then by its kind (car). Each gets n (name), i (its number), z (area), cx, cy (its middle), x, y (the click)
+const CLICK = {
+  picnic() { joy = clock; },
+  door({n, i}) { const d = DOORS[i]; if (clock - d.at > VISIT) { d.at = clock; d.visits++; say(nextLine(GREET, 'door'), n, 1.4); } },
+  window({i}) { const l = LIGHTS[i]; l[5] = !l[5]; },
+  lamp() { lampOn = !lampOn; },
+  star({n, cx, cy}) {                               // everybody whose face is on the screen says it; the star itself only if nobody is
+    joy = clock; const r = cv.getBoundingClientRect(), row = y => (y - r.top) / r.height * H, button = row(document.querySelector('.more').getBoundingClientRect().top), text = 'WE LOVE YOU PAPA!'; let heard = 0;
+    for (const [who, wait] of WISHERS) {
+      const z = zoneOf(who); if (!z || !onScreen(middle(z), -6) || z.y0 + 9 > row(innerHeight)) continue;
+      heard++; poked[who] = clock + wait - .3; say(text, who, wait, 0, Math.min(0, button - 3 - z.y0));
     }
-    if (!heard) say('WE LOVE YOU PAPA!', n, .4); chatAt = Math.max(chatAt, clock + 9);   // nobody in sight: then, and only then, it comes from the star
-    burst(cx, cy, 18, (i, a) => ({vx: Math.cos(a) * rnd(8, 20), vy: Math.sin(a) * rnd(8, 20), life: rnd(.8, 1.6), c: ink(LAMP, 7), twinkle: 1})); } else if (n === 'plane') { startRoll(clock); say('DO A BARREL ROLL!', n); } else if (n === 'cat') { say(nextLine(['PURRRRR...', 'MROW?', 'FIVE MORE MINUTES.'], n), n); hearts(cx, z.y0); } else if (n === 'schoolbus') { say(nextLine(['HI! HI! HI!', 'HI KORY!', 'WE LEARNED LONG DIVISION!'], n), n, .6); hearts(cx, z.y0); } else if (n === 'garage') { shutter.open = !shutter.open; shutter.at = clock; say(shutter.open ? 'VROOM VROOM!' : 'RATTLE RATTLE!', n, shutter.open ? 1 : 0); } else if (n === 'car6') { slider.open = !slider.open; slider.at = clock; say(slider.open ? 'BEEP BEEP!' : 'CLUNK!', n); } else if (n === 'car7') { gate.open = !gate.open; gate.at = clock; say(gate.open ? 'TIMBER!' : 'CLUNK!', n); } else if (n === 'car9') { say('ICE CREAM!', n); burst(cx, z.y0, 16, i => ({vx: rnd(-22, 22), vy: rnd(-36, -16), g: 50, life: 1.4, c: ink([TULIP, DAFF, WHITE, SLATE][i & 3], 6), s: 2})); } else if (kind === 'car') say({car0: 'MEEP MEEP!', car1: 'HONK HONK!', car2: 'AROOOGA!', car5: 'BEEP BEEP!'}[n] || 'BEEP!', n); else if (kind === 'bike') say('DING DING!', n); else if (kind === 'ferry') { say('TOOOT!', n); burst(cx, z.y0, 12, () => ({vx: rnd(-4, 9), vy: rnd(-16, -5), life: 2, c: ink(SIDE, 7), s: 2})); }
-  else if (kind === 'barge') { say('BWOOOMP!', n); burst(z.x1 - 11, z.y0 + 3, 12, () => ({vx: rnd(-9, 3), vy: rnd(-16, -5), life: 2, c: ink(SIDE, 5), s: 2})); } else if (kind === 'goose') say('HONK!', n); else if (kind === 'gull') { say(nextLine(['MINE!', 'MINE! MINE!', 'SQUAWK!'], n), n); const g = GULLS[+n.slice(4)], leg = g.sit + HOP, q = (clock + g.skip) % leg; if (q < g.sit - .7) g.skip += g.sit - .7 - q; } else if (kind === 'dog' || kind === 'pup') { say('WOOF!', n); hearts(cx, z.y0); } else if (kind === 'person' || kind === 'patio' || kind === 'kory') { say(nextLine(TALK[n] || GREET, n), n); chatAt = Math.max(chatAt, clock + 9); }
-  else if (kind === 'blossom' || kind === 'leaves') burst(x, y, 34, () => ({x: x + rnd(-22, 22), y: y + rnd(-14, 14), vx: rnd(-16, 16), vy: rnd(-16, 6), g: 26, sway: 1, life: rnd(1.6, 2.8), c: ink(kind === 'blossom' ? BLOOM : LEAF, 3 + (Math.random() * 5 | 0)), s: 2}));
-  else if (kind === 'baby') { say(nextLine(TALK.baby, n), n); chatAt = Math.max(chatAt, clock + 9); burst(cx, z.y0 + 4, 16, i => ({vx: rnd(-26, 26), vy: rnd(-48, -24), g: 70, life: 1.4, c: FLUT[1 + [K.PINK, K.GOLD, K.TEAL, K.SNOW][i & 3] * 8 + 6], s: 2})); }
-  else if (kind === 'angel') burst(cx, z.y0 + 7, 28, (i, a) => ({vx: Math.cos(a) * rnd(12, 22), vy: Math.sin(a) * rnd(12, 22) - 4, life: rnd(.9, 1.7), c: ink(LAMP, 7), twinkle: 1}));
-  else if (kind === 'sun') burst(cx, cy + 2, 30, (i, a) => ({vx: Math.cos(a) * rnd(22, 40), vy: -Math.abs(Math.sin(a)) * rnd(22, 40), life: rnd(1, 1.8), c: ink(LAMP, 7), twinkle: 1}));
-  else if (kind === 'urn') burst(cx, z.y0 + 4, 24, i => ({vx: rnd(-20, 20), vy: rnd(-46, -22), g: 60, life: 1.5, c: ink([TULIP, DAFF, LILAC, BLOOM][i & 3], 6), s: 2}));
-  else if (kind === 'bird') { const b = BIRDS[+n.slice(4)]; flit(b, freeTop(b)); say('TWEET!', n); }
-  else if (kind === 'bath') { for (const b of BIRDS) if (b.to === b.home) flit(b, freeTop(b)); burst(cx, z.y0 + 10, 20, () => ({vx: rnd(-18, 18), vy: rnd(-34, -14), g: 80, life: .9, c: ink(SLATE, 7)})); }
-  else if (kind === 'birdhouse') { say('TWEET!', n); burst(cx, cy, 1, () => ({vx: -34, vy: -46, life: 9, bird: 1})); }
-  else if (kind === 'peaks') { say('HELLO!', n); say('HELLO', n, .8, 26, -7); say('HELLO', n, 1.5, -28, -13); poked.echo = [x, y]; }
+    if (!heard) say(text, n, .4); hush(); sparkle(cx, cy, 18, [8, 20], [.8, 1.6]);
+  },
+  sun({cx, cy}) { sparkle(cx, cy + 2, 30, [22, 40], [1, 1.8], v => -Math.abs(v)); },
+  angel({z, cx}) { sparkle(cx, z.y0 + 7, 28, [12, 22], [.9, 1.7], v => v - 4); },
+  peaks({n, x, y}) { const at = [x, y]; say('HELLO!', n, 0, 0, 0, at); say('HELLO', n, .8, 26, -7, at); say('HELLO', n, 1.5, -28, -13, at); },
+  plane({n}) { say(stunt(clock), n); },
+  goose: lines('HONK!'),
+  gull({n, i}) { takeTurns(n, ['MINE!', 'MINE! MINE!', 'SQUAWK!']); const g = GULLS[i], leg = g.sit + HOP, q = (clock + g.skip) % leg; if (q < g.sit - .7) g.skip += g.sit - .7 - q; },
+  ferry: toots('TOOOT!', middle, 0, [-4, 9], 7), barge: toots('BWOOOMP!', z => z.x1 - 11, 3, [-9, 3], 5),
+  garage: swings(shutter, 'VROOM VROOM!', 'RATTLE RATTLE!', 1), car6: swings(slider, 'BEEP BEEP!', 'CLUNK!'), car7: swings(gate, 'TIMBER!', 'CLUNK!'),
+  car: lines('BEEP!'), car0: lines('MEEP MEEP!'), car1: lines('HONK HONK!'), car2: lines('AROOOGA!'), car5: lines('BEEP BEEP!'), bike: lines('DING DING!'),
+  car9({n, z, cx}) { const pass = lapAt(clock); if (TREAT.pass !== pass) { TREAT.pass = pass; TREAT.at = clock; } takeTurns(n, ['ICE CREAM!', 'ONE SCOOP OR THREE?', 'BRAIN FREEZE IS JUST A COLD START.']); spray(cx, z.y0, 16, [-22, 22], [-36, -16], paints(6, TULIP, DAFF, WHITE, SLATE), {g: 50, s: 2}); },
+  schoolbus({n, z, cx}) { takeTurns(n, ['HI! HI! HI!', 'HI KORY!', 'WE LEARNED LONG DIVISION!'], .6); hearts(cx, z.y0); },
+  person: speak, patio: speak, kory: speak,
+  baby({n, z, cx}) { speak({n}); spray(cx, z.y0 + 4, 16, [-26, 26], [-48, -24], [K.PINK, K.GOLD, K.TEAL, K.SNOW].map(m => folk(m, 6)), {g: 70, s: 2}); },
+  dog: petDog, pup: petDog,
+  cat({n, z, cx}) { takeTurns(n, ['PURRRRR...', 'MROW?', 'FIVE MORE MINUTES.']); hearts(cx, z.y0); },
+  bird({n, i}) { const b = BIRDS[i]; flit(b, freeTop()); say('TWEET!', n); },
+  bath({z, cx}) { for (const b of BIRDS) if (b.to === b.home) flit(b, freeTop()); spray(cx, z.y0 + 10, 20, [-18, 18], [-34, -14], [ink(SLATE, 7)], {g: 80, life: .9}); },
+  birdhouse({n, cx, cy}) { say('TWEET!', n); burst(cx, cy, 1, () => ({vx: -34, vy: -46, life: 9, bird: 1})); },
+  urn({z, cx}) { spray(cx, z.y0 + 4, 24, [-20, 20], [-46, -22], paints(6, TULIP, DAFF, LILAC, BLOOM), {g: 60, life: 1.5, s: 2}); },
+  blossom: shed(BLOOM), leaves: shed(LEAF)
+};
+function poke(x, y) {
+  back.stale = true; const z = findZone(x, y); if (!z) { if (y < HORIZON + oy - 62) burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); return; }   // empty sky: a shooting star
+  const n = z.name, [, kind, i] = n.match(/^(\D+)(\d*)$/), act = CLICK[n] || CLICK[kind]; poked[n] = clock; if (act) act({n, i, z, cx: middle(z), cy: (z.y0 + z.y1) / 2, x, y});
 }
-function reactions(t) {
-  bits = bits.filter(b => t - b.t0 < b.life); for (const b of bits) { const a = Math.max(0, t - b.t0), x = b.x + b.vx * a + (b.sway ? Math.sin(a * 5 + b.x) * 3 : 0), y = b.y + b.vy * a + b.g * a * a / 2, left = 1 - a / b.life;
-    if (b.star) { const c = pack([255, 250, 224]); for (let i = 0; i < 22; i++) if (i < a * 90) put(x - b.vx * i * .011, y - b.vy * i * .011, c, clamp((1 - i / 22) * 16 * Math.min(1, left * 2.4), 0, 16) | 0); put(x, y - 1, c, 9); put(x, y + 1, c, 9); }
-    else if (b.bird) { const f = Math.sin(a * 22) > 0; for (const [p, q] of [[0, 0], [-1, 0], [1, 0], [-2, 0]]) put(x + p, y + q, ink(NAVY, 6)); put(x - 3, y, ink(DAFF, 6)); for (const k of [0, 1]) put(x + k, y + (f ? -1 : 1), ink(NAVY, 7)); if (f) put(x + 1, y - 2, ink(NAVY, 7)); }
-    else if (b.heart) { if (left > .15) HEART.forEach((row, j) => [...row].forEach((ch, i) => ch === 'x' && put(x + i - 2, y + j, b.c))); }
-    else if (!b.twinkle || Math.sin(a * 20 + b.vx) > -.4) { for (let j = 0; j < (b.s > 1 && left > .3 ? 2 : 1); j++) put(x + j, y, b.c, left < .25 ? 8 : 16); if (b.twinkle && left > .5) { put(x, y - 1, b.c, 9); put(x, y + 1, b.c, 9); put(x - 1, y, b.c, 9); put(x + 1, y, b.c, 9); } } }
-  sayings = sayings.filter(b => t - b.t0 < b.life); const paper = pack([255, 246, 230]), dark = pack([58, 32, 58]);
-  for (const b of sayings) { const a = t - b.t0; if (a < 0) continue; const z = ZONES.find(q => q.name === b.name); if (!z) continue; const at = b.name === 'peaks' ? poked.echo : [(z.x0 + z.x1) / 2, z.y0], w = Math.max(...b.lines.map(l => l.length)) * 4 + 5, tall = b.lines.length * 7 + 4, pop = a < .12 ? 2 : 0, x = Math.round(clamp(at[0] - w / 2 + b.dx, 1, W - w - 1)), y = Math.round(Math.max(1, at[1] - tall - 4 + b.dy + pop)), faint = b.dx ? 9 : 16; for (let j = 0; j < tall; j++) for (let i = 0; i < w; i++) if (!((i === 0 || i === w - 1) && (j === 0 || j === tall - 1))) put(x + i, y + j, paper, faint); if (!b.dx) for (let j = 0; j < 3; j++) for (let i = 0; i < 3 - j; i++) put(clamp(at[0], x + 3, x + w - 5) + i, y + tall + j, paper); b.lines.forEach((line, n) => [...line].forEach((ch, k) => { const g = FONT[ch] || FONT['?']; for (let i = 0; i < 15; i++) if (g[i] === '1') put(x + 3 + k * 4 + i % 3, y + 3 + n * 7 + (i / 3 | 0), dark, faint); })); }
-}
-const carZone = (id, x, y, w, h) => { const n = 'car' + id, a = ago(n); zone(n, x, y - h, x + w, y); if (a < 1.1 && (a * 6 | 0) % 2 === 0) { const c = pack([255, 240, 170]); for (let j = -5; j <= 5; j++) for (let i = -13; i < 4; i++) { const l = (1 - Math.hypot(i / 13, j / 5)) * 13 + bay(x + i | 0, j + 8) | 0; if (l > 0) put(x + 2 + i, y - h * .5 + j, c, Math.min(15, l)); } put(x + w - 2, y - h * .55, ink(TAIL, 7)); put(x + w - 2, y - h * .55 + 1, ink(TAIL, 7)); } };
