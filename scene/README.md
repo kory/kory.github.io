@@ -14,6 +14,7 @@ Files are joined in this order and share one scope, so a name can only be used o
 | `core.js` | maths, noise, colours (`RAMP`), and `Sprite`, which everything is drawn with |
 | `engine.js` | knows nothing about Seattle: drawing on the screen, soft light, click areas, things that open, speech bubbles, sparks |
 | `sky.js` | sky, sun, evening star, clouds, water, the far shore, chimney smoke |
+| `big-clouds.js` | not in the page: towering clouds behind the mountains, kept for a special evening. How to switch them on is at the top of the file |
 | `street.js` | everything that stands still: houses, trees, garden, vehicle shapes |
 | `garden.js` | the near end of the garden, seen only on tall screens |
 | `walkers.js` | people and dogs on the pavements |
