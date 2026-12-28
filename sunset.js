@@ -435,11 +435,13 @@ function treeShade(T, base, rx, L) {                 // trunk, then a dappled po
   newShade(); const X = T.x - L, Y = T.y + oy, f = fan(T.x, base); for (let i = 0; i < 12; i++) for (let j = -1; j < 2; j++) darken(X + j + f * i, Y + i, 6); const cy = Y + 22, cxx = X + f * 22; for (let y = -10; y <= 10; y++) for (let x = -rx; x <= rx; x++) { const e = Math.hypot(x / rx, y / 10); if (e < 1 && noise(x * .22 + T.x, y * .5) + (1 - e) * .5 > .56) darken(cxx + x + f * y, cy + y, 5); }
 }
 /* ---------- the van's sliding door: click to open, click to close, and it shuts itself if forgotten ---------- */
-const slider = {open: false, at: -99}, CABIN = (() => {
-  const p = new Sprite(19, 21); for (let y = 0; y < 21; y++) for (let x = 0; x < 19; x++) p.put(x, y, K.BROWN, 5.2 - y * .14 - Math.abs(x - 9) * .1); p.box(0, 0, 19, 1, K.INK, 1); p.box(7, 1, 12, 2, K.GOLD, 7); p.box(0, 18, 19, 21, K.INK, 2.4);
-  p.tube(2, 8, 2.6, 16, 2, 2.2, K.GREY, 2.4); p.tube(3, 16, 8, 16.6, 1.7, 1.7, K.GREY, 2.8); p.ell(1.6, 5.6, 1.6, 1.5, K.GREY, 3);   // the front seat
-  p.tube(16.4, 6, 16.2, 15, 2.2, 2.4, K.GREY, 3); p.poly([[11, 6], [15, 5], [17, 15], [9, 16], [8, 13], [11, 12]], K.TEAL, 5); p.poly([[12, 8], [14, 7], [15, 13], [11, 13]], K.INK, 3); p.line(12, 8, 13, 13, K.RED, 5);   // the car seat, and who gets to ride in it
-  p.ell(13, 10.8, 1.8, 2, K.TAN, 5); p.ell(13, 7.6, 1.9, 1.7, K.TAN, 6); p.put(11, 6, K.TAN, 4); p.put(14, 6, K.TAN, 4); p.put(12, 7, K.INK, 0); p.put(14, 7, K.INK, 0); p.put(13, 8, K.INK, 1); return p; })();
+const slider = {open: false, at: -99}, CABIN = (() => {              // one large teddy, buckled in and ready to go
+  const p = new Sprite(19, 21); for (let y = 0; y < 21; y++) for (let x = 0; x < 19; x++) p.put(x, y, K.GREY, 2.6 - y * .05); p.box(0, 0, 19, 1, K.INK, 1); p.box(6, 1, 11, 2, K.GOLD, 7); p.box(0, 19, 19, 21, K.INK, 2.4);
+  p.ell(9, 12.4, 5.8, 6.2, K.TEAL, 3.6); p.box(3, 13, 15, 19, K.TEAL, 3.6);                                 // the car seat
+  for (const k of [-1, 1]) { p.ell(9 + k * 2.9, 7.3, 1.4, 1.4, K.TAN, 4.6); p.ell(9 + k * 3, 14.4, 1.2, 1.6, K.TAN, 4.2); p.ell(9 + k * 2.5, 17.6, 1.5, 1.4, K.TAN, 5.6); }
+  p.ell(9, 15.4, 2.7, 2.7, K.TAN, 4.4); p.ell(9, 16, 1.4, 1.5, K.CREAM, 5); p.ell(9, 9.8, 3.5, 3, K.TAN, 5.4); p.box(8, 10, 10, 12, K.CREAM, 6.2);
+  p.put(7, 8, K.INK, 0); p.put(10, 8, K.INK, 0); p.box(8, 10, 10, 11, K.INK, 0); p.box(7, 13, 11, 14, K.RED, 5);   // bow tie
+  return p; })();
 function slideDoor(t, vx, vy) {
   if (slider.open && t - slider.at > 9) { slider.open = false; slider.at = t; } const k = smooth(0, .8, t - slider.at), o = slider.open ? k : 1 - k; if (o < .01) return;
   const x0 = 33, w = 18, y0 = -26, y1 = -5, s = Math.round(o * 17), at = (a, b) => { const c = a + vanArt.ox, d = b + vanArt.oy; return c >= 0 && c < vanArt.w ? vanArt.d[d * vanArt.w + c] : 0; }, tyre = (a, b) => Math.hypot(a - 63.6, b + 4.1) < 6.8;
@@ -488,18 +490,25 @@ function paintHills() {                              // every ridge of the real 
   const crest = (pts, x) => { let i = 0; while (i < pts.length - 2 && x > pts[i + 1][0]) i++; const [a, p] = pts[i], [b, q] = pts[i + 1]; return lerp(p, q, smooth(0, 1, (x - a) / (b - a))); };
   for (const [pts, dark, lite, k] of [[FAR_HILLS, 0x5a5e88, 0x8482a6, .24], [NEAR_HILLS, 0x2e3658, 0x565e84, .09]]) for (let x = 0; x < w; x++) {
     const X = x + X0, top = crest(pts, X) * .84 + noise(X * .11, k * 40) * 1.6 + noise(X * .6, 9) * .9, slope = crest(pts, X + 5) - crest(pts, X - 5), sun = Math.exp(-(((X - SUN[0]) / 170) ** 2));
-    for (let y = Math.max(0, Math.round(h - top)); y < h; y++) { const down = (y - (h - top)) / top, q = clamp(.42 + slope * .045 + (noise(X * .16 + y * .1, y * .3) - .5) * .55 - down * .1 + (y - (h - top) < 1.2 ? .3 : 0) + (bay(x, y) - .5) * .16); let c = mix(rgb(dark), rgb(lite), Math.round(q * 6) / 6); c = mix(c, mix(rgb(0xd6b0b4), rgb(0xffc08c), sun), k + down * down * .16); hillCol[y * w + x] = pack(c); }
+    for (let y = Math.max(0, Math.round(h - top)); y < h; y++) { const down = (y - (h - top)) / top, q = clamp(.42 + slope * .045 + (noise(X * .16 + y * .1, y * .3) - .5) * .55 - down * .1 + (y - (h - top) < 1.2 ? .3 : 0) + (bay(x, y) - .5) * .16); let c = mix(rgb(dark), rgb(lite), Math.round(q * 6) / 6); c = mix(c, mix(rgb(0xd6b0b4), rgb(0xffc08c), sun * .35), k + down * down * .16);
+      const edge = y - (h - top), wide = Math.exp(-(((X - SUN[0]) / 260) ** 2)), airy = clamp((1 - down) * 1.1) * wide;   // lit from behind: shaded faces, glowing air, a thin bright crest
+      c = mix(c, rgb(0x2c2a4e), .16 * down * (1 - wide * .1)); c = mix(c, rgb(0xe88a68), Math.round((airy * (k > .15 ? .1 : .05) + (bay(x, y) - .5) * .05) * 14) / 14); if (edge < 1) c = mix(c, mix(rgb(0xc89aae), rgb(0xe8ac94), wide), .18 + wide * .06); hillCol[y * w + x] = pack(c); }
   }
 }
 const wind = (x, t) => .5 + .5 * Math.sin(t * .6 - x * .012), CLUMP = (() => { const v = SMOKE.slice(0, 65536), o = [...v].sort((a, b) => a - b), lo = o[2000], hi = o[63000]; return v.map(q => clamp((q - lo) / (hi - lo), 0, .999)); })();
 function layer(p, shift, t) {                        // foliage rustles in small clumps; everything else holds still
   const x0 = Math.round(cx - W / 2 + shift), leafy = m => m === FIR || m === HEDGE || m === LEAF; for (let y = 0; y < H; y++) { const wy = y - oy; if (wy < 0 || wy >= p.h) continue; const row = wy * p.w, bend = wy < 262 ? clamp((226 - wy) / 80) * 2.4 : .55; for (let x = 0; x < W; x++) { const a = x + x0 + p.ox; if (a < 0 || a >= p.w) continue; let v = p.d[row + a]; const m = v ? v - 1 >> 3 : -1; if (!v || leafy(m)) { const g = Math.floor(bend * wind(a, t) * (.6 + .4 * Math.sin(t * 2.1 + a * .05)) + CLUMP[(wy * 3 & 255) << 8 | a * 3 & 255]); if (g) { const q = p.d[row + a - g]; if (q && leafy(q - 1 >> 3)) v = q; else if (v) v = q && !leafy(q - 1 >> 3) ? v : q; } } if (v) buf[y * W + x] = LUT[v]; } }
 }
+function rest(T) {                                  // where every joint sits in still air, and which clump it moves with
+  T.forEach((b, i) => { const p = T[b.par]; b.sx = p ? p.ex : 0; b.sy = p ? p.ey : 0; b.ex = b.sx + Math.cos(b.a) * b.len; b.ey = b.sy + Math.sin(b.a) * b.len; b.limb = p && p.d < 3 ? p.limb : i; }); T.still = true;
+}
 function drawTree(T, shift, t) {
+  if (!T.still) rest(T);
   const X = T.x - Math.round(cx - W / 2 + shift), Y = T.y + oy; if (X < -190 || X > W + 190) return; const px = [], py = [], pa = [], g = wind(T.x, t), bark = s => LUT[1 + (T.pale ? SIDE : WOOD) * 8 + s], pale = s => LUT[1 + BLOOM * 8 + s];
   T.forEach((b, i) => { const root = b.par < 0, x0 = root ? X : px[b.par], y0 = root ? Y : py[b.par], a = b.a + (root ? 0 : pa[b.par]) + (root ? 0 : (g * .016 + Math.sin(t * (1.1 + b.r * .1) + b.ph) * .012) * (7 - b.d) * .55), x1 = x0 + Math.cos(a) * b.len, y1 = y0 + Math.sin(a) * b.len; px[i] = x1; py[i] = y1; pa[i] = a - b.a; const n = Math.ceil(b.len) || 1;
     for (let j = 0; j <= n; j++) { const q = j / n, x = lerp(x0, x1, q), y = lerp(y0, y1, q), r = b.r * (1 - q * .28); if (r < 1) put(x, y, bark(3)); else for (let k = -r; k <= r; k++) put(x + k, y, bark(clamp(Math.round(3.4 - k / r * 1.8 + 0), 0, 7))); }
-    const kind = T.bloom ? BLOOM : LEAF, many = T.bloom ? 5 : 5; if (b.d < 4) for (let j = 0; j < many; j++) { const id = i * 7 + j, q = cell(id, 1), reach = 3 + b.d * 1.2, x = lerp(x0, x1, q) + (cell(id, 9) - .5) * reach * 2 + Math.sin(t * 1.8 + id) * .5, y = lerp(y0, y1, q) + (cell(id, 19) - .5) * reach * 1.7, up = cell(id, 29) * 3.4 + 2.6 - (y - y0) * .06, c = v => LUT[1 + kind * 8 + clamp(Math.round(v), 0, 7)]; put(x, y, c(up)); put(x + 1, y, c(up - 1)); put(x, y - 1, c(up + 1)); if (cell(id, 39) > .45) { put(x - 1, y, c(up - .5)); put(x, y + 1, c(up - 2)); } } });
+    const kind = T.bloom ? BLOOM : LEAF, many = 5, m = T[b.limb], ox = Math.round(px[b.limb] - m.ex), oy2 = Math.round(py[b.limb] - m.ey);
+    if (b.d < 4) for (let j = 0; j < many; j++) { const id = i * 7 + j, q = cell(id, 1), reach = 3 + b.d * 1.2, dx = lerp(b.sx, b.ex, q) + (cell(id, 9) - .5) * reach * 2, dy = lerp(b.sy, b.ey, q) + (cell(id, 19) - .5) * reach * 1.7, x = Math.round(dx) + ox, y = Math.round(dy) + oy2, up = cell(id, 29) * 1.5 + cell(b.limb, 59) * 1.3 + 2.9 - (dy - b.sy) * .06, c = v => LUT[1 + kind * 8 + clamp(Math.round(v), 0, 7)]; put(x, y, c(up)); put(x + 1, y, c(up - .5)); put(x, y - 1, c(up + .6)); if (cell(id, 39) > .45) { put(x - 1, y, c(up)); put(x, y + 1, c(up - 1.2)); } } });
 }
 const tmp = [0, 0, 0];
 function render(t) {
