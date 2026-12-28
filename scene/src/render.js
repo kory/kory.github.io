@@ -108,7 +108,7 @@ function scenery(t, L, M, midShift) {                // everything far or slow: 
   paintSky(t, L, fresh); buf.set(back.sky); theSun(t, L); theRange(L);
   LIGHTS.forEach(([x0, y0, x1, y1], i) => spotAt('window' + i, M, x0 - 1, y0 - 1, x1, y1)); FLEET.forEach((c, i) => spotAt('car' + i, M, c.x, c.y - c.h, c.x + c.w, c.y));
   drawClouds(t, L); paintWater(t, L, shore, fresh); if (shore >= 0) buf.set(back.sea.subarray(0, Math.max(0, H - shore) * W), shore * W); farShore(L, shore);
-  ferry(t, L, shore); barge(t, L, shore); flock(t, L);
+  ferry(t, L, shore); barge(t, L, shore); flock(t, L); plane(t, L);
   layer(mid, midShift, t); groundShade(M); treeShade(TREES[3], 292, 40, M); for (const c of FLEET) throwShade(c.art, c.x - M, c.y - 1 + oy, 1, c.y, M, .4);
   lamps(t, M); chevyGarage(t, M); gulls(t, M); back.all.set(buf); back.zones = ZONES;
 }

@@ -20,6 +20,7 @@ Files are joined in this order and share one scope, so a name can only be used o
 | `people.js` | doors, picnic, patio, Kory |
 | `animals.js` | Pepper (`pup`, `ROUTE`), birds, gulls, fireflies |
 | `boats.js` | ferry and barge |
+| `plane.js` | the Cessna 172 |
 | `cars.js` | van door, truck tailgate, the garage and its 1957 Chevrolet, the school bus |
 | `shadows.js` | evening shadows |
 | `room.js` | curtains and wall beside the view, on very wide screens only |
