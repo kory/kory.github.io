@@ -13,14 +13,19 @@ function slideDoor(t, vx, vy) {
   for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) { const v = at(x0 + x, y); if (v && !tyre(x0 + x + s, y)) put(vx + x0 + x + s, vy + y, LUT[v]); } for (let y = y0 + 1; y < y1; y++) { if (!tyre(x0 + s, y)) put(vx + x0 + s, vy + y, ink(DARK, 1)); }
   const glow = pack([255, 206, 130]); for (let y = 0; y < 9; y++) for (let x = -3; x < s + 3; x++) { const l = o * (1 - y / 9) * 6 + bay(x, y) - .6 | 0; if (l > 0) put(vx + x0 + x + y * .4, vy + y, glow, l); }   // light spilling onto the street
 }
-/* ---------- the truck's tailgate: drops with a bounce, and there's always a ball rolling around back there ---------- */
+/* ---------- the truck's tailgate: drops with a bounce, and there's a load of fir from the lumber yard back there ---------- */
 const gate = {open: false, at: -99};
 function tailgate(t, tx, ty) {
   if (gate.open && t - gate.at > 9) { gate.open = false; gate.at = t; } const a = t - gate.at; let o, roll; if (gate.open) { const k = clamp(a / .45); o = k < 1 ? k * k : 1 - Math.abs(Math.sin((a - .45) * 11)) * .16 * Math.exp(-(a - .45) * 5); roll = smooth(.7, 1.7, a); } else { o = 1 - smooth(.55, 1.15, a); roll = 1 - smooth(0, .5, a); } if (o < .01) return;
   const hx = tx + 81, hy = ty - 11, len = 11, th = (o - 1) * 1.5708, dx = Math.cos(th), dy = Math.sin(th); newShade(); for (let i = 0; i < len * dx; i++) for (let j = 0; j < 3; j++) darken(hx + i + 3, ty + 1 + j, 5);
   for (let i = 0; i <= len * 2; i++) { const u = i / 2, x = hx + dx * u, y = hy + dy * u; put(x, y, ink(GREEN, 6)); put(x - dy, y + dx, ink(GREEN, 4)); put(x - dy * 2, y + dx * 2, ink(GREEN, 2)); } put(hx + dx * len, hy + dy * len, ink(DARK, 3));
   { const ex = hx + dx * len * .6, ey = hy + dy * len * .6, n = 12; for (let i = 0; i <= n; i++) put(lerp(hx - 1, ex, i / n), lerp(hy - 8, ey, i / n), ink(SLATE, 5)); }   // the cable that holds it
-  if (roll > 0) { const bx = hx - 9 + roll * 14, by = hy - 3, spin = roll * 9; for (let y = -3; y < 3; y++) for (let x = -3; x < 3; x++) if (Math.hypot(x + .5, y + .5) < 3 && bx + x > hx) put(bx + x, by + y, Math.sin(spin + Math.atan2(y + .5, x + .5) * 3) > .72 ? ink(DARK, 2) : ink(WHITE, y < 0 ? 7 : 5)); }
+  // the load: long fir boards, sliding out one after another, with a red flag on the longest
+  [[23, 0], [20, 1], [26, 0], [18, 1], [22, 0]].forEach(([long, dark], k) => {
+    const y0 = hy - 2 - k * 2, out = Math.round(long * (gate.open ? smooth(.45 + k * .13, 1.5 + k * .13, a) : 1 - smooth(0, .4 + k * .03, a))); if (out < 1) return;
+    for (let i = 0; i < out; i++) { const grain = cell(i + 30 - out >> 2, k + 50) > .7 ? 1 : 0, end = i === out - 1; put(hx + i, y0, ink(BUTTER, end ? 7 : 6 - dark - grain)); put(hx + i, y0 + 1, ink(BUTTER, end ? 4 : 2 - dark)); }
+    if (k === 2 && out > 20) { const x = hx + out - 1, y = y0 + 1, w = Math.sin(t * 6) > 0 ? 1 : 0; for (let v = 0; v < 5; v++) for (let u = 0; u < 4; u++) put(x - u + (v > 2 ? w : 0), y + v, ink(TAIL, u ? 5 : 6)); }
+  });
 }
 /* ---------- the garage: up goes the door, and there sits a red 1957 Chevrolet, nose out ---------- */
 const shutter = {open: false, at: -99}, CHEVY = (() => {

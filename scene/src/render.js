@@ -97,6 +97,12 @@ function theSun(t, L) {                              // half gone behind the rid
     for (let y = -r; y < r; y++) for (let x = -r; x < r; x++) if (Math.hypot(x + .5, y + .5) <= r) { const q = clamp((y + r) / r + (bay(x, y) - .5) * .3); put(sx + x, sy + y, pack(mix([255, 242, 178], [255, 172, 72], Math.round(q * 5) / 5))); }
     zone('sun', sx - r, sy - r, sx + r, sy + 7);
 }
+function firstStar(t) {                              // the first star of the evening; click it, and the girls at the picnic have something to say
+  const x = Math.round(W * (W > H ? .86 : .87)), y = W <= H ? 96 : H < 300 ? 13 : 26, a = ago('star'), wish = a < 3 ? 1 - a / 3 : 0, pulse = .5 + .5 * Math.sin(t * 2.3) * Math.cos(t * 1.1), arm = 3 + pulse * 3 + wish * 9, gold = pack([255, 240, 190]), white = pack([255, 255, 250]);
+  for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++) { const l = (1 - Math.hypot(i, j) / (6 + pulse * 2 + wish * 3)) * (5 + pulse * 3 + wish * 5) + bay(x + i, y + j) - .6 | 0; if (l > 0) put(x + i, y + j, gold, l); }
+  for (let i = 1; i <= arm; i++) for (const [u, v] of [[i, 0], [-i, 0], [0, i], [0, -i]]) put(x + u, y + v, white, clamp((1 - i / (arm + 1)) * 20, 0, 16) | 0); for (const [u, v] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) put(x + u, y + v, white, 6 + pulse * 6 | 0); put(x, y, white);
+  return () => zone('star', x - 12, y - 12, x + 12, y + 12);
+}
 function theRange(L) {
   if (hillCol) { const {w, h} = PANO, s = Math.round(look * .7), top = HORIZON + oy - h + 1; for (let y = 0; y < h; y++) { const Y = top + y; if (Y < 0 || Y >= H) continue; for (let x = 0; x < W; x++) { const a = x + L + s - X0; if (a >= 0 && a < w) { const c = hillCol[y * w + a]; if (c) buf[Y * W + x] = c; } } } }
 }
@@ -105,10 +111,11 @@ const spotAt = (name, off, x0, y0, x1, y1, inks) => zone(name, x0 - off, y0 + oy
 function scenery(t, L, M, midShift) {                // everything far or slow: sky, mountains, water, houses, windows
   const shore = HORIZON + oy - 1, fresh = back.t === undefined || Math.abs(t - back.t) > .5 || L !== back.L; back.t = t; back.M = M; back.L = L; back.turn = back.turn + 1 & 3;
   ZONES = []; spotAt('peaks', 0, 0, HORIZON - 46, W, HORIZON - 8);
-  paintSky(t, L, fresh); buf.set(back.sky); theSun(t, L); theRange(L);
+  paintSky(t, L, fresh); buf.set(back.sky); theSun(t, L); const star = firstStar(t); theRange(L);
   LIGHTS.forEach(([x0, y0, x1, y1], i) => spotAt('window' + i, M, x0 - 1, y0 - 1, x1, y1)); FLEET.forEach((c, i) => spotAt('car' + i, M, c.x, c.y - c.h, c.x + c.w, c.y));
   drawClouds(t, L); paintWater(t, L, shore, fresh); if (shore >= 0) buf.set(back.sea.subarray(0, Math.max(0, H - shore) * W), shore * W); farShore(L, shore);
-  ferry(t, L, shore); barge(t, L, shore); flock(t, L); plane(t, L);
+  ferry(t, L, shore); barge(t, L, shore); flock(t, L); star(); plane(t, L);   // the star is easier to touch than a goose passing in front of it
+
   layer(mid, midShift, t); groundShade(M); treeShade(TREES[3], 292, 40, M); for (const c of FLEET) throwShade(c.art, c.x - M, c.y - 1 + oy, 1, c.y, M, .4);
   lamps(t, M); chevyGarage(t, M); gulls(t, M); back.all.set(buf); back.zones = ZONES;
 }
@@ -127,9 +134,9 @@ function render(t) {
 
   // our side of the street
   oy -= NARROW;
-  for (const [art, x] of [[carArt, 506], [vanArt, 203], [truckArt, 398]]) throwShade(art, x - M, (art === carArt ? 343 : 342) + oy, 1, art === carArt ? 326 : 325, M, .42); treeShade(TREES[0], 336, 44, M);
-  stamp(carArt, 506 - M, 344 + oy); stamp(vanArt, 203 - M, 343 + oy); slideDoor(t, 203 - M, 343 + oy); stamp(truckArt, 398 - M, 343 + oy); tailgate(t, 398 - M, 343 + oy); stamp(bikeArt, 410 - M, 354 + oy);
-  carZone(5, 506 - M, 344 + oy, 57, 21); carZone(6, 203 - M, 343 + oy, 79, 27); carZone(7, 398 - M, 343 + oy, 82, 30); spotAt('bike0', M, 402, 341, 418, 356);
+  for (const [art, x] of [[carArt, 512], [vanArt, 203], [truckArt, 398]]) throwShade(art, x - M, (art === carArt ? 343 : 342) + oy, 1, art === carArt ? 326 : 325, M, .42); treeShade(TREES[0], 336, 44, M);
+  stamp(carArt, 512 - M, 344 + oy); stamp(vanArt, 203 - M, 343 + oy); slideDoor(t, 203 - M, 343 + oy); stamp(truckArt, 398 - M, 343 + oy); tailgate(t, 398 - M, 343 + oy); stamp(bikeArt, 410 - M, 354 + oy);
+  carZone(5, 512 - M, 344 + oy, 57, 21); carZone(6, 203 - M, 343 + oy, 79, 27); carZone(7, 398 - M, 343 + oy, 82, 30); spotAt('bike0', M, 402, 341, 418, 356);
   drawTree(TREES[0], nearShift, t); walkers(1, t, N);
 
   // our garden
