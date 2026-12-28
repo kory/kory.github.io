@@ -1,9 +1,11 @@
 /* ---------- the screen ---------- */
 const cv = document.getElementById('view'), ctx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)'); let W = 0, H = 0, img, buf, cx = 256, oy = 0, clock = 0, aim = 0, look = 0, hillCol = null;
+// cx is the middle of the view, in world units: home, plus however far a finger has dragged it
+let home = 256, strolled = 0; const stroll = d => { const lo = X0 + W / 2 + 10, hi = X0 + WORLD - W / 2 - 10; cx = lo < hi ? clamp(home + strolled + d, lo, hi) : home; if (lo < hi) strolled = cx - home; return lo < hi; };
 function resize() {
   const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.max(1, r.width * dpr), h = Math.max(1, r.height * dpr), tall = w / h < .8, k = Math.max(1, tall ? Math.round(h / 440) : Math.max(Math.round(h / 372), Math.floor(Math.min(w / 500, h / 284)))), nw = Math.min(WORLD - 16, Math.ceil(w / k)), nh = Math.ceil(h / k);
-  if (nw === W && nh === H) return; W = nw; H = nh; cv.width = W; cv.height = H; back.shown = null; img = ctx.createImageData(W, H); buf = new Uint32Array(img.data.buffer); cx = tall ? 206 : 316; oy = tall ? H - 426 : H >= 382 ? H - 398 : Math.round((H - 382) * .84) - 16;
-  { const per = r.height / H, x = (SPOTS[0][0] - Math.round(cx - W / 2)) * per, y = (SPOTS[0][1] - 11 + oy) * per, hidden = [...document.querySelectorAll('h1, nav')].some(q => { const b = q.getBoundingClientRect(); return b.left - r.left < x + 11 * per && b.right - r.left > x - 11 * per && b.bottom - r.top > y; }), at = SPOTS[hidden ? 1 : 0]; SUN[0] = at[0]; SUN[1] = at[1]; }   // the sun belongs in the red; if the title would cover it, it steps out to the next gap
+  if (nw === W && nh === H) return; W = nw; H = nh; cv.width = W; cv.height = H; back.shown = null; img = ctx.createImageData(W, H); buf = new Uint32Array(img.data.buffer); home = tall ? 206 : 316; stroll(0); oy = tall ? H - 426 : H >= 382 ? H - 398 : Math.round((H - 382) * .84) - 16;
+  { const per = r.height / H, x = (SPOTS[0][0] - Math.round(home - W / 2)) * per, y = (SPOTS[0][1] - 11 + oy) * per, hidden = [...document.querySelectorAll('h1, nav')].some(q => { const b = q.getBoundingClientRect(); return b.left - r.left < x + 11 * per && b.right - r.left > x - 11 * per && b.bottom - r.top > y; }), at = SPOTS[hidden ? 1 : 0]; SUN[0] = at[0]; SUN[1] = at[1]; }   // the sun belongs in the red; if the title would cover it, it steps out to the next gap
   bakeShadows(); paintHills(); clearBack();
 }
 const put = (x, y, c, l = 16) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < H) { const i = y * W + x; buf[i] = l >= 16 ? c : blend(buf[i], c, l); } };
@@ -99,7 +101,7 @@ function theRange(L) {
 // one frame, back to front. L is the world position of the screen's left edge; nearer things slide further when you look around: M for the street, N for our garden
 const spotAt = (name, off, x0, y0, x1, y1, inks) => zone(name, x0 - off, y0 + oy, x1 - off, y1 + oy, inks);
 function scenery(t, L, M, midShift) {                // everything far or slow: sky, mountains, water, houses, windows
-  const shore = HORIZON + oy - 1, fresh = back.t === undefined || Math.abs(t - back.t) > .5; back.t = t; back.M = M; back.turn = back.turn + 1 & 3;
+  const shore = HORIZON + oy - 1, fresh = back.t === undefined || Math.abs(t - back.t) > .5 || L !== back.L; back.t = t; back.M = M; back.L = L; back.turn = back.turn + 1 & 3;
   ZONES = []; spotAt('peaks', 0, 0, HORIZON - 46, W, HORIZON - 8);
   paintSky(t, L, fresh); buf.set(back.sky); theSun(t, L); theRange(L);
   LIGHTS.forEach(([x0, y0, x1, y1], i) => spotAt('window' + i, M, x0 - 1, y0 - 1, x1, y1)); FLEET.forEach((c, i) => spotAt('car' + i, M, c.x, c.y - c.h, c.x + c.w, c.y));
@@ -114,7 +116,7 @@ function show() {                                    // send only the rows that 
 }
 function render(t) {
   const L = Math.round(cx - W / 2), midShift = Math.round(look * 1.6), nearShift = Math.round(look * 2.6), M = L + midShift, N = L + nearShift;
-  if (back.t === undefined || back.stale || M !== back.M || t < back.t || t - back.t > TICK) { back.stale = false; scenery(t, L, M, midShift); } else buf.set(back.all); ZONES = back.zones.slice();
+  if (back.t === undefined || back.stale || M !== back.M || L !== back.L || t < back.t || t - back.t > TICK) { back.stale = false; scenery(t, L, M, midShift); } else buf.set(back.all); ZONES = back.zones.slice();
 
   // across the street
   doors(t, M); walkers(0, t, M); for (const c of FLEET) stamp(c.art, c.x - M, c.y + oy);
@@ -154,18 +156,18 @@ function windowPaint(l) {                            // the glass you can actual
 function smokeFrom(x, y, t, L) { const c = pack([186, 160, 172]); for (let i = 0; i < 13; i++) { const q = (t * .07 + i / 13) % 1, r = 1 + q * 6, X = x - L + q * q * 34 * (.7 + wind(x, t) * .6) + Math.sin(q * 7 + i) * 2, Y = y + oy - q * 34; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (a * a + b * b < r * r && bay(X + a | 0, Y + b | 0) < (1 - q) * .62) put(X + a, Y + b, c, 6); } }
 const GEESE = Array.from({length: 16}, (_, f) => { // geese heading home: long neck, two-part wings that fold on the way up
   const p = new Sprite(26, 26, 13, 13), a = f / 16 * 6.2832, up = Math.sin(a), tip = Math.sin(a - .9), wing = (dx, s) => { const ex = dx - .5, ey = -up * 4.2, tx = ex + 3.4, ty = ey - tip * 4.6; p.tube(dx, 0, ex, ey, 1.7, 1.4, K.PLUM, s); p.tube(ex, ey, tx, ty, 1.3, .6, K.PLUM, s - .6); }; wing(-.5, 1.6); p.tube(-4, .2, 3, 0, 1, 1.6, K.GREY, 1.6); p.tube(-3, 0, -8.5, -1, .9, .7, K.INK, 2.6); p.put(-10, -1, K.INK, 3); p.tube(3, 0, 5.5, -.2, 1, .7, K.INK, 3); wing(.8, 3); return p; });
-function flock(t, L) { const q = (t + 14) % 64; if (q > 44) return; for (let i = 0; i < 5; i++) { const k = Math.ceil(i / 2), sd = i & 1 ? 1 : -1, x = 640 - q * 21 + k * 21 - L, y = Math.max(84 + oy, 32) + Math.sin(t * .5) * 4 + k * 8 * sd + k * 2 + Math.sin(t * .9 + i * 2) * 1.5; if (x > -20 && x < W + 20) zone('goose' + i, x - 11, y - 8, x + 8, y + 8), cast(GEESE[Math.floor(t * 15 + i * 5) & 15], x, y, 1); } }
+function flock(t, L) { const q = (t + 9.5) % 64; if (q > 50) return; for (let i = 0; i < 5; i++) { const k = Math.ceil(i / 2), sd = i & 1 ? 1 : -1, x = 745 - q * 21 + k * 21 - L, y = Math.max(84 + oy, 32) + Math.sin(t * .5) * 4 + k * 8 * sd + k * 2 + Math.sin(t * .9 + i * 2) * 1.5; if (x > -20 && x < W + 20) zone('goose' + i, x - 11, y - 8, x + 8, y + 8), cast(GEESE[Math.floor(t * 15 + i * 5) & 15], x, y, 1); } }
 const stamp = (p, x, y) => { for (let b = 0; b < p.h; b++) for (let a = 0; a < p.w; a++) { const v = p.d[b * p.w + a]; if (v) put(x + a - p.ox, y + b - p.oy, LUT[v]); } }, truckArt = (() => { const p = new Sprite(92, 42, 4, 36); truck(p, 0, 0, 82, GREEN); return p; })();
 const vanArt = (() => { const p = new Sprite(88, 40, 4, 34); odyssey(p, 0, 0, 79); return p; })();
 const bikeArt = (() => { const p = new Sprite(20, 14, 9, 12); for (const x of [-4, 4]) { p.ell(x, -3, 3, 3, DARK, 2); p.ell(x, -3, 1.4, 1.4, WHITE, 5); } p.line(-4, -4, 0, -7, WHITE, 6); p.line(0, -7, 4, -4, WHITE, 6); p.line(-4, -4, -3, -9, WHITE, 6); p.line(-5, -9, -2, -9, TAIL, 6); p.box(1, -9, 4, -8, DARK, 3); return p; })();
 const carArt = portrait(58, 30, p => mini(p, 0, 0, 57, TAIL, true)), homeArt = portrait(72, 48, p => iceCream(p, 0, 0, 70));
 // who drives by, in order: [what, seconds until the next one, speed]
-const TRAFFIC = [['ice cream', 17, 72], ['car', 12, 88], ['bus', 22, 46], ['car', 12, 80]], LAP = TRAFFIC.reduce((n, r) => n + r[1], 0);
+const TRAFFIC = [['ice cream', 17, 72], ['car', 13, 88], ['bus', 24, 46], ['car', 13, 88]], LAP = TRAFFIC.reduce((n, r) => n + r[1], 0);
 const COMMUTERS = [portrait(72, 32, p => wagon(p, 0, 0, 70, SAGE)), portrait(60, 32, p => beetle(p, 0, 0, 58, BLUE)), portrait(72, 32, p => wagon(p, 0, 0, 70, CLAY)), portrait(58, 30, p => mini(p, 0, 0, 56, SLATE))];
 function passing(t, L) {
-  let q = (t + 4) % LAP, n = 0; while (q >= TRAFFIC[n][1]) q -= TRAFFIC[n++][1]; const [kind, , speed] = TRAFFIC[n], x = 660 - q * speed - L, y = 317 + oy, bump = Math.sin(t * 11) > .8 ? 1 : 0; if (x < -120 || x > W + 60) return;
+  let q = (t + 5.1) % LAP, n = 0; while (q >= TRAFFIC[n][1]) q -= TRAFFIC[n++][1]; const [kind, , speed] = TRAFFIC[n], x = 740 - q * speed - L, y = 317 + oy, bump = Math.sin(t * 11) > .8 ? 1 : 0; if (x < -120 || x > W + 60) return;
   if (kind === 'bus') schoolBus(t, x, y, bump, L);
-  else { const art = kind === 'car' ? COMMUTERS[(Math.floor((t + 4) / LAP) * 2 + (n >> 1)) % 4] : homeArt; zone(kind === 'car' ? 'car10' : 'car9', x, y - (kind === 'car' ? 22 : 34), x + art.w - 12, y); throwShade(art, x, y - 2, 1, 317, L, .4); stamp(art, x, y + bump); }
+  else { const art = kind === 'car' ? COMMUTERS[(Math.floor((t + 5.1) / LAP) * 2 + (n >> 1)) % 4] : homeArt; zone(kind === 'car' ? 'car10' : 'car9', x, y - (kind === 'car' ? 22 : 34), x + art.w - 12, y); throwShade(art, x, y - 2, 1, 317, L, .4); stamp(art, x, y + bump); }
   const c = pack([255, 226, 160]); for (let i = 0; i < 62; i++) { const w = 1.5 + i * .2; for (let j = -w; j <= w; j++) { const l = (1 - i / 62) * 7 * (1 - Math.abs(j) / w * .6) + bay(x - i | 0, j | 0) - .5 | 0; if (l > 0) put(x - i, y - 7 + i * .1 + j, c, l); } }
 }
 let GLOW = null;

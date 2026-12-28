@@ -14,6 +14,7 @@ Files are joined in this order and share one scope, so a name can only be used o
 | `core.js` | maths, noise, colours (`RAMP`), and `Sprite`, which everything is drawn with |
 | `sky.js` | sky colours and sampling |
 | `street.js` | everything that stands still: houses, trees, garden, vehicle shapes, clouds |
+| `garden.js` | the near end of the garden, seen only on tall screens |
 | `walkers.js` | people and dogs on the pavements |
 | `clicks.js` | click zones, what each click does, all the speech lines (`TALK`, `GREET`) |
 | `people.js` | doors, picnic, patio, Kory |
@@ -22,7 +23,7 @@ Files are joined in this order and share one scope, so a name can only be used o
 | `cars.js` | van door, truck tailgate, the garage and its 1957 Chevrolet, the school bus |
 | `shadows.js` | evening shadows |
 | `render.js` | the screen, and `render(t)`: one frame, back to front |
-| `main.js` | the loop (up to 120 a second, `govern` lowers it on slow machines), mouse, loading |
+| `main.js` | swiping along the street, the loop (up to 120 a second, `govern` lowers it on slow machines), mouse, loading |
 | `dev.js` | test tools, left out of the published file |
 
 Good to know:
