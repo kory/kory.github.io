@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1a2c">
+<meta name="apple-mobile-web-app-title" content="EMMERS">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>EMMERS SMASH</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1b1a2c;color:#ffeccb;
@@ -28,13 +31,16 @@
     margin:0;padding:10px 20px;background:#1b1420e6;font-size:14px;white-space:nowrap}
   kbd{display:inline-block;font:700 12px ui-monospace,Menlo,monospace;padding:3px 7px;margin-right:5px;border:1px solid #ffeccb55;border-bottom-width:3px;border-radius:4px;background:#3a2a3a;color:#ffd07c}
   .playing #start{display:none}
-  #pause,.touch #start #keys,#start #taps{display:none}
+  #pause,#tip,.touch #start #keys,#start #taps{display:none}
+  .nofull #tip{display:block;margin:0;padding:6px 12px;background:#e8a04c;color:#2a1a24;font:700 13px/1.35 ui-monospace,Menlo,monospace;text-align:center}
   .touch #start #taps{display:flex}
   .touch #menu{top:21%;bottom:46px;gap:7px}
   .touch #chapters{margin-top:auto}
   .touch #go{font-size:22px;padding:8px 40px;margin-bottom:4px}
   .touch #nar{font-size:13px;padding:7px 12px}
   .touch #chapters button{padding:9px 9px}
+  .nofull #tip{order:1;margin-top:auto}
+  .nofull #chapters{order:2;margin-top:0}
   .touch #start p{font-size:12px;padding:5px 14px;bottom:5px}
   .mouse.playing{cursor:default}
   .touch.playing #pause,.mouse.playing #pause{display:block;position:absolute;right:calc(10px + var(--sr,0px));bottom:10px;width:46px;height:46px;border:2px solid #ffeccb66;border-radius:50%;
@@ -50,6 +56,7 @@
   <div id="menu">
     <button id="go">PLAY</button>
     <label id="nar"><input type="checkbox" id="narrate" checked> Read the story aloud</label>
+    <div id="tip">For full screen on iPhone: tap Share, then Add to Home Screen</div>
     <div id="chapters"><span>Start at:</span><button>1 Sheep</button><button>2 Bread</button><button>3 Storm</button><button>4 Cross</button><button>5 Devil</button><button>6 Heaven</button></div>
   </div>
   <p id="keys"><span><kbd>Any key</kbd> Smash</span><span><kbd>&larr;</kbd><kbd>&rarr;</kbd> or <kbd>Mouse</kbd> Steer</span><span><kbd>Hold Esc</kbd> Pause</span><span><kbd class="mod">Ctrl</kbd><kbd>Shift</kbd><kbd>R</kbd> Restart</span></p>
@@ -1074,6 +1081,9 @@ if (/Mac/.test(navigator.platform)) document.querySelector('.mod').textContent =
 const app = document.getElementById('app'), touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches || !!window.FORCE_TOUCH;
 let turned = false, VW = innerWidth, VH = innerHeight, ROWS = touch ? 230 : 270, inL = 0, inR = 0;   // inL, inR: room for a notch, in game pixels
 document.body.classList.toggle('touch', touch);
+// iPhones only let videos go full screen; there, a game has to be opened from the Home Screen to lose the browser's bars
+const page = document.documentElement, goFull = page.requestFullscreen || page.webkitRequestFullscreen, fullNow = () => document.fullscreenElement || document.webkitFullscreenElement;
+document.body.classList.toggle('nofull', touch && !goFull && !navigator.standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
 function resize() {
   turned = touch && innerHeight > innerWidth; VW = turned ? innerHeight : innerWidth; VH = turned ? innerWidth : innerHeight;
   app.classList.toggle('turned', turned); app.style.width = VW + 'px'; app.style.height = VH + 'px'; app.style.transform = turned ? `translateX(${innerWidth}px) rotate(90deg)` : '';
@@ -2103,12 +2113,12 @@ document.getElementById('go').onclick = () => play();
 async function play() {
   if (!audio) { buildAudio(new AudioContext()); loadVoices(); }
   audio.resume(); narrate = document.getElementById('narrate').checked; playing = true; paused = false; idle = 0; document.body.classList.add('playing'); document.activeElement.blur();
-  try { await document.documentElement.requestFullscreen(); await navigator.keyboard?.lock?.(); } catch {}
+  try { if (!fullNow()) await goFull?.call(page, {navigationUI: 'hide'}); await navigator.keyboard?.lock?.(); } catch {}
   if (touch) { try { await screen.orientation.lock('landscape'); } catch {} try { awake = await navigator.wakeLock.request('screen'); } catch {} }   // Android turns by itself; iPhones use the turned view above
 }
 let awake = null, paused = false;
-function stop() { playing = false; paused = true; document.getElementById('go').textContent = 'RESUME'; document.body.classList.remove('playing'); audio?.suspend(); awake?.release?.(); awake = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && playing) stop(); setTimeout(resize, 200); });
+function stop() { playing = false; paused = true; document.getElementById('go').textContent = 'RESUME'; document.body.classList.remove('playing'); audio?.suspend(); awake?.release?.(); awake = null; if (fullNow()) (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {}); }
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!fullNow() && playing) stop(); setTimeout(resize, 200); });
 document.addEventListener('visibilitychange', () => { if (!audio) return; if (document.hidden) audio.suspend(); else if (playing) audio.resume(); });
 addEventListener('orientationchange', () => setTimeout(resize, 250));
 { const b = document.getElementById('pause'); let t0 = 0, id = 0; const end = () => { clearInterval(id); b.style.setProperty('--hold', '0%'); };   // hold for a second, so little hands do not stop the game
