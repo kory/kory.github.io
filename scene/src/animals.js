@@ -47,6 +47,6 @@ function gulls(t, L) {
 }
 /* ---------- fireflies, coming out as the light goes ---------- */
 function fireflies(t, L) {
-  const hot = pack([250, 255, 170]), soft = pack([206, 236, 96]); for (let i = 0; i < 116; i++) { const far = i % 4 === 0, wx = X0 + (i + cell(i, 110)) * WORLD / 116 + Math.sin(t * (.23 + cell(i, 111) * .25) + i) * 13 + Math.sin(t * .9 + i * 3) * 3, wy = far ? 252 + cell(i, 112) * 22 + NARROW : 346 + cell(i, 112) * 62, x = wx - L, y = wy + oy + Math.sin(t * (.4 + cell(i, 113) * .4) + i * 2) * 6; if (x < -4 || x > W + 4) continue;
+  const hot = pack([250, 255, 170]), soft = pack([206, 236, 96]); for (let i = 0; i < 92; i++) { const far = i % 4 === 0, wx = X0 + (i + cell(i, 110)) * WORLD / 92 + Math.sin(t * (.23 + cell(i, 111) * .25) + i) * 13 + Math.sin(t * .9 + i * 3) * 3, wy = far ? 252 + cell(i, 112) * 22 + NARROW : 346 + cell(i, 112) * 62, x = wx - L, y = wy + oy + Math.sin(t * (.4 + cell(i, 113) * .4) + i * 2) * 6; if (x < -4 || x > W + 4) continue;
     const g = Math.pow(Math.max(0, Math.sin(t * (.7 + cell(i, 114) * .7) + i * 1.7)), 2.2); if (g < .06) continue; const r = far ? 2 : 5; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const l = (1 - Math.hypot(a, b) / (r + .6)) * g * 10 + bay(x + a | 0, y + b | 0) - .6 | 0; if (l > 0) put(x + a, y + b, soft, l); } put(x, y, hot, 4 + g * 12 | 0); if (!far && g > .55) put(x + 1, y, hot, 10); }
 }

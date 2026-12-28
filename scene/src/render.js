@@ -1,9 +1,9 @@
 /* ---------- the screen ---------- */
 const cv = document.getElementById('view'), ctx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)'); let W = 0, H = 0, img, buf, cx = 256, oy = 0, clock = 0, aim = 0, look = 0, hillCol = null;
 // cx is the middle of the view, in world units: home, plus however far a finger has dragged it
-let home = 256, strolled = 0; const stroll = d => { const lo = X0 + W / 2 + 10, hi = X0 + WORLD - W / 2 - 10; cx = lo < hi ? clamp(home + strolled + d, lo, hi) : home; if (lo < hi) strolled = cx - home; return lo < hi; };
+let home = 256, strolled = 0; const stroll = d => { const lo = 14 + W / 2, hi = 616 - W / 2; cx = lo < hi ? clamp(home + strolled + d, lo, hi) : home; if (lo < hi) strolled = cx - home; return lo < hi; };
 function resize() {
-  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.max(1, r.width * dpr), h = Math.max(1, r.height * dpr), tall = w / h < .8, k = Math.max(1, tall ? Math.round(h / 440) : Math.max(Math.round(h / 372), Math.floor(Math.min(w / 500, h / 284)))), nw = Math.min(WORLD - 16, Math.ceil(w / k)), nh = Math.ceil(h / k);
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.max(1, r.width * dpr), h = Math.max(1, r.height * dpr), tall = w / h < .8, k = Math.max(1, tall ? Math.round(h / 440) : Math.max(Math.round(h / 372), Math.floor(Math.min(w / 500, h / 284)), Math.ceil(w / (WORLD - 20)))), nw = Math.min(WORLD - 16, Math.ceil(w / k)), nh = Math.ceil(h / k);
   if (nw === W && nh === H) return; W = nw; H = nh; cv.width = W; cv.height = H; back.shown = null; img = ctx.createImageData(W, H); buf = new Uint32Array(img.data.buffer); home = tall ? 206 : 316; stroll(0); oy = tall ? H - 426 : H >= 382 ? H - 398 : Math.round((H - 382) * .84) - 16;
   { const per = r.height / H, x = (SPOTS[0][0] - Math.round(home - W / 2)) * per, y = (SPOTS[0][1] - 11 + oy) * per, hidden = [...document.querySelectorAll('h1, nav')].some(q => { const b = q.getBoundingClientRect(); return b.left - r.left < x + 11 * per && b.right - r.left > x - 11 * per && b.bottom - r.top > y; }), at = SPOTS[hidden ? 1 : 0]; SUN[0] = at[0]; SUN[1] = at[1]; }   // the sun belongs in the red; if the title would cover it, it steps out to the next gap
   bakeShadows(); paintHills(); clearBack();
@@ -107,7 +107,7 @@ function scenery(t, L, M, midShift) {                // everything far or slow: 
   LIGHTS.forEach(([x0, y0, x1, y1], i) => spotAt('window' + i, M, x0 - 1, y0 - 1, x1, y1)); FLEET.forEach((c, i) => spotAt('car' + i, M, c.x, c.y - c.h, c.x + c.w, c.y));
   drawClouds(t, L); paintWater(t, L, shore, fresh); if (shore >= 0) buf.set(back.sea.subarray(0, Math.max(0, H - shore) * W), shore * W); farShore(L, shore);
   ferry(t, L, shore); barge(t, L, shore); flock(t, L);
-  layer(mid, midShift, t); groundShade(M); treeShade(TREES[4], 292, 40, M); for (const c of FLEET) throwShade(c.art, c.x - M, c.y - 1 + oy, 1, c.y, M, .4);
+  layer(mid, midShift, t); groundShade(M); treeShade(TREES[3], 292, 40, M); for (const c of FLEET) throwShade(c.art, c.x - M, c.y - 1 + oy, 1, c.y, M, .4);
   lamps(t, M); chevyGarage(t, M); gulls(t, M); back.all.set(buf); back.zones = ZONES;
 }
 function show() {                                    // send only the rows that changed, and nothing at all if none did
@@ -120,7 +120,7 @@ function render(t) {
 
   // across the street
   doors(t, M); walkers(0, t, M); for (const c of FLEET) stamp(c.art, c.x - M, c.y + oy);
-  drawTree(TREES[4], midShift, t); smokeFrom(46, 187, t, L); smokeFrom(398, 191, t + 9, L); passing(t, M);
+  drawTree(TREES[3], midShift, t); smokeFrom(46, 187, t, L); smokeFrom(398, 191, t + 9, L); passing(t, M);
   FLEET.forEach((c, i) => { if (ago('car' + i) < 1.1) carZone(i, c.x - M, c.y + oy, c.w, c.h * .9); });
 
   // our side of the street
@@ -133,7 +133,7 @@ function render(t) {
   // our garden
   layer(near, nearShift, t); spotAt('angel', N, 201, 374, 223, 410); spotAt('urn', N, 141, 353, 163, 391); spotAt('bath', N, 394, 374, 424, 405); spotAt('lamp', N, 424, 343, 441, 399); spotAt('birdhouse', N, 354, 343, 365, 364);
   if (lampOn) lantern(t, N); else for (let y = 351; y < 360; y++) for (let x = 429; x < 435; x++) put(x - N, y + oy, ink(SLATE, 1 + (x + y & 1)));
-  patio(t, N); picnic(t, N); zone('picnic', spot[0] - 36, spot[1] - 27, spot[0] + 34, spot[1] + 6); for (const i of [3, 2, 1]) drawTree(TREES[i], nearShift, t);
+  patio(t, N); picnic(t, N); zone('picnic', spot[0] - 36, spot[1] - 27, spot[0] + 34, spot[1] + 6); for (const i of [2, 1]) drawTree(TREES[i], nearShift, t);
   if (!petting(t)) kory(t, N); pupRun(t, N); if (petting(t)) kory(t, N); birdhouse(t, N); birds(t, N); fireflies(t, N); petals(t, N); butterflies(t, N);
   spotAt('blossom1', N, 282, 296, 396, 376, PINKS); spotAt('blossom2', N, -90, 280, 90, 380, PINKS); spotAt('leaves0', N, 222, 255, 352, 340, GREENS); spotAt('leaves4', N, 510, 200 + NARROW, 625, 275 + NARROW, GREENS);
   oy += NARROW;
@@ -165,9 +165,9 @@ const carArt = portrait(58, 30, p => mini(p, 0, 0, 57, TAIL, true)), homeArt = p
 const TRAFFIC = [['ice cream', 17, 72], ['car', 13, 88], ['bus', 24, 46], ['car', 13, 88]], LAP = TRAFFIC.reduce((n, r) => n + r[1], 0);
 const COMMUTERS = [portrait(72, 32, p => wagon(p, 0, 0, 70, SAGE)), portrait(60, 32, p => beetle(p, 0, 0, 58, BLUE)), portrait(72, 32, p => wagon(p, 0, 0, 70, CLAY)), portrait(58, 30, p => mini(p, 0, 0, 56, SLATE))];
 function passing(t, L) {
-  let q = (t + 5.1) % LAP, n = 0; while (q >= TRAFFIC[n][1]) q -= TRAFFIC[n++][1]; const [kind, , speed] = TRAFFIC[n], x = 740 - q * speed - L, y = 317 + oy, bump = Math.sin(t * 11) > .8 ? 1 : 0; if (x < -120 || x > W + 60) return;
+  let q = (t + 4.55) % LAP, n = 0; while (q >= TRAFFIC[n][1]) q -= TRAFFIC[n++][1]; const [kind, , speed] = TRAFFIC[n], x = 700 - q * speed - L, y = 317 + oy, bump = Math.sin(t * 11) > .8 ? 1 : 0; if (x < -120 || x > W + 60) return;
   if (kind === 'bus') schoolBus(t, x, y, bump, L);
-  else { const art = kind === 'car' ? COMMUTERS[(Math.floor((t + 5.1) / LAP) * 2 + (n >> 1)) % 4] : homeArt; zone(kind === 'car' ? 'car10' : 'car9', x, y - (kind === 'car' ? 22 : 34), x + art.w - 12, y); throwShade(art, x, y - 2, 1, 317, L, .4); stamp(art, x, y + bump); }
+  else { const art = kind === 'car' ? COMMUTERS[(Math.floor((t + 4.55) / LAP) * 2 + (n >> 1)) % 4] : homeArt; zone(kind === 'car' ? 'car10' : 'car9', x, y - (kind === 'car' ? 22 : 34), x + art.w - 12, y); throwShade(art, x, y - 2, 1, 317, L, .4); stamp(art, x, y + bump); }
   const c = pack([255, 226, 160]); for (let i = 0; i < 62; i++) { const w = 1.5 + i * .2; for (let j = -w; j <= w; j++) { const l = (1 - i / 62) * 7 * (1 - Math.abs(j) / w * .6) + bay(x - i | 0, j | 0) - .5 | 0; if (l > 0) put(x - i, y - 7 + i * .1 + j, c, l); } }
 }
 let GLOW = null;
@@ -180,5 +180,5 @@ function butterflies(t, L) { for (let i = 0; i < 4; i++) { const x = [60, 235, 3
 function petals(t, L) { for (let i = 0; i < 40; i++) { const q = (t * (.035 + cell(i, 60) * .03) + cell(i, 61)) % 1, x = (i & 1 ? 310 : -40) + cell(i, 62) * 120 - q * (i & 1 ? 70 : -60) * (.6 + cell(i, 63)) + Math.sin(t * 1.3 + i) * 5 - L, y = 290 + cell(i, 64) * 40 + q * 90 + oy; if (q < .9) { put(x, y, ink(BLOOM, 6)); if (Math.sin(t * 4 + i) > 0) put(x + 1, y, ink(BLOOM, 5)); } } }
 const RAMPC = [0x5c3c5c, 0x844a62, 0xb45a62, 0xe07454, 0xf79a5e, 0xffbe82, 0xffdca8, 0xfff0cc].map(h => pack(rgb(h))), BANKS = [[150, 24, 34, .34, 61, .16], [110, 18, 20, .5, 67, .52], [190, 26, 25, .27, 71, .84], [84, 15, 64, .62, 79, .36]], CL = {};
 function drawClouds(t, L) {                          // low cloud drifting across the face of the range
-  BANKS.forEach(([w, h, up, v, seed, at], i) => { const span = WORLD + w, x = ((at * span + t * v) % span) + X0 - w / 2, f = t / 16 + i * .4, n = Math.floor(f), q = smooth(.5, 1, f - n), art = k => CL[i + '_' + k % 4] || (CL[i + '_' + k % 4] = cumulus(w, h, seed, k % 4 * 1.5708, 1)), show = (p, fade) => { for (let b = 0; b < h; b++) { const Y = HORIZON - up - h + b + oy | 0; for (let a = 0; a < w; a++) { const c = p.d[b * w + a]; if (c && bay(a, b) <= fade) put(x + a - w / 2 - L - Math.round(look * .7) + w / 2, Y, RAMPC[c - 1 & 7], 12); } } }; show(art(n), 1); if (q > 0) show(art(n + 1), q); });
+  BANKS.forEach(([w, h, up, v, seed, at], i) => { const span = SOWN + w, x = ((at * span + t * v) % span) + SOW - w / 2, f = t / 16 + i * .4, n = Math.floor(f), q = smooth(.5, 1, f - n), art = k => CL[i + '_' + k % 4] || (CL[i + '_' + k % 4] = cumulus(w, h, seed, k % 4 * 1.5708, 1)), show = (p, fade) => { for (let b = 0; b < h; b++) { const Y = HORIZON - up - h + b + oy | 0; for (let a = 0; a < w; a++) { const c = p.d[b * w + a]; if (c && bay(a, b) <= fade) put(x + a - w / 2 - L - Math.round(look * .7) + w / 2, Y, RAMPC[c - 1 & 7], 12); } } }; show(art(n), 1); if (q > 0) show(art(n + 1), q); });
 }
