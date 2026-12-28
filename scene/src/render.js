@@ -97,8 +97,8 @@ function theSun(t, L) {                              // half gone behind the rid
     for (let y = -r; y < r; y++) for (let x = -r; x < r; x++) if (Math.hypot(x + .5, y + .5) <= r) { const q = clamp((y + r) / r + (bay(x, y) - .5) * .3); put(sx + x, sy + y, pack(mix([255, 242, 178], [255, 172, 72], Math.round(q * 5) / 5))); }
     zone('sun', sx - r, sy - r, sx + r, sy + 7);
 }
-function firstStar(t) {                              // the first star of the evening; click it, and the girls at the picnic have something to say
-  const x = Math.round(W * (W > H ? .86 : .87)), y = W <= H ? 96 : H < 300 ? 13 : 26, a = ago('star'), wish = a < 3 ? 1 - a / 3 : 0, pulse = .5 + .5 * Math.sin(t * 2.3) * Math.cos(t * 1.1), arm = 3 + pulse * 3 + wish * 9, gold = pack([255, 240, 190]), white = pack([255, 255, 250]);
+function firstStar(t, L) {                              // the first star of the evening; click it, and the girls at the picnic have something to say
+  const x = Math.round(home + W * (W > H ? .36 : .37)) - L, y = W <= H ? 96 : H < 300 ? 13 : 26, a = ago('star'), wish = a < 3 ? 1 - a / 3 : 0, pulse = .5 + .5 * Math.sin(t * 2.3) * Math.cos(t * 1.1), arm = 3 + pulse * 3 + wish * 9, gold = pack([255, 240, 190]), white = pack([255, 255, 250]);
   for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++) { const l = (1 - Math.hypot(i, j) / (6 + pulse * 2 + wish * 3)) * (5 + pulse * 3 + wish * 5) + bay(x + i, y + j) - .6 | 0; if (l > 0) put(x + i, y + j, gold, l); }
   for (let i = 1; i <= arm; i++) for (const [u, v] of [[i, 0], [-i, 0], [0, i], [0, -i]]) put(x + u, y + v, white, clamp((1 - i / (arm + 1)) * 20, 0, 16) | 0); for (const [u, v] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) put(x + u, y + v, white, 6 + pulse * 6 | 0); put(x, y, white);
   return () => zone('star', x - 12, y - 12, x + 12, y + 12);
@@ -111,7 +111,7 @@ const spotAt = (name, off, x0, y0, x1, y1, inks) => zone(name, x0 - off, y0 + oy
 function scenery(t, L, M, midShift) {                // everything far or slow: sky, mountains, water, houses, windows
   const shore = HORIZON + oy - 1, fresh = back.t === undefined || Math.abs(t - back.t) > .5 || L !== back.L; back.t = t; back.M = M; back.L = L; back.turn = back.turn + 1 & 3;
   ZONES = []; spotAt('peaks', 0, 0, HORIZON - 46, W, HORIZON - 8);
-  paintSky(t, L, fresh); buf.set(back.sky); theSun(t, L); const star = firstStar(t); theRange(L);
+  paintSky(t, L, fresh); buf.set(back.sky); theSun(t, L); const star = firstStar(t, L); theRange(L);
   LIGHTS.forEach(([x0, y0, x1, y1], i) => spotAt('window' + i, M, x0 - 1, y0 - 1, x1, y1)); FLEET.forEach((c, i) => spotAt('car' + i, M, c.x, c.y - c.h, c.x + c.w, c.y));
   drawClouds(t, L); paintWater(t, L, shore, fresh); if (shore >= 0) buf.set(back.sea.subarray(0, Math.max(0, H - shore) * W), shore * W); farShore(L, shore);
   ferry(t, L, shore); barge(t, L, shore); flock(t, L); star(); plane(t, L);   // the star is easier to touch than a goose passing in front of it
