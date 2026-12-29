@@ -3,10 +3,10 @@
 function devTools() {
   if (!window.SCENE_AT) return false; clock = window.SCENE_AT; render(clock); const at = clock;
   const print = () => { let h = 2166136261; for (let i = 0; i < buf.length; i++) h = Math.imul(h ^ buf[i], 16777619); return (h >>> 0).toString(36); };
-  if (window.SCENE_TEST) {                           // sixteen quiet moments, then everything clicked at seven different times and watched for a while
+  if (window.SCENE_TEST) {                           // sixteen quiet moments, then everything clicked at nine different times and watched for a while
     const out = [], clicked = []; for (const lk of [0, 2.7]) for (const t of [.5, 7, 20, 33.3, 47, 64, 90.1, 133]) { look = lk; clock = t; render(t); out.push(print()); } look = 0;
     const kinds = new Set(), all = () => { for (const z of [...ZONES]) if (!z.inks && z.x1 > 0 && z.x0 < W) { const x = clamp((z.x0 + z.x1) / 2, 1, W - 1), y = z.y0 + Math.min(12, (z.y1 - z.y0) / 2), hit = findZone(x, y); if (hit) { kinds.add(hit.name.replace(/\d+$/, '') + (/car/.test(hit.name) ? hit.name.slice(3) : '')); poke(x, y); } } };
-    for (const t of [200, 271, 319, 327.5, 373, 437.5, 556]) { clock = t; render(t); all(); for (const s of [.25, .7, 1.4, 2.3, 3.6, 5.5]) { clock = t + s; render(clock); clicked.push(print()); } all(); for (const s of [5.8, 6.3, 7]) { clock = t + s; render(clock); clicked.push(print()); } }   // the second round shuts whatever the first one opened
+    for (const t of [200, 208.5, 221.5, 235.5, 253.2, 273.5, 286.5, 299.5, 556]) { road.lost = 0; road.stop = stops(BRAKE); clock = t; render(t); all(); for (const s of [.25, .7, 1.4, 2.3, 3.6, 5.5]) { clock = t + s; render(clock); clicked.push(print()); } all(); for (const s of [5.8, 6.3, 7]) { clock = t + s; render(clock); clicked.push(print()); } }   // the second round shuts whatever the first one opened
     console.log('KINDS ' + [...kinds].sort().join(' '));
     console.log('HASH ' + W + 'x' + H + ' ' + out.join(' ') + ' | ' + clicked.join(' ')); clock = at;
   }

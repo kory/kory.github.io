@@ -10,7 +10,7 @@ function govern(ms) {
   else if (!struggling && g.level && share * PACES[g.level - 1] / PACES[g.level] < .3 && ++g.calm > g.wait) { g.level--; g.calm = 0; }   // room to spare for a while: try the next one up
 }
 // swipe sideways to walk along the street; swiping up and down still scrolls the page
-let drag = null, glide = 0, dragged = false;
+let drag = null, glide = 0, dragged = false, edge = 0, drift = 0;
 let swiped = !matchMedia('(pointer: coarse)').matches; const hint = on => cv.parentNode.classList.toggle('swipe', on);
 const walkBy = d => { stroll(d); if (!swiped) { swiped = true; hint(false); } recount(); if (!running) render(clock); };
 cv.addEventListener('pointerdown', e => { dragged = false; if (e.pointerType === 'mouse' || !e.isPrimary || !PANO) return; drag = {x: e.clientX, from: e.clientX, t: e.timeStamp, v: 0}; glide = 0; });
@@ -24,6 +24,7 @@ function frame(ms) {
   if (!seen || still.matches) { running = false; return; } requestAnimationFrame(frame); effort.ticks++; govern(ms);
   const pace = Math.min(PACES[effort.level], focused ? 120 : 30); if (ms < due - 1) return; due = Math.max(due + 1000 / pace, ms);   // a calmer 30 when another window is in use
   const dt = Math.min(.1, (ms - last) / 1000), began = performance.now(); last = ms; clock += dt;
+  drift = lerp(drift, edge * 120, 1 - Math.exp(-dt * 4)); if (Math.abs(drift) > 1) { const was = cx; stroll(drift * dt); if (cx !== was) recount(); }
   if (glide) { walkBy(glide * dt); glide *= Math.exp(-dt * 3.5); if (Math.abs(glide) < 5) glide = 0; } look += (aim - look) * Math.min(1, dt * 1.6); render(clock); chatter(); effort.busy += performance.now() - began;
   const nudge = `translateY(${(clock * 1.25 & 1) * 6 - 3}px)`; if (arrow && nudge !== nudged) arrow.style.transform = nudged = nudge;
 }
@@ -34,7 +35,9 @@ still.addEventListener('change', start); document.addEventListener('visibilitych
 new ResizeObserver(() => { resize(); if (PANO && !swiped) hint(stroll(0)); if (PANO) render(clock); }).observe(cv.parentNode);
 cv.addEventListener('click', e => { if (!PANO || dragged) { dragged = false; return; } poke(...spotOf(e)); render(clock); if (still.matches) setTimeout(() => { clock += 6; render(clock); }, 1800); });
 cv.addEventListener('pointermove', e => { if (PANO) cv.style.cursor = findZone(...spotOf(e)) ? 'pointer' : ''; });
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse') aim = (e.clientX / innerWidth - .5) * 7; }, {passive: true});
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; aim = (e.clientX / innerWidth - .5) * 7;
+  const b = cv.getBoundingClientRect(), u = (e.clientX - b.left) / b.width, near = .09; edge = e.target !== cv ? 0 : u < near ? u / near - 1 : u > 1 - near ? (u - 1) / near + 1 : 0;   // near the left or right edge the view glides that way, faster the closer it is
+}, {passive: true}); document.documentElement.addEventListener('mouseleave', () => { edge = 0; });
 
 const load = async src => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return {w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data}; };
 Promise.all([load('__SKY__'), load('__PANO__')]).then(([a, b]) => {

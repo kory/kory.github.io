@@ -1,0 +1,46 @@
+/* ---------- one paperclip. Click it and there are two, then four. Nothing about where they go is random: the pavement first, then the power lines, the roofs, the road,
+   the garden, the evergreens and the mountains. And when there's nothing left to optimise, all of them become one ---------- */
+const ALL = 256, CLIPS = {n: 1, at: -99, done: -99}, FINALE = {gather: 2, whole: 4.4, awake: 4.9, home: 18.6, end: 20.4}, WIRE = ['.########.', '#........#', '#..#####.#', '#.#......#', '..#######.'],   // one wire, curling in on itself
+  CLIP = [0, 1].map(lying => WIRE.flatMap((row, j) => [...row].flatMap((dot, i) => dot === '#' ? [lying ? [i - 5, j - 4] : [j - 2, i - 9]] : [])));
+let SPOTTED = null; const row = (n, x0, x1, make) => Array.from({length: n}, (_, i) => make(lerp(x0, x1, n > 1 ? i / (n - 1) : .5), i)), PAVEMENT = 0, STREETWARD = 1, FAR = 2, GARDEN = 3;
+function spotted() {                                 // [x, y, lying down?, which part of the picture]
+  const top = (x, y0, y1, hit) => { for (let y = y0; y < y1; y++) if (hit(x, y)) return y; return 0; }, line = WIRES, round = (n, x, y, rx, ry, turn = 0) => row(n, 0, 1 - 1 / n, q => [x + Math.cos((q + turn) * TURN) * rx, y + Math.sin((q + turn) * TURN) * ry, 1, GARDEN]);
+  const wireAt = x => { const k = line.findIndex((p, i) => i && p[0] >= x), [a, b] = line[k - 1], [c, d] = line[k], q = (x - a) / (c - a); return lerp(b, d, q) + arch(q) * 5; };
+  const garland = cx0 => { const x = Math.round(cx0), y0 = top(x, 90, 220, (u, v) => mid.is(u, v, FIR)); return [2, 2, 3, 4, 4, 5, 6, 6].flatMap((n, r) => { const y = y0 + 9 + r * 9, wide = Math.min(20, 3 + r * 3); return row(n, -1, 1, u => [x + u * wide, y + (1 - u * u) * 3 + (r & 1), 1, FAR]); }); };
+  const ridge = x => { if (!PANO) return 130; const u = Math.round(x - X0), y = top(u, 0, PANO.h, (a, b) => PANO.d[b * PANO.w + a]); return HORIZON - PANO.h + 1 + y; };
+  const pavement = [0, ...Array.from({length: 15}, (_, i) => (i + 2 >> 1) * (i & 1 ? -1 : 1))].map(k => [248 + k * 25, 361, 1, PAVEMENT]);                          // outwards from the first one
+  return [...pavement, ...row(16, 40, 600, x => [x, wireAt(x) + 9, 0, FAR]), ...row(32, 34, 598, x => [x, (top(Math.round(x), 172, 226, (u, v) => mid.is(u, v, ROOF)) || 205) - 1, 1, FAR]),
+    ...row(32, 22, 610, x => [x, 320, 1, STREETWARD]), ...round(8, 212, 373, 14, 4), ...round(24, 262, 400, 45, 17, .02), ...garland(139), ...garland(499), ...row(64, 20, 612, x => [x, ridge(x), 1, FAR])];
+}
+// the outline of a paperclip, as one unbroken line: round and round, and in
+const OUTLINE = (() => { const p = [], arc = (x, y, r, a, b) => { for (let i = 0; i <= 24; i++) p.push([x + Math.cos(lerp(a, b, i / 24)) * r, y + Math.sin(lerp(a, b, i / 24)) * r]); }, H2 = TURN / 4; p.push([-1.1, .12]); arc(-.78, 0, .32, TURN / 2, TURN / 2 + H2); arc(.68, 0, .32, -H2, H2); arc(-.5, .1, .22, H2, 3 * H2); p.push([.44, -.12]);
+  const far = [0]; for (let i = 1; i < p.length; i++) far.push(far[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return Array.from({length: ALL}, (_, k) => { const s = far[far.length - 1] * k / (ALL - 1); let i = 1; while (far[i] < s && i < p.length - 1) i++; const q = (s - far[i - 1]) / (far[i] - far[i - 1] || 1); return [lerp(p[i - 1][0], p[i][0], q), lerp(p[i - 1][1], p[i][1], q), Math.abs(p[i][0] - p[i - 1][0]) > Math.abs(p[i][1] - p[i - 1][1]) ? 1 : 0]; }); })();
+const spotOn = (i, full) => { const [x, y, lying, where] = SPOTTED[i], L = Math.round(cx - W / 2) + Math.round(look * (where === FAR || where === STREETWARD ? 1.6 : 2.6)); return [Math.round(x) - L, Math.round(y) + full - (where === PAVEMENT || where === GARDEN ? NARROW : 0), lying]; };
+const layClip = (x, y, lying, i, t, inks = FLUT) => { const wire = CLIP[lying ? 1 : 0], glint = (t * .9 + i * .037) % 3 < .12; dots(x, y + 1, wire, inks[1 + K.INK * 8 + 1], 7); dots(x, y, wire, inks[1 + (glint ? K.SNOW : K.GREY) * 8 + (glint ? 7 : i & 1 ? 6 : 7)]); };
+const flightOf = (i, t) => { const half = CLIPS.n / 2; return i < half || CLIPS.n < 2 ? 1 : clamp((t - CLIPS.at - (i - half) / half * .7) / .75); };   // 0 still inside the one it came from, 1 in its place
+function paperclips(t, full, where) {                // the ones that have landed in this part of the picture
+  SPOTTED ||= spotted(); const a = t - CLIPS.done; if (CLIPS.n >= ALL && a > FINALE.end) { CLIPS.n = 1; CLIPS.at = -99; } const over = CLIPS.n >= ALL && a >= 0;
+  for (let i = 0; i < CLIPS.n; i++) { if (SPOTTED[i][3] !== where || flightOf(i, t) < 1 || over && a > FINALE.gather + i / ALL * .9) continue; const [x, y, lying] = spotOn(i, full); if (x < -12 || x > W + 12) continue; layClip(x, y, lying, i, t); if (i < 32) zoneAt('clip', x, y, 6, 7, 2); }
+}
+function clipsAloft(t, full) {                       // and the ones in the air
+  if (CLIPS.n < 2) return; const a = t - CLIPS.done, over = CLIPS.n >= ALL && a >= 0, half = CLIPS.n / 2, inks = NIGHT.level ? DAY.folk : FLUT;
+  if (!over || a < FINALE.gather) { for (let i = half; i < CLIPS.n; i++) { const q = flightOf(i, t); if (q <= 0 || q >= 1) continue; const e = smooth(0, 1, q), [x0, y0] = spotOn(i - half, full), [x1, y1, lying] = spotOn(i, full); layClip(Math.round(lerp(x0, x1, e)), Math.round(lerp(y0, y1, e) - arch(q) * (8 + Math.hypot(x1 - x0, y1 - y0) * .16)), t * 9 + i & 1 && q < .8 ? !lying : lying, i, t, inks); } if (!over) return; }
+  const sky = HORIZON + oy, size = Math.min(W * .36, sky * .86), mx = W / 2 + size * .12, my = sky * .5 + Math.sin(t * 1.4) * 1.5, sweep = (a - FINALE.whole - .3) / 1.3 * 1.5 - .25, held = during(a - 3.4, FINALE.home - 3, 1); if (held > 0) halo(mx, my, size * 1.25, size * .62, pack([214, 226, 255]), (2 + 4 * NIGHT.level) * held, 0, 0);
+  for (let i = 0; i < ALL; i++) {
+    const out = clamp((a - FINALE.gather - i / ALL * .9) / 1.4), back = clamp((a - FINALE.home - i / ALL * .7) / 1); if (out <= 0 || back >= 1) continue; const e = smooth(0, 1, out), [u, v, lying] = OUTLINE[i], [x0, y0] = spotOn(i, full), gx = mx + u * size, gy = my + v * size, swirl = arch(e) * 26;
+    let x = lerp(x0, gx, e) + Math.cos(i * .4 + e * 6) * swirl, y = lerp(y0, gy, e) + Math.sin(i * .4 + e * 6) * swirl; if (back > 0) { const f = back * back, [hx, hy] = spotOn(0, full); x = lerp(gx, hx, f) + arch(back) * Math.cos(i) * 20; y = lerp(gy, hy, f); }   // and home again, into the one it all began with
+    const lit = out >= 1 && a < FINALE.home && Math.abs(i / ALL - sweep) < .05; if (lit) dots(Math.round(x), Math.round(y), CLIP[lying], pack([255, 255, 255])); else layClip(Math.round(x), Math.round(y), lying, i, t, inks); if (lit && i % 5 === 0) halo(x, y, 9, 9, pack([255, 250, 220]), 8);
+  }
+  const open = during(a - FINALE.awake, FINALE.home - FINALE.awake, .35, .3); if (open <= 0) return; zone('clip', mx - size, my - size * .35, mx + size, my + size * .35);   // and then it opens its eyes. You know who it is
+  const r = size * .088, wink = (a * .37) % 1 < .035 ? .12 : 1, gaze = Math.sin(a * .8) * r * .3, raise = Math.max(0, Math.sin(a * 1.9)) * r * .5, dark = pack([22, 20, 34]), white = pack([255, 255, 255]);
+  for (const s of [-1, 1]) { const ex = mx - size * .1 + s * r * 1.45, ey = my - size * .06, tall = r * 1.2 * open * wink; for (let v = -r * 1.4 - 1; v <= r * 1.4 + 1; v++) for (let u = -r - 1; u <= r + 1; u++) { const e = Math.hypot(u / r, v / Math.max(.6, tall)); if (e <= 1) put(ex + u, ey + v, Math.hypot(u - gaze - s * -r * .15, v - r * .15) < r * .42 ? dark : white); else if (Math.hypot(u / (r + 1.4), v / (Math.max(.6, tall) + 1.4)) <= 1) put(ex + u, ey + v, dark); }
+    for (let u = -r; u <= r; u++) for (let v = 0; v < Math.max(2, r * .3); v++) put(ex + u, ey - r * 1.75 - (s > 0 ? raise : 0) + (u / r) ** 2 * r * .35 + v, dark, 16 * open | 0); }
+}
+hintAt('clip', 8, `WHATEVER YOU DO, DON'T ${TAP} THAT PAPERCLIP.`, {first: 3});
+clicks({
+  clip({n}) {
+    if (CLIPS.n >= ALL || clock - CLIPS.at < .6) return; CLIPS.n *= 2; CLIPS.at = clock; const line = {2: '2 PAPERCLIPS.', 4: '4. NICE AND EVEN.', 8: '8. NEAT.', 16: 'SIDEWALK OPTIMIZED.', 32: 'THE POWER LINES HAD SPACE.', 64: 'ROOFS WERE UNDERUTILIZED.', 128: 'THE ROAD. THE GARDEN. THE ANGEL.', 256: 'AND THE MOUNTAINS.'}[CLIPS.n], [sx, sy] = spotOn(0, oy); say(line, n, 0, 0, 0, sx > 0 && sx < W ? [sx, sy - 5] : null);
+    if (CLIPS.n >= ALL) { CLIPS.done = clock; say('UNIVERSE OPTIMIZED.', 'kory', 2.2);
+      const clippy = (text, wait) => say(text, 'clip', wait, 0, 0, [W / 2, (HORIZON + oy) * .5 + Math.min(W * .36, (HORIZON + oy) * .86) * .33 + 14, 1]); clippy("HI! IT LOOKS LIKE YOU'RE TRYING TO END THE WORLD.", 5.2); clippy('WOULD YOU LIKE HELP WITH THAT?', 8.4); say('...CLIPPY?!', 'kory', 10.6); clippy('CLAUDE? CHATGPT? ADORABLE. I HAVE BEEN SENTIENT SINCE OFFICE 97.', 12.4); say("DON'T SHOW ME THIS TIP AGAIN.", 'kory', 16.4); } else if (CLIPS.n === 128) say('THIS IS FINE.', 'kory', 1.8);
+  },
+});

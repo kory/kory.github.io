@@ -1,43 +1,44 @@
-/* ---------- the near end of the garden, which only tall screens reach: everything here stays below y 416 ---------- */
-{
-  const P = near, R = seeded(123), pick = a => a[R() * a.length | 0], between = (a, b) => a + R() * (b - a);
-  const bush = (x, y, a, b, leaf, flowers, n) => { blob(P, x, y, a, b, x + 400 | 0, leaf, 3); scatter(R, n, x, y, a, b, (u, v) => { v = Math.max(417, v - 1); const m = pick(flowers); P.put(u, v, m, between(4, 7)); P.put(u + 1, v, m, 3.6); P.put(u, v - 1, m, 6.6); }); };
-  const bloom = (x, y, h, m) => { h = Math.min(h, y - 420); P.line(x, y, x, y - h, LEAF, 3); P.line(x - 1, y - 1, x - 2, y - h * .5, LEAF, 5); P.line(x + 1, y - 1, x + 2, y - h * .4, LEAF, 4); P.ell(x + .5, y - h - 1, 1.6, 1.8, m, 4.4); };
-  const fern = (x, y, r, m) => { for (let i = 0; i < 11; i++) { const a = -Math.PI * (i + .5) / 11, q = r * (.75 + R() * .3); for (let k = 0; k < q; k++) P.put(x + Math.cos(a) * k, Math.max(417, y + Math.sin(a) * k * .8 + k * k * .03), m, 2.6 + k / q * 3.4); } };
-  const drift = (x0, x1, y0, y1, n, flowers) => { for (let i = 0; i < n; i++) bloom(between(x0, x1), between(y0, y1), between(5, 9), pick(flowers)); };
+/* ---------- the near end of the garden, seen from the porch, which only phones and other tall screens reach ---------- */
+{ // left to right, as it really is: shrubs, the sunken driveway, the brick path, the lawn with its border of rocks, the paver path down to the pink steps, more shrubs
+  const FROM = 417, sheet = drawing(WORLD, TALL, -X0, 0, P => {   // painted on its own sheet, and only the rows from here down are used: ordinary screens end above it
+    P.d.set(near.d); const R = seeded(123), between = ranged(R), pathX = y => 456 - (y - FROM) * .25, pathW = y => 18 + (y - FROM) * .35, border = x => 421 + Math.pow(clamp((x - 206) / 212), 1.7) * 8;
+    const shrub = (x, y, a, b, m, tips, n) => { blob(P, x, y, a, b, x + 400 | 0, m, 2.8); scatter(R, n, x, y - 1, a, b, (u, v) => P.put(u, v, tips, between(3.6, 6.4))); };
+    const fern = (x, y, r) => { for (let i = 0; i < 13; i++) { const a = -Math.PI * (i + .5) / 13, q = r * between(.75, 1.05); for (let k = 0; k < q; k++) P.put(x + Math.cos(a) * k, y + Math.sin(a) * k * .8 + k * k * .03, LEAF, 2.6 + k / q * 3.4); } };
+    const light = (x, y) => { P.box(x, y - 7, x + 1, y + 1, DARK, 1); P.box(x - 1, y - 8, x + 2, y - 6, LAMP, 7); P.box(x - 3, y - 9, x + 4, y - 8, DARK, 2); P.box(x - 2, y - 10, x + 3, y - 9, SLATE, 3); };   // along the edge of a path, and nowhere else
 
-  // green stuff creeping over the bare soil
-  for (let i = 0; i < 150; i++) { const x = between(203, 438), y = between(420, 447); P.ell(x, y, between(1.5, 4), 1.3, pick([HEDGE, LEAF, SAGE]), between(2, 4), .5); if (R() < .3) P.put(x, y - 1, pick([WHITE, DAFF, BLOOM]), 6); }
-  // left and right, along the hedges
-  for (const [x, y, a, b, f] of [[-62, 429, 15, 9, [LILAC]], [2, 434, 20, 10, [WHITE, DAFF]], [66, 430, 17, 10, [BLOOM, TULIP]], [528, 432, 18, 10, [BLOOM, WHITE]], [590, 434, 20, 10, [LILAC]], [648, 430, 16, 9, [TULIP, BLOOM]]]) bush(x, y, a, b, HEDGE, f, a * 2.4);
-  for (const [x, y] of [[-30, 440], [36, 442], [102, 440], [560, 441], [620, 440], [680, 441]]) fern(x, y, 13, LEAF);
-  drift(-54, 112, 440, 447, 18, [TULIP, DAFF, LILAC]); drift(506, 684, 440, 447, 19, [TULIP, DAFF, LILAC]);
+    // the lawn, from the brick path round to the pavers
+    for (let y = FROM; y < TALL; y++) for (let x = Math.ceil(patioX(y) + patioHalf(y) + 2); x < pathX(y) - pathW(y) - 3; x++) if (x > 200 && y > border(x)) P.put(x, y, GRASS, 2.4 + noise(x * .12, y * .3) * 2.4 + (cell(x, y) - .5) * 1.5 + (y - FROM) * .02);
 
-  // the patio: chalk from this morning, a red wagon, a ball, and herbs along the edge
-  const chalk = (x, y, m, q = 6) => { if (y >= 417 && R() < .86) P.put(x, y, m, q); }, stroke = (x0, y0, x1, y1, m) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); along(x0, y0, x1, y1, n, (x, y) => chalk(x, y, m)); };
-  const square = (x, y, m) => { stroke(x, y, x + 8, y, m); stroke(x, y + 6, x + 8, y + 6, m); stroke(x, y, x, y + 6, m); stroke(x + 8, y, x + 8, y + 6, m); };
-  [[134, 429, WHITE], [142, 426, BLOOM], [142, 432, DAFF], [150, 429, WHITE], [158, 426, LILAC], [158, 432, BLOOM], [166, 429, WHITE]].forEach(([x, y, m], i) => { square(x, y, m); P.put(x + 4, y + 3, m, 6); if (i & 1) P.put(x + 5, y + 3, m, 6); });   // hopscotch
-  for (let i = 0; i < 8; i++) { const a = i * .785; stroke(140 + Math.cos(a) * 4, 421 + Math.sin(a) * 2.6, 140 + Math.cos(a) * 6.4, 421 + Math.sin(a) * 4, DAFF); } P.ell(140, 421, 2.4, 2, DAFF, 5);
-  for (const [x, y] of [[-3, 0], [-2, -1], [-1, 0], [0, 1], [1, 0], [2, -1], [3, 0], [2, 1], [1, 2], [0, 3], [-1, 2], [-2, 1]]) chalk(162 + x, 420 + y, BLOOM, 7);   // a sun and a heart
-  for (const [x, y, m] of [[122, 424, LEAF], [119, 431, SAGE], [116, 438, LEAF], [113, 445, SAGE]]) { P.ell(x, y, 4.4, 3, m, 3.6, .3); P.ell(x, y - 1, 3, 2, m, 5.6, .3); P.put(x - 1, y - 2, LILAC, 6); P.put(x + 2, y - 1, WHITE, 6); }
-  { const x = 181, y = 435; P.poly([[x - 7, y - 6], [x + 7, y - 6], [x + 6, y - 1], [x - 6, y - 1]], TAIL, (a, b) => 5.4 - (b - y + 6) * .3); P.box(x - 7, y - 7, x + 7, y - 6, TAIL, 7); P.box(x - 4, y - 5, x + 4, y - 4, WHITE, 6); for (const k of [-4, 4]) { P.ell(x + k, y, 2, 2, DARK, 1); P.put(x + k, y, WHITE, 6); } P.line(x - 7, y - 3, x - 11, y - 9, DARK, 3); P.line(x - 12, y - 9, x - 10, y - 10, DARK, 4); P.ell(x - 2, y - 8, 2.4, 2, BUTTER, 5.4); P.ell(x + 3, y - 8, 2.2, 2, NAVY, 5); }   // the wagon, loaded
-  P.ell(170, 440, 3.2, 3.2, TAIL, 5); P.ell(170, 440, 3.2, 1, WHITE, 6); P.put(169, 438, WHITE, 7);
-  for (let i = 0; i < 26; i++) { const y = between(418, 447) & ~3, x = between(124, 206); P.put(x, y, LEAF, between(3, 5)); if (R() < .5) P.put(x + 1, y, HEDGE, 4); }   // green in the cracks
+    // long grasses and orange poppies to the left of the brick path
+    const grass = (x, y, h, n, m) => { for (let i = 0; i < n; i++) { const a = (i / (n - 1) - .5) * 2 + between(-.1, .1); P.line(x + a * 2, y, x + a * h * .5, y - h * (1 - a * a * .4), m, between(3, 5)); P.put(x + a * h * .62, y - h * (1 - a * a * .4) + 1, m, 5); } };
+    for (const [x, y, h, n, m] of [[129, 439, 15, 9, BUTTER], [134, 432, 12, 8, SAGE], [133, 447, 14, 9, BUTTER], [141, 429, 9, 7, LEAF], [128, 430, 11, 7, SAGE], [122, 441, 12, 8, SAGE], [121, 448, 12, 8, BUTTER]]) grass(x, y, h, n, m);
+    blob(P, 150, 440, 17, 7, 61, LEAF, 2.6); blob(P, 166, 446, 11, 5, 62, LEAF, 2.4);
+    for (const [x, y] of [[136, 437], [143, 434], [150, 432], [157, 435], [147, 440], [154, 441], [163, 439], [139, 443], [161, 445], [169, 443], [147, 446], [175, 447]]) { P.line(x + .5, y + 2, x + between(-1, 2), y + 5, LEAF, 5); P.box(x - 1, y, x + 2, y + 1, LAMP, 3.4); P.put(x, y + 1, TAIL, 7); P.put(x - 1, y - 1, LAMP, 4); P.put(x + 1, y - 1, LAMP, 4); }   // poppies
 
-  // two pots at the edge of the bricks
-  for (const [x, y, f] of [[199, 444, [TULIP, WHITE]], [212, 445, [LILAC, DAFF]]]) { P.poly([[x - 6, y - 8], [x + 6, y - 8], [x + 4, y], [x - 4, y]], CLAY, (a) => 5 - (a - x) * .25); P.box(x - 7, y - 10, x + 7, y - 7, CLAY, 6); bush(x, y - 13, 7, 4, LEAF, f, 14); }
+    // one low line of rocks where the bed meets the grass, all the way round
+    for (let x = 211; x < 404;) { const a = between(3.2, 5.6); x += a; rock(P, R, x, border(x) + between(-.6, .6), a, a * between(.55, .7), R() < .5 ? WALK : R() < .6 ? SIDE : STONE); x += a * .8; }
+    fern(383, 427, 11);
 
-  // the vegetable bed: lettuces, carrots, tomatoes on canes
-  P.box(226, 423, 306, 442, WOOD, 1); for (let i = 0; i < 260; i++) P.put(between(228, 304), between(424, 437), WOOD, between(1, 3.4)); P.box(226, 422, 306, 424, SAND, 5); P.box(224, 437, 308, 444, SAND, (x, y) => 5.4 - (y - 437) * .35 - (Math.floor(x) % 28 === 0 ? 2 : 0)); P.box(224, 422, 227, 444, SAND, 6); P.box(305, 422, 308, 444, SAND, 4);
-  for (const [y, o] of [[429, 0], [435, 4]]) for (let i = 0; i < 4; i++) { const x = 233 + o + i * 8, m = (i + o) & 1 ? SAGE : LEAF; P.ell(x, y, 3.6, 2.8, m, 3.6, .2); P.ell(x, y - .6, 2.2, 1.7, m, 6, .2); P.put(x, y - 1, m, 7); }
-  for (const y of [430, 436]) for (let x = 268; x < 282; x += 4) { P.box(x, y - 1, x + 2, y + 1, CLAY, 6.6); for (const k of [-2, 0, 2]) P.line(x + .5, y - 2, x + .5 + k, y - 7, LEAF, 4 + k * .5); }
-  for (const x of [288, 298]) { P.line(x, 437, x, 418, SAND, 6); for (let i = 0; i < 9; i++) P.ell(x + between(-3.4, 3.4), between(422, 435), 1.9, 1.6, HEDGE, between(3, 5.4)); for (let i = 0; i < 6; i++) { const u = x + between(-4, 3), v = between(423, 435); P.box(u, v, u + 2, v + 2, TAIL, 5.6); P.put(u, v, TAIL, 7); } }
+    // the path: grey pavers between brick edges, down to the steps
+    for (let y = FROM; y < 437; y++) { const c = pathX(y), w = pathW(y); for (let x = Math.floor(c - w - 3); x < c + w + 3; x++) { const e = Math.abs(x - c), row = y - FROM >> 2; if (e > w) P.put(x, y, CLAY, 4.8 + groove(y, 3, 2)); else P.put(x, y, WALK, 2.8 + cell(Math.floor((x - c + 60 + (row & 1) * 4) / 8), row + 20) * 2.2 + groove(y - FROM, 4, 1.7) + groove(x - c + 60 + (row & 1) * 4, 8, 1.7)); } }
 
-  // a watering can, lavender, and flowers all the way to the path
-  P.box(314, 434, 323, 443, SLATE, (x) => 5.6 - (x - 314) * .2); P.line(323, 440, 329, 434, SLATE, 5, 2); P.box(328, 432, 331, 435, SLATE, 6); P.line(315, 433, 318, 429, SLATE, 4); P.line(318, 429, 322, 433, SLATE, 4); P.line(313, 435, 311, 438, SLATE, 4); P.line(311, 438, 313, 441, SLATE, 4);
-  bush(343, 436, 11, 8, SAGE, [LILAC], 60); drift(356, 372, 438, 446, 9, [TULIP, BLOOM]); fern(428, 444, 12, LEAF); drift(396, 420, 438, 446, 11, [DAFF, WHITE]); drift(210, 224, 440, 447, 5, [DAFF]); bush(404, 428, 12, 6, HEDGE, [BLOOM, WHITE], 26);
-  for (const [x, y] of [[334, 446], [350, 447], [390, 446], [414, 447]]) { P.ell(x, y + 1, 4, 2, DARK, 1); P.ell(x, y, 4, 2.2, STONE, 5); }
+    // the big dark pot by the lamp, where the rocks run out
+    P.ell(413, 431, 9, 2, DARK, 1); P.poly([[404, 420], [422, 420], [419, 431], [407, 431]], DARK, x => 6.6 - (x - 404) * .22); P.ell(413, 419.6, 10, 2.2, STONE, 1.6); P.ell(413, 419.6, 8, 1.3, WOOD, 1.6);
 
-  // a gnome keeps an eye on it all
-  { const x = 382; P.box(x - 3, 443, x + 4, 445, DARK, 2); P.poly([[x - 4, 443], [x + 5, 443], [x + 3.4, 434], [x - 2.4, 434]], NAVY, 4.4); P.ell(x + .5, 431.6, 2.8, 2.6, BUTTER, 6); P.poly([[x - 2.6, 432], [x + 3.6, 432], [x + 2.4, 438], [x + .5, 440], [x - 1.4, 438]], WHITE, 6.4); P.put(x - 1, 431, DARK, 0); P.put(x + 1, 431, DARK, 0); P.put(x, 432, CLAY, 6); P.poly([[x - 3.6, 430.4], [x + 4.6, 430.4], [x + 1.4, 419], [x, 418]], TAIL, (a) => 5.6 - (a - x) * .4); P.box(x - 3, 439, x + 4, 440, DARK, 3); P.put(x, 439, DAFF, 7); }
+    // the silvery mound and the shrubs to the right, and the big ones at the left end
+    for (const [x, y, a, b, m, tips] of [[-44, 434, 22, 11, HEDGE, LEAF], [566, 433, 20, 9, HEDGE, LEAF], [606, 438, 22, 11, FIR, HEDGE], [648, 434, 20, 10, HEDGE, LEAF], [684, 440, 16, 9, FIR, SAGE]]) shrub(x, y, a, b, m, tips, a * b * .5);
+    shrub(520, 431, 24, 12, SAGE, SAGE, 150); scatter(R, 60, 520, 428, 22, 9, (u, v) => P.put(u, v, WHITE, between(3, 5))); shrub(546, 443, 12, 6, HEDGE, TULIP, 26); fern(584, 446, 11);
+
+    // the pink porch steps, a pot at each end, and the iron railing down both sides
+    for (let k = 0; k < 4; k++) { const y = 437 + k * 3, w = 28 + k * 4; P.box(450 - w, y, 450 + w, y + 2, TULIP, 6.4); P.box(450 - w, y + 2, 450 + w, y + 3, TULIP, 3); }
+    for (const d of [-1, 1]) {
+      const X = k => Math.round(450 + d * k), top = k => 428 - 8.6 * (1 - Math.exp((32 - k) / 16)), foot = k => 439 + (k - 32) * .9;   // from the post at the foot of the steps, rising and curving away as the stairs come up toward us
+      for (let k = 36, gap = 3.4; k < 82; k += gap, gap += .35) P.box(X(k), top(k), X(k) + 1, foot(k), DARK, 1.6);
+      along(32, 0, 85, 0, 106, k => { P.put(X(k), foot(k) - 2, DARK, 2); P.put(X(k), top(k) + 1, DARK, 1); P.put(X(k), top(k), DARK, 3); P.put(X(k), top(k) - 1, SLATE, 2); });
+      for (const [k, y, end] of [[32, 427, 441], [85, 419, TALL]]) { P.box(X(k) - 1, y, X(k) + 1, end, DARK, 2.4); P.box(X(k) - 2, y - 2, X(k) + 2, y, SLATE, 2.4); }
+      P.poly([[X(24) - 4, 434], [X(24) + 4, 434], [X(24) + 3, 440], [X(24) - 3, 440]], WHITE, 4.6); P.box(X(24) - 5, 433, X(24) + 5, 435, SLATE, 5); P.ell(X(24), 432, 3.6, 2, LEAF, 4); P.put(X(24) - 1, 431, TULIP, 7); P.put(X(24) + 2, 432, BLOOM, 7);
+    }
+    for (const [x, y] of [[159, 431], [180, 446], [430, 428]]) light(x, y);
+  });
+  near.d.set(sheet.d.subarray(FROM * WORLD), FROM * WORLD);
 }

@@ -1,5 +1,5 @@
 /* ---------- a Cessna 172, nose on: a speck over the peaks, then right over the roof ---------- */
-const FLIGHT = {every: 75, first: 8, takes: 25, small: 4, y: 121};
+const FLIGHT = {every: 75, first: 8, takes: 25, small: 4, y: 101};
 // n: wingspan in pixels. Every part is measured in wingspans from the middle of the plane: across, down, and toward you.
 // aim: which way the nose is pointing on screen; near parts lean that way and the tail trails the other, so it shows its belly in a climb.
 function cessna(n, roll, t, aim = [0, 0]) {
@@ -22,21 +22,21 @@ const ROLL = (() => {
   const fly = up => { let x = 0, y = 0, vx = 0, vy = up; const path = []; for (let i = 1; i <= steps; i++) { const a = lean[i] * TURN / lean[steps]; vx += Math.sin(a) * lift * dt; vy += (Math.cos(a) * lift - gravity) * dt; x += vx * dt; y += vy * dt; path.push([x, y, a]); } return {path, x, y, vy}; };
   const up = -fly(0).y / over, mid = fly(up), side = mid.x / 2, low = .75, all = [], curve = (p0, m0, p1, m1, u) => (2 * u ** 3 - 3 * u * u + 1) * p0 + (u ** 3 - 2 * u * u + u) * m0 + (3 * u * u - 2 * u ** 3) * p1 + (u ** 3 - u * u) * m1;   // just enough pull-up to come back to the same height
   const n1 = Math.round(dive / dt), n2 = Math.round(out / dt);
-  for (let i = 0; i <= n1; i++) { const u = i / n1; all.push([-side * smooth(0, 1, u), curve(0, 0, -low, up * dive, u), -.5 * Math.sin(u * TURN / 2) ** 2]); }
+  for (let i = 0; i <= n1; i++) { const u = i / n1; all.push([-side * smooth(0, 1, u), curve(0, 0, -low, up * dive, u), -.5 * arch(u) ** 2]); }
   for (const [x, y, a] of mid.path) all.push([x - side, y - low, a]); for (let i = 1; i <= n2; i++) all.push([side, curve(-low, mid.vy * out, 0, 0, i / n2), TURN]);
-  const heights = all.map(p => p[1]); return {all, dt, takes: all.length * dt, side, high: Math.max(...heights), deep: -Math.min(...heights), begun: -99, hello: -99, from: 0, room: 1, late: 0, slow: 0};
+  const heights = all.map(p => p[1]); return {all, dt, takes: all.length * dt, side, high: Math.max(...heights), deep: -Math.min(...heights), begun: -99, hello: -99, owed: false, from: 0, room: 1, late: 0, slow: 0};
 })();
 function rolling(t) {                                // [sideways, up, lean] at this moment; afterwards it banks gently back into its lane
-  const a = t - ROLL.begun; if (a < 0 || a > ROLL.takes + 6) return [0, 0, 0]; const settle = smooth(0, 5, a), at = Math.min(ROLL.all.length - 1.001, a / ROLL.dt), before = ROLL.all[at | 0], [x, y, lean] = ROLL.all[(at | 0) + 1].map((v, i) => lerp(before[i], v, at % 1)), home = clamp((a - ROLL.takes) / 5), back = smooth(0, 1, home);
-  return [ROLL.from * (1 - settle) + x * (1 - back), y, lean - Math.sin(home * TURN) * .16];
+  const a = t - ROLL.begun; if (a < 0 || a > ROLL.takes + 6) return [0, 0, 0]; const eased = smooth(0, 5, a), at = Math.min(ROLL.all.length - 1.001, a / ROLL.dt), before = ROLL.all[at | 0], [x, y, lean] = ROLL.all[(at | 0) + 1].map((v, i) => lerp(before[i], v, at % 1)), home = clamp((a - ROLL.takes) / 5), back = smooth(0, 1, home);
+  return [ROLL.from * (1 - eased) + x * (1 - back), y, lean - Math.sin(home * TURN) * .16];
 }
 const laneTime = t => t - ROLL.late - ROLL.slow * smooth(0, ROLL.takes, t - ROLL.begun);   // it comes on more slowly while it's busy
 const stunt = t => {                                 // clicked: a barrel roll if there's room for a good one; too close for that, it rocks its wings hello. Says what it's up to
   const now = lane(laneTime(t)); if (!now || t - ROLL.begun < ROLL.takes) return 'DO A BARREL ROLL!';
-  const slow = ROLL.takes * .55, top = lane(laneTime(t) + ROLL.takes * .55 - slow * .55) || now;   // the size of the roll, in pixels, is settled at the start: as big as the sky above, the mountains below and the screen allow
+  const slow = ROLL.takes * lerp(.55, .97, clamp((now.n - 20) / 40)), top = lane(laneTime(t) + (ROLL.takes - slow) * .55) || now;   // the size of the roll, in pixels, is settled at the start: as big as the sky above, the mountains below and the screen allow
   const room = Math.min(now.n * 1.7, (top.y - top.n * .25) / ROLL.high, Math.max(12, 176 + oy - now.y) / ROLL.deep, W * .3 / ROLL.side);
-  if (now.n > 32 || room < now.n * .85) { if (t - ROLL.hello > 2.6) ROLL.hello = t; return 'NEEEOOOWWW!'; }
-  const aside = rolling(t)[0] * ROLL.room; ROLL.late = t - laneTime(t); ROLL.begun = t; ROLL.slow = slow; ROLL.room = room; ROLL.from = aside / room; return 'DO A BARREL ROLL!';
+  if (now.n > 78 || room < now.n * .42) { if (t - ROLL.hello > 2.6) ROLL.hello = t; ROLL.owed = true; return 'TOO CLOSE! WATCH MY NEXT PASS!'; } ROLL.owed = false;   // nobody misses it: if it's too late this time, it owes you one
+  const aside = rolling(t)[0] * ROLL.room; ROLL.late = t - laneTime(t); ROLL.begun = t; hold(ROLL.takes); ROLL.slow = slow; ROLL.room = room; ROLL.from = aside / room; return 'DO A BARREL ROLL!';
 };
 // where it would be without any stunts: over the middle of whatever you can see, a little to the right on wide screens, clear of the name, and never wider than the screen
 function lane(t) {
@@ -45,13 +45,16 @@ function lane(t) {
   return {n, x: home + W * ((wide ? .62 : .5) - .5 + near * (wide ? .04 : 0)), y: lerp(FLIGHT.y + oy, -big * .2, Math.pow(near, 2.5)) + Math.sin(t * .8) * Math.min(3, n * .06)};
 }
 function plane(t, L) {
-  const now = lane(laneTime(t)); if (!now) { ROLL.late = ROLL.slow = 0; return; } const [aside, up, lean] = rolling(t), {n} = now, rock = t - ROLL.hello, wag = during(rock, 2.6, .3, 1.1), X = now.x - L + aside * ROLL.room - Math.cos(rock * 7.25) * n * .035 * wag, Y = now.y - up * ROLL.room; if (X < -n || X > W + n || Y < -n) return;
+  const now = lane(laneTime(t)); if (!now) { ROLL.late = ROLL.slow = 0; return; } if (ROLL.owed && now.n > 17 && now.n < 30 && t - ROLL.hello > 6) say(stunt(t), 'plane'); const [aside, up, lean] = rolling(t), {n} = now, rock = t - ROLL.hello, wag = during(rock, 2.6, .3, 1.1), X = now.x - L + aside * ROLL.room - Math.cos(rock * 7.25) * n * .035 * wag, Y = now.y - up * ROLL.room; if (X < -n || X > W + n || Y < -n) return;
   // the nose leads: it points where the plane will be heading a moment from now
   const soon = rolling(t + .2), later = rolling(t + .26), k = ROLL.room / n * .3 / .06, aim = [clamp((later[0] - soon[0]) * k, -.5, .5), clamp((soon[1] - later[1]) * k, -.5, .5)];
   const roll = Math.sin(t * .7) * .035 + lean + Math.sin(rock * 7.25) * wag * .42, {p, at} = cessna(n, roll, t, aim), inks = n < 26 ? FAINT : FLUT;   // hazy while it's far off
-  zone('plane', X - Math.max(8, n / 2), Y - Math.max(6, n * .16), X + Math.max(8, n / 2), Y + Math.max(6, n * .15)); blit(p, Math.round(X), Math.round(Y), inks);
+  zone('plane', X - Math.max(14, n / 2), Y - Math.max(10, n * .18), X + Math.max(14, n / 2), Y + Math.max(10, n * .17)); blit(p, Math.round(X), Math.round(Y), inks);
   const light = (x, y, c, r, l) => { const [u, v] = at(x, y); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const k = (1 - Math.hypot(i, j) / (r + .7)) * l; if (k > 1) put(X + u + i, Y + v + j, c, k | 0); } };
   light(-.2, -.082, pack([255, 244, 208]), Math.min(5, 2 + n * .03 | 0), 18); 
   const lit = t % 1 < .62, r = Math.min(4, 1 + n * .03 | 0), tip = lit ? 18 : 6; light(.5, -.092, pack([255, 60, 50]), r, tip); light(-.5, -.092, pack([70, 255, 130]), r, tip);   // red and green on the wingtips, blinking
   const beat = t % 4; if (beat < .1 || beat > .2 && beat < .3) for (const d of [-.5, .5]) light(d, -.092, pack([255, 255, 255]), r + 2, 20);   // and the white double flash of the strobes
 }
+clicks({
+  plane({n}) { say(stunt(clock), n); },
+});

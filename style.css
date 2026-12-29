@@ -33,11 +33,17 @@ nav { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
 nav a { pointer-events: auto; font: 500 16px/1 var(--pixel); color: #fff1e2; text-decoration: none; padding: 9px 12px; background: #5a2c4ce8; box-shadow: inset 0 -3px 0 #3a1a34; }
 nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d8688c; }
 
-.more { position: absolute; left: calc(50% + 32px); bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; font: 500 20px/1 var(--pixel); color: #4a1830; background: #ffe2ea; text-decoration: none; box-shadow: inset 0 -4px 0 #e58fa8, 0 0 0 3px #4a1830; }
-.more:hover { color: #4a1830; background: #fff; }
+.more { position: absolute; left: calc(50% + 32px); bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 19px; font: 600 23px/1 var(--pixel); color: #4a1830; background: #ffb3cb; text-decoration: none; white-space: nowrap; box-shadow: inset 0 -4px 0 #e2718f, inset 0 3px 0 #ffdbe6, 0 0 0 3px #4a1830, 0 0 0 6px #fff1e2, 0 0 30px 16px #1a0c1e99; }   /* a light ring on a dark halo, so it stands apart from the picture */
+.more:hover { color: #4a1830; background: #ffd3e0; }
 .more svg { animation: nudge 1.6s steps(3) infinite alternate; }
 @keyframes nudge { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
 
+.tip { transition: opacity .8s; width: fit-content; margin-top: 24px; padding: 11px 15px; font: 600 22px/1 var(--pixel); color: #4a1830; background: #fff1e2; box-shadow: 0 0 0 3px #4a1830; animation: hop .7s steps(4) infinite alternate; }
+.finger { display: none; }
+@media (min-width: 900px) { .tip { margin: -42px 0 0 526px; } }   /* beside the menu, clear of the sun */
+.played .tip { opacity: 0; }
+@media (pointer: coarse) { .mouse { display: none; } .finger { display: inline; } }
+@keyframes hop { to { transform: translateY(6px); } }
 .hint { display: none; position: absolute; right: 16px; bottom: 18px; pointer-events: none; padding: 9px 10px; font: 500 15px/1.15 var(--pixel); color: #fff1e2; background: #5a2c4ce8; box-shadow: 0 0 0 3px #3a1a34; text-align: center; max-width: 132px; }
 .swipe .hint { display: block; }
 .hint::before, .hint::after { content: '\25C0'; display: inline-block; margin-right: 6px; color: #ffb8cc; animation: beckon 1.6s ease-in-out infinite alternate; }
@@ -73,7 +79,7 @@ article li::marker { color: #ee7fa0; }
 footer { max-width: 1040px; margin: 0 auto; padding: 8px 24px 56px; color: var(--soft); }
 
 @media (max-width: 760px) {
-  .more { left: 16px; transform: none; }
+  .more { left: 20px; transform: none; min-height: 46px; padding: 0 16px; font-size: 21px; }
   main { padding-top: 36px; }
   section { grid-template-columns: minmax(0, 1fr); padding: 32px 0; }
   .intro img { width: 128px; height: 128px; }
@@ -87,6 +93,6 @@ footer { max-width: 1040px; margin: 0 auto; padding: 8px 24px 56px; color: var(-
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .more svg, .hint::before, .hint::after { animation: none; }
+  .tip, .more svg, .hint::before, .hint::after { animation: none; }
   #view { transition: none; }
 }
