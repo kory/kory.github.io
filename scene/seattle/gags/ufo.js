@@ -1,0 +1,18 @@
+/* ---------- very rarely, visitors: they borrow a bunny, have a look, and put it back ---------- */
+const UFO = act(11, {every: 210}), abduction = t => { const a = t - UFO.at; return a < 0 || a > 11 ? 0 : during(a - 2.2, 6.6, 1.8, 1.6); };   // how far up the beam the bunny is
+const SAUCER = drawing(29, 9, 14, 6, p => { const row = (v, w, m, q) => { for (let u = -w; u <= w; u++) p.put(u, v, m, q - u / w * 1.6); }; for (const [v, w] of [[-6, 2], [-5, 4], [-4, 5], [-3, 5]]) row(v, w, K.TEAL, 5); for (const [v, w, q] of [[-2, 9, 6], [-1, 12, 5], [0, 14, 4], [1, 12, 3], [2, 8, 2]]) row(v, w, K.GREY, q); }),
+  SHEARED = brush(`int v = AT.y - 8 - int(floor(float(AT.x - 14) * K.x + .5)); if (v < 0 || v > 8 || float(AT.y) >= K.y) discard; int c = sprite(ivec2(AT.x, v)); if (c == 0) discard; solid(ink(c), 0);`),   // leaning over, and cut off at the water
+  TAKEN = brush(`float v = float(AT.y) + 5., w = 5. + v * .16, u = (float(AT.x) - 14. - SLIDE.x) / w; if (abs(u) >= 1.) discard; u = 1. - u * u; shine(C, u * u * (K.x + sin(v * .5 - K.y * 9.)) * K.z);`);   // the beam: a little wider further down, and light running along it
+function saucer(x, y, t, tilt = 0, water = 999) {     // water: the row where the sea begins, once it is going under
+  const n = NIGHT.level; if (n) { halo(x, y - 1, 34, 20, PLASMA, 7 * n); halo(x, y + 5, 20, 9, PLASMA, 9 * n); }   // it brings its own light
+  SHEARED(x - 14, y - 14, 29, 26, {art: SAUCER, row: n ? FLUT.map((c, i) => blend(c, DAY.folk[i], 14 * n | 0)) : FLUT, k: [tilt / 14, water - y + 14, 0, 0]}); for (let i = -2; i < 3; i++) { const v = y + i * 5 / 14 * tilt, c = DAY.folk[1 + [K.RED, K.GOLD, K.TEAL][mod(i + (t * 6 | 0), 3)] * 8 + 7]; if (v >= water) continue; put(x + i * 5, v, c); if (n) sheen(x + i * 5, v + 1, 4, 3, c, 5 * n); }
+}
+function ufo(t, L) {
+  onCue(UFO, t); const a = t - UFO.at; if (a < 0 || a > 11) return; const o = BUNNIES[1], here = smooth(0, 1.8, a), gone = smooth(9.4, 11, a), x = o.now - L + (1 - here) * 260 - gone * 420 + Math.sin(a * 2) * 2, y = o.y + oy - 62 - (1 - here) * 60 - gone * 130 + Math.sin(a * 3) * 1.5, beam = during(a - 1.8, 7.4, .5);
+  if (beam > 0) TAKEN(x - 14, y + 5, 30, 57, {c: PLASMA, k: [5.5 + 2 * NIGHT.level, t, beam, 0]}); if (beam > 0 && NIGHT.level) halo(x, y + 62, 40, 13, PLASMA, 9 * beam * NIGHT.level); light(x, y + 34, 78, PLASMA, beam, y + 62);
+  const hurt = t - BATTLE.rescue; bunnyRescue(t, x, y); inBeat(x, () => saucer(x, y, t, hurt > 1.5 && hurt < 6 ? Math.sin(t * 14) * 4 : 0)); zoneAt('ufo', x, y, 14, 8, 5);
+}
+onto('pavement', ufo, 1);
+clicks({
+  ufo: lines('WE COME IN PEACE. AND FOR YOUR GPUS.', 'JUST TAKING A SAMPLE.', 'TAKE US TO YOUR DATACENTER.'),
+});

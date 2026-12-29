@@ -1,0 +1,5 @@
+{
+  "out": "meadow.js",
+  "pages": ["index.html"],
+  "kit": ["plants", "houses", "windows", "vehicles", "clouds", "night-sky", "critters", "party"]
+}

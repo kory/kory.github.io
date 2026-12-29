@@ -1,22 +1,36 @@
-// deno run -A scene/build.ts          writes seaview.js (small, published) and stamps its fingerprint into index.html and seaview.html
-// deno run -A scene/build.ts --dev    writes scene/preview.js (readable, with the test tools from src/dev.js)
+// deno run -A scene/build.ts [scene]          writes the small, published script, and stamps its fingerprint into the pages that use it
+// deno run -A scene/build.ts [scene] --dev    writes <scene>/preview.js: readable, and with the test tools (engine/dev.js)
+// A scene is a folder with a scene.json: {
+//   "out": "seattle.js",                       where the published script goes
+//   "pages": ["../../index.html"],             pages that load it, and "style": what else in them to stamp
+//   "kit": ["houses", "vehicles"],             what it uses from kit/, in this order
+//   "files": ["sky", "street"],                its own files, in this order. Whatever isn't listed comes after them, by name, folders last: gags/ needs no list
+//   "leave": ["big-clouds"],                   not in the build
+//   "text": {"__PAL__": "art/palette.txt"},    put into the script in place of the word, as text
+//   "pictures": {"__SKY__": "art/sky.jpg"} }   and as a picture
+// All files share one scope, the engine's first, then the kit's. So a name can only be used once
 import { minify } from "npm:terser@5.36.0";
-const here = new URL(".", import.meta.url).pathname, read = (f: string) => Deno.readTextFileSync(here + f);
-const dev = Deno.args.includes("--dev");
-const GAGS = [...Deno.readDirSync(here + "src/gags")].map((f) => f.name).filter((f) => f.endsWith(".js")).sort().map((f) => "gags/" + f.slice(0, -3));   // one file each, and nothing else to edit
-const FILES = ["core", "motion", "engine", "stage", "sky", "street", "garden", "walkers", "people", "animals", "boats", "sails", "plane", "emergency", "cars", "traffic", ...GAGS, "night", "dream", "aurora", "flags", "talk", "clicks", "shadows", "room", "render", ...(dev ? ["dev"] : []), "main"];   // one scope, in this order
-const picture = (f: string, type: string) => `data:image/${type};base64,` + Deno.readFileSync(here + "art/" + f).toBase64();
+const ENGINE = ["maths", "scene", "colours", "sprites", "motion", "screen", "gpu", "draw", "glow", "shapes", "lights", "stage", "speech", "sparks", "clicks", "gags", "shadows", "backdrop", "night", "eras", "figures", "doors", "passers", "road", "frame"], LAST = ["loop"];
 
-const code = `(() => {\nconst DEV = ${dev};\n` + FILES.map((f) => read(`src/${f}.js`)).join("\n") + "})();\n";
-const full = code.replace("__PAL__", read("art/palette.txt").trim()).replace("__SKY__", picture("sky.jpg", "jpeg")).replace("__PANO__", picture("ridge.webp", "webp"));
-if (dev) Deno.writeTextFileSync(here + "preview.js", full);
+const here = new URL(".", import.meta.url).pathname, dev = Deno.args.includes("--dev"), name = Deno.args.find((a) => !a.startsWith("--")) ?? "seattle", home = `${here}${name}/`;
+const read = (f: string) => Deno.readTextFileSync(f), scene = JSON.parse(read(home + "scene.json"));
+const find = (dir = ""): string[] => { const all = [...Deno.readDirSync(home + dir)], js = all.filter((e) => e.isFile && e.name.endsWith(".js") && e.name !== "preview.js" && home + dir + e.name !== home + scene.out).map((e) => dir + e.name.slice(0, -3)).sort(); return [...js, ...all.filter((e) => e.isDirectory && e.name !== "art").map((e) => e.name).sort().flatMap((d) => find(`${dir}${d}/`))]; };
+const listed: string[] = scene.files ?? [], kit: string[] = scene.kit ?? [], own = [...listed, ...find().filter((f) => !listed.includes(f) && !(scene.leave ?? []).includes(f))];
+const engine = (list: string[]) => list.map((f) => `${here}engine/${f}.js`), files = [...engine(ENGINE), ...kit.map((f) => `${here}kit/${f}.js`), ...own.map((f) => `${home}${f}.js`), ...engine(dev ? ["dev", ...LAST] : LAST)];
+
+let code = `(() => {\nconst DEV = ${dev};\n${files.map(read).join("\n")}})();\n`;
+const put = (word: string, what: string) => { if (!code.includes(`'${word}'`)) throw new Error(`${word} is in scene.json, but nowhere in the code`); code = code.replaceAll(`'${word}'`, `'${what}'`); };   // only where it stands in quotes, not in a comment
+for (const [word, f] of Object.entries<string>(scene.text ?? {})) put(word, read(home + f).trim());
+for (const [word, f] of Object.entries<string>(scene.pictures ?? {})) put(word, `data:image/${f.split(".").pop()!.replace("jpg", "jpeg")};base64,` + Deno.readFileSync(home + f).toBase64());
+
+if (dev) Deno.writeTextFileSync(home + "preview.js", code);
 else {
-  const small = (await minify(full, { ecma: 2020, compress: { passes: 3 }, format: { comments: false } })).code!;
-  Deno.writeTextFileSync(here + "../seaview.js", small);
-  const stamp = async (f: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-1", Deno.readFileSync(here + "../" + f)))].slice(0, 4).map((b) => b.toString(16).padStart(2, "0")).join("");
-  for (const name of ["index.html", "seaview.html"]) {   // a new address for every new version, so nobody is served a stale copy
-    let page = read("../" + name); for (const f of ["seaview.js", "style.css"]) page = page.replace(new RegExp(f.replace(".", "\\.") + '(\\?v=\\w+)?"'), `${f}?v=${await stamp(f)}"`);
-    Deno.writeTextFileSync(here + "../" + name, page);
+  const small = (await minify(code, { ecma: 2020, compress: { passes: 3 }, format: { comments: false } })).code!, stamp = async (f: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-1", Deno.readFileSync(f)))].slice(0, 4).map((b) => b.toString(16).padStart(2, "0")).join("");
+  Deno.writeTextFileSync(home + scene.out, small);
+  for (const page of scene.pages ?? []) {            // a new address for every new version, so nobody is served a stale copy
+    let html = read(home + page); const folder = (home + page).replace(/[^/]*$/, "");
+    for (const [f, at] of [[scene.out.split("/").pop()!, home + scene.out], ...(scene.style ?? []).map((f: string) => [f, folder + f])]) html = html.replace(new RegExp(f.replace(".", "\\.") + '(\\?v=\\w+)?"'), `${f}?v=${await stamp(at)}"`);
+    Deno.writeTextFileSync(home + page, html);
   }
-  console.log(`seaview.js ${small.length} bytes`);
+  console.log(`${scene.out.split("/").pop()} ${small.length} bytes`);
 }

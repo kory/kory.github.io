@@ -1,0 +1,34 @@
+/* ---------- the best dog on the street: curly cream coat, apricot ears, a tail like a plume ---------- */
+const ROUTE = [[0, 384, 398], [3.4, 384, 398], [4.8, 455, 392], [9.8, 455, 392], [10.8, 428, 399], [11.8, 482, 397], [13, 384, 398], [15.2, 384, 398], [18.2, 204, 400], [19, 236, 399], [19.8, 194, 399], [22.4, 194, 399], [26, 384, 398]], petting = t => t % 26 > 5.05 && t % 26 < 9.6 && !thrilled(t) && atPost();   // when, where: naps between zoomies
+const pup = sheet(40, 32, 20, 28, (p, f, sit) => {
+  const a = f / 8 * TURN, curls = (x, y, n, rx, ry) => { for (let i = 0; i < n; i++) { const u = x + (cell(i, 71) - .5) * 2 * rx, v = y + (cell(i, 72) - .5) * 2 * ry; if (p.at(u, v)) p.put(u, v, i % 3 ? K.CREAM : K.SNOW, i % 3 ? 4.6 : 7); } };
+  if (sit) { const w = Math.sin(a) * 2.6; p.tube(-5, -2, -9, -5 + w * .4, 1.8, 2.1, K.CREAM, 5.4); p.tube(-9, -5 + w * .4, -10 + w * .5, -9, 2, 1.1, K.CREAM, 6); p.ell(-2, -4, 4.4, 4.2, K.CREAM, 5.6); p.ell(1.4, -6, 3.8, 4.8, K.CREAM, 6.2); for (const x of [-.6, 3.4]) { p.tube(x, -4, x, -1, 1.6, 1.6, K.CREAM, 6); p.ell(x + .4, -.8, 1.9, 1.3, K.SNOW, 5.6); } p.ell(-4, -.8, 2.4, 1.3, K.CREAM, 5); curls(-1, -5, 16, 5, 4);
+    const h = f === 2 || f === 3 ? -.6 : 0; p.ell(2, -12.6 + h, 4.8, 4.3, K.CREAM, 6.4, .12); p.ell(2, -15 + h, 4, 2.2, K.SNOW, 6); for (const k of [-1, 1]) p.ell(2 + k * 4.5, -10.8 + h, 1.6, 3.5, K.BLOND, 5); p.ell(2, -10.8 + h, 2.5, 2, K.SNOW, 6); p.box(1, -11 + h, 3, -10 + h, K.INK, 1); for (const x of [-1, 4]) p.put(x, -13 + h, K.INK, 1); if (f & 2) p.put(1, -9 + h, K.PINK, 5); p.box(0, -8, 4, -7, K.RED, 5); p.put(2, -7, K.DENIM, 6); return; }
+  const by = -7.4 - Math.max(0, Math.sin(a)) * 1.8, reach = Math.sin(a), leg = (x, th, d) => { const k = joint(x, by + 1.6, th, 2.9), ft = joint(k[0], k[1], th * .5, 2.9); p.tube(x, by + 1, k[0], k[1], 1.6, 1.3, K.CREAM, 5 - d); p.tube(k[0], k[1], ft[0], Math.min(-.7, ft[1]), 1.3, 1.3, K.CREAM, 5.8 - d); };
+  leg(-3.6, -reach * .95 + .2, 1.4); leg(3.6, reach * .95 + .2, 1.4); p.tube(-6, by - 1, -9.4, by - 4 - reach, 1.7, 2.2, K.CREAM, 5.4); p.tube(-9.4, by - 4 - reach, -12, by - 6.6 + reach, 2.1, .9, K.CREAM, 6.2);
+  p.ell(-3.4, by, 3.7, 3.3, K.CREAM, 5.8, .1); p.ell(.4, by - .4, 3.8, 3.3, K.CREAM, 6, .1); p.ell(3.8, by - .2, 3.5, 3.5, K.CREAM, 6.2, .1); curls(0, by, 20, 6, 3); leg(-4.6, -reach * .95 - .15, 0); leg(4.4, reach * .95 - .15, 0);
+  const hy = by - 4.6 - reach * .5; p.ell(7.4, hy, 3.9, 3.7, K.CREAM, 6.4, .1); p.ell(7, hy - 2.2, 3.1, 1.9, K.SNOW, 6); p.ell(10, hy + 1, 2.2, 1.8, K.SNOW, 6); p.box(11, hy - .4, 13, hy + 1.4, K.INK, 1); p.put(9, hy - 1, K.INK, 1); p.tube(5.8, hy - .6, 4.6 - reach * 1.6, hy + 2.6 - reach * 1.4, 1.5, 1.4, K.BLOND, 5); p.put(10, hy + 3, K.PINK, 5); p.line(4, by - 2.4, 6, by - .4, K.RED, 5); p.put(6, by + .8, K.DENIM, 6);
+});
+// a delivery! Flat out, back and forth, right under everybody's feet, with a stop to bounce and spin in front of whoever brought it. Seconds since the truck pulled up, and where
+const FRENZY = [[0, 384, 401], [.9, 500, 400], [1.7, 392, 402], [2.6, 506, 399], [3.5, 426, 401], [6.9, 426, 401], [7.5, 508, 400], [8.3, 390, 402], [9.2, 506, 399], [10, 398, 402], [10.8, 502, 400], [11.6, 426, 401], [13, 426, 401], [13.7, 500, 399], [14.6, 384, 401], [15.4, 480, 400], [16.6, 384, 399], [17.6, 384, 398]];
+const thrilled = t => t > DELIVERY.at && t < DELIVERY.at + 17.5;
+function calm(t) { const {k, from: [, x0, y0], to: [, x1, y1]} = legAt(ROUTE, t % 26), e = lerp(k, smooth(0, 1, k), .5); return [lerp(x0, x1, e), lerp(y0, y1, e)]; }
+function pupFrenzy(t, L) {
+  const at = t => { const b = t - DELIVERY.at, near = smooth(0, .7, b) * (1 - smooth(16.6, 17.5, b)), {k, from: [, x0, y0], to: [, x1, y1]} = legAt(FRENZY, clamp(b, 0, 17.5)), [x, y] = calm(t); return [lerp(x, lerp(x0, x1, smooth(-.15, 1.15, k)), near), lerp(y, lerp(y0, y1, k), near)]; };
+  const [x, y] = at(t), dx = at(t + .03)[0] - x, bouncing = Math.abs(dx) < .4, hop = bouncing ? Math.abs(Math.sin(t * 9)) * 9 : Math.abs(Math.sin(t * 7)) * 3, d = bouncing ? (Math.sin(t * 4.5) > -.5 ? 1 : -1) : Math.sign(dx), X = x - L, Y = y + oy; if (!onScreen(X, 24)) return;
+  stream(t, 9, 3, (g, j) => { put(X - d * (9 + g * 16 + j), Y - g * 7, folk(K.TAN, 4), (1 - g) * 12 | 0); }); zoneAt('pup', X, Y - hop, 12, 18, 2); const p = pup(t * 22 & 7, false); throwShade(p, X, Y, d, 380, L, .4, 7); groundedAt(Y, () => cast(p, X, Math.round(Y - hop), d));
+}
+function pupRun(t, L) {
+  if (thrilled(t)) pupFrenzy(t, L); else pupStroll(t, L);
+  const z = zoneOf('pup'); if (!z) return;
+  for (const {x, y, foot, art} of PROPS) if (Math.abs(middle(z) + L - x - art.w / 2) < 36) groundedAt(foot + oy, () => spun(art, x - L, y + oy, 0, 1, 1, LUT));   // the angel and the birdbath stand nearer to us
+}
+function pupStroll(t, L) {
+  const {k, from: [, x0, y0], to: [, x1, y1]} = legAt(ROUTE, t % 26), run = runaway(t), still = x0 === x1 && !run, e = lerp(k, smooth(0, 1, k), .5), X = lerp(lerp(x0, x1, e), run ? run.x - run.d * 27 : 0, run ? run.near : 0) - L, a = ago('pup'), Y = lerp(lerp(y0, y1, e), run ? run.y : 0, run ? run.near : 0) + oy - (a < .9 ? Math.abs(Math.sin(a * 7)) * 6 : 0), d = still ? (x0 > 300 && x0 < 440 ? -1 : 1) : run ? run.d : Math.sign(x1 - x0), f = Math.floor(still ? t * (a < 2 ? 14 : 8) : Math.abs(run ? t * 60 : lerp(x0, x1, e)) / 3.2) & 7;
+  if (!onScreen(X, 24)) return; 
+  if (!still) stream(t, 5, 3, (g, j) => { put(X - d * (9 + g * 12 + j), lerp(y0, y1, e) + oy - g * 5, folk(K.TAN, 4), (1 - g) * 11 | 0); });   // kicked-up dirt
+  zoneAt('pup', X, Y, 12, 18, 2); const p = pup(f, still); throwShade(p, X, lerp(y0, y1, e) + oy, d, 380, L, .4, 7); cast(p, X, Y, d);
+}
+clicks({
+  pup: dearly('WOOF!'),
+});

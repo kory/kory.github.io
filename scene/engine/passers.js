@@ -1,0 +1,144 @@
+/* ---------- people out for a walk: along the pavements, waiting for cars, stopping to knock at a door ---------- */
+// side: 0 far pavement, 1 ours; at: where along the street; v: speed and direction; calls: stops now and then to knock at a door; then who: [offset in dots, what they look like (figures.js), a dog, something they bring: a function that draws it]
+const WALKERS = [],
+  outWalking = (...list) => {
+    WALKERS.push(...list);
+  };
+// one caller at a time: they gather at the foot of the path, go up it side by side with their backs to us, knock, step back for a chat, and come down again facing us
+// middling: where the first of them walks, so that together they are in the middle
+const CALL = { w: null, door: 0, at: 0, up: 0, next: 2, step: 0 },
+  CHAT = 9,
+  GATHER = 1.2,
+  SIDE_BY_SIDE = 9,
+  middling = (w) => -(w.who.length + (w.who[0][2] ? 1 : 0) - 1) / 2 * SIDE_BY_SIDE;
+function calling(w, t, L) { // where they are, how far they have walked, which way they go, and, on a visit, how far they have gathered and what we see of them
+  const c = CALL,
+    d = Math.sign(w.v),
+    at = (s) => {
+      const [from, span] = walkOf();
+      return from + mod(w.at * span + w.v * s, span);
+    },
+    street = laneOf(0, d),
+    first = middling(w);
+  w.lag ||= 0;
+  if (c.w === w) {
+    const a = t - c.at, whole = (c.up + GATHER) * 2 + CHAT;
+    if (a < 0 || a > whole) {
+      w.lag += clamp(a, 0, whole);
+      c.w = null;
+      c.next = t + 16;
+    }
+  } else if (w.calls && !c.w && t > c.next) {
+    const x = at(t - w.lag),
+      i = DOORS.findIndex((o) =>
+        Math.abs(o.way(street) + first - x) < 1 && onScreen(o.x - L, -12) && onScreen(x - L, -12) && t - o.at > VISIT
+      );
+    if (i >= 0) {
+      Object.assign(c, {
+        w,
+        door: i,
+        at: t,
+        step: 0,
+        up: Math.hypot(DOORS[i].way(0) - DOORS[i].way(street), street - DOORS[i].foot) / 8,
+      });
+    }
+  }
+  if (c.w !== w) return { x: at(t - w.lag), y: street, go: Math.abs(w.v) * (t - w.lag), d };
+  const a = t - c.at,
+    b = a - GATHER,
+    talk = b - c.up,
+    back = talk - CHAT,
+    o = DOORS[c.door],
+    q = back > 0 ? clamp(1 - back / c.up) : clamp(b / c.up),
+    away = smooth(1.5, 2.3, talk),
+    y = lerp(street, o.foot + 3 + away * 8, q),
+    knock = talk > .3 && talk < 1.3,
+    bend = o.way(y + 1) - o.way(y - 1);
+  if (knock && !c.step) {
+    c.step = 1;
+    if (!showtime()) say('KNOCK KNOCK!', 'person' + WALKERS.indexOf(w) * 10);
+  }
+  if (talk > 1.4 && c.step === 1) {
+    c.step = 2;
+    answer(c.door, showtime());
+  }
+  return {
+    x: o.way(y),
+    y,
+    go: Math.abs(w.v) * (c.at - w.lag) + 8 * (clamp(b, 0, c.up) + clamp(back, 0, c.up)),
+    d: Math.abs(bend) > 2.4 ? Math.sign(bend) * (back > 0 ? 1 : -1) : 0,
+    visit: 1,
+    gather: clamp(Math.min(a / GATHER, 1 - (back - c.up) / GATHER)),
+    leaving: back > 0,
+    home: d,
+    stand: q === 1 && (away === 0 || away === 1),
+    knock,
+  };
+}
+// two lanes: whoever walks to the right is a little nearer
+const walkOf = () => SCENE.walk || [SCENE.left - 60, SCENE.wide + 120],
+  laneOf = (side, d) => SCENE.pavements[side].y + (d < 0 ? 0 : 3);
+function strolling(w, t, span) { // along our own pavement. lost: how many seconds they have stood waiting for a car
+  const dt = clamp(t - (w.seen ?? t), 0, .2),
+    d = Math.sign(w.v),
+    where = () => walkOf()[0] + mod(w.at * span + w.v * (t - (w.lost || 0)), span),
+    how = SCENE.mind(t, where(), d, 34);
+  w.seen = t;
+  if (how) w.lost = (w.lost || 0) + (how === 'wait' ? dt : -dt * 2);
+  return { x: where(), y: laneOf(w.side, w.v), go: Math.abs(w.v) * (t - (w.lost || 0)), d, stand: how === 'wait' };
+}
+function walkers(side, t, L) {
+  const [, span] = walkOf(), list = WALKERS.filter((w) => w.side === side).sort((a, b) => a.v - b.v); // leftward walkers keep to the far edge, so they are drawn first
+  for (const w of list) {
+    const id = WALKERS.indexOf(w),
+      far = side ? strolling(w, t, span) : calling(w, t, L),
+      { go, visit } = far,
+      base = far.x - L,
+      y = far.y + oy,
+      { shade } = SCENE.pavements[side],
+      ground = far.y > SCENE.pavements[side].y - 1 ? shade : SCENE.pavements[side].doorShade ?? shade;
+    if (base < -70 || base > W + 70) continue;
+    // where somebody is, and how we see them: d for a side view, 0 when they face straight up or down the path. off: their place when walking along the street
+    const standAt = (off, slot) => {
+      if (!visit) return { x: base + off, d: far.d };
+      const from = middling(w) + off, to = middling(w) + slot * SIDE_BY_SIDE, slide = far.gather < 1 && Math.abs(to - from) > 2;
+      return {
+        x: base + lerp(from, to, far.gather),
+        d: slide ? Math.sign(to - from) * (far.leaving ? -1 : 1) : far.d,
+        go: slide ? go + far.gather * Math.abs(to - from) : go,
+      };
+    };
+    const ahead = (o, make, f, ...how) => once(o.ahead ||= {}, [f, ...how].join(), () => make(o, f, ...how)),
+      up = visit && !far.leaving;
+    for (const [k, [off, o, pet, brings]] of w.who.entries()) {
+      const { x, d, go: gone = go } = standAt(off, k),
+        near = stride(o.h) * (o.run ? 1.5 : 1),
+        step = far.stand ? 0 : Math.floor(gone / 2.6) & 3,
+        rap = far.knock && !k;
+      const p = d
+          ? pose(o, far.stand ? 4 : footing(gone / near + off * .07 + 9), person)
+          : ahead(o, (o, f, b, n) => resident(o, f, 1, b, n), rap ? t * 6 & 1 : step, up, rap),
+        way = d || 1;
+      zoneAt('person' + (id * 10 + k), x, y, 6, o.h, 0);
+      throwShade(p, x, y, way, ground, L, .42, 7);
+      if (pet) {
+        const spot = standAt(Math.sign(w.v) * (o.h * .5 + pet.l * .8), 1),
+          dx = spot.x,
+          dd = spot.d,
+          walked = spot.go ?? go,
+          q = dd
+            ? pose(pet, footing(walked / (pet.l * 1.35)), dog)
+            : ahead(pet, dogAhead, (far.stand ? t * 5 : walked / 2) & 3, up),
+          dw = dd || 1;
+        throwShade(q, dx, y, dw, ground, L, .42, 7);
+        zone('dog' + id, dx - pet.l * .8, y - pet.l * 1.1, dx + pet.l * .9, y + 1);
+        cast(q, dx, y, dw);
+        const hx = x + way * p.hand[0], hy = y + p.hand[1], nx = dx + dw * q.neck[0], ny = y + q.neck[1], slack = folk(K.INK, 3);
+        streak(hx, hy, nx, ny, slack, 16, 16, 1, d ? 2 : 1);
+      }
+      if (brings) brings({ x, y, d, o, go, L, t });
+      cast(p, x, y, way);
+      SCENE.dress(t, x, y - o.h + 1);
+    }
+  }
+}

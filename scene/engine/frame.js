@@ -1,0 +1,24 @@
+/* ---------- one frame, back to front ---------- */
+// L is the world position of the screen's left edge; nearer things slide further when you look around: M for the middle ground (a street, say), N for what is nearest
+const lookingAt = () => {
+  const L = Math.round(cx - W / 2), [midShift, nearShift] = SCENE.parallax.map((k) => look * k);
+  return { L, M: L + midShift, N: L + nearShift, midShift, nearShift };
+};
+function render(t) {
+  if (!gl || gl.isContextLost()) return;
+  const view = lookingAt();
+  night(t);
+  lookUp(t, view.L);
+  ZONES = [];
+  DRAWN = [];
+  paintingOn(LAYER.now);
+  wipe();
+  SCENE.paint(t, view);
+  lightUp();
+  paintingOn(LAYER.after);
+  FOOT = deepAt(1900); // from here on, in front of everything
+  drawOnto('light', t, view.N);
+  reactions(t);
+  FOOT = null;
+  show();
+}

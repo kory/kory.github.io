@@ -1,0 +1,197 @@
+/* ---------- sparks, petals, hearts, fireworks ---------- */
+// whatever is left in the air stays over the place where it began, also when you walk on. So it remembers where the screen was: for the sky, or for the street
+const anchor = (y) => lookingAt()[y < SCENE.horizon + oy ? 'L' : 'M'], moved = (o, y) => o.seen - anchor(y);
+const burst = (x, y, n, make) => {
+  for (let i = 0; i < n; i++) {
+    bits.push(
+      Object.assign(
+        { x, y, at: y, seen: anchor(y), vx: 0, vy: 0, g: 0, life: 1.4, t0: clock, c: 0, s: 1 },
+        make(i, i / n * TURN),
+      ),
+    );
+  }
+};
+// up and out
+const spray = (x, y, n, [x0, x1], [y0, y1], colours, more) =>
+  burst(x, y, n, (i) => ({ vx: rnd(x0, x1), vy: rnd(y0, y1), c: colours[i % colours.length], ...more }));
+// all around
+const sparkle = (x, y, n, [slow, fast], [brief, long], rise = (v) => v, wait = 0) =>
+  burst(
+    x,
+    y,
+    n,
+    (_, a) => ({
+      t0: clock + wait,
+      vx: Math.cos(a) * rnd(slow, fast),
+      vy: rise(Math.sin(a) * rnd(slow, fast)),
+      life: rnd(brief, long),
+      c: ink(LAMP, 7),
+      twinkle: 1,
+    }),
+  );
+const hearts = (x, y) =>
+  burst(
+    x,
+    y,
+    5,
+    () => ({ x: x + rnd(-9, 9), y: y - rnd(0, 5), vy: rnd(-18, -11), vx: rnd(-3, 3), life: 1.6, c: folk(K.PINK, 6), heart: 1 }),
+  );
+// solid below 1 lets it dissolve
+const HEART = drawing(
+    5,
+    5,
+    0,
+    0,
+    (p) => pattern(['.x.x.', 'xxxxx', 'xxxxx', '.xxx.', '..x..'], 'x').forEach(([x, y]) => p.d[y * 5 + x] = 1),
+  ),
+  MELTING = brush(`if (sprite(AT) == 0 || bay(P.x, P.y) >= K.x) discard; solid(C, 0);`),
+  heart = (x, y, c, solid = 1) => MELTING(x, y, 5, 5, { art: HEART, c, k: [solid, 0, 0, 0] });
+const shed = (m) => ({ x, y }) =>
+  burst(
+    x,
+    y,
+    34,
+    () => ({
+      x: x + rnd(-22, 22),
+      y: y + rnd(-14, 14),
+      vx: rnd(-16, 16),
+      vy: rnd(-16, 6),
+      g: 26,
+      sway: 1,
+      life: rnd(1.6, 2.8),
+      c: ink(m, 3 + (Math.random() * 5 | 0)),
+      s: 2,
+    }),
+  );
+// the words go beside the smoke, not over it
+const toots = (text, x, y, drift, q) => ({ n, z }) => {
+  say(text, n, 0, 0, 0, null, z.x0 > 40 ? -1 : 1);
+  spray(x(z), z.y0 + y, 12, drift, [-16, -5], [ink(SIDE, q)], { life: 2, s: 2 });
+};
+// a golden ticket: a gag has just begun. A gilt edge, warm paper, a star on the corner, and every few seconds a soft shine passes over it. K: how long it has been there
+const GILT = pack([206, 142, 36]),
+  TICKETPAPER = pack([255, 232, 160]),
+  STARGLOW = pack([255, 250, 224]),
+  STAR = [[0, -2], [0, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [0, 1], [0, 2]],
+  TICKET = brush(`
+  ivec2 e = min(AT, BIG - 1 - AT); int edge = min(e.x, e.y); if (e.x + e.y < 2) discard; vec2 at = vec2(AT) / vec2(BIG);
+  bool rim = edge == 0 || e.x + e.y == 2; float shine_ = max(0., 1. - abs(float(AT.x) + float(AT.y) * .6 + 24. - mod(K.x * 34., 190.)) / 9.);
+  vec3 c = rim ? mix(vec3(.93, .7, .24), vec3(.74, .47, .1), at.y) : mix(vec3(1., .965, .8), vec3(1., .885, .56), floor(at.y * 4. + bay(AT.x, AT.y)) / 4.); solid(mix(c, vec3(1., 1., .94), shine_ * (rim ? .8 : .55)), 0);`);
+let spokenAt = 0;
+function reactions(t) {
+  bits = bits.filter((b) => t - b.t0 < b.life);
+  for (const b of bits) {
+    const a = Math.max(0, t - b.t0),
+      from = b.x + moved(b, b.at),
+      x = from + b.vx * a + (b.sway ? Math.sin(a * 5 + b.x) * 3 : 0),
+      y = b.y + b.vy * a + b.g * a * a / 2,
+      left = 1 - a / b.life;
+    if (b.star) {
+      const c = pack([255, 250, 224]);
+      const tail = Math.min(22, a * 90), l = 16 * Math.min(1, left * 2.4);
+      streak(x, y, x - b.vx * tail * .011, y - b.vy * tail * .011, c, l, l * (1 - tail / 22));
+      dots(x, y, CROSS.slice(0, 2), c, 9);
+    } else if (b.trail) { // a firework: each spark slows, droops and drags a glowing tail
+      if (t < b.t0) continue;
+      if (b.flash && a < 1.2) sheen(from, b.y, 28, 24, b.c, 7 * smooth(0, .3, a) * (1 - smooth(.3, 1.2, a)));
+      for (let i = b.trail; i >= 0; i--) {
+        const u = a - i * .03;
+        if (u < 0) continue;
+        const k = b.drag ? (1 - Math.exp(-u * 2.4)) / 2.4 : u,
+          X = from + b.vx * k,
+          Y = b.y + b.vy * k + b.g * u * u / 2,
+          l = (1 - i / (b.trail + 1)) * 16 * Math.min(1, left * 2.2) | 0;
+        put(X, Y, i ? b.c : pack([255, 250, 235]), l);
+        if (i < 4) put(X + 1, Y, b.c, l * .8 | 0);
+      }
+    } else if (b.bird) {
+      const f = Math.sin(a * 22) > 0;
+      dots(x, y, [[0, 0], [-1, 0], [1, 0], [-2, 0]], ink(NAVY, 6));
+      put(x - 3, y, ink(DAFF, 6));
+      for (const k of [0, 1]) put(x + k, y + (f ? -1 : 1), ink(NAVY, 7));
+      if (f) put(x + 1, y - 2, ink(NAVY, 7));
+    } else if (b.heart) { if (left > .15) heart(x - 2, y, b.c); }
+    else if (!b.twinkle || Math.sin(a * 20 + b.vx) > -.4) {
+      for (let j = 0; j < (b.s > 1 && left > .3 ? 2 : 1); j++) put(x + j, y, b.c, left < .25 ? 8 : 16);
+      if (b.twinkle && left > .5) dots(x, y, CROSS, b.c, 9);
+    }
+  }
+  sayings = sayings.filter((b) => t - b.t0 < b.life);
+  const paper = pack([255, 246, 230]), dark = pack([58, 32, 58]);
+  const shown = [];
+  for (const b of sayings) {
+    const a = t - b.t0;
+    if (a < 0 || !b.dx && sayings.some((o) => o.name === b.name && !o.dx && o.t0 > b.t0 && o.t0 <= t)) continue;
+    const z = zoneOf(b.name);
+    if (!z) continue;
+    const s = b.beside,
+      at = b.spot && [b.spot[3] ? onGlass(b.spot[0]) : b.spot[0] + moved(b, b.spot[1]), ...b.spot.slice(1)] ||
+        [s ? s < 0 ? z.x0 + 5 : z.x1 - 5 : middle(z), z.y0 + (s ? 3 : 0)],
+      w = Math.max(...b.lines.map((l) => l.length)) * 4 + 5,
+      tall = b.lines.length * 7 + 4,
+      pop = a < .12 ? 2 : 0;
+    let x = clamp(at[0] - (s ? s < 0 ? w - 4 : 4 : w / 2) + b.dx, onGlass(1), onGlass(W - w - 1)),
+      under = b.spot && b.spot[2],
+      y = Math.round(Math.max(1, (under ? at[1] : at[1] - tall - 4) + b.dy + pop)),
+      aside = false;
+    for (const [x0, y0, x1, y1] of signs(t)) {
+      if (x < x1 && x + w > x0 && y < y1 && y + tall + 3 > y0) {
+        if (y0 > H / 2) y = Math.round(y0 - tall - 5);
+        else {
+          y = Math.round(y1 + 3);
+          if (y + tall > z.y0) {
+            aside = true;
+            x = z.x1 + 5 + w < W ? z.x1 + 5 : z.x0 - 5 - w;
+          }
+        }
+      } // under the menu: beside whoever is talking, instead of above
+    }
+    shown.push({ b, x, y, w, tall, at, under, aside, s, from: [x, y] });
+  }
+  // if two boxes touch, the older one moves up out of the way, and stays up for as long as the other is there, even if its speaker walks off and comes back
+  const free = shown.filter((o) => !o.b.dx && !o.b.spot && !o.s && !o.aside).sort((p, q) => q.b.t0 - p.b.t0),
+    clash = (p, q) => p.x < q.x + q.w + 1 && p.x + p.w + 1 > q.x && p.y < q.y + q.tall + 3 && p.y + p.tall + 3 > q.y;
+  free.forEach((old, i) => {
+    const { b, y } = old, younger = free.slice(0, i);
+    b.over = (b.over || []).filter((o) => younger.some((q) => q.b === o));
+    if (!b.over.length) b.up = 0;
+    old.y = Math.max(1, y - b.up);
+    for (const q of younger) {
+      if (!clash(old, q)) continue;
+      if (!b.over.includes(q.b)) b.over.push(q.b);
+      b.up = Math.max(b.up, y - (q.y - old.tall - 4));
+      old.y = Math.max(1, y - b.up);
+    }
+  });
+  // and they glide there
+  const glide = 1 - Math.exp(-clamp(t - spokenAt, 0, .1) * 14);
+  spokenAt = t;
+  for (const o of shown) {
+    const aim = [o.x - o.from[0], o.y - o.from[1]], now = o.b.moved ||= aim;
+    o.b.moved = now.map((v, i) => Math.abs(aim[i] - v) < .1 ? aim[i] : lerp(v, aim[i], glide));
+    o.x = o.from[0] + o.b.moved[0];
+    o.y = Math.round(o.from[1] + o.b.moved[1]);
+  }
+  for (const { b, x, y, w, tall, at, under, aside, s } of shown) {
+    const z = zoneOf(b.name), faint = b.dx ? 9 : 16;
+    if (b.golden) TICKET(x - 1, y - 1, w + 2, tall + 2, { k: [t - b.t0, 0, 0, 0] });
+    else {
+      fill(x + 1, x + w - 1, y, y + 1, paper, faint);
+      fill(x, x + w, y + 1, y + tall - 1, paper, faint);
+      fill(x + 1, x + w - 1, y + tall - 1, y + tall, paper, faint);
+    }
+    const at_ = clamp(at[0], x + 3, x + w - 5), left = x > z.x0;
+    for (let j = 0; j < 3 && (aside || !b.dx); j++) { // the little tail, narrower and narrower: [x0, x1, y0, y1]
+      const part = aside
+        ? [left ? x - 3 + j : x + w + 2 - j, (left ? x - 3 + j : x + w + 2 - j) + 1, y + 6 - j, y + 7 + j]
+        : [at_ + (s < 0 ? j : 0), at_ + (s < 0 ? 3 : 3 - j), under ? y - 1 - j : y + tall + j, under ? y - j : y + tall + j + 1];
+      if (b.golden) {
+        fill(part[0] - (aside ? 0 : 1), part[1] + (aside ? 0 : 1), part[2] - (aside ? 1 : 0), part[3] + (aside ? 1 : 0), GILT);
+      }
+      fill(...part, b.golden ? TICKETPAPER : paper);
+    }
+    b.lines.forEach((line, n) => words(line, x + 3, y + 3 + n * 7, dark, faint));
+    if (b.golden) dots(x + w, y - 1, STAR, STARGLOW);
+  }
+}
+const glitter = (x, z) => sparkle(x, z.y0 + 6, 16, [16, 30], [.8, 1.4]); // a little applause over whatever is at z

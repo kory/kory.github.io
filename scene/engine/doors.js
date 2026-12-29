@@ -1,0 +1,67 @@
+/* ---------- houses with front doors: they open, somebody answers, people go in and out ---------- */
+const DOORS = [], brickWalk = (y) => 348 + 46 * smooth(246, 276, y);
+const HOMES = [
+    { top: K.TEAL, leg: K.DENIM, skin: K.SKINB, hair: K.INK },
+    { top: K.RED, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, apron: 1 },
+    { top: K.GOLD, leg: K.DENIM, skin: K.SKINC, hair: K.INK },
+    { top: K.PLUM, leg: K.INK, skin: K.SKINA, hair: K.BROWN, long: 1 },
+    { top: K.MOSS, leg: K.TAN, skin: K.SKINA, hair: K.GREY },
+  ],
+  VISIT = 8,
+  ANSWERS = {};
+// the family goes in and out by itself: the door opens, and nobody comes to see who is there
+const openUp = (i) => {
+  const d = DOORS[i];
+  if (clock - d.at > VISIT) {
+    d.at = clock;
+    d.family = true;
+  }
+};
+const ajarBy = (d) => {
+  const a = clock - d.at;
+  return a < 0 || a > VISIT ? 0 : during(a, VISIT, .4, .5);
+};
+// q: 0 in the doorway, 1 out of sight round the corner. side: which way they turn once inside
+const throughDoor = (i, p, q, side, L) => {
+  const d = DOORS[i], X = d.x - L, foot = d.foot + oy;
+  within(X + Math.round(8 * (1 - ajarBy(d) * .75)), X + 8, () => cast(p, X + 4 + side * q * 10, foot, side));
+};
+// lamplight as far as it is open; the rest is the door, with a dark edge and two little panels
+const DOORWAY = brush(
+  `int gone = int(K.x); solid(AT.x >= gone ? ink(${
+    1 + LAMP * 8
+  } + clamp(int(floor(5.4 - float(AT.y) * .12 + bay(AT.x, AT.y) + .5)), 0, 7)) : tone(AT.x == gone - 1 ? 2. : AT.y < 5 && AT.x > 0 ? 6. : 4.), 0);`,
+);
+function doors(t, L) {
+  DOORS.forEach((d, i) => {
+    const X = d.x - L, a = t - d.at;
+    if (!onScreen(X, 20)) return;
+    zone('door' + i, X - 2, d.y + oy - 2, X + 10, d.foot + oy + 1);
+    if (a < 0 || a > VISIT) return;
+    const open = during(a, VISIT, .4, .5), gone = Math.round(8 * (1 - open * .75));
+    DOORWAY(X, d.y + oy, 8, d.foot - d.y, { row: LUT, c: d.m, k: [gone, 0, 0, 0] });
+    spill(X - 4, d.foot + oy, 16, 14, .1, pack([255, 200, 120]), open * 6); // light on the step
+    const out = during(a, VISIT - .5, .95, 1, .35);
+    if (a < .3 || a > VISIT - .4 || d.family) return;
+    const walk = out > .02 && out < .98,
+      who = (i + d.visits) % HOMES.length,
+      f = Math.floor(a * (walk ? 7 : 8)) & 3,
+      k = who + (walk ? 'w' : 's') + f;
+    cast(
+      once(ANSWERS, k, () => resident(HOMES[who], f, walk || out < .5)),
+      X + 4,
+      d.foot - 1 + oy + out * (CALL.w && CALL.door === i ? 1 : 7),
+      1,
+    );
+  });
+}
+const answer = (i, silent) => {
+  const d = DOORS[i];
+  if (clock - d.at > VISIT) {
+    d.at = clock;
+    d.family = false;
+    d.visits++;
+    if (silent) return;
+    say(nextLine(SCENE.greetings, 'door'), 'door' + i, 1.4);
+  }
+};

@@ -1,0 +1,153 @@
+/* ---------- for previews and tests only: the build leaves this file out of the published scene ---------- */
+// SCENE_AT: show this second and hold still. SCENE_SETUP: a function run first, given the things below. SCENE_TEST: print fingerprints. SCENE_FILM: time the real loop.
+// the finished picture, glows and all, top row first
+function snapshot() {
+  const out = new Uint32Array(W * H),
+    get = (i) => {
+      const dots = new Uint8Array(W * H * 4);
+      paintOn(LAYER.after);
+      gl.readBuffer(gl.COLOR_ATTACHMENT0 + i);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, dots);
+      return dots;
+    },
+    c = get(0),
+    g = get(2),
+    over = get(3);
+  for (let i = 0; i < out.length; i++) {
+    const [r, y, b] = [0, 1, 2].map((k) => Math.min(255, Math.round(c[i * 4 + k] * (1 - over[i * 4] / 255) + g[i * 4 + k])));
+    out[i] = pack([r, y, b]);
+  }
+  return out;
+}
+function devTools() {
+  if (!window.SCENE_AT) return false;
+  clock = window.SCENE_AT;
+  render(clock);
+  const at = clock;
+  const print = () => {
+    let h = 2166136261;
+    const buf = snapshot();
+    for (let i = 0; i < buf.length; i++) h = Math.imul(h ^ buf[i], 16777619);
+    return (h >>> 0).toString(36);
+  };
+  if (window.SCENE_TEST) { // sixteen quiet moments, then everything clicked at nine different times and watched for a while
+    const out = [], clicked = [];
+    for (const lk of [0, 2.7]) {
+      for (const t of [.5, 7, 20, 33.3, 47, 64, 90.1, 133]) {
+        look = lk;
+        clock = t;
+        render(t);
+        out.push(print());
+      }
+    }
+    look = 0;
+    const kinds = new Set(),
+      all = () => {
+        for (const z of [...ZONES]) {
+          if (!z.inks && z.x1 > 0 && z.x0 < W) {
+            const x = clamp((z.x0 + z.x1) / 2, 1, W - 1), y = z.y0 + Math.min(12, (z.y1 - z.y0) / 2), hit = findZone(x, y);
+            if (hit) {
+              kinds.add(hit.name);
+              poke(x, y);
+            }
+          }
+        }
+      };
+    for (const t of [200, 208.5, 221.5, 235.5, 253.2, 273.5, 286.5, 299.5, 556]) {
+      road.lost = 0;
+      road.stop = stops(BRAKE);
+      clock = t;
+      render(t);
+      all();
+      for (const s of [.25, .7, 1.4, 2.3, 3.6, 5.5]) {
+        clock = t + s;
+        render(clock);
+        clicked.push(print());
+      }
+      all();
+      for (const s of [5.8, 6.3, 7]) {
+        clock = t + s;
+        render(clock);
+        clicked.push(print());
+      }
+    } // the second round shuts whatever the first one opened
+    // does everything glide along with the ground? Time stands still, the view slides on in three equal steps, and everything has to move in equal steps too. Whatever was rounded on the way hops
+    const paint = stroke, hops = {};
+    let seen = [];
+    stroke = (...a) => {
+      const by = [...new Error().stack.matchAll(/at (?:Object\.)?([\w.]+) \(/g)].map((m) => m[1]);
+      if (!by.includes('throwShade')) seen.push([a[0], a[1], by.slice(1, 6).join(' < ')]); // shadows lie on the ground's own dots
+      paint(...a);
+    };
+    for (const t of [600, 640, 700, 760]) {
+      clock = t;
+      render(t);
+      all();
+      for (const s of [1.3, 4]) {
+        clock = t + s;
+        for (let i = 0; i < 12; i++) {
+          const [a, b, c] = [0, .137, .274].map((d) => {
+            look = i * .71 - 4 + d;
+            seen = [];
+            render(clock);
+            return seen;
+          });
+          // only lists of the same length: if something has just left the picture, everybody after it has moved up a place
+          const byWhom = [a, b, c].map((list) => Map.groupBy(list, ([kind, , by]) => kind + ' ' + by));
+          for (const [by, all_] of byWhom[0]) {
+            const [p, q, r] = [all_, byWhom[1].get(by), byWhom[2].get(by)];
+            if (q?.length !== p.length || r?.length !== p.length) continue;
+            p.forEach(([, x], n) => {
+              const one = q[n][1] - x, two = r[n][1] - q[n][1];
+              if (Math.abs(one) < 1.5 && Math.abs(two) < 1.5 && Math.abs(two - one) > .004) hops[by] = (hops[by] || 0) + 1;
+            });
+          }
+        }
+      }
+    }
+    stroke = paint;
+    look = 0;
+    for (const by in hops) if (hops[by] > 2) console.log('HOPS ' + hops[by] + ' times: ' + by);
+    console.log('KINDS ' + [...kinds].sort().join(' '));
+    console.log('HASH ' + W + 'x' + H + ' ' + out.join(' ') + ' | ' + clicked.join(' '));
+    clock = at;
+  }
+  {
+    const q = performance.now();
+    for (let i = 1; i <= 600; i++) render(clock + i / 120);
+    console.log('SCENE ' + W + 'x' + H + ' ' + ((performance.now() - q) / 600).toFixed(2) + ' ms/frame');
+    render(clock);
+  }
+  if (window.SCENE_SETUP) {
+    window.SCENE_SETUP({
+      run: (code) => eval(code),
+      pan: (x) => {
+        strolled = 0;
+        stroll(x - home);
+      },
+      get ZONES() {
+        return ZONES;
+      },
+      redraw: () => render(clock),
+      poke,
+      say,
+      wait: (s) => {
+        clock += s;
+      },
+      pokeAll() {
+        const done = new Set();
+        for (const z of [...ZONES]) {
+          const x = (z.x0 + z.x1) / 2, y = (z.y0 + z.y1) / 2;
+          if (z.inks || x < 8 || x > W - 8 || z.y0 > H - 8 || done.has(z.name)) continue;
+          done.add(z.name);
+          if (findZone(x, y)) poke(x, y);
+        }
+        console.log('KINDS ' + [...done]);
+      },
+    }); // run: anything at all, inside the scene
+  }
+  render(clock);
+  cv.classList.add('ready');
+  render(clock);
+  return true;
+}
