@@ -176,6 +176,9 @@ const load = async (src) => {
   g.drawImage(i, 0, 0);
   return { w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data };
 };
+// how far along we are, 0 to 1, for a page that shows it (--loaded). Fetching the script was the first part, .6 of it
+const loadedSoFar = (q) => cv.parentNode.style.setProperty('--loaded', q);
+loadedSoFar(.65);
 // it begins the way it looks outside, and so does the page behind the picture (.dark, style sheet). From then on it is up to the visitor
 if (!DEV) cv.parentNode.classList.toggle('dark', NIGHT.on = darkOutside());
 if (WEATHER.rain) cv.parentNode.classList.add('grey'); // it was raining before we came
@@ -201,12 +204,13 @@ Promise.all(Object.entries(SCENE.pictures).map(async ([name, src]) => [name, awa
     cv.parentNode.classList.add('plain');
     return;
   }
-  if (!DEV || window.SCENE_AT === undefined) await builtFirst(); // whoever takes a picture (scene/look.sh) doesn't wait for us
+  if (!DEV || window.SCENE_AT === undefined) await builtFirst((q) => loadedSoFar(.65 + .3 * q)); // whoever takes a picture (scene/look.sh) doesn't wait for us
   ready = true;
   resize();
   SCENE.resized();
   if (DEV && devTools()) return;
   render(clock);
+  loadedSoFar(1);
   cv.classList.add('ready');
   hint(!swiped && stroll(0));
   start();

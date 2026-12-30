@@ -75,9 +75,12 @@ const buildFirst = (list) =>
 // a browser that can't be asked gets a good second
 const done = (it) =>
   sideBySide ? gl.getProgramParameter(it.id, sideBySide.COMPLETION_STATUS_KHR) : it.first || performance.now() - it.since > 1500;
-const builtFirst = async () => {
+const builtFirst = async (soFar) => { // soFar: is told how many of them are done, 0 to 1
   const list = MADE.filter((it) => it.first);
-  while (!list.every(done)) await new Promise((ok) => setTimeout(ok, 8));
+  for (let n; (n = list.filter(done).length) < list.length;) {
+    soFar(n / list.length);
+    await new Promise((ok) => setTimeout(ok, 8));
+  }
   list.forEach(compiled); // all before the first stroke: any question to the card waits until it has painted everything so far
 };
 const buildRest = () => {

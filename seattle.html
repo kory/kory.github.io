@@ -9,13 +9,28 @@
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="fetch" crossorigin data-size="551418" href="scene/seattle/seattle.js?v=99d2eabb">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&amp;family=Jersey+15&amp;display=swap">
-  <link rel="stylesheet" href="style.css?v=5691eb27">
+  <link rel="stylesheet" href="style.css?v=93f2f41d">
 </head>
 <body>
   <div class="view">
     <canvas id="view" role="img" aria-label="Pixel art of a West Seattle street at sunset, looking west over the rooftops to Puget Sound and the Olympic Mountains"></canvas>
   </div>
-  <script src="scene/seattle/seattle.js?v=fdf4d7a4"></script>
+  <script>
+    // the picture comes in by hand, so that the bar (.loading, style sheet) can show how much of it is here. The scene takes it from there (loadedSoFar, scene/engine/loop.js)
+    (async () => {
+      const {href, dataset: {size}} = document.querySelector('link[as=fetch]'), view = document.querySelector('.view'), bar = document.createElement('div'), script = document.createElement('script');
+      const darkOutside=(e=new Date)=>{const t=e.getFullYear(),a=new Date(t,0,1).getTimezoneOffset(),n=new Date(t,6,1).getTimezoneOffset(),s=(Math.max(a,n)-e.getTimezoneOffset())/60,o=6.1+Math.cos((e-new Date(t,5,21))/864e5/365.25*6.2832)*(a>n?1.9:a<n?-1.3:.5);return Math.abs(e.getHours()+e.getMinutes()/60-s-12.2)>o+.4};   // scene/build.ts puts the real one here (engine/night.js)
+      view.classList.toggle('dark', darkOutside());
+      bar.className = 'loading'; bar.append(document.createElement('i')); view.append(bar); script.onerror = () => bar.remove();
+      try {
+        const from = await fetch(href), read = from.body.getReader(), parts = []; if (!from.ok) throw from;
+        for (let now, n = 0; !(now = await read.read()).done; parts.push(now.value)) view.style.setProperty('--loaded', .6 * Math.min(1, (n += now.value.length) / size));
+        script.text = await new Blob(parts).text();
+      } catch { script.src = href; }   // a page opened from the disk may not fetch anything
+      document.body.append(script);
+    })();
+  </script>
 </body>
 </html>

@@ -27,9 +27,12 @@ if (dev) Deno.writeTextFileSync(home + "preview.js", code);
 else {
   const small = (await minify(code, { ecma: 2020, compress: { passes: 3 }, format: { comments: false } })).code!, stamp = async (f: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-1", Deno.readFileSync(f)))].slice(0, 4).map((b) => b.toString(16).padStart(2, "0")).join("");
   Deno.writeTextFileSync(home + scene.out, small);
+  const outside = (await minify(read(here + "engine/night.js").match(/const darkOutside = [^]*?\n};/)![0].replace("TURN", "6.2832"), { ecma: 2020 })).code!;
   for (const page of scene.pages ?? []) {            // a new address for every new version, so nobody is served a stale copy
     let html = read(home + page); const folder = (home + page).replace(/[^/]*$/, "");
     for (const [f, at] of [[scene.out.split("/").pop()!, home + scene.out], ...(scene.style ?? []).map((f: string) => [f, folder + f])]) html = html.replace(new RegExp(f.replace(".", "\\.") + '(\\?v=\\w+)?"'), `${f}?v=${await stamp(at)}"`);
+    html = html.replace(/const darkOutside = .*;(?=   \/\/ scene)/, () => outside);   // is it night? The page has to know before the script is here
+    html = html.replace(/data-size="\d+"/, `data-size="${new TextEncoder().encode(small).length}"`);   // for the loading bar
     Deno.writeTextFileSync(home + page, html);
   }
   console.log(`${scene.out.split("/").pop()} ${small.length} bytes`);
