@@ -1,6 +1,6 @@
 /* ---------- removed ---------- */
 // Some nights, for a few seconds, somebody stands far back by the evergreens and looks at you. Nobody ever talks about it
-const BRINE = {at: -99, next: 0, spot: 0, from: 0, night: -1}, LINGERS = 13, UNSEEN = [186, 318, 440];
+const BRINE = {at: -99, met: -99, next: 0, spot: 0, from: 0, night: -1}, LINGERS = 13, UNSEEN = [186, 318, 440];
 const brineArt = drawing(10, 21, 5, 20, p => {        // everything about him is square
   p.box(-3, -20, 3, -14, K.SKINB, 4); p.box(-3, -20, 3, -18, K.BROWN, 2); p.put(-3, -18, K.BROWN, 2); p.put(2, -18, K.BROWN, 2); p.box(-1, -15, 1, -14, K.BROWN, 3);
   p.box(-3, -14, 3, -7, K.TEAL, 4); p.box(-5, -14, -3, -7, K.SKINB, 3); p.box(3, -14, 5, -7, K.SKINB, 3); p.box(-5, -14, -3, -12, K.TEAL, 3); p.box(3, -14, 5, -12, K.TEAL, 3); p.box(-3, -7, 3, 0, K.DENIM, 2);
@@ -15,5 +15,5 @@ function herobrine(t, L) {
   if (k > .8) for (const u of [-2, 1]) put(X + u, Y - 17 + oy, pack([255, 255, 255])); zone('herobrine', X - 12, Y - 26 + oy, X + 12, row + 4 + oy);
 }
 onto('houses', herobrine);
-clicks({herobrine() { BRINE.at = -99; }});
-sighting('herobrine', {title: '/* REMOVED */', on: () => clock - BRINE.at < LINGERS && clock - BRINE.at > 3});
+clicks({herobrine() { BRINE.at = -99; BRINE.met = clock; }});
+sighting('herobrine', {title: '/* REMOVED */', on: () => clock - BRINE.met < 1});
