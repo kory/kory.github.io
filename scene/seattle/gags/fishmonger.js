@@ -5,8 +5,8 @@ const packing = t => { const a = t - NIGHT.at; return NIGHT.on ? Math.max(0, a -
 function fishmonger(t, L) {
   const gone = packing(t), X = 203 - gone - L, Y = 293 + oy - Math.round(smooth(0, 14, gone) * 7), a = t - FISH.at; if (gone > 700) return;
   if (NIGHT.on && FISH.shut !== NIGHT.at) { FISH.shut = NIGHT.at; if (t - NIGHT.at < 1) say('SOLD OUT! GOODNIGHT!', 'monger', .8); } if (!onScreen(X, 24)) return;
-  const away = cooking(t) > 0; if (gone && !away) { const f = t * 7 & 3; place(once(MONGER.poses, 'walk' + f, () => resident(MONGER, f, true)), X + 13, Y, 1, 290, L, .4); } else if (!away) place(once(MONGER.poses, a < 1.4 ? 1 : 0, () => resident(MONGER, 0, a >= 1.4)), X + 9, Y - 2, 1, 290, L, .4);
-  const bump = gone && t * 9 & 1 ? 1 : 0; place(ICE, X, Y, 1, 296, L, .4, 6, (gone ? 1 : 0) + bump); if (gone) for (const u of [-6, 5]) fill(X + u, X + u + 2, Y - 1, Y + 1, folk(K.INK, 2)); if (!away) zoneAt('monger', X + 3, Y, 13, 23, 0);   // the ice chest has wheels, luckily
+  const away = cooking(t) > 0; if (gone && !away) { const f = t * 7 & 3; place(once(MONGER.poses, 'walk' + f, () => resident(MONGER, f, true)), X + 13, Y, 1, L); } else if (!away) place(once(MONGER.poses, a < 1.4 ? 1 : 0, () => resident(MONGER, 0, a >= 1.4)), X + 9, Y - 2, 1, L);
+  const bump = gone && t * 9 & 1 ? 1 : 0; place(ICE, X, Y, 1, L, (gone ? 1 : 0) + bump); if (gone) for (const u of [-6, 5]) fill(X + u, X + u + 2, Y - 1, Y + 1, folk(K.INK, 2)); if (!away) zoneAt('monger', X + 3, Y, 13, 23, 0);   // the ice chest has wheels, luckily
 }
 function flyingFish(t, L) {                          // over the traffic
   const X = 203 - L, Y = 293 + oy, a = t - FISH.at; if (a > .3 && a < 1.7 && FISH.to) { const k = (a - .3) / 1.4, [x1, y1] = FISH.to; salmon(lerp(X + 12, x1 - L, k), lerp(Y - 20, y1 + oy, k) - arch(k) * 34, a * 9); }

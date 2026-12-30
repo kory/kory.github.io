@@ -9,8 +9,10 @@ function saucer(x, y, t, tilt = 0, water = 999) {     // water: the row where th
 }
 function ufo(t, L) {
   onCue(UFO, t); const a = t - UFO.at; if (a < 0 || a > 11) return; const o = BUNNIES[1], here = smooth(0, 1.8, a), gone = smooth(9.4, 11, a), x = o.now - L + (1 - here) * 260 - gone * 420 + Math.sin(a * 2) * 2, y = o.y + oy - 62 - (1 - here) * 60 - gone * 130 + Math.sin(a * 3) * 1.5, beam = during(a - 1.8, 7.4, .5);
-  if (beam > 0) TAKEN(x - 14, y + 5, 30, 57, {c: PLASMA, k: [5.5 + 2 * NIGHT.level, t, beam, 0]}); if (beam > 0 && NIGHT.level) halo(x, y + 62, 40, 13, PLASMA, 9 * beam * NIGHT.level); light(x, y + 34, 78, PLASMA, beam, y + 62);
-  const hurt = t - BATTLE.rescue; bunnyRescue(t, x, y); inBeat(x, () => saucer(x, y, t, hurt > 1.5 && hurt < 6 ? Math.sin(t * 14) * 4 : 0)); zoneAt('ufo', x, y, 14, 8, 5);
+  groundedAt(o.y + 1 + oy, () => {                    // all of it is above the bunny
+    if (beam > 0) TAKEN(x - 14, y + 5, 30, 57, {c: PLASMA, k: [5.5 + 2 * NIGHT.level, t, beam, 0]}); if (beam > 0 && NIGHT.level) halo(x, y + 62, 40, 13, PLASMA, 9 * beam * NIGHT.level); light(x, y + 34, 78, PLASMA, beam, y + 62);
+    const hurt = t - BATTLE.rescue; bunnyRescue(t, x, y); inBeat(x, () => saucer(x, y, t, hurt > 1.5 && hurt < 6 ? Math.sin(t * 14) * 4 : 0));
+  }); zoneAt('ufo', x, y, 14, 8, 5);
 }
 onto('pavement', ufo, 1);
 clicks({

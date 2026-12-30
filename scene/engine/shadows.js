@@ -1,6 +1,5 @@
 /* ---------- long evening shadows, fanning out from the spot where the sun is going down, and after dark from under the moon ---------- */
 const DUSK = pack([34, 20, 52]), WARM = pack([255, 150, 84]);
-let shadeMap = null, moonMap = null;
 const source = () => NIGHT.level > .5 ? SCENE.moon() : SCENE.sun()[0],
   gloom = () =>
     NIGHT.level > .5 ? (2 * NIGHT.level - 1) * SCENE.moonlight.shadows : (1 - 2 * NIGHT.level) * SCENE.sunlight.shadows; // where the light comes from. The moon's are softer than the sun's, and between the two there are none at all. Those of all other lights: lights.js
@@ -32,86 +31,82 @@ casts((t, L) => {
   ];
 });
 const fan = (x, base) => clamp((x - source()) / (base - SCENE.horizon), -2.2, 2.2);
-// a house or a tree. A sheet's bare: what it looked like before anything stood on it, a hillside, say. That throws no shadows
-const solid = (x, y) => {
-  const p = SHEETS[0], v = p.at(x, y);
-  return v && !(p.bare && v === p.bare[p.index(x, y)]);
-};
-function shadowsFrom(sx) { // everything that stands on the first sheet, laid down across the ground, away from a light at sx
-  if (!SCENE.ground) return null;
-  const { top, deep, above, takes } = SCENE.ground,
-    { wide, left, horizon } = SCENE,
-    stretch = .36,
-    map = new Sprite(wide, deep),
-    paint = SHEETS[0].d;
-  for (let j = 0; j < deep; j++) {
-    for (let i = 0; i < wide; i++) {
-      const X = i + left, y = top + j, bx = sx + (X - sx) * (top - horizon) / (y + 1 - horizon), up = top - 2 - (j + 1) / stretch;
-      if (takes[paint[y * wide + i]]) map.d[j * wide + i] = up > above && solid(bx, up) ? 5 : 1;
-    }
-  }
-  return Object.assign(map, { sx });
-}
-function bakeShadows() {
-  shadeMap = shadowsFrom(SCENE.sun()[0]);
-}
-// whatever else is painted on a sheet and stands on the ground (depths, backdrop.js) throws a shadow by itself: a hedge, a bench, a lamp post. It falls towards us, and away from the light
+// everything that is painted on a sheet and stands on the ground (depths, backdrop.js) throws a shadow by itself: a house, a tree, a hedge, a lamp post. It falls towards us, and away from the light. Only the bare hills throw none
 const SHORT = .42; // how long a shadow is, for each dot of height
 // and how far down the picture it comes for that. Right in front of us (SCENE.ground.near) it lies flatter, more to the side: as flat as it takes, or it would fall below the edge of the picture
 const falls = (row, k = SHORT, tall = 30) =>
   row >= (SCENE.ground?.near ?? Infinity) ? Math.min(k * .7, Math.max(.08, (H - oy - 1 - row) / tall)) : k;
 let levelGround = 0; // oy at the start of the frame. Our side of a street may be drawn a little higher
 function shadeSheet(p, X) {
-  const l = gloom(), sx = Math.round(source() / 8) * 8, lower = oy - levelGround, top = SCENE.ground ? SCENE.ground.top + 4 : 0;
-  if (l < .1) return;
-  if (!p.standers) { // [x, the row of its foot, how high above that], for every dot that stands. The houses have a shadow of their own (groundShade)
+  const l = gloom(), sx = Math.round(source() / 8) * 8, lower = oy - levelGround;
+  if (l < .1 && NIGHT.level > .5) return;
+  if (!p.standers) { // [x, the row of its foot, how high above that], for every dot that stands
+    const { w, deep } = p, stands = (i) => deep[i] && !(deep[i] & 1) && !(p.bare && p.d[i] === p.bare[i]);
     p.standers = [];
-    p.deep.forEach((v, i) => {
-      const foot = v >> 1, up = foot - (i / p.w | 0);
-      if (v && !(v & 1) && up > 0 && up < 110 && (foot > top || p !== SHEETS[0])) p.standers.push(i % p.w, foot, up);
+    deep.forEach((v, i) => {
+      if (!stands(i)) return;
+      const x = i % w, y = i / w | 0;
+      // an eave or a bough doesn't stand where the ground shows below it. A bough stands where the lowest of its neighbours does, its trunk. Anything that was built stands where most of its neighbours do, leaves not counted
+      const leaf = LEAFY[p.d[i]], votes = new Map();
+      let foot = v >> 1;
+      for (const d of [-1, 1]) {
+        for (let k = d < 0 ? 1 : 0; k < 10 && x + k * d >= 0 && x + k * d < w && stands(i + k * d); k++) {
+          const its = deep[i + k * d] >> 1;
+          if (leaf) foot = Math.max(foot, its);
+          else if (!LEAFY[p.d[i + k * d]]) votes.set(its, (votes.get(its) || 0) + 1);
+        }
+      }
+      if (votes.size > 1) foot = [...votes].reduce((a, b) => b[1] > a[1] ? b : a)[0];
+      if (foot > y && foot - y < 110) p.standers.push(x, foot, foot - y);
     });
     p.shades = {};
   }
-  if (!p.standers.length) return;
   const map = p.shades[sx + ',' + (H - oy)] ||= (() => {
     if (Object.keys(p.shades).length > 24) p.shades = {};
-    const { w, h, ox, standers, deep } = p,
-      first = standers.reduce((a, v, i) => i % 3 === 1 ? Math.min(a, v) : a, h),
-      q = new Sprite(w, h - first, 0, 0);
-    for (let i = 0; i < standers.length; i += 3) {
-      const x = standers[i],
-        foot = standers[i + 1],
-        up = standers[i + 2],
-        lean = clamp((x - ox - sx) / (foot + lower - SCENE.horizon), -2.2, 2.2);
-      const u = Math.round(x + lean * SHORT * up),
-        v = foot + Math.floor(up * falls(foot)),
-        at = v * w + u,
-        dark = (up > 30 ? 4 : up > 16 ? 5 : 6) + (foot >= (SCENE.ground?.near ?? Infinity) ? 3 : 0); // bark is dark already
-      if (u < 0 || u >= w || v >= h || !(deep[at] & 1)) continue;
-      const to = (v - first) * w + u;
-      if (q.d[to] < dark) q.d[to] = dark;
+    const { w, h, ox, standers, deep } = p, dark = new Uint8Array(w * h), behind = new Uint16Array(w * h).fill(h);
+    let first = h, last = 0;
+    const darker = (at, much) => {
+      if (dark[at] >= much) return;
+      const v = at / w | 0;
+      dark[at] = much;
+      first = Math.min(first, v);
+      last = Math.max(last, v);
+    };
+    // twice: where does the light that every dot is in the way of land? Then: whatever is in the way of the same light, further from it, is in the shade itself
+    for (const onThings of [false, true]) {
+      for (let i = 0; i < standers.length; i += 3) {
+        const x = standers[i],
+          foot = standers[i + 1],
+          up = standers[i + 2],
+          lands = (x) => Math.round(x + clamp((x - ox - sx) / (foot + lower - SCENE.horizon), -2.2, 2.2) * SHORT * up),
+          v = foot + Math.floor(up * falls(foot)),
+          much = (up > 16 ? 5 : 6) + (foot >= (SCENE.ground?.near ?? Infinity) ? 3 : 0); // bark is dark already
+        if (v >= h) continue;
+        if (onThings) {
+          const u = lands(x);
+          if (u >= 0 && u < w && behind[v * w + u] < foot - 8) darker((foot - up) * w + x, 5);
+          continue;
+        }
+        for (let y = foot - up + 1; up < 8 && y <= foot && deep[y * w + x] & 1; y++) darker(y * w + x, much); // the ground right at its foot
+        for (let u = Math.max(0, lands(x)), to = Math.min(w, Math.max(u + 1, lands(x + 1))); u < to; u++) { // up to where the next dot lands: a shadow gets wider
+          const at = v * w + u;
+          behind[at] = Math.min(behind[at], foot);
+          if (deep[at] & 1) darker(at, much);
+        }
+      }
     }
-    q.first = first;
+    const q = new Sprite(w, Math.max(1, last - first + 1), 0, 0);
+    if (last >= first) q.d.set(dark.subarray(first * w, (last + 1) * w));
+    q.first = Math.min(first, last);
+    if (SCENE.ground && p === SHEETS[0]) { // what is left of the open ground is warm by day
+      const { top, deep, takes } = SCENE.ground, from = top * w;
+      q.sunny = new Sprite(w, deep, 0, 0);
+      for (let i = 0; i < w * deep; i++) q.sunny.d[i] = takes[p.d[from + i]] && !dark[from + i] ? 1 : 0;
+    }
     return q;
   })();
-  stain(map, X, map.first + oy, DUSK, l);
-}
-// l: how dark in the shade; by day the rest is warm
-const SHADED = brush(
-  `int v = sprite(AT); if (v == 5) { if (L < 1.) discard; paint(C, L / 16.); } else if (v == 1 && K.x > 0.) paint(C2, 2. / 16.); else discard;`,
-);
-function groundShade(L) {
-  if (!SCENE.ground) return;
-  const night = NIGHT.level > .5;
-  if (night && (!moonMap || moonMap.sx !== SCENE.moon())) moonMap = shadowsFrom(SCENE.moon());
-  const art = night ? moonMap : shadeMap;
-  SHADED(SCENE.left - L, SCENE.ground.top + oy, art.w, art.h, {
-    art,
-    c: DUSK,
-    c2: WARM,
-    l: Math.round(5 * gloom()),
-    k: [NIGHT.level < .5, 0, 0, 0],
-  });
+  if (l >= .1) stain(map, X, map.first + oy, DUSK, l);
+  if (map.sunny && NIGHT.level < .5) stain(map.sunny, X, SCENE.ground.top + oy, WARM, 2);
 }
 // a drawing used as a stain: the higher its paint, the more solid, times k
 const STAIN = brush(`float l = floor(float(sprite(AT)) * K.x); if (l < 1.) discard; paint(C, l / 16.);`),
@@ -119,8 +114,8 @@ const STAIN = brush(`float l = floor(float(sprite(AT)) * K.x); if (l < 1.) disca
 // one dot of shade, for shapes that are easier to spell out. Each dot only once, or it gets darker still
 const darken = (x, y, l) => l >= 1 && stroke(0, Math.trunc(x), y, 1, 1, DUSK, l, NOTHING, 0, 0, 0, 0, false, true);
 // somebody or something, and its shadow. lift: how high off the ground
-const place = (p, x, y, d, base, L, k, l, lift = 0) => {
-  throwShade(p, x, y, d, base, L, k, l);
+const place = (p, x, y, d, L, lift = 0) => {
+  throwShade(p, x, y, d, L);
   groundedAt(y, () => cast(p, x, y - lift, d));
   if (staged()) notice(x - p.w / 4, x + p.w / 4, y - lift - p.oy + inked(p)[2] - 2, y); // leaves make way for whoever is out there while something is going on
 };
@@ -139,23 +134,24 @@ const TIPPED = brush(`
     }
   }
   if (dark < .5) discard; paint(C, dark / 16.);`);
-function throwShade(p, X, Y, d, base, L, k = .42, l = 6) {
+// the scene says what stands where. How long its shadow is, which way it falls and how dark it is, is the same for everybody. L: how far the view has moved
+function throwShade(p, X, Y, d, L) {
   if (mirror) { // the sun stays where it is
     const was = mirror;
     mirror = 0;
-    throwShade(readable(p), was - X, Y, -d, base, L, k, l);
+    throwShade(readable(p), was - X, Y, -d, L);
     mirror = was;
     return;
   }
   if (DEV) SHADES.add(p);
-  l = Math.round(l * gloom());
+  const l = Math.round(6 * gloom());
   if (l < 1) return;
   if (DEV && Math.max(p.w, p.h, p.ox, p.oy) > 255) throw new Error('too big a drawing for a shadow');
   // it lies on the ground, so it goes by the ground's own dots: which one, and only whoever is walking gets a share of the next
   const ground = Math.floor(X + L + 1e-6), part = clamp(X + L - ground);
   X = dotAt(ground - L);
-  const lean = fan(ground + part, base) * k,
-    down = falls(Y - oy, k),
+  const lean = fan(ground + part, Y - levelGround) * SHORT,
+    down = falls(Y - oy),
     far = lean * p.oy,
     x0 = Math.floor(X + Math.min(0, far) - Math.max(p.ox, p.w - p.ox)) - 1,
     x1 = Math.ceil(X + Math.max(0, far) + Math.max(p.ox, p.w - p.ox)) + 2,
@@ -171,36 +167,5 @@ function throwShade(p, X, Y, d, base, L, k = .42, l = 6) {
       flat: true,
     }));
 }
-const parkedShade = (c, L, base, k) =>
-  throwShade(c.art, c.x - L + (c.turned ? c.w - 1 : 0), c.y - 1 + oy, c.turned ? -1 : 1, base, L, k);
+const parkedShade = (c, L) => throwShade(c.art, c.x - L + (c.turned ? c.w - 1 : 0), c.y - 1 + oy, c.turned ? -1 : 1, L);
 const SHADES = new Set(); // which drawings have a shadow. Only while building: whoever stands around without one is named (dev.js)
-// every tree that stands between these two rows. How wide the pool of shade is depends on how wide its boughs reach
-const shadeTrees = (from, to, L) => {
-  for (const T of TREES) if (T.y >= from && T.y < to) treeShade(T, T.y + oy - levelGround, crownOf(T), L);
-};
-const crownOf = (T) =>
-  T.crown ||= (() => {
-    const ends = [];
-    T.forEach((b, i) => ends[i] = (ends[b.par] || 0) + Math.cos(b.a) * b.len);
-    return clamp(Math.round(Math.max(...ends.map(Math.abs))), 12, 60);
-  })();
-function treeShade(T, base, rx, L) { // trunk, then a dappled pool where the leaves are
-  const f = Math.round(fan(T.x, base) * 40) / 40, s = falls(T.y, SHORT, 64) / SHORT, key = [f, base, rx, s].join();
-  if (T.shadeOf !== key) {
-    T.shadeOf = key;
-    const wide = rx + 80,
-      p = T.shade = new Sprite(wide * 2, 48, wide, 8),
-      dot = (x, y, l) => {
-        const i = p.index(x, y);
-        if (i >= 0 && !p.d[i]) p.d[i] = l;
-      };
-    for (let i = 0; i < 12; i++) for (let j = -1; j < 2; j++) dot(j + f * i, i * s, 6);
-    for (let y = Math.ceil(-10 * s); y <= 10 * s; y++) {
-      for (let x = -rx; x <= rx; x++) {
-        const e = Math.hypot(x / rx, y / 10 / s);
-        if (e < 1 && noise(x * .22 + T.x, y * .5) + (1 - e) * .5 > .56) dot(f * 22 + x + f * y / s, 22 * s + y, 5);
-      }
-    }
-  }
-  groundedAt(T.y + oy, () => stain(T.shade, T.x - L, T.y + oy, DUSK, gloom()));
-}

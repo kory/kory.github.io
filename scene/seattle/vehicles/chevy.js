@@ -27,17 +27,18 @@ let GARAGEHOLE = null; const INSIDE = brush(`           // the door sliding up; 
   solid(mix(ink(${1 + WOOD * 8} + (y > 14 ? 1 : clamp(int(floor(4.9 - float(y) * .2 - abs(float(AT.x) - 9.) * .16)), 1, 7))), C, max(0., floor(6. - bulb * .7)) / 16.), 0);`),
   HEADCONE = brush(`vec2 p = vec2(AT) - vec2(9, 4); float l = (1. - length(vec2(p.x / (5. + p.y * .25), p.y / (p.y < 0. ? 4. : 16.)))) * K.x; shine(C, l);`);
 function chevyGarage(t, L) {
-  spotAt('garage', L, 277, 224, 297, 242); since(shutter, t); const g = GARAGE, a = t - shutter.at, dt = clamp(t - g.t, 0, .2); g.t = t; g.door = towards(g.door, shutter.open || g.out > 0 ? 1 : 0, dt / 1.1); g.out = towards(g.out, shutter.open && !playing(SAWING, t) && a > 1.9 && a < shutter.secs - 1.9 ? 1 : 0, dt / 1.6);
+  spotAt('garage', L, 277, 224, 297, 242); since(shutter, t); const g = GARAGE, a = t - shutter.at, dt = clamp(t - g.t, 0, .2); g.t = t; g.door = towards(g.door, shutter.open || g.out > 0 ? 1 : 0, dt / 1.1); g.out = towards(g.out, shutter.open && !playing(SAWING, t) && !playing(STANDOFF, t) && a > 1.9 && a < shutter.secs - 1.9 ? 1 : 0, dt / 1.6);
   const up = Math.round(smooth(0, 1, g.door) * 17), x0 = 278, y0 = 225; if (!up) return;
   const busy = playing(SAWING, t), on = g.door > .85 && !busy, rev = on && a < 2 ? Math.floor(a * 16) & 1 : 0;
   GARAGEHOLE ||= drawing(18, 31, 0, 0, p => { grid(0, 18, 0, 17, (x, y) => { if (mid.is(x0 + x, y0 + y, BUTTER) || mid.is(x0 + x, y0 + y, GLASS)) p.d[y * 18 + x] = mid.at(x0 + x, y0 + y); }); p.d.set(CHEVY.d, 17 * 18); });   // the door as it is painted, without the shrub in front of it, and below that the car
   INSIDE(x0 - L, y0 + oy, 18, 17, {art: GARAGEHOLE, row: LUT, c: WARMTH, k: [up, rev, g.out || busy ? 0 : 1, 0]});
   const e = smooth(0, 1, g.out), wide = Math.round(lerp(18, 31, e)), k = wide / 31, cx0 = Math.round(lerp(287, 279, e)) - L, foot = Math.round(lerp(241, 248, e)) + oy;
   if (g.out) {                                       // rolling out towards us, and a little bigger all the way
-    oval(cx0, foot, wide * .55, 3, DUSK, 7); lamp(cx0, foot - 12, 48, .9 * e, foot + 3); const hop = g.out < 1 && t * 9 & 1 && e > .1 ? 1 : 0;
+    shade(cx0, foot, wide * .55, 3); lamp(cx0, foot - 12, 48, .9 * e, foot + 3); const hop = g.out < 1 && t * 9 & 1 && e > .1 ? 1 : 0;
     spun(BELAIR, cx0, foot - hop, 0, k, k, NIGHT.level ? LUT.map((c, v) => c && v - 1 >> 3 !== LAMP ? blend(c, DAY.things[v], 5 * NIGHT.level | 0) : c) : LUT);
     zone('garage', cx0 - wide / 2, foot - 21 * k, cx0 + wide / 2, foot);
   }
+  if (on) light(cx0, foot - 4, 50, HEADLIGHT, NIGHT.level, foot - 4);   // from its lamps, so not on itself
   if (on) for (const s of [-1, 1]) HEADCONE(cx0 + s * (g.out ? 10.5 * k : 6.5) - 9, foot - (g.out ? 9 * k : 7) - 4, 18, 20, {c: BEAM, k: [4.5 + 5 * NIGHT.level, 0, 0, 0]});
 }
 const rollOut = swings(shutter, 'VROOM VROOM!', 'RATTLE RATTLE!', 1);   // unless somebody else needs the garage: gags/chopsaw.js

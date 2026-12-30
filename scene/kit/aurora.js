@@ -54,10 +54,6 @@ void main() {
 void main() {
   float x = float(P.x), y = float(P.y), j = y - TOP; ivec2 size = textureSize(RAYS_, 0), at = ivec2(clamp(P.x + int(nearest(sin(y * 1.9 + T * 1.6 + x * .03) * (1. + j * .1))), 0, size.x - 1), max(0, size.y - 1 - int(nearest(j * float(size.y) / 40.))));
   vec2 ray = texelFetch(RAYS_, at, 0).rg; float e = ray.r * N * (cell(P.x + int(L) >> 2, P.y * 3 + int(T * 2.5)) > .4 ? 1.1 : .4); if (e <= .02) discard; lay(e, ray.g / ray.r * 127. * ${TONES}. / 128.);
-}`), WASHED = shader(`uniform sampler2D PICTURE, OVER, MASK; uniform float N; uniform vec3 TINT; uniform ivec4 WHERE;
-void main() {
-  if (WHERE.z > 0) { ivec2 m = P - WHERE.xy; if (m.x < 0 || m.y < 0 || m.x >= WHERE.z || m.y >= WHERE.w || texelFetch(MASK, m, 0).a == 0.) discard; }
-  float l = min(1.1, texelFetch(OVER, ivec2(P.x, 0), 0).r * N); vec3 c = texelFetch(PICTURE, P, 0).rgb; if (l < .02 || c.r >= 150. / 255.) discard; COLOUR = vec4(min(c * (1. + TINT * 1.5 * l), 1.), 1); DEPTH = vec4(0); SAMEGLOW;
 }`);
 function northernLights(t, L) {
   const n = dancing(t); if (n <= 0) return; weave(t, L); wash(OVERHEAD, {RAYS_: AURORA.rays.layers[0], BLOOM: AURORA.bloom.layers[0], TONE, N: n, WILD: storm(t)}, [0, 0, W, AURORA.h]);
@@ -65,10 +61,5 @@ function northernLights(t, L) {
 function auroraOnWater(t, L, wtop) {                 // the same light upside down, broken up by the ripples
   const n = dancing(t); if (n > 0) wash(REFLECTED, {RAYS_: AURORA.rays.layers[0], TONE, N: n, WILD: storm(t), T: t, L, TOP: wtop}, [0, wtop + 1, W, wtop + SCENE.water]);
 }
-// whatever stands under the brightest part of the sky is lit the most. only: [image, x, y], if just that is to be lit
-function auroraWash(t, from, to, only) {
-  const n = dancing(t); if (n <= 0) return; const [art, x, y] = only || []; if (art) art.mask ||= texture('colour', art.w, art.h, art.paint);
-  wash(WASHED, {OVER: AURORA.over.layers[0], MASK: art ? art.mask : TONE, WHERE: art ? [x, y, art.w, art.h] : [0, 0, 0, 0], N: n, TINT: NIGHT.tint}, [0, from, W, to]);
-}
-// the light that falls on every colour in the picture, as a share of its own daytime colour
-const auroraTint = t => { const n = dancing(t), breath = .86 + .14 * Math.sin(t * .8) * Math.sin(t * .31); return mix([.02, .23, .1], [.2, .1, .26], storm(t) * .75).map(v => v * n * breath); };
+// and they shine on everything below, like the sun, the moon and fireworks (lights.js): three wide lights high up that wander and breathe, green at first, violet in the storm
+casts(t => { const n = dancing(t); return n <= 0 ? [] : [0, 1, 2].map(i => [W * (.17 + .33 * i) + Math.sin(t * .07 + i * 2) * W * .12, mix([.22, 1, .5], [.72, .4, 1], storm(t) * .75), n * (.36 + .1 * Math.sin(t * .31 + i * 2.1)), .3, 72, W * .22, false, 0, SCENE.horizon - 34 + oy]); });

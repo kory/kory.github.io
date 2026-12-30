@@ -8,8 +8,8 @@ const blend = (a, b, t) =>
     (((a & 0xff00) * (16 - t) + (b & 0xff00) * t) / 16 & 0xff00) | 0xff000000) >>> 0;
 const bytes = (c) => [c & 255, c >> 8 & 255, c >> 16 & 255],
   moonlit = (c) => {
-    const [r, g, b] = bytes(c), [x, y, z] = NIGHT.tint;
-    return [r * (.3 + x) + 5, g * (.38 + y) + 8, b * (.6 + z) + 22];
+    const [r, g, b] = bytes(c);
+    return [r * .3 + 5, g * .38 + 8, b * .6 + 22];
   },
   midnight = (c) => {
     const [r, g, b] = bytes(c), l = (r + g + b) / 3;

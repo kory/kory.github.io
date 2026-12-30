@@ -18,7 +18,7 @@ const ALARM = stops(12.6), SHOW = 7, engineArt = sheet(208, 58, 8, 50, (p, f) =>
 const LADDERSIGN = drawing(65, 8, 0, 0, p => { p.box(0, 0, 65, 7, K.RED, 4); p.box(0, 7, 65, 8, K.RED, 2); letters('CITY OF SEATTLE', 2, 1, (u, v) => p.put(u, v, K.GLOW, 7)); });
 function ladderTruck(x, y, bump, L) {
   if (onCall('fire')) answers(x, ALARM, L); const f = clock * 5 & 1, Y = y + bump, real = onCall('fire') && !CALLOUT.coming; rescue(engineArt(f), x, y, bump, L);
-  for (const [u, v] of [[f ? 8 : 16, -35], [f ? 182 : 176, -40]]) { sheen(x + u, Y + v, 9, 7, SIREN, 9); } for (const u of [12, 179]) beacon(x + u, y - 38, 110, [[1, .2, .16]], lerp(.35, .55, NIGHT.level) * 1.6, y + 1);
+  for (const [u, v] of [[f ? 8 : 16, -35], [f ? 182 : 176, -40]]) { sheen(x + u, Y + v, 9, 7, SIREN, 9); } for (const u of [12, 179]) beacon(x + u, y - 38, 110, [[1, .2, .16]], .88, y + 1);
   const a = clock - ALARM.at, up = during(a, ALARM.stay - .4, 1.7, 1.5), lean = -up * 1.12, long = 112 + up * 34, rail = folk(K.SNOW, 6), rung = folk(K.GREY, 5), px = x + 54, py = Y - 29, cos = Math.cos(lean), sin = Math.sin(lean), at = (u, w) => [px + cos * u + sin * w, py + sin * u - cos * w];   // the ladder lies back over the trailer, and swings up from the turntable. u along it, w across
   for (const w of [0, 5]) streak(...at(0, w), ...at(long, w), rail); for (let u = 0; u <= long; u += 6) streak(...at(u + (up > .5 ? 0 : 1), 1), ...at(u + (up > .5 ? 0 : 4), 4), rung); spun(LADDERSIGN, ...at(26, 6), lean);   // the sign on its side, which goes up with it
   if (up < .03) return;

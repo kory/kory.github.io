@@ -18,7 +18,7 @@ function teddyTime(t, vx, vy, warm) {                // asleep, awake, a wave, d
   if (e === 1 && T.said !== slider.at) { T.said = slider.at; takeTurns('teddy', ['BEAR WITH ME!', 'I TRAINED FOR THIS. 10,000 DANCE VIDEOS.', 'THIS IS UNBEARABLY GOOD!', 'NOBODY HIBERNATES ON MY DANCE FLOOR!']); T.party = 0; }
   const move = big ? [1, 1, 0, 0] : ROUTINE[mod(step, ROUTINE.length)], bounce = big ? Math.abs(Math.sin((a - 8.8) * 5.2)) * 7 : Math.abs(arch(beat)) * 2, sway = big ? 0 : Math.round(Math.sin(beat * Math.PI / 4) * 5);
   const x = Math.round(lerp(42, 42 + sway, e)) + vx, y = Math.round(lerp(-7, 6, e) - arch(e) * 9 - (e === 1 ? bounce : 0)) + vy, wave = open && a > 1.5 && a <= 2.6 || a > 10.5 && a < 11.6, jolt = open && a > 1 && a < 1.25 ? 2 : 0;
-  const pose = e === 1 ? [...move, 1] : e > 0 ? [1, 1, 0, 0, 1] : [-1, wave ? t * 6 & 1 : -1, 3, 0, open && a > 1 && a < 12 ? 1 : 0]; if (e === 1) { shade(x, vy + 6, 5.4, 1.5, 7); }
+  const pose = e === 1 ? [...move, 1] : e > 0 ? [1, 1, 0, 0, 1] : [-1, wave ? t * 6 & 1 : -1, 3, 0, open && a > 1 && a < 12 ? 1 : 0]; if (e === 1) { shade(x, vy + 6, 5.4, 1.5); }
   blit(teddy(...pose), x, y - jolt, warm, e === 1 && move[3] === 1 && step & 2 ? -1 : 1); if (e > 0) zoneAt('teddy', x, y, 6, 15, 1);
   const note = (q, u, v, m) => stencil(NOTE, x + u + Math.sin(q * 6 + u) * 2, vy - 8 - q * 16 + v, warm[1 + m * 8 + 6], (1 - q) * 16 | 0);
   if (e === 1) for (const [k, u, m] of [[0, -13, K.PINK], [.33, 12, K.TEAL], [.66, -9, K.GOLD]]) note((a * .7 + k) % 1, u, 0, m); if (big && !T.party) { T.party = 1; burst(x, vy - 8, 40, (k, r) => ({vx: Math.cos(r) * rnd(12, 40), vy: Math.sin(r) * rnd(10, 30) - 24, g: 60, life: rnd(1.1, 1.9), c: folk([K.PINK, K.GOLD, K.TEAL, K.SNOW][k & 3], 7), s: k & 1 ? 2 : 1})); }
@@ -32,7 +32,7 @@ function slideDoor(t, vx, vy) {
   groundedAt(vy, () => within(vx + x0, vx + x0 + Math.min(w, s), () => blit(CABIN, vx + x0, vy + y0, warm)));   // the ceiling light is on
   const inside = TEDDY.out < .3; if (inside) teddyTime(t, vx, vy, warm);
   VANDOOR ||= drawing(w, y1 - y0, 0, 0, p => grid(0, w, y0, y1, (x, y) => { p.d[(y - y0) * w + x] = vanArt.at(x0 + x, y); })); SLIDING(vx + x0 + s, vy + y0, w, y1 - y0, {art: VANDOOR, row: LUT, k: [x0 + s, y0, 0, 0]});
-  spill(vx + x0 - 3, vy, s + 6, 9, .4, pack([255, 206, 130]), o * (6 + 5 * NIGHT.level));   // light spilling onto the street
+  lamp(vx + x0 + s / 2, vy - 7, 34, o * 1.1, vy - 1);   // light spilling onto the street
   if (!inside) teddyTime(t, vx, vy, warm);
 }
 const vanArt = drawing(88, 40, 4, 34, p => { odyssey(p, 79); });

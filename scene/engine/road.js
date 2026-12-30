@@ -20,23 +20,33 @@ const lampless = (lay) => {
     else blit(art, x, y, lampless(lay), d);
   };
 // on the road ahead, and on whoever is there: a long cone of light, the haze in it, and the lamp itself. It swells while the car is still out of the picture, or it would pop up at the edge
-const headlamps = (x, y) => {
+// clear: how far it is to whoever drives in front. The haze ends there, softly, instead of running across them
+const headlamps = (x, y, [u, v] = [0, -8], clear = Infinity) => {
   const n = NIGHT.level * smooth(0, 75, mirror ? mirror - x + 85 : W + 85 - x);
   if (!n) return;
-  torch(x - 3, y - 9, 215, HEADLIGHT, 1.5 * n, y + 1);
-  light(x - 10, y - 6, 30, HEADLIGHT, .35 * n, y + 2);
-  beam(x, y - 8, 130, 19, BEAM, 11 * n, 8);
-  sheen(x, y - 8, 10, 8, BEAM, 13 * n);
+  const X = x + u, Y = y + v, far = Math.min(130, clear - 1);
+  torch(X, Y, 215, HEADLIGHT, 1.25 * n, y + 1);
+  if (far > 8) beam(X, Y, far, 1.6 + far * SPREADS, BEAM, (4 + 3.5 * far / 130) * n, (y + 1 - Y) * far * SINKS);
+  const wide = Math.max(5, Math.min(9, clear + 2));
+  sheen(X - wide * .25, Y, wide, wide * .85, BEAM, 9 * n); // around the lamp, a little ahead of it: not on the car it belongs to, nor on the next one
+  sheen(X - 1, Y, 4, 4, BEAM, 7 * n);
 };
+let REARS = []; // where the cars in the same row end, those that have been drawn so far
 const driveBy = (name, tall, lay = stamp, tail) => (art, x, y, bump, L) => {
     const top = y - Math.max(tall, art.oy - inked(art)[2]), left = mirror ? mirror - x - art.w + 12 : x;
     zone(name, x, top, x + art.w - 12, y);
     if (staged(true)) notice(left, left + art.w - 12, top, y); // something is going on out there
-    throwShade(art, x, y - 2, 1, y - oy, L, .4);
+    throwShade(art, x, y - 2, 1, L);
     inBeat(x, () => {
       layCar(lay, art, x, y + bump);
       tailLights(x, y + bump, tail || tailOf(art));
-      headlamps(x, y);
+      headlamps(
+        x,
+        y + bump,
+        headOf(art, lay === cast ? K.GLOW : LAMP),
+        x - Math.max(-Infinity, ...REARS.filter((rear) => rear < x + 8)),
+      );
+      REARS.push(x + art.w - 12);
     });
   },
   neighbour = (...how) => driveBy(SCENE.commuter, 22)(...how);
@@ -74,6 +84,22 @@ const nextUp = (since) => {
   Object.assign(ONROAD, { c, since, stay: staysFor(c), turned: GUEST.now ? c.turned : eitherWay(c) });
   c.due = !!GUEST.now;
 };
+// where a car's headlamp is: whatever is painted as a lamp at the very front of the drawing
+const heads = new Map(),
+  headOf = (art, paint) => {
+    if (heads.has(art)) return heads.get(art);
+    const { w, d, ox, oy } = art, dots = [];
+    let front = w;
+    for (let i = 0; i < d.length; i++) if (d[i] && (i / w | 0) < oy - 4) front = Math.min(front, i % w);
+    for (let i = 0; i < d.length; i++) {
+      if (d[i] && d[i] - 1 >> 3 === paint && i % w < front + 9 && (i / w | 0) > oy - 26) dots.push([i % w, i / w | 0]);
+    }
+    const at = dots.length
+      ? [Math.min(...dots.map(([x]) => x)) - ox, Math.round(dots.reduce((a, [, y]) => a + y, 0) / dots.length) - oy]
+      : [0, -8];
+    heads.set(art, at);
+    return at;
+  };
 // where a car's tail light is: the red part at the very back of the drawing
 const tails = new Map(),
   tailOf = (art) => {
@@ -94,16 +120,15 @@ const tails = new Map(),
 const BRAKES = pack([255, 58, 44]);
 function tailLights(x, y, [u, v]) { // on whenever they drive, and brighter while somebody has pulled them over
   const n = NIGHT.level;
-  if (n) light(x + u + 5, y - 9, 34, [1, .2, .14], .6 * n, y + 2);
   const a = clock - road.stop.at,
     brake = a >= 0 ? during(a, road.stop.stay, .2, .3) : 0,
     on = .55 + .45 * brake,
     X = x + u,
     Y = y + v;
   fill(X - 1, X + 1, Y - 1, Y + 2, BRAKES, 12 + 4 * brake);
+  if (n) light(X + 5, y - 4, 26, [1, .16, .12], 2.2 * n * on, y + 2); // it has no beam: it glows all around, and most of that is seen on the road behind
   if (brake > .5) put(X, Y, pack([255, 190, 170]));
-  halo(X + 1, Y, 9 + 5 * n, 7 + 3 * n, BRAKES, (3 + 8 * n) * on);
-  pool(X + 4, y + 1, 14, 34, 6, BRAKES, (1 + 6 * n) * on); // and red on the road behind
+  halo(X + 1, Y, 9 + 5 * n, 7 + 3 * n, BRAKES, (3 + 5 * n) * on);
 }
 // somebody can be sent for: they come next, and if the road is empty, at once. arrives(x): what happens as soon as they are in the picture. where: which places they take up, until they have gone
 const GUEST = { next: [], now: null },
@@ -142,17 +167,21 @@ const pullUp = (stop, x, spot, speed) => {
   stop.at += wait;
   return wait;
 };
+// can whoever is on the road, x in the picture, still stop there, and in full view?
+const reachable = (x, at, speed) => {
+  const slows = speed * BRAKE / 2, { M } = lookingAt(), long = bodyOf(ONROAD.c);
+  return at - M >= 4 && at - M <= W - long - 4 && (ONROAD.turned ? at - M >= x + slows : at - M <= x - slows);
+};
 // the same, for a spot in the picture: where in the world it will stand, and when it stands still
 // Of all the places it can still get to, it takes one where you can see it (openest, inview.js), and not too far from the one it wanted. fits(at): is that a good place otherwise?
 // Whoever has pullsIn (how many dots further it would go for that) doesn't stand in the road if there is a gap at the kerb: it pulls in there. The scene says where the gaps are (road.kerb). aside: how many rows further up it stands then
-// Gives {at, wait, still, aside, box}. box: what it takes up on the ground, for wayTo. fits(at, aside)
-const parkAt = (stop, x, wanted, speed, fits = () => true) => {
+// Gives {at, wait, still, aside, box}. box: what it takes up on the ground, for wayTo. fits(at, aside). gaps: other places at the kerb than the usual ones, [[from, to], ...]: where nobody should park, say
+const parkAt = (stop, x, wanted, speed, fits = () => true, gaps = null) => {
   const { turned, c } = ONROAD, slows = speed * BRAKE / 2, { M } = lookingAt(), long = bodyOf(c), { kerb } = SCENE.road;
-  const reaches = (at) => at - M >= 4 && at - M <= W - long - 4 && (turned ? at - M >= x + slows : at - M <= x - slows),
-    want = wanted + M;
+  const reaches = (at) => reachable(x, at, speed), want = wanted + M;
   const up = kerb && c.pullsIn ? SCENE.road.y + (turned ? SCENE.road.nearer || 0 : 0) - kerb.y : 0;
   const gap =
-    (up ? kerb.gaps(long) : []).map(([a, b]) => Math.round(clamp(want, a, b))).filter((at) =>
+    (up ? gaps || kerb.gaps(long) : []).map(([a, b]) => Math.round(clamp(want, a, b))).filter((at) =>
       Math.abs(at - want) <= c.pullsIn && reaches(at) && fits(at, up)
     )
       .sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
@@ -166,6 +195,10 @@ const parkAt = (stop, x, wanted, speed, fits = () => true) => {
   stop.aside = aside;
   const foot = SCENE.footing.row(SCENE.road.y + oy) - aside;
   return { at, wait, still: clock + wait + BRAKE, aside, box: [at, foot - 9, at + long, foot + 1] };
+};
+// the open door at the back of a truck. x: where the truck ends, tall: how high the door is, open: 0 to 1. The ramp that goes with it: rampDown, afoot.js
+const tailDoor = (x, y, tall, open) => {
+  if (open > 0) fill(x, x + Math.ceil(3 * open), y - tall, y - 9, ink(SLATE, 3));
 };
 // how far up at the kerb whoever has stopped is by now: in while it brakes, and out again as it starts
 const pulledIn = (t) => {
@@ -196,7 +229,14 @@ function passing(t, L) {
       c.arrives = null;
       arrives(x);
     }
-    ages(t, () => facing(turned, x, body, () => inBeat(x, () => c.draw(x, y, bump, L)))); // it does its own driving, and whatever is said on the way is said on the road
+    // groundedAt: whatever is painted or mounted on it stands where it stands, so the light sees one thing, and no edges around the lettering
+    ages(t, () =>
+      facing(turned, x, body, () =>
+        inBeat(x, () =>
+          groundedAt(y, () => {
+            REARS = [];
+            c.draw(x, y, bump, L);
+          })))); // it does its own driving, and whatever is said on the way is said on the road
   });
 }
 // who drives by now and then: how many seconds until the next one may come, the speed, how to draw it, and if need be how long it is (long), how much of that is the vehicle itself (body), how often it comes compared to the others (often), and whether it only ever comes from the right (oneWay)

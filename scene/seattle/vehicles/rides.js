@@ -15,7 +15,7 @@ const hired = (colour, name, print, card, [skin, hair, shirt], round = 0) => por
 });
 const eatsArt = hired(GLACIER, 'eats', [WHITE, 7], [EMERALD, 4], [CLAY, DARK, NAVY]), rideArts = [hired(SLATE, 'uber', [DARK, 0], [WHITE, 7], [CEDAR, DARK, GREEN]), hired(BRICK, 'lyft', [MAGENTA, 5], [WHITE, 7], [CREAM, CLAY, SAGE], 1)];
 // the light is on in there: they are looking for a house number
-const cabinLight = (x, y) => { if (NIGHT.level) light(x, y, 20, [1, .92, .78], 1.5 * NIGHT.level, y + 24); };
+const cabinLight = (x, y) => { if (NIGHT.level) inner(x, y, 20, [1, .92, .78], 1.75 * NIGHT.level, y + 20); };
 const EATSCAR = {wait: 12, speed: 74, body: 71, pullsIn: 320, art: eatsArt, get often() { return NIGHT.level > .5 ? 1 : 0; }, draw(x, y, bump, L) { driveBy('eats', 30)(eatsArt, x, y, bump, L); cabinLight(x + 49, y - 20); }};   // nobody orders before dark
 const RIDECARS = ['uber', 'lyft'].map((name, i) => ({wait: 11, speed: 78, body: 71, pullsIn: 320, art: rideArts[i], often: .6, draw(x, y, bump, L) { driveBy(name, 26)(rideArts[i], x, y, bump, L); cabinLight(x + 49, y - 20); }}));
 drives(EATSCAR); RIDECARS.forEach(drives);

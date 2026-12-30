@@ -9,6 +9,7 @@ const GLOWING = brush(`
   if (y < K.y) { solid(y >= K.y - 1. ? ink(${1 + WOOD * 8 + 4}) : ink(${1 + TRIM * 8} + clamp(int(floor(5.7 + l * 1.4 - y * .06 + b * .5)), 0, 7)), 0); return; }
   float a = floor(clamp(l * 15., 0., 16.)); if (a < 1.) discard; paint(ink(${1 + LAMP * 8} + clamp(int(floor(2.9 + l * 3.6 - y * .16 + b)), 0, 7)), a / 16.);`);
 function lamps(t, L) {                               // windows warm up one by one, and flicker like people live there
+  windowLight(L);
   for (const l0 of LIGHTS) {
     const [x0, y0, x1, y1, p] = l0, tall = y1 - y0 > 4, down = tall ? shadeAt(l0, t) : 0, hem = y0 + down * (y1 - y0), id = x0 * 7 + y0; if (!l0.glass) windowPaint(l0); if (!l0.glass.any) continue;
     const on = l0[5] && !tall ? 0 : still.matches ? 1 : smooth(1 + cell(id, 1) * 9, 2.2 + cell(id, 1) * 9, t), l = Math.min(1.25, p) * on * (.92 + Math.sin(t * 1.7 + id) * .05 + (cell(id, t * 2 | 0) > .93 ? -.12 : 0)) * (1 - WINDOWS.dim(t) * .94); if (l < .05 && !down) continue;

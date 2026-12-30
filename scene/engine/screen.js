@@ -41,7 +41,6 @@ function resize() {
   }
   stroll(0);
   SCENE.resized();
-  bakeShadows();
 }
 // the picture is painted in whole dots, and one dot is several of the screen's own. Walking past in whole dots would be a stutter: two, one, one, two... So the finished picture slides along by what is left over, in the screen's own dots
 const slid = () => Math.round((cx - W / 2 - Math.round(cx - W / 2)) * zoomed);

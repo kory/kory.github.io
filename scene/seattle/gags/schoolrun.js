@@ -4,7 +4,7 @@ const SCHOOLRUN = {on: [], home: false}, TROT = 44;
 surprise(() => summon(SCHOOLBUS, x => busStop(x), ['road', 'lawn']));
 const boarding = (bus, i) => ONROAD.turned ? [bus + fromNose(27), 339] : [bus + 30 + i * 9, 324], canBoard = (bus, i) => { const [x, y] = boarding(bus, i); return roomFor(x, y, 8) && (ONROAD.turned || roomFor(x, 317, 8)); };   // no parked car in front of the door
 function busStop(x) {                                // home: it is evening, and they are on their way back. It stops where no tree is in the way
-  const {M} = lookingAt(), home = NIGHT.on, park = parkAt(BUSSTOP, x, clamp(80 - M, 6, W - 144), 46, at => [0, 1, 2, 3].every(i => canBoard(at, i))); if (!park) return false;
+  const {M} = lookingAt(), home = NIGHT.on, park = parkAt(BUSSTOP, x, clamp(74 - M, 6, W - 156), 46, at => [0, 1, 2, 3].every(i => canBoard(at, i))); if (!park) return false;
   const {at: bus, wait, still} = park, doors = doorsInView(), many = doors.length ? Math.min(2 + (Math.random() * 3 | 0), [0, 1, 2, 3].filter(i => canBoard(bus, i)).length) : 0;
   boardedBefore(); const free = LOAD.seats.flatMap((o, n) => o ? [] : [n]);
   SCHOOLRUN.home = home; SCHOOLRUN.nearDoor = ONROAD.turned; SCHOOLRUN.on = shuffled(PUPILS).slice(0, many).map((o, i) => {

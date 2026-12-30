@@ -230,13 +230,23 @@ function paintOn(it, w = W, h = H) {
   } else gl.bindFramebuffer(gl.FRAMEBUFFER, it.on);
   gl.viewport(0, 0, w, h);
 }
-// now: this frame. lit: the same once the light has fallen on it. before: how it looked just before a wash. sum: how much light falls where
+// now: this frame. lit: the same once the light has fallen on it. before: how it looked just before a wash. sum: how much light falls where. shade: how many leaves are between a dot of ground and the light
 let LAYER = null, EASEL = null;
 function newLayers() {
-  if (LAYER) { for (const it of [LAYER.now, LAYER.lit, LAYER.after, LAYER.sum, LAYER.before, LAYER.seen]) forget(it); }
+  if (LAYER) {
+    for (const it of [LAYER.now, LAYER.lit, LAYER.after, LAYER.sum, LAYER.before, LAYER.seen, LAYER.shade]) {
+      forget(it);
+    }
+  }
   const sheet = (kind = 'colour') => texture(kind, W, H), now = easel(sheet(), sheet('depth'), sheet(), sheet());
   now.models = true;
-  LAYER = { now, sum: easel(texture('light', W, H)), before: easel(sheet()), seen: easel(sheet('depth')) };
+  LAYER = {
+    now,
+    sum: easel(texture('light', W, H)),
+    before: easel(sheet()),
+    seen: easel(sheet('depth')),
+    shade: easel(sheet('byte')),
+  };
   LAYER.lit = easel(sheet(), sheet('depth'));
   LAYER.after = { layers: [...LAYER.lit.layers, ...now.layers.slice(2)], on: null };
   MADE.push(LAYER.after);
@@ -256,11 +266,60 @@ const lookAgain = () => { // remember how deep everything is that has been paint
   gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, W, H);
 };
 const behindNearer = (draw) => {
-  lookAgain();
+  if (!turns) lookAgain(); // in there, what is painted along the way sorts itself (inDepth)
+  const was = hides;
   hides = true;
   draw();
+  hides = was;
+};
+/* ---------- from the furthest to the nearest ----------
+   Whatever is painted in there waits until all of it is known, and is then painted by the row its foot is on: the nearer, the later. In what order it was said makes no difference, except between things on the same row
+   What knows no row of its own goes with whatever was painted just before it. What lies on the ground comes before everything that stands on it. Trees and models wait in the same line (inTurn) */
+const SHADOWS = 10000, STANDING = 20000;
+let turns = null; // {row: the last one, others: [which stroke it is in place of] -> what to do}
+const inDepth = (draw) => {
+  if (turns) return draw();
+  lookAgain();
+  turns = { row: 0, others: new Map() };
+  draw();
   flush();
-  hides = false;
+  turns = null;
+};
+// something the card draws by itself, in one go. deep: which row it stands on (deepAt). lies: it is a shadow, on the ground
+const inTurn = (deep, draw, lies = false) => {
+  if (!turns) {
+    flush();
+    return draw();
+  }
+  if (strokes === MOST) flush();
+  TURN_OF[strokes] = lies ? SHADOWS + deep : STANDING + (turns.row = deep);
+  turns.others.set(strokes++, draw);
+};
+const byDepth = () => {
+  const n = strokes, { others } = turns, line = BYROW.subarray(0, n), was = turns;
+  for (let i = 0; i < n; i++) line[i] = TURN_OF[i] * 32768 + i;
+  line.sort();
+  strokes = 0;
+  turns = null;
+  let ready = 0;
+  const out = () => {
+    if (ready) paintStrokes(SORTED, ready);
+    ready = 0;
+  };
+  for (let k = 0; k < n; k++) {
+    const i = line[k] & 32767, other = others.get(i);
+    if (other) {
+      out();
+      other();
+    } else {
+      for (let j = 0; j < 12; j++) SORTEDWHOLES[ready * 12 + j] = WHOLES[i * 12 + j];
+      ready++;
+    }
+  }
+  out();
+  PALETTE.rows.clear();
+  others.clear();
+  turns = was;
 };
 const quad = (n = 1) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
 const MIXED = { over: ['ONE', 'ONE_MINUS_SRC_ALPHA'], add: ['ONE', 'ONE'] };
@@ -347,6 +406,10 @@ const MOST = 20000,
   SHORTS = new Int16Array(LIST),
   WHOLES = new Uint32Array(LIST),
   FLOATS = new Float32Array(LIST);
+const TURN_OF = new Int32Array(MOST),
+  BYROW = new Uint32Array(MOST),
+  SORTED = new ArrayBuffer(MOST * SIZE),
+  SORTEDWHOLES = new Uint32Array(SORTED);
 let strokes = 0, list = null, cut = null; // cut: [x0, x1], while something shows only between two edges (within)
 const BRUSHES = [];
 const NOTHING = [0, 0, 0, 0];
@@ -371,6 +434,12 @@ function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, still) {
   if (FOOT !== null) BEHIND.front = Math.max(BEHIND.front, FOOT);
   const says = !still && (FOOT !== null || !along),
     deep = says ? FOOT ?? Math.max(BEHIND.front, deepAt(y + h)) : still && FOOT !== null ? FOOT : 0; // still: a shadow. It falls behind whatever stands in front of it
+  if (turns) {
+    // first whatever lies on the ground, then the shadows that fall on it, then everything that stands there
+    if (still && FOOT === null) TURN_OF[strokes] = SHADOWS + deepAt(y);
+    else if (deep & 1) TURN_OF[strokes] = deepAt(y);
+    else TURN_OF[strokes] = STANDING + (turns.row = deep || turns.row);
+  }
   const i = strokes++ * 12, s = i * 2;
   SHORTS[s] = x;
   SHORTS[s + 1] = y;
@@ -382,7 +451,7 @@ function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, still) {
   SHORTS[s + 7] = cut ? cut[1] : W;
   WHOLES[i + 4] = c;
   WHOLES[i + 5] = kind | (flip ? 256 : 0) | (veil ? veil.side << 9 : 0) | row << 16 | slide << 22 |
-    (says ? 1 << 30 : 0);
+    (says ? 1 << 30 : 0) | (hides ? 1 << 31 : 0);
   WHOLES[i + 6] = deep | l * 256 << 16;
   WHOLES[i + 7] = c2;
   FLOATS[i + 8] = k[0];
@@ -411,7 +480,7 @@ void main() {
 );
 const strokesCode = () => `
 flat in ivec4 PLACE; flat in ivec4 ART; flat in uvec4 HOW; flat in vec4 K;
-uniform sampler2D DRAWINGS, PICTURES, INKS, DIST, SEEN; uniform vec2 RING; uniform int HIDES;
+uniform sampler2D DRAWINGS, PICTURES, INKS, DIST, SEEN; uniform vec2 RING;
 ivec2 AT, BIG; vec3 C, C2; float L; vec2 SLIDE;
 vec3 rgbOf(uint c) { return vec3(float(c & 255u), float(c >> 8 & 255u), float(c >> 16 & 255u)) / 255.; }
 int sprite(ivec2 at) { return paintOf(texelFetch(DRAWINGS, ART.xy + at, 0)); }
@@ -425,7 +494,7 @@ ${BRUSHES.map((b) => b.helpers).join('')}
 ${BRUSHES.map((b, i) => `void brush${i + 2}() {${b.glsl}\n}`).join('\n')}
 void main() {
   if (P.x < ART.z || P.x >= ART.w) discard;
-  bool says = (HOW.y >> 30 & 1u) == 1u; if (says ? HIDES == 1 : (HOW.z & 65535u) > 0u) { int d = deepOf(texelFetch(SEEN, P, 0)); if ((d & 1) == 0 && d > int(HOW.z & 65535u) + 2) discard; }
+  bool says = (HOW.y >> 30 & 1u) == 1u; if (says ? HOW.y >> 31 == 1u : (HOW.z & 65535u) > 0u) { int d = deepOf(texelFetch(SEEN, P, 0)); if ((d & 1) == 0 && d > int(HOW.z & 65535u) + 2) discard; }
   uint side = HOW.y >> 9 & 3u;
   if (side > 0u) { float k = clamp((RING.x - texelFetch(DIST, P, 0).r) / ${RING}., 0., 1.); if (RING.y != 1.) k = 1. - k; if ((k > .3 + bay(P.x, P.y) * .4) != (side == 2u)) discard; }
   AT = P - PLACE.xy; BIG = PLACE.zw; if ((HOW.y & 256u) != 0u) AT.x = BIG.x - 1 - AT.x;
@@ -439,8 +508,13 @@ void main() {
 }`;
 function flush() {
   if (!strokes) return;
+  if (turns) return byDepth();
   const n = strokes;
   strokes = 0;
+  paintStrokes(LIST, n);
+  PALETTE.rows.clear();
+}
+function paintStrokes(from, n) {
   if (!list) {
     list = { ways: gl.createVertexArray(), all: gl.createBuffer() };
     gl.bindVertexArray(list.ways);
@@ -455,10 +529,9 @@ function flush() {
   if (PALETTE.rows.size) {
     update(PALETTE.sheet, 0, 0, INKCOUNT, PALETTE.rows.size, PALETTE.all.subarray(0, PALETTE.rows.size * INKCOUNT));
   }
-  PALETTE.rows.clear();
   gl.bindVertexArray(list.ways);
   gl.bindBuffer(gl.ARRAY_BUFFER, list.all);
-  gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(LIST, 0, n * SIZE), gl.STREAM_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(from, 0, n * SIZE), gl.STREAM_DRAW);
   paintOn(EASEL);
   using(STROKES, {
     DRAWINGS: ATLAS.sheet,
@@ -467,7 +540,6 @@ function flush() {
     DIST: SPREAD.sheet || RANDOM,
     RING: [SPREAD.r, SPREAD.mode],
     SEEN: LAYER.seen.layers[0],
-    HIDES: hides,
   });
   mixing('over');
   quad(n);

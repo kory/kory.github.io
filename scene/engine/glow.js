@@ -16,7 +16,7 @@ const sheen = (x, y, rx, ry, c, strong) => {
     SHEEN(x + a, y + b, Math.floor(rx) - a + 2, Math.floor(ry) - b + 2, { c, k: [rx, ry, strong, 0] });
   }
 };
-// something that shines, and lights up what is around it (lights.js)
+// something that shines, and lights up what is around it (lights.js). It belongs to whatever was painted just before it, like any other detail. If it hangs in the air by itself, say where: groundedAt
 const halo = (x, y, rx, ry, c, strong, row) => {
   sheen(x, y, rx, ry, c, strong);
   light(x, y, Math.max(rx, ry) * 2 + 8, c, strong * .018, row);
@@ -57,3 +57,30 @@ const lightOnWater = (t, x, top, deep, c, strong, wider = 0) => { // wider: by h
   sheen(x, top + 12, 70, 20, c, 4 * strong);
   LIGHTPATH(Math.round(x) - 74, top + 1, 149, deep - 1, { c, k: [t, strong, deep, wider] });
 };
+// whatever stands on the water is mirrored in it: every dot of water looks whether something is right above it, as high above its waterline as we are below. Darker than the thing itself, shaken by the ripples, and fainter the further down. The scene only says when all of it has been painted
+// SQUASHED: how much shorter than the thing itself. TALLEST: how high up something still shows
+const SQUASHED = .7,
+  TALLEST = 30,
+  MIRRORED = shader(`uniform sampler2D PICTURE, SEEN; uniform float T, N; uniform int TOP;
+void main() {
+  if ((deepOf(texelFetch(SEEN, P, 0)) & 1) == 0) discard;
+  for (int k = 1; k < ${Math.ceil(TALLEST * (1 + SQUASHED))}; k++) {
+    int y = P.y - k; if (y < TOP - ${TALLEST}) break;
+    int d = deepOf(texelFetch(SEEN, ivec2(P.x, y), 0)), foot = (d >> 1) - 64; if ((d & 1) == 1 || foot <= TOP || foot >= P.y) continue;
+    // something stands here, and this is its waterline. Now the ripples, and what is really mirrored
+    float below = float(P.y - foot); int x = P.x + int(nearest(sin(below * 1.7 + T * 1.6 + float(P.x) * .05) * min(1.6, .3 + below * .14))), up = foot - int(below / ${SQUASHED}); if (x < 0 || x >= VIEW.x || up < 0) discard;
+    int m = deepOf(texelFetch(SEEN, ivec2(x, up), 0)); if (m != d) discard;
+    float strong = .82 * (1. - below / ${
+    (TALLEST * SQUASHED).toFixed(1)
+  }) * (cell(P.x + int(T * 2.) >> 2, P.y * 3 + int(T * 2.5)) > .22 ? 1. : .45); if (strong < .04) discard;
+    // after dark every ship brings the light of its own lamps, broken up by the ripples (kit/boats.js). That stays on top, and so does the moon's: only the dark hull is mirrored below it
+    vec3 c = texelFetch(PICTURE, ivec2(x, up), 0).rgb, here = texelFetch(PICTURE, P, 0).rgb; strong *= 1. - N * smoothstep(.34, .5, max(here.r, here.g)); c = mix(c, min(c, vec3(.3, .36, .56)), N);
+    if (strong < .04) discard; paint(c * vec3(.58, .55, .66), strong); SAMEGLOW; return;
+  }
+  discard;
+}`);
+function mirrored(t, top) {
+  if (!SCENE.water) return;
+  lookAgain();
+  wash(MIRRORED, { SEEN: LAYER.seen.layers[0], T: t, N: NIGHT.level, TOP: top }, [0, top + 1, W, top + SCENE.water]);
+}

@@ -23,7 +23,7 @@ function walksOver(c, home, at) {
   const door = nearestDoor(c.x + c.w / 2), d = DOORS[door], way = wayTo([d.x + 4, d.foot + NARROW], [c.x + c.w * .4, 308]); Object.assign(OWNER, {way, home, door, at, opened: false, who: {...HOMES[door % HOMES.length], h: 22}}); return way.long / OWNERPACE;
 }
 function drivesOff(c) {
-  const spot = KERB.find(s => s.id === c.id), wait = spot.ours ? 0 : walksOver(c, false, clock) + .5; Object.assign(MOVER, {car: c, spot, coming: false, at: Infinity, ready: clock + wait});
+  const spot = KERB.find(s => s.id === c.id), wait = spot.ours ? 0 : walksOver(c, false, clock) + STEPS_OUT + .1; Object.assign(MOVER, {car: c, spot, coming: false, at: Infinity, ready: clock + wait});
 }
 function comesToPark(spot) { const c = parkedIn(spot, newcomer(spot)); Object.assign(MOVER, {car: c, spot, coming: true, from: fromAfar(c), at: Infinity, ready: clock}); }
 const needsRoad = ({car, coming, from}) => { const {speed, gains, waits} = PULLSOUT; return coming ? (from + PASTIT - RUNUP) / speed + gains + BACKSIN[0] + BACKSIN[1] + .2 : waits + gains + (tillGone(car) - RUNUP) / speed; };
@@ -39,7 +39,7 @@ function kerbLife(t) {
 }
 onto('trees', kerbLife, -99);   // before anything on the street is drawn, or a car would be missing for a moment
 afoot(t => {
-  const o = OWNER, a = t - o.at; if (!o.way) return []; const takes = o.way.long / OWNERPACE, s = o.home ? takes - a : a; if (a < 0 || a > takes) return [];
-  if (!o.opened && (o.home ? a > takes - .6 : true)) { o.opened = true; openUp(o.door); } const {x, y, d} = strides(o.way, s * OWNERPACE, o.home); return [{x, y, d, p: striding(o.who, a * OWNERPACE), name: 'owner', tall: 22}];
+  const o = OWNER, a = t - o.at; if (!o.way) return []; const takes = o.way.long / OWNERPACE, s = o.home ? takes - a : a; const inside = o.home ? aboard(a) : aboard(Math.max(a, 0), takes); if (o.home ? a > takes : a < 0) return [];
+  if (!o.opened && (o.home ? a > takes - .6 : true)) { o.opened = true; openUp(o.door); } const {x, y, d} = strides(o.way, s * OWNERPACE, o.home); return [{x, y, d, p: striding(o.who, a * OWNERPACE), name: 'owner', tall: 22, inside}];
 });
 clicks({owner: lines('WHERE DID I PARK? OH. THERE.', 'STREET PARKING IS A ZERO-SUM GAME.', 'I MOVE IT SO IT DOES NOT GET LONELY.')});

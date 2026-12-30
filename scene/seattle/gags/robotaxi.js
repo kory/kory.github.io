@@ -19,7 +19,7 @@ function selfDriving(x, y, bump, L) {
   const a = clock - ROBOTAXI.at, met = a > -.4 && a < 40, n = NIGHT.level; if (met) lineUp(STUCK, 80, a, x, y, bump, L, 'stuck');
   if (met && a < BOARDING + 1) {                     // out of the grass, and then it just sits there
     const come = clamp((a + .4) / 1.4), go = clamp((a - BOARDING) / .8), hop = come < 1 ? Math.abs(Math.sin(come * TURN)) * 5 : go ? arch(go) * 9 : 0, f = come < 1 || go ? 3 : a % 5 < 2 ? 2 : Math.floor(clock * 5) & 1, X = lerp(x - 30, x - 17, come) + go * 40, Y = lerp(y + 19, y - 1, come) - go * 13;
-    if (go < 1) { throwShade(bunny(2, f), X, Y + go * 13, 1, 317, L, .4, 6); cast(bunny(2, f), X, Y - hop, 1); if (!go) zoneAt('crossing', X, Y, 7, 14, 2); }
+    if (go < 1) { throwShade(bunny(2, f), X, Y + go * 13, 1, L); cast(bunny(2, f), X, Y - hop, 1); if (!go) zoneAt('crossing', X, Y, 7, 14, 2); }
   }
   driveBy('robotaxi', 34, stamp, [71, -15])(robotaxi, x, y, bump, L);
   if (met && a > BOARDING + .7) { const p = bunny(2, 2); within(-99, x + 53 + p.ox - 7, () => tucked(p, x + 53, y - 9 + bump, y - 9 + bump - p.oy + 12, FLUT, -1)); }   // ears out of the window

@@ -5,5 +5,5 @@ const boxTruckArt = portrait(104, 56, p => {
   centred('HEAVY', 65, -42, (x, y) => p.put(x, y, NAVY, 2)); centred('WEIGHTS', 65, -34, (x, y) => p.put(x, y, NAVY, 2)); p.box(40, -26, 90, -25, TAIL, 5); centred('WE MOVE THEM', 65, -22, (x, y) => p.put(x, y, SLATE, 4));
   p.box(0, -9, 104, -6, DARK, 1.6); p.box(1, -16, 4, -13, LAMP, 7); p.box(101, -14, 104, -10, TAIL, 5); for (const x of [15, 80, 92]) { p.ell(x, -6, 7, 7, DARK, 1); p.ell(x, -5, 5.6, 5.6, DARK, .6); p.ell(x, -5, 2.6, 2.6, SLATE, 5); }
 });
-const BOXTRUCK = {wait: 14, speed: 64, body: 104, long: 125, art: boxTruckArt, draw(x, y, bump, L) { driveBy('boxtruck', 50)(boxTruckArt, x, y, bump, L); }};
+const BOXTRUCK = {wait: 14, speed: 64, body: 104, long: 125, art: boxTruckArt, draw(x, y, bump, L) { driveBy('boxtruck', 50)(boxTruckArt, x, y, bump, L); tailDoor(x + 103, y + bump, 48, unloads(HAUL)); }};
 drives(BOXTRUCK);

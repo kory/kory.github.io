@@ -18,9 +18,11 @@ const newcomer = spot => { const all = MODELS.filter(m => m.w <= spot.x1 - spot.
   const gap = KERB[Math.random() * KERB.length | 0]; for (const spot of shuffled([...KERB])) if (spot !== gap) sideOf(spot).push(parkedIn(spot, newcomer(spot)));
 }
 const beforeVan = (room, otherwise) => { const van = VAN.x - lookingAt().M; return onScreen(van, 20, -30) ? van - room : otherwise; };
-const carZone = (id, x, y, w, h) => { const n = 'car' + id, a = ago(n); zone(n, x, y - h, x + w, y); if (a < 1.1 && (a * 6 | 0) % 2 === 0) { pool(x + 2, y - h * .5, 13, 4, 5, pack([255, 240, 170]), 13); put(x + w - 2, y - h * .55, ink(TAIL, 7)); put(x + w - 2, y - h * .55 + 1, ink(TAIL, 7)); } };
-const HONKS = new Map([[beetle, 'MEEP MEEP!'], [wagon, 'HONK HONK!'], [bus, 'AROOOGA!'], [mini, 'BEEP BEEP!'], [prius, '...'], [classicFord, 'HOOONK!']]), CARTALK = ['BEEP!', 'I HAVE NOT MOVED SINCE MARCH.', 'MY ALARM IS JUST LONELY.'];
+const carZone = (id, x, y, w, h) => { const n = 'car' + id, a = ago(n); zone(n, x, y - h, x + w, y); if (a < 1.1 && (a * 6 | 0) % 2 === 0) { sheen(x, y - h * .5, 7, 5, BEAM, 13); torch(x, y - h * .5, 110, HEADLIGHT, 1.2, y + 1); put(x + w - 2, y - h * .55, ink(TAIL, 7)); put(x + w - 2, y - h * .55 + 1, ink(TAIL, 7)); } };
+const HONKS = new Map([[beetle, 'MEEP MEEP!'], [wagon, 'HONK HONK!'], [bus, 'AROOOGA!'], [mini, 'BEEP BEEP!'], [prius, '...'], [classicFord, 'HOOONK!']]), CARTALK = ['BEEP!', 'I HAVE NOT MOVED SINCE MARCH.', 'MY ALARM IS JUST LONELY.'], DRIVETALK = ['BEEP BEEP!', 'CIRCLING THE BLOCK. IT IS CALLED A TRAINING LOOP.', 'MY GPS IS HALLUCINATING A BRIDGE.', 'NO PARKING ANYWHERE. OUT OF MEMORY.'];
 clicks({
-  car({n, i}) { const c = allCars().find(c => c.id === +i), honk = c && HONKS.get(c.body); takeTurns(n, honk ? [honk, ...CARTALK] : CARTALK, 0, n + (honk || '')); },
+  car({n, i}) {                                      // whoever is on the road doesn't talk like somebody who has been parked for months
+    const c = allCars().find(c => c.id === +i), honk = c && HONKS.get(c.body), talk = c ? CARTALK : DRIVETALK; takeTurns(n, honk ? [honk, ...talk] : talk, 0, n + (c ? honk || '' : 'drives'));
+  },
   bike: lines('DING DING!'),
 });

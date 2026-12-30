@@ -176,7 +176,7 @@ const load = async (src) => {
   return { w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data };
 };
 // what the very first frame is painted with, all at once: the browser builds them side by side while the pictures are being unpacked
-if (gl) buildFirst([STROKES, GROUND, LAYERED, TREE, LAMPLIGHT, LIGHTUP, FINISH, ...SCENE.shaders()]);
+if (gl) buildFirst([STROKES, GROUND, LAYERED, TREE, LEAFSHADE, INTHESHADE, LAMPLIGHT, LIGHTUP, FINISH, ...SCENE.shaders()]);
 Promise.all(Object.entries(SCENE.pictures).map(async ([name, src]) => [name, await load(src)])).then(async (list) => {
   SCENE.loaded(Object.fromEntries(list));
   if (!gl) { // no WebGL 2: the page keeps its plain background, and says so to its style sheet

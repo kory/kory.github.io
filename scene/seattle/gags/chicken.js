@@ -16,7 +16,7 @@ const littleHen = sheet(16, 16, 7, 12, (p, f) => {   // the same bird at the siz
 });
 function chicken(t, L) {
   const step = t * .22, leg = Math.floor(step), k = smooth(.55, 1, step % 1), from = (cell(leg, 220) - .5) * 26, to = (cell(leg + 1, 220) - .5) * 26, walking = k > 0 && k < 1, X = HEN.x + lerp(from, to, k) - L, a = ago('chicken'), cross = a < .8, d = to > from ? 1 : -1; if (!onScreen(X, 12)) return;
-  const hop = cross ? arch(a / .8) * 5 : walking ? t * 9 & 1 : 0, f = cross || playing(HEN, t) ? 2 + (t * 14 & 1) : !walking && t % 1.9 < .9 && t * 5 & 1 ? 1 : 0, p = littleHen(f); place(p, X, HEN.y + oy, d, 297, L, .35, 6, hop); zoneAt('chicken', X, HEN.y + oy - hop, 6, 10, 4);
+  const hop = cross ? arch(a / .8) * 5 : walking ? t * 9 & 1 : 0, f = cross || playing(HEN, t) ? 2 + (t * 14 & 1) : !walking && t % 1.9 < .9 && t * 5 & 1 ? 1 : 0, p = littleHen(f); place(p, X, HEN.y + oy, d, L, hop); zoneAt('chicken', X, HEN.y + oy - hop, 6, 10, 4);
 }
 function revenge(t, L) {                             // out of nowhere, from both sides, straight at whoever is nearest
   if (!playing(HEN, t)) return; const prey = zoneOf('kory') || zoneOf('picnic'), tx = prey && onScreen(middle(prey), -8) ? middle(prey) : W / 2, ty = prey ? prey.y0 + 8 : H * .7, inks = FLUT;

@@ -8,7 +8,7 @@ setting({
   sun: () => [140, 120], moon: () => Math.round(home + W * .22),
   shaders: () => [EVENING],
   paint(t, view) { paintFar(t, view); paintNear(t, view); },
-  ground: {top: LAWN, deep: 50, above: 150, takes: kinds(GRASS, WALK, STREET)},   // shadows fall on these
+  ground: {top: LAWN, deep: 50, takes: kinds(GRASS, WALK, STREET)},   // shadows fall on these
   pavements: [{y: FOOTPATH, shade: FOOTPATH + 1}], road: {y: 322, from: 980},
   greetings: ['HELLO THERE!', 'NICE EVENING FOR IT.'], hosts: ['farmer'], shy: /sun|moon|window|door|cloud/,
 });
@@ -28,7 +28,7 @@ TREES.push(grow(690, 276, -1.6, 24, 2.8, 6, 21, .6, .1, {leaf: 1}), grow(270, 29
 outWalking({side: 0, at: .55, v: -8, who: [[0, {h: 24, top: K.PLUM, leg: K.DENIM, skin: K.SKINC, hair: K.INK, hat: K.GOLD, lead: 1}, CORGI]]}, {side: 0, at: .2, v: 7, who: [[0, {h: 23, top: K.TEAL, leg: K.TAN, skin: K.SKINA, hair: K.AUBURN, long: 1}]], calls: 1});
 ordinary(portrait(82, 36, p => truck(p, 82, TAIL)), portrait(60, 32, p => beetle(p, 58, DAFF)), portrait(72, 32, p => wagon(p, 70, NAVY, true)));
 const FARMER = {h: 24, top: K.RED, leg: K.DENIM, skin: K.SKINB, hair: K.GREY, hat: K.TAN};
-onto('lawn', (t, L) => { const x = 566 - L, y = 262 + oy, f = ago('farmer') < 2 ? t * 8 & 3 : 0; place(once(FARMER.waves ||= [], f, () => resident(FARMER, f, ago('farmer') >= 2)), x, y, 1, LAWN, L, .4); zoneAt('farmer', x, y, 7, 24, 1); });
+onto('lawn', (t, L) => { const x = 566 - L, y = 262 + oy, f = ago('farmer') < 2 ? t * 8 & 3 : 0; place(once(FARMER.waves ||= [], f, () => resident(FARMER, f, ago('farmer') >= 2)), x, y, 1, L); zoneAt('farmer', x, y, 7, 24, 1); });
 talks({farmer: ['THE CORN IS IN THE CLOUD NOW.', 'I STILL PREFER MY SEEDS RANDOM.', 'MY TRACTOR WANTS AN UPDATE.']});
 
 /* ---------- one frame, back to front ---------- */
@@ -38,11 +38,13 @@ const EVENING = shader(`uniform sampler2D INKS; uniform float END; void main() {
 function paintFar(t, {L, M, midShift}) {
   wash(EVENING, {INKS: liveInks(SKY), END: HILLS + oy}, [0, 0, W, HILLS + oy]);
   nightSky(t, L); const [sx, sy] = SCENE.sun(); if (NIGHT.level < .9) { sheen(sx - L, sy + oy, 60, 50, WARMTH, 9 * (1 - NIGHT.level)); grid(-9, 10, -9, 10, (u, v) => { if (Math.hypot(u, v) < 9.3) put(sx - L + u, sy + oy + v, pack([255, 244, 200])); }); zoneAt('sun', sx - L, sy + oy, 12, 12, 12); }
-  drawClouds(t, L); layer(land, midShift, t); windowLight(M); groundShade(M); lamps(t, M);
+  drawClouds(t, L); layer(land, midShift, t); lamps(t, M);
 }
-function paintNear(t, {L, M, N, midShift}) {
-  for (const d of DOORS) lamp(d.x + 4 - M, d.foot - 14 + oy, 52, .5, d.foot + 6 + oy); LIGHTS.forEach(([x0, y0, x1, y1], i) => spotAt('window' + i, M, x0, y0, x1, y1));
-  doors(t, M); drawOnto('lawn', t, M); walkers(0, t, M); for (const T of TREES) { treeShade(T, 330, 34, M); drawTree(T, midShift, t); } passing(t, M); fireflies(t, N);
+// everything that stands or moves about there. In what order it is said makes no difference: the engine paints it from the furthest to the nearest
+const paintNear = (t, view) => inDepth(() => outside(t, view));
+function outside(t, {M, N, midShift}) {
+  LIGHTS.forEach(([x0, y0, x1, y1], i) => spotAt('window' + i, M, x0, y0, x1, y1));
+  doors(t, M); drawOnto('lawn', t, M); walkers(0, t, M); for (const T of TREES) drawTree(T, midShift, t); passing(t, M); fireflies(t, N);
 }
 
 /* ---------- what a click does ---------- */

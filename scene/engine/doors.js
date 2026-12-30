@@ -37,10 +37,11 @@ function doors(t, L) {
     const X = d.x - L, a = t - d.at;
     if (!onScreen(X, 20)) return;
     zone('door' + i, X - 2, d.y + oy - 2, X + 10, d.foot + oy + 1);
+    lamp(X + 4, d.foot - 14 + oy, 52, .34, d.foot + 6 + oy); // the light on the porch
     if (a < 0 || a > VISIT) return;
     const open = during(a, VISIT, .4, .5), gone = Math.round(8 * (1 - open * .75));
     DOORWAY(X, d.y + oy, 8, d.foot - d.y, { row: LUT, c: d.m, k: [gone, 0, 0, 0] });
-    spill(X - 4, d.foot + oy, 16, 14, .1, pack([255, 200, 120]), open * 6); // light on the step
+    lamp(X + 4, d.foot - 6 + oy, 30, open * .9, d.foot + 1 + oy); // light on the step
     const out = during(a, VISIT - .5, .95, 1, .35);
     if (a < .3 || a > VISIT - .4 || d.family) return;
     const walk = out > .02 && out < .98,

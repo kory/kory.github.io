@@ -54,13 +54,13 @@ const CALLERPOSES = {};
 function outside(t, L) {
   const o = CALLOUT, a = t - o.at, {door, calls} = o.home, [x1, y1] = o.kind === 'fire' ? [calls[0], 281] : calls, d = DOORS[door], x0 = d.x + 4, long = Math.hypot(x1 - x0, y1 - d.foot) / 30, home = clamp((t - o.over) / long), k = clamp((a - .5) / long) * (1 - home); if (a < .4 || home === 1) return; if (o.coming && a > 9 && !o.asked) { o.asked = true; say(IMPATIENT[o.kind], 'caller'); }
   if (home > .3 && !o.shut) { o.shut = true; openUp(door); } const moving = k < 1, f = Math.floor(t * (moving ? 9 : 7)) & 3, i = (door + 3) % HOMES.length, p = once(CALLERPOSES, i + (moving ? 'w' : 's') + f, () => resident(HOMES[i], f, moving));
-  const x = lerp(x0, x1, k) - L, y = lerp(d.foot, y1, k) + oy, hop = !moving && t < o.there + 3 ? Math.abs(Math.sin(t * 6)) * 2 : 0; place(p, x, y, 1, 270, L, .35, 5, hop); zoneAt('caller', x, y - hop, 6, 21, 1);
+  const x = lerp(x0, x1, k) - L, y = lerp(d.foot, y1, k) + oy, hop = !moving && t < o.there + 3 ? Math.abs(Math.sin(t * 6)) * 2 : 0; place(p, x, y, 1, L, hop); zoneAt('caller', x, y - hop, 6, 21, 1);
 }
 /* whoever keeled over */
 const wobbly = {};
 function keeledOver(t, L) {
   const o = CALLOUT, a = t - o.at, {door, lies: [x1, y1]} = o.home, d = DOORS[door], b = t - o.there - UNLOADED - (o.trip || 0) - CARE + 1.3, i = casualtyOf(o), x0 = d.x + 4; if (b > .7) return;   // from here on the stretcher has them
-  if (a < 2.6) { if (a < .2) return; const k = clamp((a - .2) / 1.6), f = Math.floor(t * 7) & 3, reel = k === 1 ? Math.sin((a - 1.8) * 9) * 2 : 0; place(once(wobbly, i + '' + f, () => resident(HOMES[i], k < 1 ? f : 0, true)), lerp(x0, x1, k) - L + reel, lerp(d.foot, y1, k) + oy, 1, 270, L, .35); return; }
+  if (a < 2.6) { if (a < .2) return; const k = clamp((a - .2) / 1.6), f = Math.floor(t * 7) & 3, reel = k === 1 ? Math.sin((a - 1.8) * 9) * 2 : 0; place(once(wobbly, i + '' + f, () => resident(HOMES[i], k < 1 ? f : 0, true)), lerp(x0, x1, k) - L + reel, lerp(d.foot, y1, k) + oy, 1, L); return; }
   const down = clamp((a - 2.6) / .3), up = clamp(b / .7), x = x1 - L, y = y1 + oy; if (down < 1) { cast(fallen(i, 1), x, y - 4 * (1 - down), 1); return; }
   const X = x + up * 3, Y = y + up * 5 - arch(up) * 7; cast(fallen(i, 0), X, Y, 1); zoneAt('patient', X - 4, Y, 12, 9, 1);
   if (!up) for (let n = 0; n < 3; n++) { const w = t * 3.4 + n / 3 * TURN; dots(X - 11 + Math.cos(w) * 6, Y - 11 + Math.sin(w) * 2, CROSS, ink(LAMP, 7), 13); }   // seeing stars

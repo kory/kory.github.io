@@ -21,23 +21,24 @@ function parcel(x, y, strong) {                      // five dots wide. It hums
 }
 // if it was ordered, it knows the address, and stops by itself.
 const guarded = driveBy('gputruck', 31), hauled = driveBy('gputruck', 45, cast, [104, -16]);
-// a little flag on the fender, as if it were the president. It streams backwards, and ripples from the pole outwards
-function fenderFlag(x, y, seed) {
-  fill(x, x + 1, y - 14, y, folk(K.GREY, 6)); put(x, y - 15, folk(K.GOLD, 6)); const wave = u => Math.sin(clock * 7 + seed - u * .62) * Math.min(1.6, u * .16);
-  for (let u = 0; u < 13; u++) for (let r = 0; r < 8; r++) { const red = !(r & 2), shade_ = wave(u) < wave(u + 1) - .25 ? 2 : 0; put(x + 1 + u, y - 14 + Math.round(wave(u)) + r, u < 6 && r < 4 ? u & 1 && r & 1 ? folk(K.SNOW, 6) : folk(K.DENIM, 4 - (shade_ >> 1)) : red ? folk(K.RED, 5 - shade_) : folk(K.SNOW, 7 - shade_)); }
-}
-const ESCORTED = [0, 211];                            // where in the line the two black ones are. The truck is in between
+// a little flag on either side of the nose, as if it were the president. It streams backwards, and ripples from the pole outwards. K.x: how far the ripples are
+const FENDERFLAG = brush(`
+  if (AT.x == 0) { int v = AT.y == 0 ? ${1 + K.GOLD * 8 + 6} : ${1 + K.GREY * 8 + 6}; solid(ink(v), v); return; } int u = AT.x - 1, r = AT.y - 1 - int(floor(sin(K.x - float(u) * .8) * min(.9, float(u) * .2) + .5)); if (r < 0 || r > 5) discard;
+  int v = u < 3 && r < 3 ? ${1 + K.DENIM * 8 + 3} : (r & 1) == 1 ? ${1 + K.SNOW * 8 + 7} : ${1 + K.RED * 8 + 5}; solid(ink(v), v);`);
+const fenderFlag = (x, y, seed) => FENDERFLAG(x, y - 11, 8, 11, {row: FLUT, k: [(clock * 7 + seed) % TURN, 0, 0, 0]});
+const ESCORTED = [0, 226];                            // where in the line the two black ones are. The truck is in between
 function convoy(x, y, bump, L) {
   PARCEL.x = x + L; zone('gputruck', x, y - 40, x + ESCORTED[1] + 88, y); if (CONVOY.due && x < W - 20) { CONVOY.due = false; CLICK.gputruck({n: 'gputruck', z: zoneOf('gputruck')}); }
-  const a = clock - DELIVERY.at, blink = clock * 1.4 & 1; for (const at of ESCORTED) { guarded(escort, x + at, y, bump, L); fenderFlag(x + at + 11, y - 19 + bump, at); }
-  hauled(armoured, x + 96, y, -bump, L); for (const [k, at] of ESCORTED.entries()) { const u = at + 34; const c = blink ^ k ? CHIP : BEAM; dots(x + u, y - 32 + bump, [[0, 0], [1, 0], [2, 0]], c); sheen(x + u + 1, y - 32, 8, 6, c, 5 + 4 * NIGHT.level); }
+  const a = clock - DELIVERY.at, blink = clock * 1.4 & 1; for (const at of ESCORTED) { guarded(escort, x + at, y, bump, L); fenderFlag(x + at + 11, y - 21 + bump, at + 2); fenderFlag(x + at + 2, y - 19 + bump, at); }
+  hauled(armoured, x + 96, y, -bump, L); tailDoor(x + 200, y, 43, during(a - .8, 17, .5)); for (const [k, at] of ESCORTED.entries()) { const u = at + 34; const c = blink ^ k ? CHIP : BEAM; dots(x + u, y - 32 + bump, [[0, 0], [1, 0], [2, 0]], c); sheen(x + u + 1, y - 32, 8, 6, c, 5 + 4 * NIGHT.level); }
   stencil(NVIDIA, x + 150, y - 37 - bump, LOGO); words('NVIDIA', x + 147, y - 25 - bump, NIGHT.level ? pack([236, 244, 236]) : folk(K.SNOW, 7)); if (NIGHT.level) halo(x + 158, y - 31, 24, 14, LOGO, 5 * NIGHT.level);
 }
 // the three of them: over to the path and back
+afoot(t => rampDown(DELIVERY.planned === DELIVERY.at && DELIVERY.ways[0], during(t - DELIVERY.at - .8, 17, .5)));
 const ERRANDS = [[AGENTS[0], 0, 486, 367, 1], [null, .4, 447, 393, 1], [AGENTS[1], .8, 498, 365, 1]];
 afoot(t => {
   const a = t - DELIVERY.at; if (a < 1.3 || a > DELIVERY.stay - .6) return []; const x0 = PARCEL.x;
-  if (DELIVERY.planned !== DELIVERY.at) { DELIVERY.planned = DELIVERY.at; DELIVERY.ways = ERRANDS.map(([, , ex, ey]) => wayTo([x0 + 205, 329], [ex, ey], {more: [[x0, 326, x0 + 199, 336], [x0 + 212, 326, x0 + 300, 336]], wide: 4})); }   // out from between the last two
+  if (DELIVERY.planned !== DELIVERY.at) { DELIVERY.planned = DELIVERY.at; DELIVERY.ways = ERRANDS.map(([, , ex, ey]) => wayTo([x0 + 200 + INCLINE, 326], [ex, ey], {more: [[x0, 326, x0 + 199, 336], [x0 + 227, 326, x0 + 315, 336]], wide: 4, out: [x0 + 170, 326], high: 9})); }   // out from between the last two
   return ERRANDS.flatMap(([who, late, , , look], i) => {
     const out = clamp((a - 1.4 - late) / 4), back = clamp((a - 13 - late * .5) / 3.6), q = out - back, way = DELIVERY.ways[i]; if (q <= 0) return []; const s = q * way.long, at = strides(way, s, back > 0), {x, y} = at, o = who || COURIER[Math.max(1, stageOf(y)) - 1], stands = q === 1;
     const d = stands ? (i === 1 ? look : look * (Math.sin(t * 1.1 + i * 2) > -.3 ? 1 : -1)) : at.d, p = !stands ? striding(o, s) : i === 1 ? founder(t % 3.7 < .16 ? 2 : a < HANDOVER ? 0 : 1) : pose(o, -1, person);
@@ -52,8 +53,10 @@ function collection(t, L) {                          // they live by his feet ev
 }
 function myPrecious(t, L) {                          // the new one floats over, and is held up to the light
   const a = t - DELIVERY.at, x = 470 - L, y = 391 + oy; if (a < HANDOVER || a >= 14.4) return;
+  groundedAt(y + 4, () => {                           // in front of whoever is holding it
   const over = smooth(0, 1, a - HANDOVER), down = smooth(13.4, 14.4, a), up = over * (1 - down); parcel(lerp(lerp(461, 470, over), 482 + Math.min(3, PARCEL.home) * 7, down) - L, y - lerp(18, 19, over) * (1 - down) - 1 - Math.sin(t * 2) * up, up);
   if (up > .5) for (let i = 0; i < 9; i++) { const r = i / 9 * TURN + t * .35; streak(x + Math.cos(r) * 9, y - 22 + Math.sin(r) * 9, x + Math.cos(r) * 25, y - 22 + Math.sin(r) * 25, CHIP, 4.6 * up, 0); }
+  });
 }
 const DIMMED = shader(`uniform sampler2D PICTURE; uniform vec2 FROM; uniform float CALM, OUT; void main() { vec2 d = vec2(P) - FROM; float far = clamp((length(d * vec2(1, 1.1)) - 24.) / 46., 0., 1.), k = 1. - max(CALM * far, OUT); if (k > .992) discard; paint(texelFetch(PICTURE, P, 0).rgb * vec3(k, k, min(1., k + .055)), 1.); SAMEGLOW; }`);
 function dimming(t, L) {                              // the world goes quiet and dark around the two of you while you hold it, and darker still when you plug it in. Slowly, both times
@@ -63,7 +66,7 @@ function dimming(t, L) {                              // the world goes quiet an
 const receiving = t => t - DELIVERY.at > 2 && t - DELIVERY.at < 16;   // no time for the dog just now
 const brownout = t => { const a = t - DELIVERY.at; return !DELIVERY.hot && a > PLUGGED && a < PLUGGED + 5 ? during(a - PLUGGED, 4.4, .5, 1.4) : overloaded(t); };   // and then he plugs it in
 // it only comes when it is sent for
-const CONVOY = {oneWay: true, wait: 18, speed: 58, draw: convoy, long: 304};
+const CONVOY = {oneWay: true, wait: 18, speed: 58, draw: convoy, long: 319};
 onto('path', collection); onto('hands', myPrecious); onto('light', dimming);
 gag('kory', {
   where: ['road', 'garden'],

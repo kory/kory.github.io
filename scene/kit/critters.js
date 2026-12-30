@@ -3,7 +3,7 @@
 const SWARM = {n: 92, near: [300, 60], far: [250, 20]};   // how many, and [from which row, how deep] they fly, close by and further off
 function fireflies(t, L) {
   const hot = pack([250, 255, 170]), lime = pack([206, 236, 96]); for (let i = 0; i < SWARM.n; i++) { const far = i % 4 === 0, wx = SCENE.left + (i + cell(i, 110)) * SCENE.wide / SWARM.n + Math.sin(t * (.23 + cell(i, 111) * .25) + i) * 13 + Math.sin(t * .9 + i * 3) * 3, wy = (far ? SWARM.far : SWARM.near)[0] + cell(i, 112) * (far ? SWARM.far : SWARM.near)[1], x = wx - L, y = wy + oy + Math.sin(t * (.4 + cell(i, 113) * .4) + i * 2) * 6; if (x < -16 || x > W + 16) continue;
-    const g = Math.pow(Math.max(0, Math.sin(t * (.7 + cell(i, 114) * .7) + i * 1.7)), 2.2); if (g < .06) continue; const r = far ? 2 : 5; halo(x, y, r + 1.4, r + 1.4, lime, g * 8); gleam(x, y, hot, 3 + g * 12); if (!far) gleam(x + 1, y, hot, g * 8); }
+    const g = Math.pow(Math.max(0, Math.sin(t * (.7 + cell(i, 114) * .7) + i * 1.7)), 2.2); if (g < .06) continue; const r = far ? 2 : 5; groundedAt(y + 6, () => { halo(x, y, r + 1.4, r + 1.4, lime, g * 8, y + 6); gleam(x, y, hot, 3 + g * 12); if (!far) gleam(x + 1, y, hot, g * 8); }); }
 }
 /* ---------- a grey cat on the warm bricks, mostly asleep ---------- */
 const catArt = sheet(28, 18, 13, 13, (p, awake, f) => {

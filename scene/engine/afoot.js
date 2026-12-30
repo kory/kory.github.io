@@ -51,7 +51,8 @@ const inTheWay = () => {
 };
 // the way from one spot to another, round whatever stands there: a route (motion.js). more: what else is in the way just now, [x0, y0, x1, y1] on the ground: a car that has stopped, say. wide: how much room they need on either side
 // Nothing is altogether impossible, only very expensive. So somebody who starts out in the middle of a flower bed still gets out of it, and by the shortest way
-function wayTo(from, to, { more = [], wide = 6 } = {}) {
+// out, into: they come from in there first, or go in there at last, straight through whatever it is: the back of a truck, which hides them until they are out of it. high: how high its floor is, if there is a ramp to walk down (rampDown). clear: how far they go straight on beyond the foot of it, before they turn: until the last of them is off it
+function wayTo(from, to, { more = [], wide = 6, out = null, into = null, high = 0, clear = 0 } = {}) {
   const { area: [x0, y0, x1, y1], toll } = SCENE.footing, [w, h] = STEP;
   const cols = Math.ceil((x1 - x0) / w), rows = Math.ceil((y1 - y0) / h), size = cols * rows;
   const cellAt = (x, y) => clamp((y - y0) / h | 0, 0, rows - 1) * cols + clamp((x - x0) / w | 0, 0, cols - 1);
@@ -112,12 +113,22 @@ function wayTo(from, to, { more = [], wide = 6 } = {}) {
       steps = straight(spots[last], spots[j]);
     }
   }
-  return route([...corners, to]);
+  const way = route([...(out ? [out] : []), ...corners, to, ...(into ? [into] : [])]);
+  if (out && high) {
+    const ahead = Math.sign(from[0] - out[0]) || 1;
+    way.ramp = { x: from[0] - ahead * clear, y: from[1], ahead, high, deep: Math.abs(from[0] - out[0]) + 30 };
+  }
+  return way;
 }
 // where somebody is after s dots of the way, and which way they face. home: they are on their way back
 const strides = (way, s, home) => {
   const here = way.at(clamp(s / way.long)), next = way.at(clamp((s + (home ? -4 : 4)) / way.long)), dx = next.x - here.x;
-  return { x: here.x, y: here.y, d: Math.abs(dx) > .3 ? Math.sign(dx) : here.d * (home ? -1 : 1), moving: s > 0 && s < way.long };
+  return {
+    x: here.x,
+    y: here.y,
+    d: Math.abs(dx) > .3 ? Math.sign(dx) : here.d * (home ? -1 : 1),
+    moving: s > 0 && s < way.long,
+  };
 };
 // several things in a row. steps: {way, speed, from, to} to walk (part of) a way, with to < from for backwards, or {at: [x, y], secs, d} to stay somewhere; doing: any name for it
 // now(a), a seconds in: where they are {x, y, d, moving, s}, what they are doing, how far along that is (k) and for how long already (since), or nothing once it is over. when(doing): when that begins
@@ -145,24 +156,72 @@ const errand = (steps) => {
     },
   };
 };
-// everybody who is out and about: afoot((t) => [{x, y, p, d, name, tall, hop, then}, ...]). p: the drawing, d: which way it faces, name and tall: for clicks, then(X, Y, d, L): whatever else there is to draw, once they stand there
+const INCLINE = 18; // how long a ramp is
+const rampArt = sheet(INCLINE + 5, 24, 4, 18, (p, high) => {
+  for (let u = -4; u < INCLINE; u++) {
+    const top = Math.round(-high * (1 - Math.max(0, u) / INCLINE));
+    p.box(u, top - 3, u + 1, top + 2, K.GREY, u % 4 ? 5 : 3);
+    p.box(u, top + 2, u + 1, top + 4, K.INK, 3);
+  }
+});
+// the ramp out of a truck: afoot((t) => rampDown(way, open)). It slides out as far as it is open, 0 to 1. x is the foot of it
+const rampDown = (way, open) => {
+  if (!way?.ramp || open <= 0) return [];
+  const { x, y, ahead, high } = way.ramp;
+  return [{
+    x: x - ahead * INCLINE,
+    y: y - .6,
+    slope: way.ramp,
+    then(X, Y) {
+      const long = Math.round(INCLINE * open);
+      if (ahead > 0) within(X - 4, X + long, () => blit(rampArt(high), X, Y, FLUT));
+      else within(X - long, X + 4, () => blit(rampArt(high), X - 1, Y, FLUT, -1));
+    },
+  }];
+};
+// how high up it is there: on a ramp, or on the floor of the truck behind it. Whoever is afoot gets it by themselves, each for the spot they stand on. For what they carry or push: ask, while it is being drawn
+const heightAt = (x, y) =>
+  Math.max(
+    0,
+    ...outNow.slopes.map((r) => {
+      const up = (r.x - x) * r.ahead;
+      return Math.abs(y - r.y) < 3 && up < r.deep ? r.high * clamp(up / INCLINE) : 0;
+    }),
+  );
+// how long it takes to get in or out of a car. aboard(a, takes): how much of somebody is still in there, 1 to 0, a seconds after they are out, or before they get in again takes seconds later. More than 1: not to be seen
+const STEPS_OUT = .5, aboard = (a, takes = Infinity) => Math.max(0, -a, a - takes) / STEPS_OUT;
+// everybody who is out and about: afoot((t) => [{x, y, p, d, name, tall, hop, then}, ...]). p: the drawing, d: which way it faces, name and tall: for clicks, then(X, Y, d, L): whatever else there is to draw, once they stand there. inside: 1 while they sit in the car beside them, 0 once they are out (aboard). carried: it isn't on the ground, and finds out for itself how high it is (heightAt)
 // Each is drawn together with whatever is just as far away (footing.floors), in front of what is behind them and behind what is in front. Nobody has to think about that any more
 const PEDESTRIANS = [], afoot = (who) => PEDESTRIANS.push(who);
-let outNow = { t: NaN, all: [] };
+let outNow = { t: NaN, all: [], slopes: [] };
 function passBy(layer, t) {
   const { floors, slide } = SCENE.footing, i = floors.findIndex((f) => f.layer === layer);
   if (i < 0) return;
-  if (outNow.t !== t) outNow = { t, all: PEDESTRIANS.flatMap((who) => who(t) || []) };
+  if (outNow.t !== t) {
+    const all = PEDESTRIANS.flatMap((who) => who(t) || []);
+    outNow = { t, all, slopes: all.filter((o) => o.slope).map((o) => o.slope) };
+  }
   const { to, shade: base, up = 0 } = floors[i], from = i ? floors[i - 1].to : -Infinity, { M, N } = lookingAt();
   const here = outNow.all.filter(({ y }) => y >= from && y < to).sort((a, b) => a.y - b.y);
   if (!here.length) return;
   behindNearer(() => {
     for (const o of here) {
-      const { p, d = 1, name, tall = 21, hop = 0 } = o, L = lerp(M, N, slide(o.y)), X = o.x - L, Y = o.y - up + oy;
-      if (!onScreen(X, 40)) continue;
-      if (p) place(p, X, Y, d, base, L, .4, 6, hop);
+      const { p, d = 1, name, tall = 21, inside = 0 } = o, L = lerp(M, N, slide(o.y)), X = o.x - L, Y = o.y - up + oy;
+      if (!onScreen(X, 40) || inside >= 1) continue;
+      const ours = inside > 0 && SCENE.road && o.y > SCENE.footing.row(SCENE.road.y + oy); // on our side of the car we see the door. On the other they rise from behind it
+      const hop = (o.hop || 0) + (o.slope || o.carried ? 0 : heightAt(o.x, o.y)) - (ours ? 0 : 14 * inside),
+        at = X - (ours ? 13 * inside : 0);
+      const draw = () => {
+        if (p) place(p, at, Y, d, L, hop);
+        if (o.then) groundedAt(Y, () => o.then(at, Y - hop, d, L));
+      };
+      if (ours) {
+        const wide = Math.round(13 * Math.min(1, 4 * inside, 4 - 4 * inside));
+        fill(X - 6, X - 6 + wide, Y - 22, Y - 8, folk(K.INK, 1));
+        within(X - 6, X + 8, draw);
+        fill(X - 6 + wide, X - 4 + wide, Y - 23, Y - 6, folk(K.GREY, 3));
+      } else draw();
       if (name) zoneAt(name, X, Y - hop, 6, tall, 1);
-      if (o.then) groundedAt(Y, () => o.then(X, Y - hop, d, L));
     }
   });
 }

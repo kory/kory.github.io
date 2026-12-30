@@ -76,7 +76,15 @@ const letters = (text, x, y, dot) => {
   );
 };
 // the same, with its middle there
-const centred = (text, middle, y, dot) => letters(text, Math.round(middle - (text.length * 4 - 1) / 2), y, dot);
+// gap: how much room there is between two words. A long name on a short side can do with less
+const centred = (text, middle, y, dot, gap = 5) => {
+  const all = text.split(' '), wide = (word) => word.length * 4 - 1;
+  let x = Math.round(middle - (all.reduce((sum, word) => sum + wide(word) + gap, -gap)) / 2);
+  for (const word of backwards ? all.reverse() : all) {
+    letters(word, x, y, dot);
+    x += wide(word) + gap;
+  }
+};
 const wrap = (text) => {
   const out = [''];
   for (const word of text.split(' ')) {

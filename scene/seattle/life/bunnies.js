@@ -14,7 +14,7 @@ function bunnies(side, t, L) {                       // munch, two hops along, m
   BUNNIES.forEach((o, i) => {
     if (o.side !== side) return; const q = (t + i * 4.3) % 14, out = clamp(q - 6) - clamp(q - 13), hopping = out % 1 > 0, a = ago('bunny' + i), leap = a < .7 ? arch(a / .7) * 9 : 0, lifted = i === 1 ? abduction(t) : 0, X = (o.now = o.x + o.go * out) - L, Y = o.y + oy; if (!onScreen(X, 12)) return;
     const d = Math.sign(o.go) * (q > 13 ? -1 : 1), f = lifted ? 2 : hopping || leap ? 3 : a < 3 || (t + i * 2.7) % 7 < 1 ? 2 : Math.floor(t * 5 + i) & 1, p = bunny(i, f), high = leap + Math.abs(Math.sin(out * TURN)) * 3 + lifted * 46;
-    zoneAt('bunny' + i, X, Y - high, 7, 13, 2); throwShade(p, X, Y, d, side ? 380 : 336, L, .4, 6); groundedAt(Y, () => cast(p, X, Math.round(Y - high), d));
+    zoneAt('bunny' + i, X, Y - high, 7, 13, 2); throwShade(p, X, Y, d, L); groundedAt(Y, () => cast(p, X, Math.round(Y - high), d));
   });
 }
 function butterflies(t, L) { for (let i = 0; i < 4; i++) { const x = [60, 235, 340, 470][i] + Math.sin(t * .31 + i * 2) * 34 + Math.sin(t * 1.1 + i) * 6 - L, y = 268 + i * 34 + Math.sin(t * .8 + i * 3) * 11 + oy, f = Math.sin(t * 13 + i) > 0, m = [DAFF, LILAC, WHITE, TULIP][i]; put(x, y, ink(DARK, 1)); for (const k of [-1, 1]) { put(x + k, y - 1, ink(m, 6)); if (f) { put(x + k * 2, y - 1, ink(m, 5)); put(x + k * 2, y - 2, ink(m, 7)); } put(x + k, y, ink(m, 4)); } } }

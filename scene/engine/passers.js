@@ -120,7 +120,7 @@ function walkers(side, t, L) {
           : ahead(o, (o, f, b, n) => resident(o, f, 1, b, n), rap ? t * 6 & 1 : step, up, rap),
         way = d || 1;
       zoneAt('person' + (id * 10 + k), x, y, 6, o.h, 0);
-      throwShade(p, x, y, way, ground, L, .42, 7);
+      throwShade(p, x, y, way, L);
       if (pet) {
         const spot = standAt(Math.sign(w.v) * (o.h * .5 + pet.l * .8), 1),
           dx = spot.x,
@@ -130,7 +130,7 @@ function walkers(side, t, L) {
             ? pose(pet, footing(walked / (pet.l * 1.35)), dog)
             : ahead(pet, dogAhead, (far.stand ? t * 5 : walked / 2) & 3, up),
           dw = dd || 1;
-        throwShade(q, dx, y, dw, ground, L, .42, 7);
+        throwShade(q, dx, y, dw, L);
         zone('dog' + id, dx - pet.l * .8, y - pet.l * 1.1, dx + pet.l * .9, y + 1);
         cast(q, dx, y, dw);
         const hx = x + way * p.hand[0], hy = y + p.hand[1], nx = dx + dw * q.neck[0], ny = y + q.neck[1], slack = folk(K.INK, 3);

@@ -16,7 +16,7 @@ function farShore(L, wtop) {                         // the wooded far shore, wi
 const starX = () => Math.round(home + W * (W > H ? .36 : .37));
 function firstStar(t, L) {                              // the first star of the evening; click it, and the girls at the picnic have something to say
   const x = starX() - L, y = W <= H ? 96 : H < 300 ? 13 : 26, a = ago('star'), wish = a < 3 ? 1 - a / 3 : 0, pulse = .5 + .5 * Math.sin(t * 2.3) * Math.cos(t * 1.1), arm = 3 + pulse * 3 + wish * 9, gold = pack([255, 240, 190]), white = pack([255, 255, 250]);
-  pool(x, y, 6 + pulse * 2 + wish * 3, 6 + pulse * 2 + wish * 3, 6 + pulse * 2 + wish * 3, gold, 5 + pulse * 3 + wish * 5);
+  sheen(x, y, 6 + pulse * 2 + wish * 3, 6 + pulse * 2 + wish * 3, gold, 5 + pulse * 3 + wish * 5);
   for (const [u, v] of CROSS) streak(x + u, y + v, x + u * (arm | 0), y + v * (arm | 0), white, 16, 20 / (arm + 1)); dots(x, y, [[1, 1], [-1, 1], [1, -1], [-1, -1]], white, 6 + pulse * 6 | 0); put(x, y, white);
   return () => zoneAt('star', x, y, 12, 12, 12);
 }

@@ -2,7 +2,6 @@
    What an artist draws once, while loading or the first time it is needed, is a Sprite (sprites.js). These are for whatever changes from frame to frame
      fill(x0, x1, y0, y1, c, l)                 a box                        oval(x, y, rx, ry, c, l)            an oval; shade(...) is one of shadow
      streak(x0, y0, x1, y1, c, l, l2, wide)     a line, fading from l to l2; it can hang (sag)  speckle(x, y, w, c, ...)            foam, glitter: a row of dots that come and go
-     pool(x, y, left, right, ry, c, strong)     light lying on the ground    spill(x, y, w, rows, slope, c, l)   light out of a door
      tucked(art, x, y, row, inks, d)            only what is above a row
      stencil(art, x, y, c, l)                   a drawing in one colour      words(text, x, y, c, l)             the little font
      spun(art, x, y, angle, sx, sy, inks)       a drawing, turned and stretched
@@ -18,24 +17,7 @@ const OVAL = brush(`vec2 q = (vec2(AT) - ceil(K.xy)) / K.xy; if (dot(q, q) >= 1.
     const a = Math.ceil(rx), b = Math.ceil(ry);
     if (l >= 1) OVAL(x - a, y - b, a * 2 + 1, b * 2 + 1, { c, l: Math.min(16, l | 0), k: [rx, ry, 0, 0], flat });
   },
-  shade = (x, y, rx, ry, l) => oval(x, y, rx, ry, DUSK, l, true);
-const POOL = brush(
-    `vec2 at = vec2(AT) - vec2(K.x, K.z) - SLIDE; float q = length(at / vec2(at.x < 0. ? K.x : K.y, K.z)); if (q >= 1.) discard; q = 1. - q * q; shine(C, q * q * K.w);`,
-  ),
-  pool = (x, y, left, right, ry, c, strong) => {
-    if (strong > .1) {
-      POOL(x - Math.ceil(left), y - Math.ceil(ry), Math.ceil(left) + Math.ceil(right) + 2, Math.ceil(ry) * 2 + 2, {
-        c,
-        k: [Math.ceil(left), right, Math.ceil(ry), strong],
-      });
-    }
-  };
-const SPILL = brush(
-    `float i = float(AT.x) - K.x * float(AT.y); if (i < 0. || i >= K.y) discard; shine(C, K.z * (1. - float(AT.y) / float(BIG.y)));`,
-  ),
-  spill = (x, y, w, rows, slope, c, strong) => {
-    if (strong > .1) SPILL(x, y, Math.ceil(w + slope * rows), rows, { c, k: [slope, w, strong, 0] });
-  };
+  shade = (x, y, rx, ry) => oval(x, y, rx, ry, DUSK, 7 * gloom(), true); // under something too small, or too fast, for a shadow of its own
 // one dot for every step along its longer side, the way it has always been drawn. K: both ends, within the box
 const STREAK = brush(`
   vec2 d = K.zw - K.xy; bool steep = abs(d.y) > abs(d.x); if (steep) d = d.yx; vec2 a = steep ? K.yx : K.xy; ivec2 at = steep ? AT.yx : AT; if (abs(d.x) < .001) d.x = .001;

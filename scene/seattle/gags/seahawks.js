@@ -46,9 +46,9 @@ function gameday(t, L) {
   for (const o of [...now.who].sort((p, q) => p.y - q.y)) {
     const {u, how, d, k} = onPath(o.path, a), X = at(u), Y = o.y - 7 + oy; if (!onScreen(X, 26)) continue; const flung = o.fling && a > o.fling && a < o.fling + .7, running = how === 'run' || how === 'carry' || how === 'stiff', f = running ? Math.floor(mod(Math.abs(u) * g.wide / 24, 1) * 8) : how === 'dance' ? t * 5 & 1 : how === 'down' ? t * 2 & 1 : 0;
     const lift = how === 'dive' ? arch(k) * 8 : flung ? arch((a - o.fling) / .7) * 26 : how === 'glory' ? Math.abs(Math.sin(t * 6)) * 3 : 0, faces = o.foe && !running && how !== 'down' ? -1 : running || how === 'dive' ? d : 1;
-    place(footballer(!o.foe, how === 'dance' ? 'dance' + f : how, f, !!o.back, !!o.ball?.(a)), X, Y, how === 'down' ? 1 : faces, 317, L, .4, 7, lift); zoneAt(o.n, X, Y - lift, 7, how === 'down' ? 9 : 27, 1);
+    place(footballer(!o.foe, how === 'dance' ? 'dance' + f : how, f, !!o.back, !!o.ball?.(a)), X, Y, how === 'down' ? 1 : faces, L, lift); zoneAt(o.n, X, Y - lift, 7, how === 'down' ? 9 : 27, 1);
   }
-  for (const [from, u0, to, u1, high] of now.ball) if (a >= from && a < to) { const k = (a - from) / (to - from); shade(at(lerp(u0, u1, k)), 316 + oy, 3, 1, 5); groundedAt(330 + oy, () => blit(PIGSKIN, at(lerp(u0, u1, k)), 289 - arch(k) * high + oy, FLUT)); }
+  for (const [from, u0, to, u1, high] of now.ball) if (a >= from && a < to) { const k = (a - from) / (to - from); shade(at(lerp(u0, u1, k)), 316 + oy, 3, 1); groundedAt(330 + oy, () => blit(PIGSKIN, at(lerp(u0, u1, k)), 289 - arch(k) * high + oy, FLUT)); }
   for (const [i, [when, u]] of (now.hits || []).entries()) if (a >= when && g.hit === i) { g.hit++; spray(at(u), 308 + oy, 14, [-40, 40], [-30, -8], SKITTLES(), {g: 80, s: 2}); }
   if (now.glory && a > now.glory && !g.done) { g.done = true; spray(at(.34), 294 + oy, 40, [-60, 60], [-90, -40], g.kind === 'beast' ? SKITTLES() : TEAMLIGHTS(), {g: 60, s: 2}); }
 }

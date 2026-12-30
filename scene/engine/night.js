@@ -1,5 +1,5 @@
 /* ---------- night: the colour sets themselves are swapped, a little at a time, so drawing costs the same as by day. Lamps and lit windows keep theirs ---------- */
-const NIGHT = { on: false, at: -99, level: 0, no: 1, warp: null, tint: [0, 0, 0] }, DAY = {}, FADES = [];
+const NIGHT = { on: false, at: -99, level: 0, no: 1, warp: null }, DAY = {}, FADES = [];
 // a set of colours that changes at night. live: the one that is drawn with. dark(colour, i): what becomes of each. keep(i): these stay as they are. plain: not touched by a warp. As they were by day they stay in DAY[name]
 const fadesAtNight = (name, live, dark = moonlit, keep = null, plain = false) => {
   DAY[name] = live.slice();
@@ -26,9 +26,8 @@ function nightfall(level) {
   SCENE.nightfallen();
 }
 function night(t) {
-  const a = smooth(0, 5, t - NIGHT.at), level = NIGHT.on ? a : 1 - a, { tint = null, warp = null } = SCENE.mood(t);
-  if (level === NIGHT.level && warp === NIGHT.warp && !tint && !NIGHT.tint[1]) return;
-  NIGHT.tint = tint || [0, 0, 0];
+  const a = smooth(0, 5, t - NIGHT.at), level = NIGHT.on ? a : 1 - a, { warp = null } = SCENE.mood(t);
+  if (level === NIGHT.level && warp === NIGHT.warp) return;
   NIGHT.warp = warp;
   nightfall(level);
 }

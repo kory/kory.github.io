@@ -16,7 +16,7 @@ function calm(t) { const {k, from: [, x0, y0], to: [, x1, y1]} = legAt(ROUTE, t 
 function pupFrenzy(t, L) {
   const at = t => { const b = t - DELIVERY.at, near = smooth(0, .7, b) * (1 - smooth(16.6, 17.5, b)), {k, from: [, x0, y0], to: [, x1, y1]} = legAt(FRENZY, clamp(b, 0, 17.5)), [x, y] = calm(t); return [lerp(x, lerp(x0, x1, smooth(-.15, 1.15, k)), near), lerp(y, lerp(y0, y1, k), near)]; };
   const [x, y] = at(t), dx = at(t + .03)[0] - x, bouncing = Math.abs(dx) < .4, hop = bouncing ? Math.abs(Math.sin(t * 9)) * 9 : Math.abs(Math.sin(t * 7)) * 3, d = bouncing ? (Math.sin(t * 4.5) > -.5 ? 1 : -1) : Math.sign(dx), X = x - L, Y = y + oy; if (!onScreen(X, 24)) return;
-  stream(t, 9, 3, (g, j) => { put(X - d * (9 + g * 16 + j), Y - g * 7, folk(K.TAN, 4), (1 - g) * 12 | 0); }); zoneAt('pup', X, Y - hop, 12, 18, 2); const p = pup(t * 22 & 7, false); throwShade(p, X, Y, d, 380, L, .4, 7); groundedAt(Y, () => cast(p, X, Math.round(Y - hop), d));
+  stream(t, 9, 3, (g, j) => { put(X - d * (9 + g * 16 + j), Y - g * 7, folk(K.TAN, 4), (1 - g) * 12 | 0); }); zoneAt('pup', X, Y - hop, 12, 18, 2); const p = pup(t * 22 & 7, false); throwShade(p, X, Y, d, L); groundedAt(Y, () => cast(p, X, Math.round(Y - hop), d));
 }
 function pupRun(t, L) {
   behindNearer(() => thrilled(t) ? pupFrenzy(t, L) : pupStroll(t, L));   // the angel and the birdbath stand nearer to us
@@ -25,7 +25,7 @@ function pupStroll(t, L) {
   const {k, from: [, x0, y0], to: [, x1, y1]} = legAt(ROUTE, t % 26), run = runaway(t), still = x0 === x1 && !run, e = lerp(k, smooth(0, 1, k), .5), X = lerp(lerp(x0, x1, e), run ? run.x - run.d * 27 : 0, run ? run.near : 0) - L, a = ago('pup'), Y = lerp(lerp(y0, y1, e), run ? run.y : 0, run ? run.near : 0) + oy - (a < .9 ? Math.abs(Math.sin(a * 7)) * 6 : 0), d = still ? (x0 > 300 && x0 < 440 ? -1 : 1) : run ? run.d : Math.sign(x1 - x0), f = Math.floor(still ? t * (a < 2 ? 14 : 8) : Math.abs(run ? t * 60 : lerp(x0, x1, e)) / 3.2) & 7;
   if (!onScreen(X, 24)) return; 
   if (!still) stream(t, 5, 3, (g, j) => { put(X - d * (9 + g * 12 + j), lerp(y0, y1, e) + oy - g * 5, folk(K.TAN, 4), (1 - g) * 11 | 0); });   // kicked-up dirt
-  zoneAt('pup', X, Y, 12, 18, 2); const p = pup(f, still); throwShade(p, X, lerp(y0, y1, e) + oy, d, 380, L, .4, 7); cast(p, X, Y, d);
+  zoneAt('pup', X, Y, 12, 18, 2); const p = pup(f, still); throwShade(p, X, lerp(y0, y1, e) + oy, d, L); cast(p, X, Y, d);
 }
 clicks({
   pup: dearly('WOOF!', 'IS IT A WALK? IS IT A SNACK? IS IT BOTH?', 'I BURIED YOUR KEYS. YOU ARE WELCOME.', 'THE MAILMAN CAME BACK. HE ALWAYS COMES BACK.'),

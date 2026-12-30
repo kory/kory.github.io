@@ -186,6 +186,19 @@ function rest(T) {
   ); // what the wind needs to know about every joint
   T.still = true;
 }
+// where a dot of a tree is just now, in this wind: from the foot of the trunk, y upwards negative. For the tree, and for its shadow (shadows.js)
+const INTHEWIND = `
+layout(location = 0) in vec4 DOT; uniform sampler2D JOINTS; uniform float T, WIND;
+// how much the wind turns one joint. Whatever grows on it turns along
+float sway(int i) { vec4 q = texelFetch(JOINTS, ivec2(i, 1), 0); return (WIND * .016 + sin(T * (1.1 + q.x * .1) + q.y) * .012) * (7. - q.z) * .55; }
+bool leaf() { return (int(DOT.w) & 8192) != 0; }
+vec2 inTheWind() {
+  int me = int(DOT.x), i = me; float turn = 0.; for (int n = 0; n < 24; n++) { int up = int(texelFetch(JOINTS, ivec2(i, 0), 0).z); if (up < 0) break; turn += sway(i); i = up; }
+  // from this joint down to the ground, adding up every piece of wood on the way
+  vec2 tip = vec2(0), start = vec2(0); i = me; for (int n = 0; n < 24; n++) { vec4 b = texelFetch(JOINTS, ivec2(i, 0), 0); vec2 piece = vec2(cos(b.x + turn), sin(b.x + turn)) * b.y; tip += piece; if (i != me) start += piece; if (b.z < 0.) break; turn -= sway(i); i = int(b.z); }
+  return leaf() ? floor(tip + DOT.yz + .5) : floor(mix(start, tip, DOT.y) + vec2(DOT.z, 0));
+}
+void dotAt_(vec2 at) { gl_PointSize = 1.; gl_Position = vec4((at + .5) / vec2(VIEW) * 2. - 1., 0, 1); }`;
 const TREE = shader(
   `
 flat in int PAINT; uniform sampler2D INKS, FOLKS; uniform int DEEP; uniform float SLIDE;
@@ -193,25 +206,23 @@ void main() {
   int v = PAINT & 4095; bool folk = (PAINT & 4096) != 0; paint(texelFetch(INKS, ivec2(v, 0), 0).rgb, 1.); if (folk) paint(texelFetch(FOLKS, ivec2(v, 0), 0).rgb, 1.);
   DEPTH = depthOf(DEEP, vec2(SLIDE, 0), folk ? ${1 + BLOOM * 8} : v);
 }`,
-  `
-layout(location = 0) in vec4 DOT; uniform sampler2D JOINTS, SPARE; uniform int FOOTROW; uniform ivec2 FROM; uniform float T, WIND; flat out int PAINT;
-// how much the wind turns one joint. Whatever grows on it turns along
-float sway(int i) { vec4 q = texelFetch(JOINTS, ivec2(i, 1), 0); return (WIND * .016 + sin(T * (1.1 + q.x * .1) + q.y) * .012) * (7. - q.z) * .55; }
+  `${INTHEWIND}
+uniform sampler2D SPARE; uniform int FOOTROW; uniform ivec2 FROM; flat out int PAINT;
 void main() {
-  PAINT = int(DOT.w); int me = int(DOT.x), i = me; float turn = 0.; for (int n = 0; n < 24; n++) { int up = int(texelFetch(JOINTS, ivec2(i, 0), 0).z); if (up < 0) break; turn += sway(i); i = up; }
-  // from this joint down to the ground, adding up every piece of wood on the way
-  vec2 tip = vec2(0), start = vec2(0); i = me; for (int n = 0; n < 24; n++) { vec4 b = texelFetch(JOINTS, ivec2(i, 0), 0); vec2 piece = vec2(cos(b.x + turn), sin(b.x + turn)) * b.y; tip += piece; if (i != me) start += piece; if (b.z < 0.) break; turn -= sway(i); i = int(b.z); }
-  vec2 at = vec2(FROM) + ((PAINT & 8192) != 0 ? floor(tip + DOT.yz + .5) : floor(mix(start, tip, DOT.y) + vec2(DOT.z, 0)));
-  gl_PointSize = 1.; gl_Position = vec4((at + .5) / vec2(VIEW) * 2. - 1., 0, 1);
+  PAINT = int(DOT.w); vec2 at = vec2(FROM) + inTheWind(); dotAt_(at);
   // a leaf or a twig that hides something worth seeing (inview.js) may have to go for a while. Always the same ones first
-  if ((PAINT & 8192) != 0 || texelFetch(JOINTS, ivec2(me, 1), 0).x < 1.) { vec4 spare = texelFetch(SPARE, ivec2(clamp(int(at.x), 0, VIEW.x - 1), 0), 0); if (spare.r > 0. && float(FOOTROW) > spare.a && cell(gl_VertexID & 255, gl_VertexID >> 8) < spare.r * smoothstep(-2., 6., at.y - spare.g) * (1. - smoothstep(2., 12., at.y - spare.b))) gl_Position = vec4(2, 2, 0, 1); }
+  if (leaf() || texelFetch(JOINTS, ivec2(int(DOT.x), 1), 0).x < 1.) { vec4 spare = texelFetch(SPARE, ivec2(clamp(int(at.x), 0, VIEW.x - 1), 0), 0); if (spare.r > 0. && float(FOOTROW) > spare.a && cell(gl_VertexID & 255, gl_VertexID >> 8) < spare.r * smoothstep(-2., 6., at.y - spare.g) * (1. - smoothstep(2., 12., at.y - spare.b))) gl_Position = vec4(2, 2, 0, 1); }
 }`,
 );
 function drawTree(T, shift, t) {
   const X = T.x - Math.round(cx - W / 2) + dotAt(-shift), Y = T.y + oy;
   if (!onScreen(X, 190)) return;
+  treeShade(T, X, Y, t);
+  inTurn(deepAt(Y), () => treeAt(T, X, Y, shift, t));
+}
+// all its dots, ready to be drawn
+function dotsOf(T) {
   if (!T.still) rest(T);
-  flush();
   if (!T.on) {
     T.on = gl.createVertexArray();
     gl.bindVertexArray(T.on);
@@ -221,6 +232,9 @@ function drawTree(T, shift, t) {
     gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
   }
   gl.bindVertexArray(T.on);
+}
+function treeAt(T, X, Y, shift, t) {
+  dotsOf(T);
   paintOn(EASEL);
   using(TREE, {
     JOINTS: T.sheet,
@@ -236,4 +250,46 @@ function drawTree(T, shift, t) {
   });
   mixing('over');
   gl.drawArrays(gl.POINTS, 0, T.many);
+}
+// a tree throws the shadow of its own leaves: the same dots as the tree, in the same wind (INTHEWIND, backdrop.js), laid down on the ground away from the light. First it is counted how many are in the way of the light, and then the ground gets that much darker, once
+const LEAFSHADE = shader(
+    `flat in float MUCH; out vec4 SUM; void main() { SUM = vec4(MUCH); }`,
+    `${INTHEWIND}
+uniform ivec2 FROM; uniform float LEAN, DOWN; flat out float MUCH;
+void main() { vec2 at = inTheWind(); float up = max(0., -at.y); MUCH = leaf() ? .0625 : .75; dotAt_(vec2(FROM) + floor(vec2(at.x + LEAN * up, up * DOWN) + .5)); }`,
+    '',
+  ),
+  INTHESHADE = shader(`uniform sampler2D SHADE, SEEN; uniform int DEEP; uniform float DARK; uniform vec3 INK;
+void main() {
+  float n = texelFetch(SHADE, P, 0).r * 16.; int d = deepOf(texelFetch(SEEN, P, 0)); if (n < .5 || (d & 1) == 0 && d > DEEP + 2) discard;   // not on what stands nearer to us
+  paint(INK, floor(DARK * (1. - pow(.9, n)) + .5) / 16.);
+}`);
+// whatever the card draws by itself throws its shadow like this. count(): draw it once more, laid down on the ground, on a layer that counts how much is in the way (16 is opaque). Then the ground there gets darker, once. y: the row where it stands
+function layShade(y, area, count) {
+  const dark = 8 * gloom(), deep = deepAt(y);
+  if (dark < 1) return;
+  inTurn(deep, () => {
+    if (!usable(INTHESHADE)) return;
+    paintOn(LAYER.shade);
+    gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+    mixing('add');
+    count();
+    wash(INTHESHADE, {
+      SHADE: LAYER.shade.layers[0],
+      SEEN: LAYER.seen.layers[0],
+      DEEP: deep,
+      DARK: dark,
+      INK: bytes(DUSK).map((v) => v / 255),
+    }, area);
+  }, true);
+}
+// how a shadow falls from there: how far to the side and how far down the picture for each dot of height. x: in the world, tall: about how high it is
+const slant = (x, y, tall) => ({ LEAN: fan(x, y - levelGround) * SHORT, DOWN: falls(y - oy, SHORT, tall) });
+function treeShade(T, X, Y, t) {
+  layShade(Y, [X - 190, Y, X + 190, Y + 70], () => {
+    if (!usable(LEAFSHADE)) return;
+    dotsOf(T);
+    using(LEAFSHADE, { JOINTS: T.sheet, T: t, WIND: wind(T.x, t), FROM: [X, Y], ...slant(T.x, Y, 64) });
+    gl.drawArrays(gl.POINTS, 0, T.many);
+  });
 }

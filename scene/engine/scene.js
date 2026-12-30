@@ -51,10 +51,10 @@ const SCENE = {
     halo: 110,
     shadows: .6,
   },
-  mood: () => ({}), // mood(t): tint, a glow in the sky that colours everything; warp, a function that changes every colour
+  mood: () => ({}), // mood(t): warp, a function that changes every colour
   nightfallen() {}, // the colours have just changed
   drift: null, // [from, how far]: clouds go round once they have come this far. Otherwise as wide as the world
-  ground: null, // {top, deep, above, takes, near}: the rows that houses and trees throw shadows on, how high up something still throws one, and which materials show them
+  ground: null, // {top, deep, takes, near}: the open ground that the sun warms by day: from which row, how many rows, and which materials. Shadows need none of it
   bend: () => .55, // (y): how far leaves at that height move in the wind
   // the street. pavements: [{y, shade}], the far one first: how high up, and from what height its shadows fall. walk: where walkers begin, and after how far they come round again
   pavements: [],

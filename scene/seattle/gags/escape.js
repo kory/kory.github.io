@@ -5,7 +5,7 @@ const ESCAPE = act(9), toddler = sheet(20, 22, 10, 19, (p, f) => {   // the same
   p.ell(.4, -12, 3.6, 3.4, K.SKINA, 6.2, 0, .5); p.box(-1, -16, 3, -15, K.HONEY, 6); eyes(p, [-1, 2], -12); p.box(0, -11, 2, -9, K.RED, 5); p.put(-2, -11, K.PINK, 6); p.put(3, -11, K.PINK, 6);
 });
 const runaway = t => { const k = (t - ESCAPE.at) / ESCAPE.stay; return k < 0 || k > 1 ? null : {x: 262 + arch(k) * 118, y: 405 + Math.sin(k * TURN) * 3, d: k < .5 ? 1 : -1, near: during(t - ESCAPE.at, ESCAPE.stay, 1)}; };
-function escapee(t, L) { const r = runaway(t); if (!r) return; const X = r.x - L, Y = r.y + oy, p = toddler(t * 7 & 1); place(p, X, Y, r.d, 380, L, .4, 7, t * 14 & 1); zoneAt('escapee', X, Y, 8, 17, 1); }
+function escapee(t, L) { const r = runaway(t); if (!r) return; const X = r.x - L, Y = r.y + oy, p = toddler(t * 7 & 1); place(p, X, Y, r.d, L, t * 14 & 1); zoneAt('escapee', X, Y, 8, 17, 1); }
 onto('hands', escapee, 2);
 clicks({
   escapee: lines('WHEEEE!'),

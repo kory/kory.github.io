@@ -35,7 +35,7 @@ function gulls(t, L) {
 const gooseAt = (i, t, L) => { const q = (t + 9.5) % 64, k = Math.ceil(i / 2), sd = i & 1 ? 1 : -1; return [745 - q * 21 + k * 21 - L, Math.max(84 + oy, 32) + Math.sin(t * .5) * 4 + k * 8 * sd + k * 2 + Math.sin(t * .9 + i * 2) * 1.5]; };
 function flock(t, L) { if ((t + 9.5) % 64 > 50 || meeting(t)) return; for (let i = 0; i < 5; i++) aGoose(i, ...gooseAt(i, t, L), t); }
 const BIRDHOUSE = drawing(9, 12, 4, 0, p => { p.box(-3, 3, 4, 11, DAFF, x => x < 1 ? 5 : 3); for (let b = 0; b < 4; b++) p.box(-b - 1, b, b + 2, b + 1, NAVY, 5); p.box(0, 6, 1, 8, DARK, 1); p.put(0, 9, WOOD, 5); });
-function birdhouse(t, L) { const x = 368 + Math.sin(t * .9) * 1.2 - L, y = 352 + oy; streak(368 - L, y - 9, x, y - 1, ink(DARK, 3)); spun(BIRDHOUSE, x, y, 0, 1, 1, LUT); }
+function birdhouse(t, L) { const x = 368 + Math.sin(t * .9) * 1.2 - L, y = 352 + oy; groundedAt(TREES[1].y + 1 + oy, () => { streak(368 - L, y - 9, x, y - 1, ink(DARK, 3)); spun(BIRDHOUSE, x, y, 0, 1, 1, LUT); }); }   // it hangs in the white one
 clicks({
   gull({n, i}) { if (NIGHT.level > .5) takeTurns(n, ['CAW!', 'NEVERMORE!', 'I NEVER FORGET A FACE. ZERO TRAINING REQUIRED.', 'CAW CAW!'], 0, 'crow'); else takeTurns(n, ['MINE!', 'MINE! MINE!', 'SQUAWK!']); const g = GULLS[i], leg = g.sit + HOP, q = (clock + g.skip) % leg; if (q < g.sit - .7) g.skip += g.sit - .7 - q; },
   bird({n, i}) { const b = BIRDS[i]; flit(b, freeTop()); say('TWEET!', n); },

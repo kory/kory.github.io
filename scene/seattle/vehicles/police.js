@@ -16,7 +16,7 @@ const patrolArt = sheet(96, 46, 8, 40, (p, down, f) => {                        
 function patrolCar(x, y, bump, L, busting) {      // busting: on a job for the ferry line. How far the window is down, then
   if (onCall('arrest')) answers(x, PATROL, L);
   const a = clock - PATROL.at, down = busting ?? Math.round(during(a, PATROL.stay, .9) * 4), working = down || busting !== undefined, f = working ? Math.floor(clock * 4) & 3 : 0; beat(patrolArt(down, f), x, y, bump, L); if (!working) return;
-  const red = f & 1, c = pack(red ? [255, 60, 60] : [80, 130, 255]); sheen(x + (red ? 43 : 52), y + bump - 35, 22, 16, c, 11); beacon(x + 48, y - 34, 130, [[1, .16, .14], [.2, .4, 1]], lerp(.4, .55, NIGHT.level) * 1.7, y + 1); pool(x + 38, y + 3, 60, 60, 6, c, 5);   // red, blue, and their light on the road. Each comes round twice a second, no faster: lights that flash can hurt people
+  const red = f & 1, c = pack(red ? [255, 60, 60] : [80, 130, 255]); sheen(x + (red ? 43 : 52), y + bump - 35, 22, 16, c, 11); beacon(x + 48, y - 34, 130, [[1, .16, .14], [.2, .4, 1]], .93, y + 1);   // red, blue. Each comes round twice a second, no faster: lights that flash can hurt people
 }
 const PATROLCAR = {wait: 12, speed: 86, body: 79, draw: patrolCar};
 drives(PATROLCAR);

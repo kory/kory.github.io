@@ -42,7 +42,7 @@ const freeKerb = (x, L) => ONROAD.turned ? [x, L + 70, ...farKerb().map(c => c.x
 function ambulance(x, y, bump, L) {
   if (onCall('medic')) answers(x, MEDIC, L); const f = clock * 5 & 1, since = clock - MEDIC.at, real = onCall('medic') && !CALLOUT.coming, a = real ? since : since - Math.min(MEDIC.more, Math.floor(since / EPISODE)) * EPISODE, back = real ? UNLOADED + CALLOUT.trip * 2 + CARE : 11.4;
   const e = a < 0 ? 0 : a < back ? Math.min(a, UNLOADED) : Math.max(0, UNLOADED - (a - back) * 1.2), on = a >= 0 && since < MEDIC.stay, u = unloading(x, y + bump, e), Y = y + bump - u.jolt; clinic(ambulanceArt(+f, on ? u.doors : 0), x, y, bump - u.jolt, L);
-  if (!on && !onCall('medic')) return; sheen(x + (f ? 19 : 84), Y - (f ? 34 : 41), 10, 8, SIREN, 9); beacon(x + 50, y - 38, 120, [[1, .2, .16]], lerp(.35, .55, NIGHT.level) * 1.6, y + 1); if (!on || u.doors < 2) return;
+  if (!on && !onCall('medic')) return; sheen(x + (f ? 19 : 84), Y - (f ? 34 : 41), 10, 8, SIREN, 9); beacon(x + 50, y - 38, 120, [[1, .2, .16]], .88, y + 1); if (!on || u.doors < 2) return;
   if (real) { if (e < UNLOADED || !onTheLawn(clock)) comingOut(x, y, u, a < back ? patient(0, u.legs, NOBODY) : patient(2, u.legs, casualtyOf(CALLOUT)), a >= back); return; }
   // up onto the grass, where everybody can see; if there is a car in the way, they stay on the road
   const out = smooth(UNLOADED, 3.5, a) * (1 - smooth(10.6, 11.4, a)), up = kerbFree(x + L) ? out : 0, zap = a > 6.2 && a < 6.7, stance = a < 6.2 ? 0 : zap ? 1 : 2; if (e < UNLOADED) { comingOut(x, y, u, patient(stance, u.legs, -1), true); return; }
