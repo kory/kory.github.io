@@ -17,3 +17,4 @@ gag('monger', {
   minor: true, title: 'CATCH OF THE DAY', on: () => clock - FISH.at < 2,
   start({n}) { if (cooking(clock) > 0) { takeTurns(n, ['DO YOU MIND? I AM SEARING.', 'MEDIUM RARE IS 83 DEGREES. JUNCTION TEMPERATURE.', 'BEST GRILL I EVER HAD. IT ALSO WRITES EMAILS.'], 0, 'chef'); return; } if (packing(clock)) { say(HOMETIME.on ? HOMETIME.rain ? 'CLOSED! BACK WHEN IT DRIES UP. SO, JULY.' : 'CLOSED! EVEN THE FISH ARE ASLEEP.' : 'FRESH FISH IN A MINUTE!', n); return; } if (clock - FISH.at < 3) return; const i = Math.random() * 2 | 0; FISH.at = clock; FISH.to = GULLS[i].now; takeTurns(n, ['ONE KING SALMON, FLYING AWAY!', 'FRESH DATA, STRAIGHT FROM THE SOUND!', 'CATCH OF THE EPOCH!']); say('MINE!', 'gull' + i, 1.7); },
 });
+sighting('packing', {minor: true, title: 'OUT OF STOCK', on: () => HOMETIME.on && packing(clock) > 20 && packing(clock) < 300 && visible(zoneOf('monger'))});

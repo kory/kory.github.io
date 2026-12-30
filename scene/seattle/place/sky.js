@@ -53,3 +53,4 @@ gag('star', {
 });
 // the sun switches them off, the moon on. NIGHT.at: when somebody did, so a page that begins at night doesn't count
 sighting('lights', {title: 'LIGHT SWITCH', kinds: {off: 'LIGHTS OFF', on: 'LIGHTS ON'}, on: () => clock - NIGHT.at < DUSK_TAKES, kind: () => NIGHT.on ? 'off' : 'on'});
+const SHOOTING = act(1); sighting('shooting', {minor: true, title: 'GRADIENT DESCENT', on: () => playing(SHOOTING)});   // a shooting star, for a click on nothing but sky (scene.js)

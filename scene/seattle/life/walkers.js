@@ -42,3 +42,6 @@ clicks({
   twin() { const [one, other] = nextLine(TWINTALK, 'twins'); for (const n of ['twin0', 'twin1']) poked[n] = clock; say(one, 'twin0'); say(other, 'twin1', 1.9); hush(); },
   dog: dearly('WOOF!', 'I SMELL HAM. I ALWAYS SMELL HAM.', 'THAT TREE IS MINE. SO IS THAT ONE.'),
 });
+const popsUp = n => ago(n) > .3 && ago(n) < 4.6 && visible(zoneOf(n));
+sighting('baby', {minor: true, title: 'HIDDEN LAYER', on: () => popsUp('baby')});
+sighting('twins', {minor: true, title: 'DATA PARALLEL', on: () => popsUp('twin0')});

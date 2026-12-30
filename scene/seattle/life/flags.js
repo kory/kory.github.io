@@ -63,3 +63,4 @@ gag('flag0', {
 });
 sighting('flags', {minor: true, title: 'WIND OF CHANGE', on: () => clock - (FLAGS.seen ?? -99) < 1});
 sighting('salute', {minor: true, title: 'ATTENTION IS ALL YOU NEED', on: () => saluting(clock)});
+sighting('eagle', {minor: true, title: 'FULL PRECISION EAGLE', on: () => ago('eagle') < 2});

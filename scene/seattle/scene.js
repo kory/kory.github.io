@@ -51,6 +51,6 @@ setting({
   hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|greysky|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold, .tally',
   mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|yardtruck|boxtruck|blocked|activist|flag|sail|watertaxi|uber|lyft|eats|dinners|rides|rows)/,
   thinks(name) { if (name === 'baby') poked.baby = clock; },
-  missed(x, y) { if (y < HORIZON + oy - 62 && !raining(clock)) burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); },   // empty sky: a shooting star
+  missed(x, y) { if (y === undefined || y >= HORIZON + oy - 62 || raining(clock)) return false; SHOOTING.at = clock; burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); return true; },   // empty sky: a shooting star
 });
 Object.assign(WINDOWS, {dim: t => brownout(t), front: [217, 246], nobody: l => potted(l) || l === CALLOUT.pane || CALLOUT.kind && l[0] === CALLOUT.pane?.[0] || (playing(RAGER) || TEEN.out) && atTheParty(l) || playing(BROKEN) && l === LIGHTS[BROKEN.pane]}); SUNSET.rise = 36; FLIGHT.water = {row: () => HORIZON + oy, free: x => freeWater(x)}; Object.assign(SWARM, {near: [346, 62], far: [252 + NARROW, 22]});

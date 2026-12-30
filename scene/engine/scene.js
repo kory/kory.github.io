@@ -87,7 +87,7 @@ const SCENE = {
   mixed: /(?!)/, // whose lines come in any order rather than one after another
   signs: 'h1, nav a', // things on the page that speech bubbles stay clear of
   thinks() {},
-  missed() {}, // (name): somebody has just thought out loud. (x, y): a click on nothing at all
+  missed() {}, // (name): somebody has just thought out loud. (x, y): a click on nothing at all; true if something came of it all the same
 };
 const setting = ({ sunlight, moonlight, ...more }) => {
   Object.assign(SCENE, more);

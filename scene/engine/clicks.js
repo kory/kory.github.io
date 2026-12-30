@@ -175,7 +175,7 @@ const chatter = () => {
 function poke(x, y) {
   const z = findZone(x, y);
   if (!z) {
-    SCENE.missed(x, y);
+    if (SCENE.missed(x, y)) hasTried();
     return;
   }
   const n = z.name, [, kind, i] = n.match(/^(\D+)(\d*)$/), does = CLICK[n] || CLICK[kind];
@@ -186,8 +186,5 @@ function poke(x, y) {
   if (DEV) STAGE.reacting = does && !does.gag ? n : null;
   if (does) does({ n, i, z, cx: middle(z), cy: (z.y0 + z.y1) / 2, x, y });
   if (DEV) STAGE.reacting = null;
-  if (does && !triedIt()) {
-    jotDown('click', '');
-    showTried();
-  }
+  if (does) hasTried();
 }

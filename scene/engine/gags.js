@@ -38,6 +38,11 @@ function jotDown(name, kind) {
 }
 // whether anything has ever been clicked into doing something is in there as well. From then on nobody needs to be told that it can be done, and .played on the page says so (the sign goes away)
 const triedIt = () => !!GAGBOOK.seen.click, showTried = () => cv.parentNode.classList.toggle('played', triedIt());
+const hasTried = () => {
+  if (triedIt()) return;
+  jotDown('click', '');
+  showTried();
+};
 // a variation counts from the moment it is clear which one it is. One can turn into another on the way: rain that becomes a flood is both
 function keepCount() {
   for (const g of GAGS) {

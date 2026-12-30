@@ -37,6 +37,6 @@ function slideDoor(t, vx, vy) {
 }
 const vanArt = drawing(88, 40, 4, 34, p => { odyssey(p, 79); });
 gag('car6', {
-  minor: true, title: 'ONE LARGE TEDDY', on: () => slider.open,
+  minor: true, title: 'ONE LARGE TEDDY', on: () => TEDDY.out === 1 && visible(zoneOf('teddy')),
   start: swings(slider, 'BEEP BEEP!', 'CLUNK!'),
 });

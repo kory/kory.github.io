@@ -1,5 +1,5 @@
 /* ---------- click a cloud and it rains for a while (weather.js does the rest). Nobody opens an umbrella: this is Seattle. The big ships can't see each other any more, and say so ---------- */
-const DRIZZLE = act(50, {began: -99, cleared: -99, next: 0, turn: 0, pours: false, told: false, wet: 0}), raining = t => playing(DRIZZLE, t) && (DRIZZLE.pours ? 2 : 1), RARELY = 1 / 8;   // pours: this time the street will be under water
+const DRIZZLE = act(50, {began: -99, cleared: -99, joked: -99, joke: 0, next: 0, turn: 0, pours: false, told: false, wet: 0}), raining = t => playing(DRIZZLE, t) && (DRIZZLE.pours ? 2 : 1), RARELY = 1 / 8;   // pours: this time the street will be under water
 // once in a while it is raining already when somebody comes by
 if (!DEV && Math.random() < 1 / 15) { DRIZZLE.at = 0; DRIZZLE.pours = Math.random() < RARELY; rainedAlready(DRIZZLE.pours); }
 const FOGHORNS = ['freighter', 'ferry', 'carrier'], BLIND = ['HOOOOOOONK.', 'HOOOONK?', 'HOOOOOOOOOONK!', 'MARCO.', 'POLO.', 'HOOOONK. LOW CONFIDENCE AHEAD.'];
@@ -50,7 +50,7 @@ clicks({
   cloud({n}) {
     if (raining(clock)) return; if (dryGagOn() || engaged(['sky'])) { takeTurns(n, ['IN A MINUTE. THERE IS A SHOW ON.', 'I DO NOT RAIN ON PARADES.'], 0, 'waits'); return; }
     DRIZZLE.at = clock;
-    DRIZZLE.began = clock; DRIZZLE.pours = Math.random() < RARELY; DRIZZLE.told = false; DRIZZLE.stay = DRIZZLE.pours ? 80 : 50; say(DRIZZLE.pours ? 'OH, THIS ONE IS A BIG ONE.' : 'DRIP. DROP.', n); if (!showtime()) byThemselves(freshPick(FORECASTS)());
+    DRIZZLE.began = clock; DRIZZLE.pours = Math.random() < RARELY; DRIZZLE.told = false; DRIZZLE.stay = DRIZZLE.pours ? 80 : 50; say(DRIZZLE.pours ? 'OH, THIS ONE IS A BIG ONE.' : 'DRIP. DROP.', n); if (!showtime()) { const joke = freshPick(FORECASTS); Object.assign(DRIZZLE, {joke: FORECASTS.indexOf(joke), joked: clock}); byThemselves(joke()); }
   },
 });
 sighting('weather', {title: 'SEATTLE WEATHER', kinds: {rain: 'DRIP. DROP.', flood: 'BUFFER OVERFLOW'}, on: () => raining(clock), kind: () => WEATHER.flood > .5 ? 'flood' : raining(clock) === 1 && WEATHER.rain > .9 ? 'rain' : null});
@@ -58,3 +58,6 @@ gag('sunbreak', {
   minor: true, title: 'FOUR MINUTES OF SUMMER', on: () => clock - DRIZZLE.cleared < 2,
   start({n, cx, cy}) { DRIZZLE.at = clock - DRIZZLE.stay; DRIZZLE.cleared = clock; say('SUN BREAK!', n); sparkle(cx, cy + 6, 26, [16, 40], [1, 1.8]); if (!showtime()) byThemselves([['kory', nextLine(['EVERYBODY OUT! WE HAVE FOUR MINUTES.', 'FINALLY. SOME VITAMIN D REINFORCEMENT.', 'THE SKY HAS CONVERGED.']), 1.8]]); },
 });
+sighting('sailor', {minor: true, title: 'RUBBER DUCK DEBUGGING', on: () => visible(zoneOf('sailor'))});
+sighting('soaked', {minor: true, title: 'FULL BATCH', on: () => DRIZZLE.wet - clock > 10.5});
+sighting('forecast', {minor: true, title: 'I PREDICTED THIS', kinds: {everyone: 'SAME.', line: 'RETURN RAIN', called: 'LOOK AT MY ACCURACY', app: 'TRAINED IN CALIFORNIA'}, on: () => clock - DRIZZLE.joked > 1.5 && clock - DRIZZLE.joked < 4, kind: () => ['everyone', 'line', 'called', 'app'][DRIZZLE.joke]});
