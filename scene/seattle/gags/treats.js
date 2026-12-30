@@ -36,7 +36,7 @@ afoot(t => rainedOff(t) || TREATS.crowd.filter(k => t >= k.sets && t < k.back).m
   const [p, hx, hy] = runs ? k.runs(s) : got ? k.eats(t * 2.4 & 3) : k.waits(); return {x, y, p, d: runs ? d : 1, name: k.name, tall: 20, then(X, Y, d) { if (got) blit(CONE, X + d * hx, Y + hy, FLUT); }};
 }));
 gag('car9', {
-  title: 'I SCREAM, YOU SCREAM',
+  title: 'I SCREAM, YOU SCREAM', about: 'The ice cream truck stops, and kids come running from everywhere.',
   where: ['road'], hint: 'LISTEN! THE ICE CREAM TRUCK!', hinted: {passing: true}, on: () => clock < TREAT.at + TREAT.stay, during: VENDOR,
   start({n, z, cx}) {
     const {M} = lookingAt(), x = z.x0, spot = (PITCHES.find(p => (ONROAD.turned ? p > x + M + 72 * BRAKE / 2 : p < x + M - 72 * BRAKE / 2) && p - M > 4 && p - M + 100 < W) ?? x + M) - M, park = parkAt(TREAT, x, spot, 72, at => canReach(at).length === ATWINDOW.length); if (!park) return false;

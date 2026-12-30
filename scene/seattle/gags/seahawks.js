@@ -60,7 +60,7 @@ function kickOff() {
 }
 const TWELVELINES = ['GO HAWKS!', 'I\'M JUST HERE SO I WON\'T GET FINED.', 'YOU KNOW WHY I\'M HERE.', 'BEAST MODE!', 'WHY NOT US?', 'YOU MAD, BRO?', 'THE SEPARATION IS IN THE PREPARATION.', 'LEGION OF BOOM!', 'TAKE CARE OF Y\'ALL CHICKEN.', 'WE SHOULD HAVE RUN THE BALL.'];
 gag('flag1', { 
-  title: 'GO HAWKS', kinds: {bomb: 'THE LONG BOMB', beast: 'BEAST MODE', yard: 'ONE YARD LEFT'}, kind: () => GAMEDAY.kind,
+  title: 'GO HAWKS', about: 'The Seahawks play football on the street.', kinds: {bomb: ['THE LONG BOMB', 'A very long pass for a touchdown.'], beast: ['BEAST MODE', 'The running back runs right through everybody.'], yard: ['ONE YARD LEFT', 'One yard to go, and they throw it anyway. It is intercepted, just like in the Super Bowl.']}, kind: () => GAMEDAY.kind,
   dry: true,
   where: ['road', 'garden'], rides: FIELD, clicks: [2, 4], hint: `IS THERE A GAME TODAY? ${TAP} THE 12.`, hinted: {name: 'flag1'}, on: () => playing(GAMEDAY) || sentFor(FIELD), during: ['GO HAWKS!', 'LEGION OF BOOM!', 'WHY NOT US?'],
   always: ({cx, z}) => glitter(cx, z), before: [TWELVELINES], busy: TWELVELINES,

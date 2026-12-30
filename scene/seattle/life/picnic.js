@@ -28,7 +28,7 @@ function picnic(t, L) {
   if (glad) for (let i = 0; i < 9; i++) { const a = since - i * .24; if (a < 0 || a > 2.3) continue; const hx = x - 22 + cell(i, 90) * 46 + Math.sin(a * 3 + i) * 3, hy = y - 22 - a * 17, c = folk((i % 3 ? K.PINK : K.RED), 6); heart(hx, hy, c, (2.3 - a) * 1.6); }
 }
 gag('picnic', { 
-  title: 'SANDBOX ESCAPE',
+  title: 'SANDBOX ESCAPE', about: 'The baby runs away from the picnic, and the dog runs after her.',
   dry: true, soaked: ['WE ARE HAVING AN INDOOR PICNIC.', 'EVERYBODY IS DRY. LET US KEEP IT THAT WAY.'],
   where: ['garden'],
   hint: `${TAP} THE PICNIC 3 TIMES. WATCH THE BABY.`, hinted: {first: 6, when: () => kidsOut()}, clicks: 3, on: () => runaway(clock), before: ['HI! HI! HI!', 'THE BABY IS PLOTTING SOMETHING.'],

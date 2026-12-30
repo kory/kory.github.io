@@ -43,5 +43,5 @@ clicks({
   dog: dearly('WOOF!', 'I SMELL HAM. I ALWAYS SMELL HAM.', 'THAT TREE IS MINE. SO IS THAT ONE.'),
 });
 const popsUp = n => ago(n) > .3 && ago(n) < 4.6 && visible(zoneOf(n));
-sighting('baby', {minor: true, title: 'HIDDEN LAYER', on: () => popsUp('baby')});
-sighting('twins', {minor: true, title: 'DATA PARALLEL', on: () => popsUp('twin0')});
+sighting('baby', {minor: true, title: 'HIDDEN LAYER', about: 'The baby pops up out of the stroller in sunglasses and dances.', clue: 'WHO IS THE BOSS IN THAT STROLLER?', on: () => popsUp('baby')});
+sighting('twins', {minor: true, title: 'DATA PARALLEL', about: 'The twins pop up and dance in perfect sync.', clue: 'TWO IN ONE STROLLER. SAY HI.', on: () => popsUp('twin0')});

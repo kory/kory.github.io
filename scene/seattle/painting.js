@@ -8,7 +8,7 @@ function paintFar(t, {L, M, midShift}) {
   inBeat(0, () => carrier(t, L, shore)); drawOnto('behindShip', t, L, shore); inBeat(20, () => freighter(t, L, shore)); drawOnto('offshore', t, L, shore); sails(t, L, shore); inBeat(40, () => waterTaxi(t, L, shore)); inBeat(60, () => ferry(t, L, shore)); drawOnto('sea', t, L, shore); mirrored(t, shore, L); star(); const near = planeIsNear(t); if (near) flock(t, L); inBeat(0, () => plane(t, L)); if (!near) flock(t, L);   // the geese are further off than the plane only when it is right overhead
 
   for (const z of ZONES) z.behind = M;                // so far it has all been behind the houses, and a click on a house is not a click on the boat
-  drawOnto('trees', t, M); LIGHTS.forEach(([x0, y0, x1, y1], i) => spotAt('window' + i, M, x0 - 1, y0 - 1, x1, y1)); FLEET.forEach(c => spotAt('car' + c.id, M, c.x, c.y - c.h, c.x + c.w, c.y));
+  drawOnto('trees', t, M); LIGHTS.forEach(({0: x0, 1: y0, 2: x1, 3: y1, gone}, i) => { if (!gone) spotAt('window' + i, M, x0 - 1, y0 - 1, x1, y1); }); FLEET.forEach(c => spotAt('car' + c.id, M, c.x, c.y - c.h, c.x + c.w, c.y));
   layer(mid, midShift, t); for (const c of FLEET) parkedShade(c, M);
   lamps(t, M); ages(t, () => indoors(t, M)); chevyGarage(t, M); drawOnto('houses', t, M); gulls(t, M);
 }
@@ -18,7 +18,7 @@ function theStreet(t, {M, N, midShift, nearShift}) {
   // across the street
   paperclips(t, oy, FAR); flags(t, M); eagle(t, M); doors(t, M); drawOnto('lawn', t, M); walkers(0, t, M); const unlit = parkedInks(); drawOnto('farPavement', t, M); drawOnto('verge', t, M);
   drawTree(TREES[3], midShift, t); FLEET.forEach(c => ages(t, () => facing(c.turned, c.x - M, c.w, () => blit(c.art, c.x - M, c.y + oy, unlit)), () => antique(c, M, c.id)));
-  smokeFrom(46, 187, t, M); smokeFrom(398, 191, t + 9, M); smokeFrom(183, 169, t + 4, M); smokeFrom(-23, 170, t + 13, M); paperclips(t, oy, STREETWARD); drawOnto('gutter', t, M); passing(t, M); drawOnto('road', t, M);
+  smokeFrom(46, 187, t, M); smokeFrom(398, 191, t + 9, M); smokeFrom(183, 169, t + 4, M, {row: 243}); smokeFrom(-23, 170, t + 13, M, {row: 243}); paperclips(t, oy, STREETWARD); drawOnto('gutter', t, M); passing(t, M); drawOnto('road', t, M);
   FLEET.forEach(c => { if (ago('car' + c.id) < 1.1) facing(c.turned, c.x - M, c.w, () => carZone(c.id, c.x - M, c.y + oy, c.w, c.h * .9)); });
 
   // our side of the street

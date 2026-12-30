@@ -51,4 +51,4 @@ clicks({
   },
 });
 // on their way home, one behind the other, for whoever can see it
-sighting('climber', {title: 'FIVE MORE MINUTES', kinds: {night: 'DINNER!', rain: 'IT IS POURING!'}, on: () => CALLER.mode === 'follow' && visible(zoneOf('girl')), kind: () => HOMETIME.rain ? 'rain' : 'night'});
+sighting('climber', {title: 'FIVE MORE MINUTES', about: 'The girl in the tree is fetched home by her mother.', clue: 'THAT GIRL CANNOT STAY IN THE TREE FOREVER. WAIT FOR NIGHT. OR RAIN.', kinds: {night: ['DINNER!', 'It is dark, and dinner is ready.', 'MAKE IT NIGHT, AND WATCH THE GIRL IN THE TREE.'], rain: ['IT IS POURING!', 'It is raining too hard for climbing trees.', 'MAKE IT RAIN, AND WATCH THE GIRL IN THE TREE.']}, on: () => CALLER.mode === 'follow' && visible(zoneOf('girl')), kind: () => HOMETIME.rain ? 'rain' : 'night'});

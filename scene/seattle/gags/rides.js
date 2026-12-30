@@ -60,7 +60,7 @@ afoot(t => {
   return all;
 });
 gag('eats', {
-  title: 'SOMEBODY ORDERED FRIES', kinds: {door: 'LEFT AT THE DOOR', blocked: 'BLOCKING CALL'}, kind: () => STANDOFF.at > DINNERSTOP.at ? 'blocked' : 'door',
+  title: 'SOMEBODY ORDERED FRIES', about: "The Uber Eats driver brings somebody's dinner.", kinds: {door: ['LEFT AT THE DOOR', 'The driver leaves it at the door and takes a photo.'], blocked: ['BLOCKING CALL', 'The driver blocks a driveway, and the neighbor comes out in his bathrobe to yell.']}, kind: () => STANDOFF.at > DINNERSTOP.at ? 'blocked' : 'door',
   hello: 'I THINK THIS IS THE HOUSE.', where: ['road', 'lawn'], rides: EATSCAR, hint: 'SOMEBODY ORDERED FRIES AGAIN.', hinted: {passing: true}, on: () => clock < DINNERSTOP.at + DINNERSTOP.stay || playing(STANDOFF), during: ['IT IS NOT MY FOOD.', 'I ATE ONE FRY. FOR QUALITY.'],
   start: ({z}) => dropFood(z.x0),
 });
@@ -92,8 +92,9 @@ const rideUp = () => summon(freshPick(RIDECARS), x => giveRide(x), ['road', 'law
 surprise(rideUp); surprise(() => NIGHT.level > .5 ? summon(EATSCAR, x => dropFood(x), ['road', 'lawn']) : rideUp());
 const DRIVERSAY = ['MY OTHER CAR IS ALSO A CAR.', 'I HAVE A 4.97. DO NOT ASK ABOUT THE .03.', 'WATER? GUM? CRYPTO ADVICE?', 'I DRIVE FOR BOTH. THEY DO NOT KNOW.'];
 gag(['uber', 'lyft'], {
-  title: 'FIVE STARS', kinds: {away: 'PICKUP', home: 'DROPOFF'}, kind: () => RIDE.home ? 'home' : 'away',
+  title: 'FIVE STARS', about: 'An Uber or a Lyft stops for somebody.', kinds: {away: ['PICKUP', 'Somebody runs out of the house and gets in.'], home: ['DROPOFF', 'Somebody gets out and goes home.']}, kind: () => RIDE.home ? 'home' : 'away',
   hello: 'RIDE FOR... SOMEBODY?', where: ['road', 'lawn'], rides: RIDECARS, hint: 'SOMEBODY CALLED A CAR.', hinted: {passing: true}, clicks: [1, 2], on: () => clock < RIDESTOP.at + RIDESTOP.stay, before: [DRIVERSAY], during: DRIVERSAY, busy: DRIVERSAY,
   start: ({z}) => giveRide(z.x0),
 });
 clicks({irate: lines('IT IS PAINTED ON THE CURB!', 'I HAVE LIVED HERE FOR 30 YEARS!', 'I JUST WANT TO GO TO THE HARDWARE STORE.'), foodguy: lines('DO NOT TALK TO ME. TALK TO THE APP.', 'I HAVE SEEN WHAT PEOPLE EAT AT 11 PM.', 'THE SODA IS SEPARATE. IT IS ALWAYS SEPARATE.'), rider: lines('IT SAYS HE IS ARRIVING NOW.', 'I COULD HAVE WALKED. BUT I DID NOT.', 'WHICH ONE IS A CAMRY?')});
+occupies(() => [clock < DINNER.at + DINNER.stay && DINNER.door, clock < RIDE.at + RIDE.stay && RIDE.door]);

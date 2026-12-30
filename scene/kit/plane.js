@@ -140,8 +140,8 @@ function drawPlane(t, L) {
   const beat = t % 4; if (beat < .1 || beat > .2 && beat < .3) for (const d of [-.5, .5]) light(d, -.092, pack([255, 255, 255]), r + 2, 20);   // and the white double flash of the strobes
 }
 gag('plane', {
-  title: 'FLOATING POINT LANDING',
+  title: 'FLOATING POINT LANDING', about: 'The seaplane lands on the water, floats there for a while, and takes off again.',
   where: ['sky'], anytime: true, clicks: 3, hint: `${TAP} THE PLANE 3 TIMES. IT CAN SWIM.`, hinted: {passing: true}, on: () => SWIM.on, during: ({n}) => say(nextLine(swimming(clock).afloat ? HOMETIME.rain ? GROUNDED : ONWATER : swimming(clock).up ? LEAVING : LANDING, n), n),
   before: [({n}) => say(TRIP.wish ? clock - ROLL.begun < ROLL.takes ? 'OK. RIGHT AFTER THIS STUNT.' : lane(laneTime(clock))?.away ? 'OK. JUST A LITTLE FURTHER OUT.' : 'OK. LANDING AFTER THE NEXT TURN.' : stunt(clock), n)], start({n}) { if (FLIGHT.water && !goDown()) return false; say(FLIGHT.water ? SWIMS : stunt(clock), n); },   // too late for this time: a promise, and the golden box when it is kept
 });
-sighting('roll', {minor: true, title: 'DO A BARREL ROLL', on: () => clock - ROLL.begun < ROLL.takes});
+sighting('roll', {minor: true, title: 'DO A BARREL ROLL', about: 'The seaplane does a barrel roll.', clue: `${TAP} THE PLANE. ONCE IS ENOUGH.`, on: () => clock - ROLL.begun < ROLL.takes});

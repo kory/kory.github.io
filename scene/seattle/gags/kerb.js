@@ -4,7 +4,7 @@ const farKerb = () => MOVER.car && MOVER.coming && !MOVER.spot.ours ? [...FLEET,
 // where a vehicle this long could stand over there: [from, to] for its left end
 const gapsFor = long => KERB.filter(s => !s.ours && !farKerb().some(c => c.id === s.id)).map(({x0, x1}) => [x0 - 4, x1 + 6 - long]).filter(([a, b]) => a <= b);
 const PULLSOUT = {speed: 84, gains: 2.2, waits: 1.3}, RUNUP = PULLSOUT.speed * PULLSOUT.gains / 2, PASTIT = 34, BACKSIN = [.7, 3], OWNERPACE = 38;
-const nearestDoor = x => DOORS.reduce((best, d, i) => Math.abs(d.x - x) < Math.abs(DOORS[best].x - x) ? i : best, 0);
+const nearestDoor = x => DOORS.reduce((best, d, i) => !d.gone && Math.abs(d.x - x) < Math.abs(DOORS[best].x - x) ? i : best, 0);
 // s seconds into it: how far along the street from its place, in the direction it is pointing, and how far out on the road (0 at the kerb, 1 on it)
 function pullingOut(s) { const {speed, gains, waits} = PULLSOUT, a = Math.max(0, s - waits), u = a < gains ? speed * a * a / gains / 2 : RUNUP + speed * (a - gains); return [u, smooth(3, 44, u)]; }
 function pullingIn(s, far) {                         // past the gap, a look over the shoulder, and in backwards

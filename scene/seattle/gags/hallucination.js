@@ -13,7 +13,7 @@ function hallucinate(t) {                            // everything sways, and an
 }
 onto('light', hallucinate, 1);
 gag('angel', { 
-  title: 'HALLUCINATION',
+  title: 'HALLUCINATION', about: 'The angel makes things up, and the whole picture goes wrong for a while.',
   dry: true,
   hint: `${TAP} THE ANGEL 3 TIMES. TRUST NOTHING.`, hinted: {first: 5}, clicks: 3, on: () => playing(dream), before: ['ASK ME ANYTHING.', 'ARE YOU SURE? ASK AGAIN.'],
   always({z, cx}) { sparkle(cx, z.y0 + 7, 28, [12, 22], [.9, 1.7], v => v - 4); },

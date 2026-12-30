@@ -12,7 +12,7 @@ function convene(t, L) {
 }
 onto('air', convene, -1);
 gag('goose', { 
-  title: 'CONSENSUS PROTOCOL',
+  title: 'CONSENSUS PROTOCOL', about: 'The geese stop to discuss who is leading, and a hundred more turn up for the meeting.',
   dry: true,where: ['sky'], hint: 'THOSE GEESE LOOK LOST.', hinted: {passing: true}, clicks: 3, on: () => playing(MEETING), during: 'HONK!', busy: 'HONK!', before: ['HONK!', 'HONK. WE ARE RECALCULATING.'], start() {
   const {L} = lookingAt(); MEETING.at = clock; MEETING.lap = lapOf(clock); MEETING.from = [0, 1, 2, 3, 4].map(i => gooseAt(i, clock, L)); hold(MEETING.stay);
   play([['goose0', 'WHO IS LEADING?', .3], ['goose3', 'I THOUGHT YOU WERE.', 2.3], ['kory', 'DECENTRALIZED TRAINING. NOBODY IS IN CHARGE.', 5], ['goose2', 'WE HAVE REACHED CONSENSUS.', 8], ['picnic', 'PROFOUND.', 11.2], ['goose1', 'MEETING ADJOURNED.', 13]]);

@@ -32,7 +32,8 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
   } else if (w.calls && !c.w && t > c.next) {
     const x = at(t - w.lag),
       i = DOORS.findIndex((o) =>
-        Math.abs(o.way(street) + first - x) < 1 && onScreen(o.x - L, -12) && onScreen(x - L, -12) && t - o.at > VISIT
+        Math.abs(o.way(street) + first - x) < 1 && onScreen(o.x - L, -12) && onScreen(x - L, -12) && t - o.at > VISIT &&
+        !occupied(DOORS.indexOf(o))
       );
     if (i >= 0) {
       Object.assign(c, {
@@ -45,7 +46,13 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
       });
     }
   }
-  if (c.w !== w) return { x: at(t - w.lag), y: street, go: Math.abs(w.v) * (t - w.lag), d };
+  if (c.w !== w) {
+    const waits = SCENE.footing && pushedAt(at(t - w.lag), SCENE.footing.row(street + oy), d, 30);
+    if (waits) w.lag += clamp(t - (w.seen ?? t), 0, .2);
+    w.seen = t;
+    return { x: at(t - w.lag), y: street, go: Math.abs(w.v) * (t - w.lag), d, stand: waits };
+  }
+  if (occupied(c.door) && t - c.at - GATHER - c.up < c.chat) c.chat = Math.max(0, t - c.at - GATHER - c.up); // they are in the way: that was it
   const a = t - c.at,
     b = a - GATHER,
     talk = b - c.up,
@@ -56,11 +63,11 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
     y = lerp(street, o.foot + 3 + away * 8, q),
     knock = talk > .3 && talk < 1.3,
     bend = o.way(y + 1) - o.way(y - 1);
-  if (knock && !c.step) {
+  if (knock && !c.step && c.chat > 1) {
     c.step = 1;
     if (!showtime()) say('KNOCK KNOCK!', 'person' + WALKERS.indexOf(w) * 10);
   }
-  if (talk > 1.4 && c.step === 1) {
+  if (talk > 1.4 && c.step === 1 && back <= 0) {
     c.step = 2;
     if (!answer(c.door, showtime())) c.chat = GIVESUP;
   }
@@ -98,7 +105,14 @@ function walkers(side, t, L) {
       base = far.x - L,
       y = far.y + oy,
       { shade } = SCENE.pavements[side],
+      d_ = Math.sign(w.v),
+      reach = w.who.flatMap((
+        [off, o, pet, brings],
+      ) => [off - 6, off + 6, off + d_ * (pet ? o.h * .5 + pet.l * 1.7 : brings ? 26 : 0)]),
       ground = far.y > SCENE.pavements[side].y - 1 ? shade : SCENE.pavements[side].doorShade ?? shade;
+    if (SCENE.footing) {
+      w.here = { t, a: far.x + Math.min(...reach), b: far.x + Math.max(...reach), y: side ? far.y : SCENE.footing.row(y) };
+    }
     if (base < -70 || base > W + 70) continue;
     // where somebody is, and how we see them: d for a side view, 0 when they face straight up or down the path. off: their place when walking along the street
     const standAt = (off, slot) => {

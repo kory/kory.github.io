@@ -18,7 +18,7 @@ function swinging(t, L) {
 }
 onto('lawn', swinging);
 gag('swing', {
-  minor: true, title: 'MOMENTUM', on: () => clock - SWING.push < 2,
+  minor: true, title: 'MOMENTUM', about: 'You gave the boy on the tire swing a push.', clue: 'THAT TIRE SWING COULD USE A PUSH.', on: () => clock - SWING.push < 2,
   start({n}) { if (fetching(n)) { say('RACE YOU!', n); return; } if (SWING.home > 0) { say(HOMETIME.on && SWING.home >= 1 ? 'CREEEAK.' : 'LAST ONE HOME IS A STALE GRADIENT!', n); return; } SWING.push = clock; takeTurns(n, ['WHEEEE! MOMENTUM!', 'HIGHER! MY LEARNING RATE CAN TAKE IT!', 'I KEEP OVERSHOOTING THE MINIMUM!', 'I AM NOT CONVERGING AND I LOVE IT!']); },
 });
-sighting('racer', {minor: true, title: 'LAST ONE HOME', on: () => HOMETIME.on && SWING.home > .2 && SWING.home < .8 && onScreen(lerp(SWING.x, 66, clamp(SWING.home * 2)) - lookingAt().L, -4)});
+sighting('racer', {minor: true, title: 'LAST ONE HOME', about: 'The boy jumps off the tire swing and races home.', clue: 'WATCH THE TIRE SWING WHEN IT GETS DARK. OR WET.', on: () => HOMETIME.on && SWING.home > .2 && SWING.home < .8 && onScreen(lerp(SWING.x, 66, clamp(SWING.home * 2)) - lookingAt().L, -4)});

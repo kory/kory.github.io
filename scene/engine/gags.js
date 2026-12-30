@@ -17,7 +17,9 @@
      hint: 'WHAT IS THAT?', hinted   what somebody lets slip about it, and how (see hintAt)
      minor: true,                    only a small one: it just happens (start), at any time and at the first click, without the golden box. It keeps nobody waiting, so it can't take the stage either
      title: 'GREAT SCOTT',           what it is called in the book of gags, once it has been seen. It needs on for that. Without a title it isn't counted
-     kinds: {a: 'BY DAY', b: ...},   if it doesn't always go the same way: every way there is, and what that is called
+     about: 'The car travels ...',   what it was, in plain words, for whoever can't make sense of the title
+     clue: 'TRY THE CAR.',           how to find it, for whoever asks the book. If it is left out: the hint that somebody lets slip about it
+     kinds: {a: ['BY DAY', about, clue], b: ...},   if it doesn't always go the same way: every way there is, what that is called, and the same two again
      kind: () => 'a',                which one it is this time. null: can't be told yet, or it isn't the real thing
    });
    Wherever words are asked for: a line, a list to go through by turns, or a function. e: see clicks ---------- */
@@ -25,6 +27,12 @@
 const GAGBOOK = { seen: {}, news: [] }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
   kindsOf = (g) => Object.keys(g.kinds || { '': '' }),
   seenIn = (g) => kindsOf(g).filter((k) => GAGBOOK.seen[g.name]?.includes(k)),
+  // the hints somebody has asked the book for: they are in there as well, each of them once
+  hintsUsed = () => GAGBOOK.seen.hint || [],
+  // what the book says to whoever is stuck. kind: they know the gag already, but not in this variation
+  clueFor = (g, kind) =>
+    (kind ? g.kinds[kind][2] : g.clue ?? (HINTS.find((h) => h.gag === g) || HINTS.find((h) => h.name === g.name))?.text) ??
+      'DO IT AGAIN. IT CAN GO ANOTHER WAY.',
   // something that is worth counting, though it isn't clicked into motion here: {title, on, minor, kinds, kind}
   sighting = (name, what) => {
     if (DEV && what.title && !what.on) throw new Error(name + ' has a title, but nobody can tell when it is on');

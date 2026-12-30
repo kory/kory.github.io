@@ -23,6 +23,6 @@ function bigfoot(t, L) {
 onto('houses', bigfoot);
 hintAt('bigfoot', 1, 'DID SOMETHING BIG JUST MOVE?', {passing: true});
 gag('bigfoot', {
-  minor: true, title: 'LOW CONFIDENCE DETECTION', on: () => clock - BIGFOOT.met < 2,
+  minor: true, title: 'LOW CONFIDENCE DETECTION', about: 'You caught Bigfoot between the houses.', on: () => clock - BIGFOOT.met < 2,
   start({n}) { BIGFOOT.gone = BIGFOOT.met = clock; takeTurns(n, ['YOU SAW NOTHING.', 'LOW CONFIDENCE DETECTION.', 'I AM JUST AN OUTLIER.']); },
 });

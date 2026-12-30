@@ -78,9 +78,11 @@ afoot(t => {
 function callout(t, L) {
   const o = CALLOUT; if (!o.kind) { if (!olden(t) && onCue(BYITSELF, t)) { BYITSELF.next += rnd(0, 120); freshPick(SURPRISES)(); } return; }
   if (t - o.at > GETS_THERE && o.coming) { o.coming = false; if (o.kind !== 'fire') { o.kind = null; return; } o.there = t - 3; o.over = t + 6; } if (t > o.over + 6 || t < o.at) { o.kind = null; o.shut = false; return; }
-  if (o.kind === 'fire') blaze(t, L); else if (o.kind === 'medic' && (o.there < Infinity || o.coming)) keeledOver(t, L); outside(t, L);
+  if (o.kind === 'fire') behindNearer(() => groundedAt(248 + oy, () => blaze(t, L)));   // it comes out of the house, and whatever stands in front of that is in front of the fire
+   else if (o.kind === 'medic' && (o.there < Infinity || o.coming)) keeledOver(t, L); outside(t, L);
 }
 // is it a real one this time? Then the truck drives on to where it is needed
 const dispatched = (kind, name, sure = false) => { const z = zoneOf(name); return !!z && (sure || Math.random() < .2) && emergencyCall(kind, z.x0, lookingAt().M); };
 onto('lawn', callout, 3);
 clicks({caller: lines('OVER HERE!', 'HURRY!', 'IT IS NOT MY FAULT!')});
+occupies(() => CALLOUT.kind ? CALLOUT.home.door : null);

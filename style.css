@@ -71,7 +71,7 @@ nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d
 @keyframes bounce { 40% { transform: translateY(-7px); } }
 .book { width: min(860px, 100% - 32px); max-height: min(720px, 100% - 32px); margin: auto; padding: 0 24px 24px; border: 0; overflow-y: auto; overscroll-behavior: contain; color: var(--text); background: var(--page); box-shadow: 0 0 0 3px #4a1830, 0 0 0 6px #fff1e2; }
 .book::backdrop { background: #1a0c1e99; }
-.book header { position: sticky; top: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; padding: 20px 0 14px; background: var(--page); border-bottom: 2px solid var(--line); }
+.book header { position: sticky; z-index: 2; top: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; padding: 20px 0 14px; background: var(--page); border-bottom: 2px solid var(--line); }
 .book header p { color: var(--soft); }
 .book .again { margin-left: auto; }
 .book .again[hidden] { display: none; }
@@ -79,12 +79,27 @@ nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d
 .book button { min-height: 40px; padding: 0 14px 3px; border: 0; font: 400 19px/.83 var(--pixel); color: #fff1e2; background: #5a2c4c; box-shadow: inset 0 -3px 0 #3a1a34; cursor: pointer; }
 .book ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 0 28px; }
 .book h3 { margin-top: 22px; font: 400 24px/1 var(--pixel); color: var(--leaf); }
+.book h3 small { margin-left: 10px; font: 400 14px/1 'Open Sans', system-ui, sans-serif; color: var(--soft); }
 .book li { padding: 11px 0; border-bottom: 1px solid var(--line); line-height: 1.35; }
 .book strong { display: block; font: 400 20px/1.08 var(--pixel); color: #ffd58a; }
 .book .mini :is(.some, .all) strong { color: var(--text); }   /* the gold is for the big ones */
 .book .all strong { color: var(--leaf); }
 .book .none strong { color: var(--soft); }
-.book span { font-size: 13px; color: var(--soft); }
+.book span { display: block; font-size: 13px; color: var(--soft); }
+.book li button { position: relative; min-height: 0; padding: 0; font: inherit; color: inherit; text-align: left; background: none; box-shadow: none; }
+.book li button::after { content: ''; position: absolute; inset: -7px -5px; }   /* easier to hit with a finger */
+.book li button:hover { color: #fff1e2; background: none; box-shadow: none; }
+.book .known { cursor: help; text-decoration: underline dotted 1px; text-underline-offset: 4px; }
+.book .ask svg, .book .used svg { width: 10px; height: 14px; vertical-align: -2px; }
+.book .ask svg { margin-left: 9px; filter: grayscale(1); opacity: .5; }
+.book span .ask svg { width: 8px; height: 11px; margin-left: 5px; vertical-align: -1px; }
+.book .ask:is(.lit, :hover, :focus-visible) svg { filter: none; opacity: 1; }
+.book .used { display: inline; font-size: 16px; }
+.book .used svg { margin-right: 4px; }
+.book .slip { display: flex; gap: 9px; margin: 7px 0 3px; padding: 8px 11px 8px 9px; font: 400 17px/1.15 var(--pixel); color: #3a203a; background: #cde5ff; }
+.book :is(.slip, .about, .used)[hidden] { display: none; }
+.book .slip svg { flex: none; width: 15px; height: 21px; }
+.book .about { position: fixed; z-index: 3; width: max-content; max-width: min(300px, 100% - 36px); padding: 9px 12px; font-size: 14px; line-height: 1.45; color: #3a203a; background: #fff1e2; box-shadow: 0 0 0 3px #4a1830; pointer-events: none; }
 
 /* the page below the garden */
 main { max-width: 1040px; margin: 0 auto; padding: 56px 24px 24px; }

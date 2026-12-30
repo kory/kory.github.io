@@ -61,7 +61,7 @@ afoot(t => {
   return all;
 });
 gag('activist', {
-  title: 'MOSTLY PEACEFUL', kind: () => playing(PROTEST) ? '' : null,
+  title: 'MOSTLY PEACEFUL', about: 'A protest march blocks the street, and argues with the driver who is stuck behind it.', kind: () => playing(PROTEST) ? '' : null,
   where: ['road', 'garden', 'lawn'], clicks: [4, 6], rides: [HEMMEDIN, MARCHROUTE], hint: 'THE ONE WITH THE BLUE HAIR HATES EVERYBODY. ASK HER WHY.', hinted: {passing: true}, on: () => playing(PROTEST) || sentFor(MARCHROUTE), during: ['LOUDER! THEY CAN STILL THINK!', 'ARE YOU FILMING? FILM MY GOOD SIDE.', 'CHECK YOUR PRIVILEGE. AND YOUR MIRRORS.'], always() { HER.talks = clock; }, before: [OPINIONS], busy: OPINIONS,
   start({z, n}) {                                     // not before the last car has gone. She waits for that, and then the next one is theirs
     const x = middle(z) + lookingAt().N; play([[n, 'THAT IS IT. EVERYBODY INTO THE STREET!'], ...(busyRoad() ? [[n, 'AFTER THIS CAR. SAFETY FIRST.', 2.8]] : [])]); close(MARCHROUTE, .5, () => rally(x), ['road', 'garden', 'lawn']);

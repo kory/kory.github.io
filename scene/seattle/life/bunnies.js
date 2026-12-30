@@ -23,5 +23,5 @@ clicks({
 });
 const NIBBLES = ['NOM NOM NOM.', 'WE ARE GREAT AT MULTIPLYING. EVEN MATRICES.', 'I ONLY EAT ORGANIC TOKENS.', 'IT IS A RABBIT HOLE. BRING SNACKS.'];
 gag('bunny', { 
-  title: 'JUST TAKING A SAMPLE',
+  title: 'JUST TAKING A SAMPLE', about: 'A UFO beams up a bunny, has a look at it, and puts it back.',
   dry: true,where: ['garden', 'sky'], hint: `DON'T BOTHER THAT BUNNY 3 TIMES.`, hinted: {name: 'bunny1'}, clicks: 3, apart: true, on: () => playing(UFO), during: NIBBLES, before: [NIBBLES], always({z, cx}) { hearts(cx, z.y0); }, start({n}) { UFO.at = clock; hold(UFO.stay); takeTurns(n, NIBBLES); }});   // bother the same one three times, and somebody notices

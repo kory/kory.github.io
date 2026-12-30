@@ -42,4 +42,4 @@ function driveway(t, L) {
   if (n) { for (const s of [-1, 1]) if (on) halo(X + s * 17, Y - 7, 17, 12, BEAM, 10 * on); fluxGlow(X, HOME.y + oy, HOME, t); }   // the blue glow of something that isn't entirely a car
   if (open > 4) halo(X + 4, Y - 24, 30, 16, pack([120, 240, 255]), 5 + f * 2);
 }
-sighting('gullwing', {minor: true, title: 'DOORS GO UP', on: () => GULLWING.open});
+sighting('gullwing', {minor: true, title: 'DOORS GO UP', about: 'The DeLorean opens its doors.', clue: `${TAP} THE DELOREAN. ONCE.`, on: () => GULLWING.open});

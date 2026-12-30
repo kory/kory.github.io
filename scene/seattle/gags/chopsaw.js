@@ -24,7 +24,7 @@ function chopping(t, L) {
 onto('lawn', chopping, 2);
 const TODAY = () => oneOf(SAWING.deck, [true, false, false]);
 gag('garage', {
-  title: 'MEASURE ONCE, CUT TWICE', kind: () => playing(SAWING) ? '' : null,
+  title: 'MEASURE ONCE, CUT TWICE', about: 'Somebody in the garage saws the same board again and again. It is still too short.', kind: () => playing(SAWING) ? '' : null,
   hello: 'RATTLE RATTLE!', where: ['lawn'], hint: 'WONDER WHAT IS IN THAT GARAGE.', on: () => playing(SAWING) || playing(STANDOFF), during: e => say(playing(SAWING) ? 'VRRRRR!' : 'HONK HONK!', e.n),
   when: () => playing(SAWING) || playing(STANDOFF) || !shutter.open && !GARAGE.out && !engaged(['lawn']) && TODAY(), otherwise: e => { shutter.secs = 10; rollOut(e); },
   start() {

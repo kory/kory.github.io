@@ -141,6 +141,7 @@ const errand = (steps) => {
   });
   return {
     secs,
+    steps: all,
     when: (doing) => all.find((o) => o.doing === doing).begins,
     now(a) {
       const o = a < 0 ? null : all.find((o) => a < o.begins + o.takes);
@@ -192,8 +193,19 @@ const heightAt = (x, y) =>
 const STEPS_OUT = .5, aboard = (a, takes = Infinity) => Math.max(0, -a, a - takes) / STEPS_OUT;
 // everybody who is out and about: afoot((t) => [{x, y, p, d, name, tall, hop, then}, ...]). p: the drawing, d: which way it faces, name and tall: for clicks, then(X, Y, d, L): whatever else there is to draw, once they stand there. inside: 1 while they sit in the car beside them, 0 once they are out (aboard). carried: it isn't on the ground, and finds out for itself how high it is (heightAt)
 // Each is drawn together with whatever is just as far away (footing.floors), in front of what is behind them and behind what is in front. Nobody has to think about that any more
+// pushes: how far something sticks out in front of them, a mower for instance. Whoever is out for a walk stops for it (passers.js)
 const PEDESTRIANS = [], afoot = (who) => PEDESTRIANS.push(who);
 let outNow = { t: NaN, all: [], slopes: [] };
+// is something being pushed along right in front of somebody who walks at x, in that row?
+const pushedAt = (x, y, d, ahead) =>
+  outNow.all.some((o) => {
+    if (!o.pushes || Math.abs(o.y - y) > 7) return false;
+    const [a, b] = [o.x, o.x + (o.d || 1) * o.pushes].sort((p, q) => p - q), gap = d > 0 ? a - 6 - x : x - b - 6;
+    return gap > -6 && gap < ahead;
+  });
+// and the other way round: is there anybody out for a walk between a and b, in that row? For whoever pushes it, who waits then
+const somebodyAt = (a, b, y) =>
+  WALKERS.some(({ here }) => here && Math.abs(clock - here.t) < .3 && here.a < b && here.b > a && Math.abs(here.y - y) < 6);
 function passBy(layer, t) {
   const { floors, slide } = SCENE.footing, i = floors.findIndex((f) => f.layer === layer);
   if (i < 0) return;

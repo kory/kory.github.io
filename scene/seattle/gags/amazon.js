@@ -31,7 +31,7 @@ function amazon(x, y, bump, L) {
 drives({wait: 13, speed: 76, body: 98, long: 130, draw: amazon});
 onto('lawn', boxPile);
 gag('amazon', {
-  title: 'SAME DAY REGRET',
+  title: 'SAME DAY REGRET', about: 'The Amazon van unloads a mountain of boxes at one house, and then takes it all back.',
   hello: 'YOUR PACKAGE IS 1 STOP AWAY.', where: ['road', 'lawn'],
   hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: () => clock < AMAZON.at + AMAZON.stay, during: 'PLEASE SIGN FOR ALL OF IT.',
   start({n, z}) {
@@ -43,3 +43,4 @@ clicks({
   shopper: lines('I ORDERED IT ALL AT 2 AM.', 'SHIPPING WAS FREE! I BASICALLY MADE MONEY.', 'I CAN QUIT ANY TIME I WANT.'),
   thrower: lines('I DO NOT ASK QUESTIONS.', 'THIS IS JUST THE FIRST VAN.', 'IS THERE A BACK DOOR?'),
 });
+occupies(() => clock < AMAZON.at + AMAZON.stay ? DOORS.findIndex(d => Math.abs(d.x - PILE.x) < 40) : null);

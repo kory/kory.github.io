@@ -10,7 +10,7 @@ const GLOWING = brush(`
   float a = floor(clamp(l * 15., 0., 16.)); if (a < 1.) discard; paint(ink(${1 + LAMP * 8} + clamp(int(floor(2.9 + l * 3.6 - y * .16 + b)), 0, 7)), a / 16.);`);
 function lamps(t, L) {                               // windows warm up one by one, and flicker like people live there
   windowLight(L);
-  for (const l0 of LIGHTS) {
+  for (const l0 of LIGHTS) { if (l0.gone) continue;   // the whole house is
     const [x0, y0, x1, y1, p] = l0, tall = y1 - y0 > 4, down = tall ? shadeAt(l0, t) : 0, hem = y0 + down * (y1 - y0), id = x0 * 7 + y0; if (!l0.glass) windowPaint(l0); if (!l0.glass.any) continue;
     const on = l0[5] && !tall ? 0 : still.matches ? 1 : smooth(1 + cell(id, 1) * 9, 2.2 + cell(id, 1) * 9, t), l = Math.min(1.25, p) * on * (.92 + Math.sin(t * 1.7 + id) * .05 + (cell(id, t * 2 | 0) > .93 ? -.12 : 0)) * (1 - WINDOWS.dim(t) * .94); if (l < .05 && !down) continue;
     const part = (x0 & 3) + (y0 & 3) * 4; GLOWING(x0 - L, y0 + oy, x1 - x0, y1 - y0, {art: l0.glass, row: LUT, k: [l, hem - y0, part, 0]});
@@ -23,8 +23,10 @@ function windowPaint(l) {
 }
 let WINDOWLIGHTS = null;
  const windowLight = L => {          // windows next to each other shine as one
-  if (!NIGHT.lamps) return; if (!WINDOWLIGHTS) { WINDOWLIGHTS = []; for (const [x0, y0, x1, y1, p] of LIGHTS.filter(([x0, y0, x1, y1]) => x1 - x0 > 6 && y0 > WINDOWS.front[0] && y1 < WINDOWS.front[1]).sort((a, b) => a[0] - b[0])) { const x = (x0 + x1) / 2, was = WINDOWLIGHTS[WINDOWLIGHTS.length - 1]; if (was && x - was.x1 < 30) { was.x1 = x; was.p += Math.min(1, p) * .2; } else WINDOWLIGHTS.push({x0: x, x1: x, y: (y0 + y1) / 2, p: Math.min(1, p)}); } }
+  if (!NIGHT.lamps) return; if (!WINDOWLIGHTS) { WINDOWLIGHTS = []; for (const [x0, y0, x1, y1, p] of LIGHTS.filter(({0: x0, 1: y0, 2: x1, 3: y1, gone}) => !gone && x1 - x0 > 6 && y0 > WINDOWS.front[0] && y1 < WINDOWS.front[1]).sort((a, b) => a[0] - b[0])) { const x = (x0 + x1) / 2, was = WINDOWLIGHTS[WINDOWLIGHTS.length - 1]; if (was && x - was.x1 < 30) { was.x1 = x; was.p += Math.min(1, p) * .2; } else WINDOWLIGHTS.push({x0: x, x1: x, y: (y0 + y1) / 2, p: Math.min(1, p)}); } }
   for (const {x0, x1, y, p} of WINDOWLIGHTS) lamp((x0 + x1) / 2 - L, y + oy, 56, .3 * p, WINDOWS.front[1] + 4 + oy);
 };
+// a whole house has gone, or is back: these are its windows
+const vacant = (panes, gone) => { for (const l of panes) l.gone = gone; WINDOWLIGHTS = null; };
 const pullShade = ({i}) => { const l = LIGHTS[i]; l[5] = !l[5]; l.pulled = clock; };
 clicks({window: pullShade});

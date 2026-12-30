@@ -16,6 +16,7 @@ function flags(t, L) {
 // a storm is too much for them: first one and then the other tears off and is gone, over the roofs. When it is calm again, a new one goes up
 const TORN = 1.3, FAREWELLS = ['FREEDOM!', 'GOING LONG!'];
 function flag(o, i, t, L) {
+    if (!i && DOORS[OLDHOUSE.door].gone) return;   // it hangs on that house
     const {x, y} = o, X = x - L, Y = y + oy, cloth = i ? TWELVES : STARSANDSTRIPES, [wide, high] = i ? [27, 21] : [31, 25];
     if (o.off === undefined && WIND.speed > TORN + i * .1 && wind(x, t) > 2.2) { o.off = t; if (onScreen(X, 0) && !showtime()) say(FAREWELLS[i], 'flag' + i); } if (o.off !== undefined && WIND.speed < .3) { o.off = undefined; o.up = t; }
     const a = t - o.off, u = X + 3 + a * 34 + a * a * 40, v = Y - 22 - a * 30 + Math.sin(a * 4) * 5; if (a > .6 && a < 2 && onScreen(u, 0)) FLAGS.seen = t; if (a >= 0 && u < W + 40) { groundedAt(300 + oy, () => cloth(u, v, wide, high, {row: FLUT, k: [airTime(t) * 1.6, 3, -.6 + Math.sin(a * 5) * .8, 0]})); zone('flag' + i, u, v, u + wide, v + high); }
@@ -50,7 +51,7 @@ clicks({
 // the other flag: gags/seahawks.js
 const ROCKETS = act(7);
 gag('flag0', { 
-  title: 'FREEDOM UNITS',
+  title: 'FREEDOM UNITS', about: 'You clicked the flag until there were fireworks.',
   dry: true, on: () => playing(ROCKETS), during: 'LOOK UP!',
   hint: `FEELING PATRIOTIC? ${TAP} THE FLAG 3 TIMES.`, hinted: {name: 'flag0'}, clicks: 3, where: ['sky'], always() { SALUTE.at = clock; hush(); },
   before: [['MURICA!!!', 'WHAT THE HECK IS A KILOMETER?', 'CELSIUS? SORRY, I ONLY SPEAK FREEDOM UNITS.', 'THESE COLORS DO NOT RUN. THEY RENDER AT 60 FPS.', 'I MEASURE LATENCY IN BALD EAGLES PER FOOTBALL FIELD.', 'ONE NATION, UNDER 350 KILOBYTES.', 'WE HOLD THESE WEIGHTS TO BE SELF EVIDENT.', 'GIVE ME LIBERTY OR GIVE ME MORE GPUS!', 'LIFE, LIBERTY, AND THE PURSUIT OF LOWER LOSS.', 'WE WENT TO THE MOON WITH 4 KILOBYTES OF RAM.', 'FREE REFILLS ARE A CONSTITUTIONAL RIGHT.']],
@@ -61,6 +62,6 @@ gag('flag0', {
     if (visible(zoneOf('eagle'))) { poked.eagle = clock + .9; say('SCREEEEEEE!', 'eagle', .9); }
   },
 });
-sighting('flags', {minor: true, title: 'WIND OF CHANGE', on: () => clock - (FLAGS.seen ?? -99) < 1});
-sighting('salute', {minor: true, title: 'ATTENTION IS ALL YOU NEED', on: () => saluting(clock)});
-sighting('eagle', {minor: true, title: 'FULL PRECISION EAGLE', on: () => ago('eagle') < 2});
+sighting('flags', {minor: true, title: 'WIND OF CHANGE', about: 'The storm tore a flag off its pole.', clue: 'FLAGS AND FLOODS DO NOT MIX.', on: () => clock - (FLAGS.seen ?? -99) < 1});
+sighting('salute', {minor: true, title: 'ATTENTION IS ALL YOU NEED', about: 'Everybody stops and salutes the flag.', clue: `${TAP} THE AMERICAN FLAG. ONCE.`, on: () => saluting(clock)});
+sighting('eagle', {minor: true, title: 'FULL PRECISION EAGLE', about: 'You clicked the bald eagle, and it cheered for the Seahawks.', on: () => ago('eagle') < 2});

@@ -35,7 +35,7 @@ function revenge(t, L) {                             // out of nowhere, from bot
 }
 onto('farPavement', chicken, 1); onto('air', revenge);
 gag('chicken', { 
-  title: 'THE LEGEND OF THE HEN',
+  title: 'THE LEGEND OF THE HEN', about: 'You bothered the chicken once too often, and she came back with the whole flock.',
   dry: true,
   where: ['lawn', 'garden'],
   hint: 'DO NOT ANNOY THAT CHICKEN.', clicks: 5, on: () => playing(HEN), during: 'TOO LATE.', before: ['BAWK.', 'I AM NOT A STOCHASTIC PARROT.', 'STOP THAT. I HAVE FRIENDS.', 'LAST WARNING.'],

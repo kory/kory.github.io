@@ -35,7 +35,7 @@ const DOORWAY = brush(
 function doors(t, L) {
   DOORS.forEach((d, i) => {
     const X = d.x - L, a = t - d.at;
-    if (!onScreen(X, 20)) return;
+    if (d.gone || !onScreen(X, 20)) return; // gone: the whole house is
     zone('door' + i, X - 2, d.y + oy - 2, X + 10, d.foot + oy + 1);
     lamp(X + 4, d.foot - 14 + oy, 52, .34, d.foot + 6 + oy); // the light on the porch
     if (a < 0 || a > VISIT) return;
@@ -72,6 +72,12 @@ const answer = (i, silent) => {
   return true;
 };
 // the doors that can be seen just now, where somebody is home and nobody is calling, in any order
+// a gag that plays at a house says which one: occupies(() => door). Nothing, or a list, will do as well. As long as it is on, nobody who is out for a walk goes calling there, and whoever is there already says goodbye (passers.js)
+const OCCUPIED = [],
+  occupies = (doors) => {
+    OCCUPIED.push(doors);
+  },
+  occupied = (i) => DOORS[i].gone || OCCUPIED.some((doors) => [doors()].flat().includes(i));
 const doorsInView = (room = 8) =>
   shuffled(
     DOORS.map((_, i) => i).filter((i) =>

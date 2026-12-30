@@ -55,7 +55,7 @@ function smashed(pane, L, a) {           // a jagged hole, and cracks running ou
 onto('lawn', baseball);
 const swing = (what, kind) => ({n}) => { pitch(clock - .8, kind); say(what, n); };
 gag('baseball', { 
-  title: 'GRAND SLAM, SMALL WINDOW',
+  title: 'GRAND SLAM, SMALL WINDOW', about: "The kids hit a baseball through a neighbor's window.",
   dry: true,
   hint: `THAT KID HITS HARD. ${TAP} THEM 3 TIMES.`, clicks: 3, where: ['lawn'], when: () => !timeOut(), otherwise: 'TIME OUT! ICE CREAM!', on: () => GAME.kind === 'smash' && clock - GAME.at < 9, during: EXCUSES,
   before: [swing('BATTER UP!', 'hit'), swing('SWING FOR THE FENCES!', 'hit')], start: swing('WATCH THIS ONE!', 'smash'),   // through a window

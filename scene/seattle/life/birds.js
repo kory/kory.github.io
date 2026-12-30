@@ -31,6 +31,8 @@ const gull = sheet(28, 24, 14, 18, (p, f, fly, crow) => {
 function gulls(t, L) {
   GULLS.forEach((g, i) => { const leg = g.sit + HOP, u = t + g.skip, n = Math.floor(u / leg), q = u - n * leg, at = k => g.spots[mod(k, g.spots.length)], [x0, y0] = at(n), [x1, y1] = at(n + 1); let X = x0, Y = y0, d = at(n)[0] < at(n - 1)[0] ? -1 : 1, fly = q > g.sit, f = 0;
     if (fly) { const k = (q - g.sit) / HOP, e = smooth(0, 1, k); X = lerp(x0, x1, e); Y = lerp(y0, y1, e) - arch(k) * 26; d = Math.sign(x1 - x0); f = k > .55 && k < .82 ? 3 : Math.floor(t * 8 + i) & 3; } else { const r = (t + i * 3) % 5; f = ago('gull' + i) < 1 || r < .5 ? 2 : r > 3 && r < 3.9 ? 1 : 0; }
+    // if his perch has gone from under him, he flies to the new one
+    if (g.now && t - g.seen < .3 && Math.hypot(X - g.at[0], Y - g.at[1]) > 16) g.slip = [g.now[0] - X, g.now[1] - Y, t]; g.at = [X, Y]; g.seen = t; const slip = g.slip && t - g.slip[2] < 1.8 ? (t - g.slip[2]) / 1.8 : 1; if (slip < 1) { const e = 1 - smooth(0, 1, slip); X += g.slip[0] * e; Y += g.slip[1] * e - arch(slip) * 16; d = g.slip[0] > 0 ? -1 : 1; fly = true; f = Math.floor(t * 9 + i) & 3; }
     g.now = [X, Y]; X -= L; const off = hiding(.4 + i * .9, 3.4); if (off === 1) return; if (off) { X += off * off * W; Y -= Math.sin(off * TURN / 4) * 70; d = HOMETIME.rain ? 1 : -1; fly = true; f = Math.floor(t * 9 + i) & 3; }   // away with the wind, and back again
     if (!onScreen(X, 16)) return; Y += oy; zoneAt('gull' + i, X, Y, 9, 13, 1); cast(gull(f, fly, NIGHT.level > .5), X, Y, d); });
 }

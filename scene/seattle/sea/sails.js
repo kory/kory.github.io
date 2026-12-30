@@ -42,6 +42,6 @@ clicks({
   watertaxi: e => { toots('', z => z.x0 + 7, 1, [-9, -2], 7)(e); const [, d] = shuttle(clock, 318, 1, 2.4); takeTurns(e.n, [...(d < 0 ? TOVASHON : TODOWNTOWN), ...EITHERWAY]); },
 });
 gag('surfer', {
-  minor: true, title: 'LOCAL MINIMUM', on: () => playing(WIPEOUT),
+  minor: true, title: 'LOCAL MINIMUM', about: 'The surfer falls into the water.', on: () => playing(WIPEOUT),
   start({n, cx, z}) { if (playing(WIPEOUT)) { say('GLUB GLUB.', n); return; } WIPEOUT.at = clock; takeTurns(n, ['WIPEOUT!', 'FOUND A LOCAL MINIMUM!', 'I OVERFIT TO SMALL WAVES!', 'COWABUNGAAAA!']); burst(cx - 3, z.y1, 14, () => ({t0: clock + .7, vx: rnd(-11, 11), vy: rnd(-22, -8), g: 60, life: .8, c: ink(WHITE, 7)})); },
 });

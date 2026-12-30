@@ -1,0 +1,158 @@
+/* ---------- somebody with a clipboard walks by and buys houses. Ask him, and he talks the old lady out of the yellow one, has it knocked down, and stacks a box of three stories on the lot, as soon as the city has finished discussing it. The neighbours have opinions about the character of the neighbourhood, and in the end everything is put back ---------- */
+const BUYER = {s: -1, d: 1, next: 15 + Math.random() * 45, last: 0, talks: -99}, SUIT = {h: 25, top: K.INK, leg: K.INK, skin: K.SKINA, hair: K.HONEY, lead: 1}, HELMET = {...SUIT, hat: K.GOLD, poses: null}, SENIOR = {h: 21, top: K.PLUM, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, slim: 1.1};
+const SITE = closure(), DEAL = act(0, {}), LOT = {x: 211, y: 246}, PITCH = {x: 126, y: 288}, HOOK = 120;   // LOT: the middle of the house, and the ground it stands on. PITCH: where the machines stand, on the neighbour's lawn. HOOK: how high up the crane's is
+const SPIELS = ['I BUY HOUSES. ANY CONDITION.', 'CASH. NO INSPECTION. NO QUESTIONS.', 'ANYBODY OLD LIVE AROUND HERE?', 'THIS STREET HAS SO MUCH UNUSED SKY.'];
+const clipboard = drawing(7, 9, 3, 6, p => { p.box(-2, -5, 3, 2, K.BROWN, 4); p.box(-1, -4, 2, 1, K.SNOW, 7); p.box(0, -6, 1, -4, K.GREY, 6); }), suitcase = drawing(11, 10, 5, 8, p => { p.box(-4, -6, 5, 1, K.BROWN, 4.6); p.box(-4, -3, 5, -2, K.TAN, 5); p.box(-1, -8, 2, -7, K.INK, 3); });
+// signs. Painted by hand on whatever was in the garage, each on its own stick. Words go line by line, 4 dots a letter
+const write = (p, lines, x, y, m = K.INK, q = 2, step = 7) => lines.forEach((text, n) => centred(text, x, y + n * step, (x, y) => p.put(x, y, m, q), 3));
+const poster = (p, w, h, m, q = 6.6) => { p.box(0, -8, 2, 22, K.TAN, 4); p.box(-w / 2 - 1, -h - 1, w / 2 + 1, 1, K.INK, 1); p.box(-w / 2, -h, w / 2, 0, m, (x, y) => q - (cell(x, y) > .93 ? .8 : 0)); for (const x of [-1, 2]) p.put(x, -2, K.GREY, 3); };   // two staples
+const tinyHouse = (p, x, y) => { p.poly([[x - 9, y - 7], [x, y - 14], [x + 9, y - 7]], K.BROWN, 3); p.box(x - 7, y - 7, x + 7, y, K.GOLD, 6); p.box(x - 1, y - 5, x + 2, y, K.DENIM, 4); p.box(x - 6, y - 5, x - 3, y - 2, K.TEAL, 6); p.box(x + 4, y - 5, x + 6, y - 2, K.TEAL, 6); }, tinyBox = (p, x, y) => { p.box(x - 6, y - 17, x + 6, y, K.INK, 2); p.box(x - 7, y - 18, x + 8, y - 17, K.INK, 0); p.box(x - 4, y - 15, x + 3, y - 12, K.TEAL, 6); p.box(x - 4, y - 9, x + 3, y - 8, K.TEAL, 6); p.box(x - 4, y - 5, x, y, K.GREY, 5); };
+const POSTERS = [
+  p => { poster(p, 44, 27, K.SNOW); tinyHouse(p, -11, -5); for (const [x, y] of [[-13, -25], [-10, -25], [-14, -24], [-12, -24], [-11, -24], [-9, -24], [-13, -23], [-10, -23], [-12, -22], [-11, -22]]) p.box(x, y, x + 1, y + 1, K.RED, 5); write(p, ['SAVE', 'THE', 'PORCH'], 11, -23, K.RED, 4); },
+  p => { poster(p, 30, 27, K.SNOW); tinyBox(p, 0, -4); for (const d of [0, 1]) { p.line(-12, -25 + d, 11, -4 + d, K.RED, 5); p.line(11, -25 + d, -12, -4 + d, K.RED, 5); } },
+  p => { poster(p, 52, 21, K.TAN, 5.6); write(p, ['HONK IF YOU', 'GOT A PERMIT'], 0, -17, K.INK, 1, 8); },
+  p => { poster(p, 42, 26, K.DENIM, 5.4); p.ell(-9, -12, 6, 6, K.GOLD, 7); for (let k = 0; k < 8; k++) p.line(-9 + Math.cos(k * .785) * 8, -12 + Math.sin(k * .785) * 8, -9 + Math.cos(k * .785) * 10, -12 + Math.sin(k * .785) * 10, K.GOLD, 6); for (const x of [-11, -7]) p.put(x, -14, K.INK, 1); p.line(-12, -8, -10, -10, K.INK, 1); p.line(-10, -10, -7, -8, K.INK, 1); p.put(-11, -12, K.TEAL, 7); write(p, ['MY', 'SUN!'], 11, -19, K.SNOW, 7, 8); },
+  p => { poster(p, 46, 21, K.PINK, 6); write(p, ['FORM A', 'COMMITTEE!'], 0, -17, K.PLUM, 1, 8); },
+  p => { poster(p, 42, 24, K.KELLY, 4.6); write(p, ['NIMBY'], 0, -20, K.SNOW, 7); p.box(-14, -13, 15, -12, K.GOLD, 7); write(p, ['AND PROUD'], 0, -9, K.GOLD, 7); },
+  p => { poster(p, 46, 21, K.GOLD, 6.4); write(p, ['I LIKED IT', 'BEFORE'], 0, -17, K.INK, 1, 8); },
+], picketSign = sheet(60, 56, 30, 32, (p, i) => POSTERS[i](p));
+const soldSign = drawing(40, 40, 20, 37, p => { p.box(-14, -34, -12, 2, K.SNOW, 6.4); p.box(-16, -33, 16, -31, K.SNOW, 7); for (const x of [-7, 11]) p.box(x, -31, x + 1, -28, K.GREY, 5); p.box(-10, -28, 16, -11, K.DENIM, 4); p.box(-9, -27, 15, -12, K.SNOW, 7); write(p, ['HOUSE'], 3, -26, K.DENIM, 3); p.box(-11, -20, 17, -12, K.RED, 5); write(p, ['SOLD'], 3, -18, K.SNOW, 7); p.box(-8, -10, 14, -3, K.GOLD, 6); write(p, ['AS IS'], 3, -9, K.INK, 1); });
+const forLease = drawing(84, 24, 41, 22, p => { p.box(-40, -20, 41, 0, K.INK, 1); p.box(-39, -19, 40, -1, K.SNOW, 7); write(p, ['IF YOU LIVED HERE', 'YOU WOULD OWE $2M'], 0, -17, K.RED, 4, 8); for (const [x, y] of [[-39, -19], [38, -19], [-39, -3], [38, -3]]) p.box(x, y, x + 2, y + 2, K.GOLD, 6); });   // the banner on the new one
+// the Seattle process: nothing is ever decided, but it is discussed very thoroughly. [the city, he, the city], and what I have to say to that
+const PROCESS = [['6 TO 8 YEARS. AFTER THE STUDY.', 'WHAT STUDY?', 'THE STUDY ABOUT THE OTHER STUDY.'], ['DESIGN REVIEW MEETS IN MARCH.', 'WHICH MARCH?', 'THERE IS A COMMITTEE FOR THAT.'], ['FIRST, 90 DAYS OF PUBLIC COMMENT.', 'AND THEN?', 'THEN WE COMMENT ON THE COMMENTS.']];
+const MEANWHILE = ['THE LIGHT RAIL WILL BE HERE FIRST.', 'CONSENSUS FAILS TO CONVERGE.', 'LEARNING RATE: ONE PERMIT PER DECADE.'], CLERK = {h: 24, top: K.TEAL, leg: K.TAN, skin: K.SKINC, hair: K.INK, bag: K.BROWN, long: 1}, AGED = {...SUIT, hair: K.SNOW, poses: null}, WISE = {...HELMET, hair: K.SNOW, poses: null}, YEARS = 7;
+const beard = sheet(16, 30, 8, 22, (p, long) => { for (let v = 0; v < long; v++) { const w = 3 * Math.sqrt(1 - (v / (long + 1)) ** 2) + (v & 1 ? .4 : 0); p.box(-w + 1, -19 + v, w + 1, -18 + v, K.SNOW, 7 - (v % 3 === 2 ? 1.2 : 0)); } });   // longer every year
+const landUse = sheet(80, 66, 40, 60, (p, year) => {   // the big white board that stands on every other corner in this town, sometimes for longer than the house that comes after it. A map, a lot of words, and the weather
+  const old = (year - 1) / (YEARS - 1); for (const x of [-27, 25]) p.box(x, -54, x + 3, 2, K.TAN, 4.6 - old * 2); p.box(-35, -56, 36, -12, K.GREY, 3); p.box(-34, -55, 35, -13, K.SNOW, (x, y) => 7 - old * (.6 + noise(x * .12, y * .2) * 1.8));
+  p.box(-34, -55, 35, -39, K.DENIM, 3 + old * 1.4); write(p, ['PROPOSED', 'LAND USE ACTION'], .5, -53, K.SNOW, 7);
+  p.box(-31, -36, -7, -16, K.GREY, 6); for (const [x0, y0, x1, y1] of [[-31, -30, -7, -28], [-31, -22, -7, -20], [-25, -36, -23, -16], [-15, -36, -13, -16]]) p.box(x0, y0, x1, y1, K.SNOW, 7); p.box(-23, -28, -15, -22, K.RED, 5);   // here
+  write(p, ['YEAR ' + year], 14, -36, K.RED, 4); for (const [y, x] of [[-28, 31], [-26, 29], [-24, 32]]) p.box(-3, y, x, y + 1, K.GREY, 4); write(p, ['STAY TUNED'], 14, -20, K.INK, 3);
+  const R = seeded(5); if (old > .3) for (let i = 0; i < 90 * old; i++) { const x = -34 + R() * 68, y = -13 - R() * R() * 14 * old; p.box(x, y, x + 2, y + 1, K.MOSS, 4 + R() * 2); } if (old > .6) { p.box(-6, -59, 4, -56, K.TAN, 4); p.box(-4, -60, 2, -59, K.TAN, 5); }   // moss, and in the end somebody has built something after all: a nest
+}), brambles = drawing(96, 34, 48, 32, p => { const R = seeded(77); for (let i = 0; i < 46; i++) { const u = R() * 2 - 1, high = (1 - u * u) * 22 * (.5 + R() * .5); p.ell(u * 43, -high * R(), 4 + R() * 4, 3 + R() * 3, LEAF, 2 + R() * 3, .3); } for (let i = 0; i < 40; i++) { const u = R() * 2 - 1, x = u * 40, y = -R() * (1 - u * u) * 22; if (p.at(x, y)) p.box(x, y, x + 2, y + 2, i & 3 ? LILAC : BLOOM, i & 3 ? 1 : 6); } });   // Himalayan blackberries: they need no permit
+// the machines, all heading right, on the ground at 0. s: 0 the arm is up, 10 it has come down
+const tracks = (p, a, b) => { p.box(a, -8, b, 0, K.INK, 2.4); for (const x of [a, b - 1]) p.ell(x, -4, 4, 4, K.INK, 2.4); for (let x = a; x < b; x += 6) p.ell(x + 2, -4, 2, 2, K.GREY, 4); };
+const excavator = sheet(150, 124, 40, 116, (p, s) => {
+  const k = s / 10, elbow = [lerp(28, 44, k), lerp(-72, -58, k)], wrist = [lerp(64, 84, k), lerp(-94, -40, k)], tube = (a, b, r, q) => p.tube(...a, ...b, r, r * .8, K.GOLD, q);
+  tracks(p, -24, 22); p.box(-6, -12, 8, -8, K.GREY, 3); p.box(-28, -26, 12, -11, K.GOLD, 5.2); p.box(-34, -25, -26, -12, K.GREY, 3.4); for (let y = -23; y < -13; y += 3) p.box(-24, y, -14, y + 1, K.INK, 3);
+  tube([10, -20], elbow, 3.2, 5.6); tube(elbow, wrist, 2.6, 4.8); p.line(16, -30, elbow[0] + 6, elbow[1] + 8, K.GREY, 6.4); p.ell(...elbow, 3, 3, K.GREY, 4);
+  p.box(-2, -44, 13, -12, K.GOLD, 6); p.box(1, -41, 12, -26, K.DENIM, 6); p.line(3, -29, 9, -39, K.SNOW, 7); p.box(-3, -46, 14, -44, K.INK, 3);
+  const [x, y] = wrist; p.poly([[x - 7, y - 1], [x + 6, y - 2], [x + 9, y + 7], [x + 2, y + 13], [x - 7, y + 9]], K.GREY, 4.4); for (const u of [-6, -2, 2]) p.box(x + u, y + 10, x + u + 2, y + 14, K.SNOW, 5);
+}), crane = sheet(150, 184, 40, 178, p => {
+  p.box(-36, -13, 34, -5, K.RED, 4.4); p.box(-36, -14, 34, -13, K.RED, 6.4); for (const x of [-28, -18, 12, 26]) { p.ell(x, -5, 5, 5, K.INK, 1.6); p.ell(x, -5, 2, 2, K.GREY, 5); } p.box(18, -28, 34, -13, K.RED, 5.2); p.box(25, -26, 34, -19, K.DENIM, 6);
+  p.box(-20, -28, 4, -14, K.GOLD, 5); p.box(-30, -27, -18, -16, K.GREY, 3.4); p.box(-4, -34, 6, -20, K.GOLD, 6); p.box(-1, -32, 6, -25, K.DENIM, 6); for (const x of [-38, 36]) { p.box(x - 1, -10, x + 1, 0, K.GREY, 4); p.box(x - 3, -1, x + 3, 1, K.GREY, 6); }   // feet, so that it doesn't tip over
+  const [x1, y1] = [LOT.x - PITCH.x, HOOK - PITCH.y]; for (const u of [0, 5]) p.line(-14 + u, -26, x1 - 2 + u * .6, y1, K.GOLD, 5.6); for (let i = 0; i < 26; i++) { const q = i / 26, a = [lerp(-14, x1 - 2, q), lerp(-26, y1, q)]; p.line(a[0], a[1], a[0] + 5 + (i & 1 ? 3 : -1), a[1] - 2, K.GOLD, 4); } p.ell(x1, y1, 2, 2, K.GREY, 5);
+}), mixer = sheet(104, 56, 52, 52, (p, f) => {
+  p.box(-46, -13, 44, -8, K.INK, 2.6); for (const x of [-36, -25, 30]) { p.ell(x, -6, 6, 6, K.INK, 1.4); p.ell(x, -6, 2.6, 2.6, K.GREY, 5.4); } p.box(24, -34, 44, -10, K.KELLY, 5); p.box(33, -32, 43, -22, K.DENIM, 6); p.box(24, -35, 43, -34, K.KELLY, 6.6);
+  for (let x = -46; x < 24; x++) { const u = (x + 10) / 36, r = 14 * Math.sqrt(Math.max(0, 1 - u * u * .9)) * (x > -10 ? 1 : .94), mid_ = -26 + (x + 10) * .12; for (let y = -r; y < r; y++) p.put(x, mid_ + y, (Math.floor(x * .7 + y * .55 + f * 2.5) % 20 + 20) % 20 < 5 ? K.RED : K.SNOW, 5.6 - y * .14); }   // the stripes run round and round
+  p.box(-50, -24, -44, -10, K.GREY, 4); p.line(-48, -12, -51, -6, K.GREY, 5);
+});
+// the box itself, from photos of two real ones. Three stories, which come one by one. k: which
+const STORIES = [[0, 28], [28, 62], [62, 104]], boxy = sheet(104, 110, 50, 106, (p, k, on) => {   // on: in how many windows the light is on
+  let nth = 0; const glass = (x0, y0, x1, y1, panes) => { const lit = nth++ < on; p.box(x0 - 1, y0 - 1, x1 + 1, y1 + 1, WHITE, 7); const w = (x1 - x0 + 1) / panes; for (let i = 0; i < panes; i++) p.box(Math.round(x0 + i * w), y0, Math.round(x0 + (i + 1) * w) - 1, y1, lit ? LAMP : GLASS, (x, y) => lit ? 6.4 - (y - y0) * .13 : 5.4 - (y - y0) * .16 + ((x + y) % 11 < 2 ? 1.4 : 0)); }, lap = q => (x, y) => mod(y, 4) === 0 ? q - 1.6 : q;
+  p.box(-37, -28, 16, 0, STONE, (x, y) => 3.2 - (mod(x, 3) === 0 ? 1 : 0)); p.box(-31, -23, -3, 0, DARK, 1); for (let r = 0; r < 4; r++) for (const x of [-29, -16]) p.box(x, -21 + r * 5, x + 12, -17 + r * 5, on > 5 ? LAMP : SLATE, on > 5 ? 5.4 - r * .5 : 5.6 - r * .3);   // concrete-coloured wood, and a garage door of frosted glass
+  p.box(1, -22, 11, 0, DARK, 1); p.box(3, -20, 9, -4, SLATE, 4); p.put(9, -11, WHITE, 7); p.box(16, -28, 40, 0, DARK, 2.4); glass(14, -22, 21, -4, 1); glass(27, -21, 36, -5, 1);
+  p.box(14, -82, 40, -28, WHITE, (x, y) => 6 - (x === 27 ? 1.4 : 0)); for (const y of [-62, -29]) p.box(13, y, 42, y + 2, DARK, 1); glass(20, -56, 37, -48, 1); p.box(19, -79, 40, -66, DARK, 1.2); p.box(19, -69, 40, -66, WHITE, 6.6); p.put(29, -78, LAMP, 7); for (let x = 21; x < 40; x += 4) p.box(x, -74, x + 1, -69, SLATE, 5);   // the white part, with a balcony nobody will ever sit on
+  p.box(13, -84, 42, -82, DARK, 1); p.poly([[20, -84], [30, -97], [36, -97], [36, -84]], WHITE, (x, y) => x > 34 ? 5 : 7); p.box(29, -99, 38, -97, DARK, 1);   // and a fin on the roof, for no reason
+  p.box(-43, -94, 15, -28, DARK, lap(3)); glass(-33, -89, -6, -71, 3); glass(-34, -56, -6, -51, 1); for (const [x, y] of [[4, -84], [-21, -45]]) { p.box(x, y, x + 4, y + 3, SLATE, 4); p.line(x + 2, y + 4, x + 6, y + 8, DARK, 0); }   // black boards, one slit of a window, and two lamps that light nothing
+  p.poly([[-49, -100], [19, -100], [15, -94], [-45, -94]], DARK, 1); p.box(-45, -95, 15, -93, WHITE, 6);
+  const [low, high] = STORIES[k]; for (let y = 0; y < p.h; y++) if (p.oy - y <= low || p.oy - y > high) p.d.fill(0, y * p.w, (y + 1) * p.w);
+});
+// everything, second by second. knock: he is at the door. hits: the arm comes down. floors: the crane sets one down
+const setOff = x => { const d = DOORS[OLDHOUSE.door], way = wayTo([x, 301], [d.x + 18, d.foot + NARROW + 12]); Object.assign(DEAL, {walk: {way, at: clock, waits: false}, T: null}); };
+function strikeDeal() {                              // he is at the door, and nobody else is busy over there
+  const {M} = lookingAt(), i = OLDHOUSE.door, d = DOORS[i], s = DEAL, from = Math.min(M - 60, 50), right = Math.min(M + W + 30, streetEnds()[1] + 30), T = {};
+  T.leaves = wayTo([d.x + 6, d.foot + NARROW + 7], [right, 301]); T.drive = (PITCH.x - from) / 46;
+  T.knock = .3; T.sold = T.knock + 12; T.dig = T.sold + 2.6; T.hits = [0, 1.3, 2.6].map(k => T.dig + T.drive + 1.2 + k); T.flat = T.hits[2] + 1; T.permit = T.flat + 3.4; T.years = T.permit + 9; T.build = T.permit + 15.6; T.floors = [0, 2.3, 4.6].map(k => T.build + T.drive + 2.6 + k); T.done = T.floors[2] + .6;
+  T.march = T.done + 8; T.fine = T.march + 15; T.again = T.fine + 1.2; T.hits2 = T.hits.map(h => h - T.dig + T.again); T.gone = T.hits2[2] + 1; T.home = T.gone + 1.6; T.back = T.home + T.drive + 3; T.end = T.back + 14; T.packs = T.back + 3.4 - T.leaves.long / 48;
+  Object.assign(s, {at: clock, stay: T.end, T, from, piece: null, perch: 0, opened: 0, box: false, dusts: 0}); const {x: hx, y: hy} = s.walk.way.at(1); T.stands = [hx, hy]; s.walk = null;
+  s.crowd = [[74, 337, -1, 5], [94, 326, -1, 0], [124, 338, -1, 2], [135, 327, -1, 1], [160, 337, -1], [170, 326, -1, 3], [181, 338, 1, 4], [205, 330, 1], [236, 326, 1, 6], [248, 337, 1]].map(([x, y, side, sign], id) => ({x, y, side, id, sign, high: [1, 3, 5, 8].includes(id) ? 21 : 0, o: CROWDED[1][(id * 3 + 1) % 8], name: {2: 'picket0', 4: 'picket1', 7: 'picket2'}[id]}));   // high: some of the signs are held up higher, so that they can all be read
+  const own = 'developer', lady = 'senior', city = 'clerk', [tells, asks, adds] = nextLine(PROCESS, 'process');
+  play([[own, 'KNOCK KNOCK! I BUY HOUSES.', T.knock], [lady, 'HOW NICE. WHAT IS MINE WORTH, DEAR?', T.knock + 2.6], [own, 'HONESTLY? NOT MUCH. $45,000. CASH.', T.knock + 5.4], [lady, 'WE ONLY PAID $9,000! WHERE DO I SIGN?', T.knock + 8.4], [own, 'ANYWHERE. DO NOT READ IT.', T.sold], ['kory', 'THAT HOUSE IS WORTH A MILLION.', T.sold + 2.4],
+    ['excavator', 'VRRRRRRRRR!', T.dig + 1], [own, 'NOW THAT IS WHAT I CALL A LOT.', T.flat + .5], ['excavator', 'BEEP. BEEP. BEEP.', T.flat + 1.4], [own, 'NOW WE JUST NEED A PERMIT.', T.permit], [city, tells, T.permit + 2.2], [own, asks, T.permit + 4.8], [city, adds, T.permit + 6.4], ['kory', nextLine(MEANWHILE, 'process'), T.years + 1], [own, 'I HAD NO BEARD WHEN WE STARTED.', T.years + 3.4], [city, 'APPROVED! PENDING APPEAL.', T.years + 5.4], ['crane', 'STACK. STACK. STACK.', T.floors[0] - 1.4], ['kory', 'STACK OVERFLOW.', T.floors[2] - .6],
+    [own, 'BEHOLD! THREE STORIES. ZERO PLOT.', T.done + .8], ['picnic', 'IT LOOKS LIKE A ROUTER.', T.done + 3.6], ['kory', 'A BLACK BOX MODEL. LITERALLY.', T.done + 6],
+    ['picket0', 'WHAT DO WE WANT?', T.march], ['picket1', 'NEIGHBORHOOD CHARACTER!', T.march + 1.8], ['picket2', 'WHEN DO WE WANT IT?', T.march + 4], ['picket1', 'AFTER A PUBLIC COMMENT PERIOD!', T.march + 5.8], [own, 'IT HAS A ROOFTOP DECK!', T.march + 7.8], ['picket1', 'BOOOOO! IT HAS NO PORCH!', T.march + 10], [own, 'FINE! I AM PIVOTING TO DATA CENTERS.', T.march + 12.6],
+    ['excavator', 'VRRRRRRRRR!', T.again + 1], ['crane', 'EASY... EASY...', T.back - 2], ['picket1', 'HOORAY!', T.back + .3], ['kory', 'GIT REVERT. WORKS EVERY TIME.', T.back + 1.4], [lady, 'HOME AGAIN! DID I LEAVE THE OVEN ON?', T.back + 4], [city, 'GOOD NEWS! YOUR COMPLAINT WILL BE HEARD IN 2041.', T.back + 7], ['picket0', 'THAT SOON?', T.back + 10]]);
+  hold(T.end, ['road', 'lawn']);
+}
+const vacate = gone => { DOORS[OLDHOUSE.door].gone = gone; vacant(OLDHOUSE.panes, gone); perches(gone ? 1 : 0); };
+// where the gull sits meanwhile, instead of on this roof and on the pole behind it. 0: as ever, 1: on the neighbour's, 2: on top of the new one, where the view is best
+const perches = n => { DEAL.perch = n; GULLS[0].spots.splice(1, 2, ...[[[228, 191], [202, 161]], [[128, 190], [118, 187]], [[186, 146], [214, 146]]][n]); };
+// how far it has come down: a third with every blow, and it shakes
+const knocked = (hits, a) => hits.reduce((k, h) => k + smooth(h, h + .5, a) / 3, 0), shakes = (hits, a) => hits.some(h => a > h && a < h + .5) ? Math.round(Math.sin(a * 60) * 1.4) : 0;
+// on the hook: up from the lawn, over, and down. low: where it belongs. From how many seconds before it is there (LIFTS_UP)
+const LIFTS_UP = 2.2, onHook = (u, low) => [lerp(154, LOT.x, smooth(0, .55, u)), u < .5 ? lerp(264, low - 24, smooth(0, .5, u)) : lerp(low - 24, low, smooth(.6, 1, u))];
+const dusty = (x, y, a, big = 1) => { if (a < 0 || a > 2.4) return; for (let i = 0; i < 16; i++) { const q = a / 2.4, u = cell(i, 811) - .5; puff(x + u * (78 + q * 50) * big, y - 8 - (cell(i, 812) * 34 + q * 18) * big, (10 + q * 12) * big, (8 + q * 8) * big, ink(STONE, 5 + (i & 1)), 14 * smooth(0, .06, q) * (1 - q), i, 0); } };
+onto('houses', (t, L) => {
+  const s = DEAL, a = t - s.at, on = !!s.T && playing(s, t), X = LOT.x - L, Y = LOT.y + oy; if (!on || a < s.T.hits[0]) { if (s.piece) { s.piece.back(); s.piece = null; vacate(false); } return; } const {T} = s;
+  if (!s.piece && a < T.back) { s.piece = OLDHOUSE.lift(LOT.x, LOT.y); vacate(true); } if (s.piece && a >= T.back) { s.piece.back(); s.piece = null; vacate(false); sparkle(X, Y - 60, 26, [16, 44], [.8, 1.6]); }
+  { const now = a > T.floors[2] + .6 && a < T.hits2[0] ? 2 : 1; if (s.piece && s.perch !== now) perches(now); }
+  const stands = draw => behindNearer(() => groundedAt(Y, draw)), rope = (x, y) => streak(LOT.x - L, HOOK + oy, x, y, folk(K.INK, 2));
+  stands(() => {
+    if (s.piece && a < T.flat) tucked(s.piece.art, X + shakes(T.hits, a), Y + Math.round(knocked(T.hits, a) * 68), Y, LUT);
+    const wild = smooth(T.years - 4, T.years + 4.6, a) * (1 - smooth(T.floors[0] - .5, T.floors[0], a)); if (wild > 0) tucked(brambles, X, Y + Math.round((1 - wild) * 30), Y + 1, LUT);
+    const bright = a > T.hits2[0] ? 0 : clamp(Math.floor((a - T.done) / .45), 0, 6);   // one after the other, as soon as it is finished. Nobody lives there: it is for the viewings
+    if (a < T.gone) T.floors.forEach((f, k) => { const u = (a - f + LIFTS_UP) / LIFTS_UP; if (u < 0) return; const [low, high] = STORIES[k], [x, y] = u < 1 ? onHook(u, LOT.y - low) : [LOT.x, LOT.y - low], down = Math.round(knocked(T.hits2, a) * 104); if (u < 1) rope(x - L, y - (high - low) + oy); tucked(boxy(k, bright), Math.round(x - L) + shakes(T.hits2, a), Math.round(y + low + oy) + down, Y, LUT); });
+    if (a > T.done && a < T.gone) { const down = knocked(T.hits2, a) * 104; tucked(forLease, X + shakes(T.hits2, a), Y - 30 + Math.round(down + (1 - smooth(T.done, T.done + .5, a)) * -8), Y, FLUT); }
+    if (bright && NIGHT.lamps) {                      // what falls out of them at night, and the lamps on the wall
+      for (const [n, u, v, r, l] of [[2, 27, -13, 44, .3], [3, 28, -52, 40, .28], [4, -20, -80, 60, .4], [5, -20, -53, 34, .22], [6, -16, -11, 52, .42]]) if (bright >= n) lamp(X + u, Y + v, r, l, Y + 5);
+      if (bright > 5) for (const [u, v] of [[6, -80], [29, -77]]) halo(X + u, Y + v, 9, 11, ink(LAMP, 7), 9 * NIGHT.lamps);
+    }
+    const u = (a - T.back + 3) / 3; if (s.piece && u >= 0 && u < 1) { const [x, y] = onHook(u, LOT.y); rope(x - L, y - 62 + oy); tucked(s.piece.art, Math.round(x - L), Math.round(y + oy), H, LUT); }
+    for (const h of [...T.hits, ...T.hits2]) dusty(X, Y, a - h); for (const f of T.floors) dusty(X, Y, a - f, .5); dusty(X, Y, a - T.back, .8);
+  });
+  const blow = [...T.hits, ...T.hits2].filter(h => a > h).length; if (blow > s.dusts) { s.dusts = blow; spray(X - 20, Y - 40, 26, [-60, 60], [-70, -20], (blow > 3 ? [DARK, WHITE, SLATE] : [BUTTER, ROOF, TRIM]).map(m => ink(m, 5)), {g: 120, s: 2, life: 1.2}); }
+});
+// a machine comes along the lawns, and later goes back the way it came
+const parkedAt = (a, comes, goes) => { const {T, from} = DEAL, inn = clamp((a - comes) / T.drive), out = clamp((a - goes) / T.drive); return a < comes || out === 1 ? null : lerp(from, PITCH.x, inn - out); };
+onto('lawn', (t, L) => {
+  const s = DEAL; if (!s.T || !playing(s, t)) return; const {T} = s, a = t - s.at, y = PITCH.y + oy, rolls = x => x !== PITCH.x && t * 9 & 1, put_ = (art, name, x, high) => { throwShade(art, x - L, y, 1, L); groundedAt(y, () => cast(art, Math.round(x - L), y - rolls(x), 1)); zoneAt(name, x - L, y, 26, high, 0); };
+  for (const [comes, goes, hits] of [[T.dig, T.flat + .6, T.hits], [T.again, T.gone + .2, T.hits2]]) { const x = parkedAt(a, comes, goes); if (x === null) continue; const down = Math.max(0, ...hits.map(h => a < h ? smooth(h - .3, h, a) : 1 - smooth(h + .25, h + .9, a))); put_(excavator(Math.round(down * 10)), 'excavator', x, 44); }
+  for (const [comes, goes] of [[T.build, T.done + .8], [T.home, T.back + .8]]) { const x = parkedAt(a, comes, goes); if (x !== null) put_(crane(0), 'crane', x, 34); }
+  if (a > T.permit + .8 && a < T.build + 1) groundedAt(282 + oy, () => cast(landUse(clamp(1 + Math.floor((a - T.years) / 4.4 * YEARS), 1, YEARS)), 107 - L, 282 + oy, 1));
+  if (a > T.sold + .4 && a < T.flat + .4) groundedAt(280 + oy, () => cast(soldSign, 151 - L, 280 + oy, 1));
+});
+onto('road', (t, L) => {                             // the concrete comes by road, like it should
+  const s = DEAL; if (GUEST.now === SITE && s.T && !s.walk && t > s.at + s.T.end) nextUp(roadTime(clock)); if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; const y = 332 + oy, X = Math.round(x - 46 - L), p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 42, 40, 0);
+});
+afoot(t => {
+  const b = BUYER, s = DEAL, dt = clamp(t - b.last, 0, .2), on = playing(s, t) || !!s.walk, all = [], [lo, hi] = streetEnds(), board = (X, Y, d) => blit(clipboard, X + d * 6, Y - 11, FLUT); b.last = t;
+  if (!on) {                                          // just having a look at the street
+    if (HOMETIME.rain || olden(t)) { b.s = -1; return []; } if (b.s < 0) { if (t > b.next) Object.assign(b, {s: 0, d: Math.random() < .5 ? -1 : 1}); return []; }
+    const stops_ = t - b.talks < 3; if (!stops_) b.s += dt * 13; const x = b.d > 0 ? lo - 24 + b.s : hi + 24 - b.s; if (x < lo - 30 || x > hi + 30) { b.s = -1; b.next = t + rnd(40, 110); return []; }
+    return [{x, y: 301, d: b.d, p: stops_ ? pose(SUIT, -1, person) : striding(SUIT, b.s), name: 'developer', tall: 25, then: board}];
+  }
+  b.s = -1; b.next = t + rnd(80, 160); if (s.walk) {   // off he goes. If something else is still going on over there, he waits at the door until it is over
+    const {way, at, waits} = s.walk, q = (t - at) * 36; if (q < way.long) return [{...strides(way, q), p: striding(SUIT, q), name: 'developer', tall: 25, then: board}];
+    if (!engaged(['lawn'], SITE) && !(CALL.w && CALL.door === OLDHOUSE.door)) strikeDeal(); else { if (!waits && q > way.long + 60) { s.walk.waits = true; say('I WILL WAIT. LAND ONLY GOES UP.', 'developer'); } const {x, y} = way.at(1); return [{x, y, d: -1, p: pose(SUIT, -1, person), name: 'developer', tall: 25, then: board}]; }
+  }
+  const {T} = s, a = t - s.at, i = OLDHOUSE.door, d = DOORS[i], opens = (n, when) => { if (s.opened < n && a > when) { s.opened = n; openUp(i); } };
+  // he: to the door, over to the side as soon as the machines come, and off at a run
+  const aside = clamp((a - T.sold - 1) / 1.6), flees = a - T.fine, [hx, hy] = T.stands, X0 = lerp(hx, 176, aside), Y0 = lerp(hy, 301, aside), grown = Math.round(clamp((a - T.years) / 4.4) * 17);
+  const suit = a > T.dig && a < T.permit - .4 ? HELMET : a > T.build ? WISE : grown > 6 ? AGED : SUIT, withBeard = (X, Y, d) => { if (grown) blit(beard(grown), X + d * 2, Y, FLUT); board(X, Y, d); };
+  if (X0 + Math.max(0, flees) * 64 < hi + 40) all.push({x: X0 + Math.max(0, flees) * 64, y: Y0, d: flees > 0 || aside === 1 ? 1 : -1, p: aside > 0 && aside < 1 ? striding(SUIT, aside * 40) : flees > 0 ? striding(WISE, flees * 64) : pose(suit, -1, person), name: 'developer', tall: 25, then: withBeard});
+  // she: out on the step, off with a suitcase, and back again when it is over
+  opens(1, T.knock + .9); opens(2, T.back + 2.8); const w = (a - T.sold - 1.2) * 30, r = T.leaves.long - (a - T.packs) * 48, bag = (X, Y, d) => blit(suitcase, X + d * 6, Y - 2, FLUT);
+  if (a > T.knock + 1.6 && w < T.leaves.long) { const k = w <= 0, at = k ? {x: d.x + 5, y: d.foot + NARROW + 5, d: 1} : strides(T.leaves, w); all.push({...at, p: k ? pose(SENIOR, -1, person) : striding(SENIOR, w), name: 'senior', tall: 21, then: k ? undefined : bag}); }
+  if (a > T.packs && r < T.leaves.long && a < T.back + 7.4) { const k = r <= 0, at = strides(T.leaves, Math.max(0, r), true); all.push({...at, d: k ? 1 : at.d, p: k ? pose(SENIOR, -1, person) : striding(SENIOR, Math.max(0, r)), name: 'senior', tall: 21, then: bag}); }
+  // the city takes its time to get here, and comes back when it is all over
+  for (const [comes, goes, from] of [[T.permit - .6, T.build - .2, 100], [T.back + 5.6, T.back + 12, 120]]) { const u = Math.max(0, comes - a), v = Math.max(0, a - goes), far = (u + v) * 32; if (far < from) all.push({x: 198 + far, y: 303, d: v ? 1 : -1, p: far ? striding(CLERK, far) : pose(CLERK, -1, person), name: 'clerk', tall: 24, then: board}); }
+  // and everybody else
+  for (const c of s.crowd) {
+    const u = T.march - .6 + c.id * .06 - a, off = a - T.back - 11.4 - c.id * .1, gone = off > 0 ? off * 44 : 0, x = c.x + c.side * (Math.max(0, u) * 62 + gone); if (u > 7 || x < lo - 40 || x > hi + 40) continue; const still_ = u <= 0 && !gone, glad = a > T.fine, hop = still_ ? Math.max(0, Math.sin(t * (glad ? 7 : 4.6) + c.id * 1.7)) * 3 : 0;
+    all.push({x, y: c.y, d: gone ? c.side : u > 0 ? -c.side : x < LOT.x ? 1 : -1, p: pose(c.o, still_ ? -1 : footing((Math.max(0, u) * 62 + gone) / stride(c.o.h) + c.id * .37), person), name: c.name, tall: c.o.h, hop, then: c.sign === undefined ? undefined : (X, Y, d) => { const [hx, hy] = pose(c.o, -1, person).hand; const Y1 = Y + hy - 20 - c.high + (t * 2.6 + c.id & 1); if (c.high) fill(X + d * hx, X + d * hx + 2, Y1 + 20, Y + hy + 2, folk(K.TAN, 4)); blit(picketSign(c.sign), X + d * hx, Y1, FLUT); }});
+  }
+  return all;
+});
+const lotInView = () => onScreen(LOT.x - lookingAt().M, -24);
+gag('developer', {
+  title: 'OVERFIT TO THE LOT', about: 'A developer talks an old lady out of her house and puts a three-story box on the lot, after years of waiting for a permit. The neighbors picket until the old house is put back.', dry: true, where: ['lawn'], anytime: true,
+  clicks: 3, before: [SPIELS], busy: SPIELS, hint: 'THE GUY WITH THE CLIPBOARD WANTS TO BUY A HOUSE. ASK HIM.', hinted: {passing: true}, on: () => !!DEAL.walk || playing(DEAL), kind: () => playing(DEAL) ? '' : null, during: ['IT IS ZONED FOR THIS.', 'YOU WILL LOVE IT. OR NOT. IT IS SOLD.', 'CHARACTER DOES NOT PAY BY THE SQUARE FOOT.'],
+  when: () => lotInView() && !olden(clock) && !JUMP.asked, otherwise: ['TOO MANY RENTERS OVER HERE.', 'I LIKE THE YELLOW ONE BETTER.'], always() { BUYER.talks = clock; },
+  start({z, n}) { say('I KNOW JUST THE HOUSE.', n); setOff(middle(z) + lookingAt().M); close(SITE, 300, () => {}, ['road', 'lawn']); },   // nobody else begins anything over there from now on. The road is only needed for the concrete, and by then it is free
+});
+clicks({
+  clerk: lines('PLEASE TAKE A NUMBER. THEN A SEAT. THEN A SURVEY.', 'WE ARE STILL COLLECTING FEEDBACK ON THE FEEDBACK.', 'I CAN NEITHER APPROVE NOR DENY. EVER.'),
+  senior: lines('SUCH A POLITE YOUNG MAN.', 'I RAISED FOUR KIDS IN THAT HOUSE.', 'I AM MOVING IN WITH MY SISTER. SHE HAS A POOL.'), excavator: lines('MOVE FAST AND BREAK THINGS.', 'I AM JUST FOLLOWING THE GRADIENT.'), crane: lines('HEAVY LIFTING. LIGHT THINKING.', 'MIND YOUR HEAD.'), mixer: lines('MIXTURE OF EXPERTS.', 'STIR WELL. DEPLOY WET.'),
+  picket: lines('I HAVE LIVED HERE SINCE THE NINETIES. SO, FOREVER.', 'I AM NOT AGAINST HOUSING. JUST THIS. AND THAT.', 'WHERE WILL I PARK?'),
+});
+occupies(() => DEAL.walk || playing(DEAL) ? OLDHOUSE.door : null);

@@ -95,17 +95,18 @@ const TAP = matchMedia('(pointer: coarse)').matches ? 'TAP' : 'CLICK',
     HINTS.sort((a, b) => a.first - b.first);
   };
 // until the first click that does something: somebody lets on that everything here can be clicked, and now and then something glints
-let tellAt = .3, glintAt = .5;
+// The glinting is there on every visit, until the first click of that visit (touched). The words are only for whoever has never clicked anything
+let tellAt = .3, glintAt = .5, touched = false;
 const invite = () => {
   const near = ZONES.filter((z) => !z.inks && z.x0 > 12 && z.x1 < W - 12 && z.y1 < H - 4 && !SCENE.shy.test(z.name)),
     who = somebody();
-  if (clock > tellAt && who) {
-    idly(`PSST! ${TAP} ON ANYTHING!`, who);
+  if (!triedIt() && clock > tellAt && who) {
+    idly(`PSST! ${TAP} ON ANYTHING!`, who, true);
     sayings[sayings.length - 1].life = 9;
     tellAt = clock + 28;
     hush();
   }
-  if (clock > glintAt && near.length) {
+  if (!touched && clock > glintAt && near.length) {
     const z = near[Math.random() * near.length | 0];
     sparkle(middle(z), z.y0 + 2, 7, [5, 12], [.7, 1.2]);
     glintAt = clock + .9;
@@ -137,7 +138,7 @@ const nudge = () => {
   }
   if (!fresh.length) told = [];
   told.push(pick);
-  idly(pick.text, who);
+  idly(pick.text, who, true);
   sayings[sayings.length - 1].life += 2;
   const z = zoneLike(pick.name);
   for (const wait of [.3, 1.5, 2.7]) sparkle(middle(z), z.y0 + 3, 9, [8, 18], [.7, 1.2], undefined, wait);
@@ -151,15 +152,15 @@ const quiet = () => {
   nudgeAt = Math.max(nudgeAt, clock + 6);
   return true;
 };
-const idly = (...what) => {
-  say(...what);
-  sayings[sayings.length - 1].idle = true;
+const idly = (text, who, hint = false) => { // hint: on paper of its own, with a light bulb (sparks.js)
+  say(text, who);
+  Object.assign(sayings[sayings.length - 1], { idle: true, hint });
 };
 let chatAt = 4;
 // now and then somebody thinks out loud
 const chatter = () => {
   if (quiet()) return;
-  if (!triedIt()) invite();
+  if (!triedIt() || !touched) invite();
   nudge();
   if (clock < chatAt) return;
   const near = ZONES.filter((z) => TALK[z.name] && z.x0 > 24 && z.x1 < W - 24);
@@ -173,6 +174,7 @@ const chatter = () => {
   chatAt = clock + rnd(12, 18);
 };
 function poke(x, y) {
+  touched = true;
   const z = findZone(x, y);
   if (!z) {
     if (SCENE.missed(x, y)) hasTried();

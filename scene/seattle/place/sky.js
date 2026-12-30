@@ -34,14 +34,14 @@ gag('sun', {
 });
 const echo = ({n, x, y}) => { const at = [x, y]; say('HELLO!', n, 0, 0, 0, at); say('HELLO', n, .8, 26, -7, at); say('HELLO', n, 1.5, -28, -13, at); };
 gag('peaks', {
-  title: 'NORTHERN LIGHTS',
+  title: 'NORTHERN LIGHTS', about: 'Northern lights over the mountains.', clue: `${TAP} THE MOUNTAINS AFTER DARK.`,
   hello: 'LIGHTS, PLEASE!', where: ['sky'],
   hint: `PSST. ${TAP} THE MOUNTAINS. TRUST ME.`, hinted: {first: 1, again: true, when: () => NIGHT.level > .9 && AURORA.at < NIGHT.at}, when: () => NIGHT.on && NIGHT.level > .6 && !raining(clock), otherwise: echo, on: () => clock - AURORA.at <= AURORA.stay, during: echo,
   start() { AURORA.at = clock; play([['picnic', 'THE NORTHERN LIGHTS!', 2.6], ['kory', 'WOW. AND ONLY ONE GPU REQUIRED.', 6]]); },
 });
 CHEERS.push(...WISHERS);
 gag('star', {
-  minor: true, title: 'FIRST STAR OF THE EVENING', on: () => ago('star') < 2,
+  minor: true, title: 'FIRST STAR OF THE EVENING', about: 'You clicked the first star, and everybody told papa that they love him.', on: () => ago('star') < 2,
   start({n, cx, cy}) {                               // everybody whose face is on the screen says it; the star itself only if nobody is
     joy = clock; const r = cv.getBoundingClientRect(), row = y => (y - r.top) / r.height * H, more = document.querySelector('.more'), button = more?.offsetHeight ? row(more.getBoundingClientRect().top) : H, text = 'WE LOVE YOU PAPA!'; let heard = 0;
     for (const [who, wait] of WISHERS) {
@@ -52,5 +52,5 @@ gag('star', {
   },
 });
 // the sun switches them off, the moon on. NIGHT.at: when somebody did, so a page that begins at night doesn't count
-sighting('lights', {title: 'LIGHT SWITCH', kinds: {off: 'LIGHTS OFF', on: 'LIGHTS ON'}, on: () => clock - NIGHT.at < DUSK_TAKES, kind: () => NIGHT.on ? 'off' : 'on'});
-const SHOOTING = act(1); sighting('shooting', {minor: true, title: 'GRADIENT DESCENT', on: () => playing(SHOOTING)});   // a shooting star, for a click on nothing but sky (scene.js)
+sighting('lights', {title: 'LIGHT SWITCH', about: 'The sun and the moon switch between day and night.', clue: `${TAP} THE SUN. OR THE MOON.`, kinds: {off: ['LIGHTS OFF', 'You sent the sun to bed.', `${TAP} THE SUN 3 TIMES.`], on: ['LIGHTS ON', 'You clicked the moon, and it was day again.', `${TAP} THE MOON.`]}, on: () => clock - NIGHT.at < DUSK_TAKES, kind: () => NIGHT.on ? 'off' : 'on'});
+const SHOOTING = act(1); sighting('shooting', {minor: true, title: 'GRADIENT DESCENT', about: 'A shooting star, for a click on empty sky.', clue: `${TAP} WHERE THERE IS NOTHING BUT SKY.`, on: () => playing(SHOOTING)});   // a shooting star, for a click on nothing but sky (scene.js)

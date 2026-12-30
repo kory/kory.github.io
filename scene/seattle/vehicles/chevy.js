@@ -42,4 +42,4 @@ function chevyGarage(t, L) {
   if (on) for (const s of [-1, 1]) HEADCONE(cx0 + s * (g.out ? 10.5 * k : 6.5) - 9, foot - (g.out ? 9 * k : 7) - 4, 18, 20, {c: BEAM, k: [4.5 + 5 * NIGHT.level, 0, 0, 0]});
 }
 const rollOut = swings(shutter, 'VROOM VROOM!', 'RATTLE RATTLE!', 1);   // unless somebody else needs the garage: gags/chopsaw.js
-sighting('chevy', {minor: true, title: 'LEGACY HARDWARE', on: () => shutter.open && GARAGE.door > .6 && !playing(SAWING) && !playing(STANDOFF) && visible(zoneOf('garage'))});
+sighting('chevy', {minor: true, title: 'LEGACY HARDWARE', about: 'The garage opens, and there is a red 1957 Chevrolet in it.', clue: 'THAT GARAGE OPENS. KEEP TRYING.', on: () => shutter.open && GARAGE.door > .6 && !playing(SAWING) && !playing(STANDOFF) && visible(zoneOf('garage'))});

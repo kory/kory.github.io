@@ -37,7 +37,7 @@ const INDOORS = brush(`
   int v = paintOf(texelFetch(DRAWINGS, ivec2(K.xy) + at, 0)); if (v == 0) discard; solid(ink(v), 0);`);
 // who is at window i, and for how long already. Everybody has hours of their own
 function whoIsIn(l, i, t) {
-  if (!l.glass?.any || !roomy(l, WINDOWS.small) || WINDOWS.nobody(l)) return null;
+  if (l.gone || !l.glass?.any || !roomy(l, WINDOWS.small) || WINDOWS.nobody(l)) return null;
   const every = 22 + cell(i, 700) * 16, turn = t / every + cell(i, 701) * 20, n = Math.floor(turn), a = (turn - n) * every, stay = every * (.6 + cell(n, i + 40) * .3); if (cell(n * 7 + i, 702) > .36 || a > stay) return null;
   return {what: cell(n + i * 5, 703) * pastimes(l).length | 0, who: cell(n * 3 + i, 704) * HOMES.length | 0, a, stay, from: cell(n + i, 705) < .5 ? -1 : 1};
 }

@@ -75,7 +75,7 @@ gag('kory', { dry: true, soaked: 'GPUS AND WATER? ONLY IF IT IS LIQUID COOLING.'
   start({n}) { summon(CONVOY); say(PARCEL.home ? 'ONE MORE GPU. FOR THE KIDS.' : 'OK, FINE. I ORDERED A GPU.', n); hush(); },
 });
 gag('gputruck', { 
-  title: 'THE MORE YOU BUY', kinds: {dark: 'LIGHTS OUT', hot: 'THERMAL THROTTLED SALMON'}, kind: () => DELIVERY.hot ? 'hot' : 'dark',
+  title: 'THE MORE YOU BUY', about: 'Kory orders a graphics card, and it arrives with a motorcade.', clue: `${TAP} THE GUY ON THE GARDEN PATH 3 TIMES. HE NEEDS A GPU.`, kinds: {dark: ['LIGHTS OUT', 'He plugs it in, and the lights go out on the whole street.', 'THE FIRST GPU IS HARD ON THE POWER GRID.'], hot: ['THERMAL THROTTLED SALMON', 'Two of them get so hot that the snow melts off the mountains, and the fishmonger grills salmon on them.', 'ONE GPU IS NEVER ENOUGH. MAKE HIM ORDER ANOTHER.']}, kind: () => DELIVERY.hot ? 'hot' : 'dark',
   dry: true, soaked: 'WE DO NOT DO WATER COOLING THIS WAY.',
   where: ['road', 'garden'],
   rides: CONVOY, on: () => clock < DELIVERY.at + DELIVERY.stay, during: 'NOTHING TO SEE HERE. 24 GB OF NOTHING.',

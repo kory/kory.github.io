@@ -30,7 +30,7 @@ function selfDriving(x, y, bump, L) {
 const SCAN = pack([120, 230, 255]), SCANNING = brush(`int i = 51 - AT.x; if (AT.y != i / 2 - 2) discard; float f = float(i), l = floor(7. * (.5 + .5 * sin(f * .7 - K.x)) * (1. - f / 56.) + bay(i, 0) - .5); if (l < 1.) discard; paint(C, l / 16.);`);   // the beam it looks along, in waves
 drives({wait: 15, speed: 72, body: 72, draw: selfDriving, long: 330});
 gag('robotaxi', {
-  title: '51% BUNNY',
+  title: '51% BUNNY', about: 'A driverless taxi stops for something that may be a bunny, and holds up the traffic.',
   hello: 'REROUTING...', where: ['road'],
   hint: 'IS ANYBODY DRIVING THAT THING?', hinted: {passing: true}, on: () => clock < ROBOTAXI.at + ROBOTAXI.stay, during: 'STILL THINKING.',
   start({n, z}) {

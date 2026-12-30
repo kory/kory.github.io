@@ -77,7 +77,8 @@ function bake(p) {
   p.bends = texture('number', h, 1, bends);
 }
 // take a piece out of a painted sheet, all of the paints in which, between [x0, y0, x1, y1] in the world: a drawing of its own, that turns round (x, y). back() puts it where it was
-function liftOut(p, [x0, y0, x1, y1], which, x, y) {
+// which: the paints, or a function of the dot. under: what comes to light where it was (removable); otherwise there is nothing there, and whatever is further away shows
+function liftOut(p, [x0, y0, x1, y1], which, x, y, under = null) {
   if (!p.sheet) bake(p);
   const w = x1 - x0, h = y1 - y0, art = new Sprite(w, h, x - x0, y - y0), part = new Uint8Array(w * h * 4), kept = [];
   const all = (each) => {
@@ -88,12 +89,20 @@ function liftOut(p, [x0, y0, x1, y1], which, x, y) {
     update(p.sheet, x0 + p.ox, y0, w, h, part);
   };
   all((i, k) => {
-    if (!which[p.d[i]]) return;
+    if (typeof which === 'function' ? !which(i, k) : !which[p.d[i]]) return;
     kept.push([i, p.d[i], p.deep[i], ...p.bytes.subarray(i * 4, i * 4 + 3)]);
     art.d[k] = p.d[i];
     p.d[i] = p.deep[i] = 0;
     p.bytes.fill(0, i * 4, i * 4 + 3);
+    if (under) p.d[i] = under[k];
   });
+  if (under) {
+    const deep = depths(p);
+    for (const [i] of kept) {
+      const v = p.d[i], far = p.deep[i] = Math.min(deep[i], y - 1 << 1); // it stood behind it, whatever it looks like
+      p.bytes.set([v & 255, far & 255, far >> 8 | v >> 8 << 4], i * 4);
+    }
+  }
   paste();
   const back = () => {
     for (const [i, paint, deep, ...bytes] of kept) {
@@ -105,6 +114,21 @@ function liftOut(p, [x0, y0, x1, y1], which, x, y) {
   };
   return { art, back };
 }
+// something on a painted sheet that may have to go one day, a whole house for example: paint() paints it, somewhere within the box. lift(x, y) takes it out again later (liftOut), and whatever had been painted there before is back in its place
+const removable = (p, box, paint) => {
+  const [x0, y0, x1, y1] = box,
+    now = () =>
+      Uint16Array.from({ length: (x1 - x0) * (y1 - y0) }, (_, k) => p.at(x0 + k % (x1 - x0), y0 + Math.floor(k / (x1 - x0))));
+  const under = now();
+  paint();
+  const with_ = now();
+  const lift = (x, y) => {
+    const piece = liftOut(p, box, (i, k) => with_[k] !== under[k] && p.d[i] === with_[k], x, y, under);
+    with_.forEach((v, k) => piece.art.d[k] = v !== under[k] ? v : 0); // all of it, also what a bush in front of it was hiding
+    return piece;
+  };
+  return { lift };
+};
 // how deep the painted backdrop is, dot by dot, worked out once from the bottom up: the ground lies flat, and whatever is on it stands where the ground below it ends
 function depths(p) {
   const { w, h, d, lies, stands, bare, ox, upright } = p, out = new Uint16Array(w * h);
@@ -252,7 +276,7 @@ uniform sampler2D SPARE; uniform int FOOTROW; uniform ivec2 FROM; flat out int P
 void main() {
   PAINT = int(DOT.w); vec2 at = vec2(FROM) + inTheWind(); dotAt_(at);
   // a leaf or a twig that hides something worth seeing (inview.js) may have to go for a while. Always the same ones first
-  if (leaf() || texelFetch(JOINTS, ivec2(int(DOT.x), 1), 0).x < 1.) { vec4 spare = texelFetch(SPARE, ivec2(clamp(int(at.x), 0, VIEW.x - 1), 0), 0); if (spare.r > 0. && float(FOOTROW) > spare.a && cell(gl_VertexID & 255, gl_VertexID >> 8) < spare.r * smoothstep(-2., 6., at.y - spare.g) * (1. - smoothstep(2., 12., at.y - spare.b))) gl_Position = vec4(2, 2, 0, 1); }
+  if (leaf() || texelFetch(JOINTS, ivec2(int(DOT.x), 1), 0).x < 1.) { vec4 spare = texelFetch(SPARE, ivec2(clamp(int(at.x), 0, VIEW.x - 1), 0), 0); if (spare.r > 0. && float(FOOTROW) > spare.a && cell(gl_VertexID & 255, gl_VertexID >> 8) < spare.r * smoothstep(-7., 9., at.y - spare.g) * (1. - smoothstep(-5., 11., at.y - spare.b))) gl_Position = vec4(2, 2, 0, 1); }
 }`,
 );
 function drawTree(T, shift, t) {

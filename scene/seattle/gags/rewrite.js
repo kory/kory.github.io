@@ -20,3 +20,4 @@ function flyingCode(t, L) {                          // up, over the tailgate, a
 }
 onto('road', flyingCode, 1);
 clicks({coder: lines('I LIKED VERSION TWO.', 'IT HAD COMMENTS. WITH FEELINGS.', 'THE NEW ONE IS SHORTER. IT DELETED THE TESTS.')});
+occupies(() => clock < REWRITE.at + REWRITE.stay ? REWRITE.door : null);

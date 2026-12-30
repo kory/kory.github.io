@@ -16,4 +16,4 @@ function herobrine(t, L) {
 }
 onto('houses', herobrine);
 clicks({herobrine() { BRINE.at = -99; BRINE.met = clock; }});
-sighting('herobrine', {title: '/* REMOVED */', on: () => clock - BRINE.met < 1});
+sighting('herobrine', {title: '/* REMOVED */', about: 'You clicked on somebody who was never there.', clue: 'SOME NIGHTS, SOMEBODY BEHIND THE HOUSES LOOKS BACK.', on: () => clock - BRINE.met < 1});

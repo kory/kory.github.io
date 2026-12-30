@@ -61,7 +61,7 @@ function overboard(t, L, wtop) {
 onto('behindShip', krakenBehind); onto('offshore', krakenInFront); onto('offshore', overboard);
 const horn = toots('', z => middle(z) - 21, 1, [-9, 3], 5);
 gag('freighter', {
-  title: 'SUPPLY CHAIN ISSUES',
+  title: 'SUPPLY CHAIN ISSUES', about: 'A kraken grabs the container ship, and containers go overboard.',
   where: ['water'],
   hint: `NEVER ${TAP} THE CONTAINER SHIP 3 TIMES.`, hinted: {first: 4}, clicks: 3, on: () => playing(KRAKEN), during: 'A LITTLE HELP HERE?',
   before: [e => { horn(e); takeTurns(e.n, ['BWOOOOOOMP!', 'THESE ARE THE ORIGINAL CONTAINERS.', 'IT WORKED ON MY SHIP.', 'YOUR PACKAGE IS IN HERE. SOMEWHERE.', 'NO, WE DO NOT RUN DOCKER. WE ARE THE DOCKER.']); }, e => { horn(e); say('SOMETHING MOVED DOWN THERE.', e.n); }],

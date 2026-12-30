@@ -3,18 +3,37 @@
   const el = (tag, how, ...inside) => { const e = Object.assign(document.createElement(tag), how); e.append(...inside); return e; };
   const all = () => GAGS.filter(g => g.title), secret = '? ? ?';
   const button = el('button', {type: 'button', className: 'tally'}), count = el('p'), lists = [el('ul'), el('ul', {className: 'mini'})], shut = el('button', {type: 'button', textContent: 'Close'}), again = el('button', {type: 'button', className: 'again'});
-  const book = el('dialog', {className: 'book'}, el('header', {}, el('h2', {id: 'gagbook', textContent: 'Gags'}), count, again, shut), el('h3', {textContent: 'Large'}), lists[0], el('h3', {textContent: 'Mini'}), lists[1]); book.setAttribute('aria-labelledby', 'gagbook');
+  // a name says what it was if you point at it, or tap it. A row of question marks has a light bulb: click it for a hint. The bulb stays on for as long as the book remembers that
+  const about = el('p', {className: 'about', id: 'gagabout', hidden: true}), hinted = new Set(), used = el('span', {className: 'used'}), parts = ['Large', 'Mini'].map(name => [name, el('small')]);
+  const lamp_ = () => { const s = 'http://www.w3.org/2000/svg', v = document.createElementNS(s, 'svg'); v.setAttribute('viewBox', '0 0 5 7'); v.setAttribute('aria-hidden', 'true'); for (const [dot, c] of [['#', '#fab228'], ['=', '#5a5270']]) { const p = document.createElementNS(s, 'path'); p.setAttribute('fill', c); p.setAttribute('d', BULB.flatMap((row, y) => [...row].map((d, x) => d === dot ? `M${x} ${y}h1v1h-1z` : '')).join('')); v.append(p); } return v; };
+  const known = (text, what) => { const b = el('button', {type: 'button', className: 'known', textContent: text}); b.dataset.about = what; b.setAttribute('aria-describedby', 'gagabout'); return b; };
   const entry = g => {
-    const kinds = kindsOf(g), seen = seenIn(g), more = kinds.length > 1;
-    return el('li', {className: seen.length === kinds.length ? 'all' : seen.length ? 'some' : 'none'}, el('strong', {textContent: seen.length ? g.title : secret}), ...(more ? [el('span', {textContent: seen.length ? kinds.map(k => seen.includes(k) ? g.kinds[k] : secret).join(' / ') : kinds.length + ' variations'})] : []));
+    const kinds = kindsOf(g), seen = seenIn(g), li = el('li', {className: seen.length === kinds.length ? 'all' : seen.length ? 'some' : 'none'}), slips = [];
+    const unknown = kind => {
+      const key = g.name + ' ' + kind, b = el('button', {type: 'button', className: 'ask' + (hintsUsed().includes(key) ? ' lit' : ''), title: 'Hint'}, secret, lamp_()), slip = el('p', {className: 'slip', hidden: !hinted.has(key)}, lamp_(), clueFor(g, kind)); slips.push(slip); b.setAttribute('aria-label', 'Not found yet. Hint'); b.setAttribute('aria-expanded', !slip.hidden);
+      b.onclick = () => { slip.hidden = !slip.hidden; hinted[slip.hidden ? 'delete' : 'add'](key); b.classList.add('lit'); if (!hintsUsed().includes(key)) { jotDown('hint', key); tally(); } b.setAttribute('aria-expanded', !slip.hidden); }; return b;
+    };
+    li.append(el('strong', {}, seen.length ? known(g.title, g.about) : unknown('')));
+    if (kinds.length > 1) li.append(seen.length ? el('span', {}, ...kinds.flatMap((k, i) => [i ? ' / ' : '', seen.includes(k) ? known(g.kinds[k][0], g.kinds[k][1]) : unknown(k)])) : el('span', {textContent: kinds.length + ' variations'}));
+    li.append(...slips); return li;
   };
+  const point = e => {                               // the words go right above the name, so that they don't cover its variations. Below it if there is no room
+    const b = e.target.closest?.('[data-about]'); about.hidden = !b; if (!b) return; about.textContent = b.dataset.about; const r = b.getBoundingClientRect(), {offsetWidth: w, offsetHeight: h} = about;
+    const box = book.getBoundingClientRect(), low = book.firstChild.getBoundingClientRect().bottom;   // never beyond the edge of the book: Safari cuts it off there
+    about.style.left = clamp(r.left, box.left + 12, box.right - w - 24) + 'px'; about.style.top = (r.top - h - 8 < low ? r.bottom + 8 : r.top - h - 8) + 'px';
+  };
+  const book = el('dialog', {className: 'book'}, el('header', {}, el('h2', {id: 'gagbook', textContent: 'Gags'}), count, used, again, shut), ...parts.flatMap(([name, many], i) => [el('h3', {}, name, many), lists[i]]), about); book.setAttribute('aria-labelledby', 'gagbook');
+  for (const what of ['pointerover', 'focusin', 'click']) book.addEventListener(what, point); book.addEventListener('scroll', () => { about.hidden = true; });
   let sure = false;                                  // it takes two clicks to forget everything
-  const tell = () => {
-    const gags = all(), has = gags.filter(g => seenIn(g).length), found = has.length, big = of => of.filter(g => !g.minor).length, sum = of => gags.reduce((n, g) => n + of(g).length, 0), seen = sum(seenIn), ways = sum(kindsOf);
+  const tally = () => {                              // the numbers, on the button and at the top of the book
+    const gags = all(), sum = of => gags.reduce((n, g) => n + of(g).length, 0), seen = sum(seenIn), ways = sum(kindsOf), hints = hintsUsed().length;
     button.textContent = seen + '/' + ways; button.title = 'Gags you have seen, with all their variations'; button.setAttribute('aria-label', `Gags: ${seen} of ${ways} variations seen`);
-    again.hidden = !found; again.textContent = sure ? 'Forget all?' : 'Reset'; count.textContent = `${big(has)} of ${big(gags)} large, ${found - big(has)} of ${gags.length - big(gags)} mini, ${seen} of ${ways} variations`; if (book.open) lists.forEach((list, i) => list.replaceChildren(...gags.filter(g => !g.minor === !i).map(entry)));
+    again.hidden = !seen && !hints; again.textContent = sure ? 'Forget all?' : 'Reset'; count.textContent = `${seen} of ${ways} seen`;
+    parts.forEach(([, many], i) => { const some = gags.filter(g => !g.minor === !i); many.textContent = `${some.filter(g => seenIn(g).length).length} of ${some.length}`; });
+    used.hidden = !hints; used.title = 'Hints used'; used.replaceChildren(lamp_(), ' ' + hints); used.setAttribute('aria-label', hints + (hints === 1 ? ' hint' : ' hints') + ' used');
   };
-  again.onclick = () => { if (sure) { forgetGags(); shut.focus(); } sure = !sure; tell(); }; again.onblur = () => { sure = false; tell(); };
+  const tell = () => { tally(); if (book.open) lists.forEach((list, i) => list.replaceChildren(...all().filter(g => !g.minor === !i).map(entry))); };
+  again.onclick = () => { if (sure) { forgetGags(); hinted.clear(); shut.focus(); } sure = !sure; tell(); }; again.onblur = () => { if (sure) { sure = false; tell(); } };
   button.onclick = () => { sure = false; book.showModal(); tell(); book.scrollTop = 0; };
   shut.onclick = () => book.close(); book.onclick = e => { if (e.target === book) book.close(); };   // or anywhere beside it
   GAGBOOK.news.push(() => { tell(); button.classList.remove('new'); void button.offsetWidth; button.classList.add('new'); });

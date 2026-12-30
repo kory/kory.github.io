@@ -53,7 +53,8 @@ const WIRES = [[-96, 168], [53, 176], [202, 166], [381, 159], [445, 169], [566, 
   const wire = (x0, y0, x1, y1, sag = 5) => { along(x0, y0, x1, y1, Math.max(x1 - x0, Math.abs(y1 - y0)), (x, y, q) => mid.put(Math.round(x), y + arch(q) * sag, DARK, 2)); }; WIRES.reduce((a, b) => (wire(...a, ...b), b)); wire(372, 172, 445, 175); wire(372, 172, 381, 159, 2);   // the short pole's own lines: on to the next, and up to its tall neighbour
 }
 conifer(mid, 139, 207, 61, 5, FIR, .66); { const R = seeded(8); for (let i = 0; i < 900; i++) { const t = Math.pow(R(), .7), y = 147 + t * 56, w = 4 + 15 * Math.pow(t, .7); mid.put(139 + (R() - .5) * 2 * w, y, FIR, 1 + R() * 2.4); } }   // the great dark tree
-dutchColonial(mid); garage(mid, NAVY); craftsman(mid, SAGE, CEDAR, BRICK); bungalow(mid, 0, 1, BUTTER, CLAY, NAVY); rambler(mid); creamHouse(mid); bungalow(mid, 520, 1, SAGE, SIDE);
+dutchColonial(mid); garage(mid, NAVY); craftsman(mid, SAGE, CEDAR, BRICK); const panesBefore = LIGHTS.length, doorsBefore = DOORS.length, OLDHOUSE = removable(mid, [155, 180, 273, 249], () => bungalow(mid, 0, 1, BUTTER, CLAY, NAVY)); Object.assign(OLDHOUSE, {panes: LIGHTS.slice(panesBefore), door: doorsBefore}); rambler(mid);   // somebody is after the yellow one: gags/developer.js
+ creamHouse(mid); bungalow(mid, 520, 1, SAGE, SIDE);
 { // the edge of the photo: one big old evergreen with a ragged outline, and shrubs crowding its feet
   const R = seeded(29), cx = -3, base = 236, h = 88; blobs(mid, [[-52, 226, 15, 15, HEDGE], [-34, 232, 13, 12, SAGE], [-46, 238, 14, 8, FIR]], 700, 2.4);
   mid.tube(cx, base, cx + 1, base - h + 6, 2.4, .8, WOOD, 2); for (let y = 3; y < h - 9; y += 3.4) { const t = y / h; for (const d of R() < .5 ? [-1, 1] : [1, -1]) {

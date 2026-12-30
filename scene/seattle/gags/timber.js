@@ -19,4 +19,4 @@ onto('houses', (t, L) => {
   behindNearer(() => groundedAt(213 + oy, () => spun(art, X + Math.sin(Math.min(1.6, angle)) * 5 + falls * 22, y, angle, 1, 1, LUT)));
   if (falls > .85 && !s.fell) { s.fell = true; if (onScreen(X, 0)) s.seen = t; if (onScreen(X, 0)) burst(X + 26, 206 + oy, 34, () => ({x: X + 26 + rnd(-22, 22), y: 200 + oy + rnd(-6, 6), vx: rnd(-10, 34), vy: rnd(-44, -14), g: 60, sway: 1, life: rnd(1, 2.2), c: ink(FIR, 3 + (Math.random() * 4 | 0))})); }
 });
-sighting('snapped', {title: 'RANDOM FOREST, PRUNED', on: () => clock - SNAPPED.seen < 1});   // only once it has gone down, and only if it could be seen
+sighting('snapped', {title: 'RANDOM FOREST, PRUNED', about: 'The storm broke the top off one of the big evergreens.', clue: 'THE BIG EVERGREENS DO NOT LIKE FLOODS.', on: () => clock - SNAPPED.seen < 1});   // only once it has gone down, and only if it could be seen

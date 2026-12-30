@@ -17,6 +17,6 @@ function tailgate(t, tx, ty) {
 /* ---------- at the kerb, and driving by ---------- */
 const truckArt = drawing(92, 42, 4, 36, p => { truck(p, 82, GREEN); });
 gag('car7', {
-  minor: true, title: 'TIMBER!', on: () => gate.open,
+  minor: true, title: 'TIMBER!', about: 'The tailgate of the green pickup drops open. There is lumber in the back.', clue: 'WHAT IS IN THE BACK OF THAT PICKUP?', on: () => gate.open,
   start: swings(gate, 'TIMBER!', 'CLUNK!'),
 });

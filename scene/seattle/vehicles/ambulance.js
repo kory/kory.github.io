@@ -62,7 +62,7 @@ const treat = wait => {
   MEDIC.stay = 14.4 + MEDIC.more * EPISODE; const [verdict, last] = nextLine(CASES, 'cases'); say('NEE-NAW! NEE-NAW!', 'ambulance'); say(verdict, 'medbot', wait + 3); say('CLEAR!', 'medbot', wait + 5.7); say(last, 'patient', wait + 7.1);
 };
 gag(['ambulance', 'medbot', 'patient'], {
-  title: 'IS THERE A DOCTOR IN THE CLUSTER', kinds: {drill: 'WALK IT OFF', call: 'HOUSE CALL'}, kind: () => onCall('medic') || CALLOUT.there === MEDIC.at ? 'call' : 'drill',
+  title: 'IS THERE A DOCTOR IN THE CLUSTER', about: 'The ambulance, and the robot medic who comes with it.', kinds: {drill: ['WALK IT OFF', 'The robot medic treats a patient right beside the ambulance.', `${TAP} THE AMBULANCE. IT IS NOT ALWAYS A HOUSE CALL.`], call: ['HOUSE CALL', 'Somebody has collapsed on a lawn, and the robot medic comes to the rescue.', 'NOW AND THEN SOMEBODY REALLY FAINTS. KEEP TRYING THE AMBULANCE.']}, kind: () => onCall('medic') || CALLOUT.there === MEDIC.at ? 'call' : 'drill',
   hello: 'NEE-NAW! A REAL ONE!',
   where: ['road', 'lawn'],
   hint: `QUICK! ${TAP} THE AMBULANCE!`, hinted: {passing: true}, on: () => onCall('medic') || clock < MEDIC.at + MEDIC.stay,

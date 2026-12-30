@@ -1,7 +1,7 @@
 /* ---------- can you see it? What happens on the road happens behind trees and parked cars. So whatever stops there stops where it is open, and where leaves are in the way they thin out for a while ---------- */
 // notice(x0, x1, top, foot): something worth seeing is there just now, from this column of the screen to that one, down from the row top, standing on the row foot.
 // Vehicles and people (place, shadows.js) say so by themselves, but only while a gag is running (staged, stage.js). At any other time a tree is a tree, and whoever is behind it is behind it
-const NOTICED = [], SOFT = 14, THINNEST = .94; // SOFT: how gently it begins to either side. THINNEST: how many of the leaves go, at the most
+const NOTICED = [], SOFT = 26, THINNEST = .94; // SOFT: how gently it begins to either side, at the most: less for somebody on foot than for a truck. THINNEST: how many of the leaves go, at the most
 const notice = (x0, x1, top, foot) => {
   if (x1 > 0 && x0 < W) NOTICED.push([x0, x1, top, foot]);
 };
@@ -26,14 +26,20 @@ function makeWay(t) { // once a frame, from what the last one saw
   const { all, goal, wide } = v, first = Math.round(M) - v.from;
   goal.fill(0);
   // top, foot: from where to where there is something to see. nearest: a tree that stands further away than that isn't in the way
+  // It is a round hole, not a window: high in the middle, and lower and lower to both sides
   for (const [x0, x1, top, foot] of NOTICED) {
-    for (let x = Math.floor(x0 - SOFT); x < x1 + SOFT; x++) {
-      const i = x + first, much = clamp(Math.min(x - x0 + SOFT, x1 + SOFT - x) / SOFT), k = i * 4;
+    const middle_ = (x0 + x1) / 2,
+      soft = clamp(8 + (x1 - x0) / 4, 13, SOFT),
+      half = (x1 - x0) / 2 + soft,
+      high = (foot - top) / 2 + 5;
+    for (let x = Math.floor(middle_ - half); x < middle_ + half; x++) {
+      const i = x + first, u = Math.abs(x - middle_) / half, much = smooth(0, 1, (1 - u) * half / soft), k = i * 4;
       if (i < 0 || i >= wide || much <= 0) continue;
+      const round = Math.cbrt(1 - u ** 3) * high, from = (top + foot) / 2 - round, to = (top + foot) / 2 + round;
       const fresh = all[k] < .05 && !goal[i];
       goal[i] = Math.max(goal[i], much);
-      all[k + 1] = fresh ? top : Math.min(all[k + 1] + dt * 12, top);
-      all[k + 2] = fresh ? foot : Math.max(all[k + 2] - dt * 12, foot);
+      all[k + 1] = fresh ? from : Math.min(all[k + 1] + dt * 12, from);
+      all[k + 2] = fresh ? to : Math.max(all[k + 2] - dt * 12, to);
       all[k + 3] = fresh ? foot : Math.min(all[k + 3] + dt * 12, foot);
     }
   }

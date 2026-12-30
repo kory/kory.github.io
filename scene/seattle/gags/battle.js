@@ -40,7 +40,7 @@ function bunnyRescue(t, x, y) {                           // the rocket that goe
 }
 onto('sea', battle, 1); onto('offshore', goesUnder);
 gag('carrier', { 
-  title: 'TOP GUN: OFF BY ONE', kinds: {battle: 'WE COME IN PEACE', rescue: 'SAVING PRIVATE BUNNY'}, kind: () => playing(BATTLE) ? 'battle' : 'rescue',
+  title: 'TOP GUN: OFF BY ONE', about: 'The aircraft carrier takes on a UFO.', kinds: {battle: ['WE COME IN PEACE', 'The carrier fights a UFO and shoots it down.'], rescue: ['SAVING PRIVATE BUNNY', 'The carrier saved a bunny while a UFO was stealing it.', `A UFO HAS A BUNNY? QUICK, ${TAP} THE CARRIER!`]}, kind: () => playing(BATTLE) ? 'battle' : 'rescue',
   dry: true,
   where: ['water', 'sky'],
   hint: `${TAP} THE CARRIER 3 TIMES. THEN LOOK UP.`, clicks: 3, on: () => playing(BATTLE) || clock - BATTLE.rescue < 3, during: 'WE ARE A LITTLE BUSY!',
@@ -49,4 +49,4 @@ gag('carrier', {
   joins: () => clock - UFO.at > .5 && clock - UFO.at < 7,   // somebody is stealing a bunny
   joinIn({n}) { BATTLE.rescue = clock; BATTLE.hit = 0; play([[n, 'HANDS OFF OUR BUNNY!'], ['ufo', 'FINE! KEEP YOUR RABBIT!', 1.9], ['bunny1', 'THANK YOU FOR YOUR SERVICE.', 4.2]]); },
 });
-sighting('jet', {minor: true, title: 'GRADIENT ASCENT', on: () => playing(JET)});
+sighting('jet', {minor: true, title: 'GRADIENT ASCENT', about: 'A jet takes off from the aircraft carrier.', clue: `${TAP} THE CARRIER. ONCE.`, on: () => playing(JET)});
