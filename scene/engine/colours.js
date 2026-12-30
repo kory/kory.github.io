@@ -129,6 +129,7 @@ const FOLK = {
     KELLY: [0x0a3420, 0x34ac62],
     SKIND: [0x7c4c38, 0xdca27a],
     SKINE: [0x9c6e52, 0xf6d2ae],
+    POSTAL: [0x587cac, 0xd2e6fa],
   },
   K = numbered(FOLK),
   FLUT = palette(FOLK, 1);

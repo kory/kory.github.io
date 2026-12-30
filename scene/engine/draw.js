@@ -10,7 +10,7 @@ const facing = (turned, x, w, draw) => {
 // where a spot on the screen is for whatever is being drawn just now: the same place, unless it all comes out back to front
 const across = (x) => mirror ? mirror - x : x;
 // and a drawing with words on it has a second version for that, or they couldn't be read
-const readable = (p) => mirror && p.redraw ? p.other ||= p.redraw() : p;
+const readable = (p, d = 1) => (d < 0) !== (mirror > 0) && p.redraw ? p.other ||= p.redraw() : p;
 let veil = null; // while it is set, only some of the dots are painted: for dissolving one thing into another (eras.js)
 // when there's a party, everybody and everything dances: each to their own beat, by where they are. inBeat keeps whatever is drawn in there together, a car and its lights, say; a drawing by itself (blit) needs nothing
 let party = -99, hop = 0, inStep = false;
@@ -52,7 +52,7 @@ const blit = (p, x, y, inks, d = 1) => { // d = -1 lays it down mirrored
     inBeat(x, () => blit(p, x, y, inks, d));
     return;
   }
-  p = readable(p);
+  p = readable(p, d);
   const { w, h, ox, oy: foot } = p, was = FOOT;
   FOOT ??= deepAt(y);
   const row = inkRow(inks), at = spriteAt(p), left = d > 0 ? x - ox : x + ox - w + 1, top = y - foot;

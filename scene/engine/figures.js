@@ -96,7 +96,31 @@ function person(o, f) { // drawn walking to the right
     p.ell(hx - H * .005, hy - H * .06, H * .072, H * .045, o.hat, 5);
     p.line(hx, hy - H * .04, hx + H * .11, hy - H * .035, o.hat, 3.4);
   }
+  if (o.helmet !== undefined) { // against the sun, with a brim all the way round
+    p.ell(hx - H * .005, hy - H * .075, H * .08, H * .06, o.helmet, 6.4);
+    p.line(hx - H * .12, hy - H * .035, hx + H * .13, hy - H * .035, o.helmet, 5);
+  }
   if (o.bag !== undefined) p.ell(-H * .1, hip - H * .17, H * .055, H * .09, o.bag, 4);
+  if (o.satchel !== undefined) { // a big one on the hip: a wide strap across the chest, a flap, a white mark on the front, and a letter that didn't fit
+    const m = o.satchel,
+      wide = Math.round(H * .37),
+      tall = Math.round(H * .34),
+      x = Math.round(-H * .27),
+      y = Math.round(hip - H * .13);
+    for (const k of [0, 1]) p.line(sh[0] + H * .06 + k, sh[1] - 1, x + wide - 3 + k, y, m, k ? 1 : 2.4);
+    p.line(sh[0] - H * .05, sh[1], x + 1, y, m, 1);
+    p.box(x + 2, y - 3, x + 5, y, K.SNOW, 7);
+    p.box(x + 5, y - 2, x + 7, y, K.CREAM, 5);
+    p.box(x, y, x + wide, y + tall - 1, m, 0);
+    p.box(x + 1, y + tall - 1, x + wide - 1, y + tall, m, 0);
+    const flap = Math.round(tall * .4);
+    p.box(x + 1, y + 1, x + wide - 1, y + tall - 1, m, 3.4);
+    p.box(x + 1, y, x + wide - 1, y + flap, m, 5.6);
+    p.box(x + 1, y + flap, x + wide - 1, y + flap + 1, m, 1);
+    const u = x + (wide >> 1), v = y + flap + 2, big = tall > 8; // nearly an eagle, or from further away just something white
+    p.box(u - 2, v, u + 2, v + 1, K.SNOW, 7);
+    if (big) p.box(u - 3, v + 1, u, v + 2, K.SNOW, 7), p.put(u + 2, v, K.SNOW, 7);
+  }
   p.hand = drawArm(a, 0, o.lead || o.push);
   return p;
 }
