@@ -34,9 +34,9 @@ function theStreet(t, {M, N, midShift, nearShift}) {
 function theGarden(t, {N, nearShift}) {
   spotAt('urn', N, 141, 353, 163, 391); spotAt('lamp', N, 424, 343, 441, 399); spotAt('birdhouse', N, 363, 343, 374, 364);
   if (lampOn) { lantern(t, N); lamp(432 - N, 356 + oy, 104, .85, 397 + oy); } else spun(LANTERNOFF, 429 - N, 351 + oy, 0, 1, 1, LUT);
-  climber(t, N, true); tableLights(t, N); inBeat(HOME.x, () => driveway(t, N)); bunnies(1, t, N); patio(t, N); cat(t, N); picnic(t, N); tableLamps(t, N); zone('picnic', spot[0] - 36, spot[1] - 27, spot[0] + (seated() ? 8 : 34), spot[1] + 6); if (!kidsOut()) ZONES[ZONES.length - 1].head = spot[0]; if (seated()) zoneAt('kory', spot[0] + 16, spot[1], 7, 27, 1); for (const i of [1, 2, 4]) drawTree(TREES[i], nearShift, t);
+  climber(t, N, true); tableLights(t, N); inBeat(HOME.x, () => driveway(t, N)); bunnies(1, t, N); patio(t, N); cat(t, N); picnic(t, N); tableLamps(t, N); if (!BED.mom) { zone('picnic', spot[0] - 36, spot[1] - 27, spot[0] + (seated() ? 8 : 34), spot[1] + 6); if (!kidsOut()) ZONES[ZONES.length - 1].head = spot[0]; } if (seated()) zoneAt('kory', spot[0] + 16, spot[1], 7, 27, 1); for (const i of [1, 2, 4]) drawTree(TREES[i], nearShift, t);
   birds(t, N, true); drawOnto('path', t, N); if (!petting(t)) kory(t, N); pupRun(t, N); spotAt('angel', N, 201, 374, 223, 410); spotAt('bath', N, 394, 374, 424, 405);   // these stand in front of the dog, so they get the click
-  if (petting(t)) kory(t, N); birdhouse(t, N); birds(t, N, false); drawOnto('hands', t, N); paperclips(t, oy + NARROW, GARDEN); fireflies(t, N); petals(t, N); butterflies(t, N);
+  if (petting(t)) kory(t, N); birdhouse(t, N); birds(t, N, false); drawOnto('hands', t, N); paperclips(t, oy + NARROW, GARDEN); petals(t, N); fireflies(t, N); butterflies(t, N);
   spotAt('blossom1', N, 291, 296, 405, 376, PINKS); spotAt('leaves2', N, -40, 335, 46, 392, MAPLES); spotAt('leaves0', N, 222, 255, 352, 340, GREENS); spotAt('blossom3', N, 480, 333, 592, 390, ROSES); spotAt('bench', N, 498, 387, 527, 403); spotAt('leaves4', N, 510, 200 + NARROW, 625, 275 + NARROW, GREENS);
   oy += NARROW; clipsAloft(t, oy);
 
@@ -47,7 +47,7 @@ const FALLING = [[4, 484, 584, 338, 368, 58], [1, 319, 405, 298, 336, 90]];
 function petals(t, L) {
   for (let i = 0; i < 40; i++) {
     const q = (t * (.035 + cell(i, 60) * .03) + cell(i, 61)) % 1; if (q >= .9) continue; const [tree, x0, x1, y0, y1, drop] = FALLING[i & 1], c = q => i & 1 ? ink(WHITE, q) : folk(K.PINK, q);
-    const x = lerp(x0, x1, cell(i, 62)) - q * drop * .67 * (.6 + cell(i, 63)) + Math.sin(t * 1.3 + i) * 5 - L, y = lerp(y0, y1, cell(i, 64)) + q * drop + oy;
+    const x = lerp(x0, x1, cell(i, 62)) + q * drop * adrift() * (.6 + cell(i, 63)) + Math.sin(t * 1.3 + i) * 5 - L, y = lerp(y0, y1, cell(i, 64)) + q * drop + oy;
     groundedAt(TREES[tree].y + 1 + oy, () => { put(x, y, c(6)); if (Math.sin(t * 4 + i) > 0) put(x + 1, y, c(5)); });
   }
 }

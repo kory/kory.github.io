@@ -1,5 +1,6 @@
 /* ---------- night: the colour sets themselves are swapped, a little at a time, so drawing costs the same as by day. Lamps and lit windows keep theirs ---------- */
-const NIGHT = { on: false, at: -99, level: 0, no: 1, warp: null }, DAY = {}, FADES = [];
+// lamps: how far the lamps are on: headlights, lights on ships and porches. After dark, and in the rain as well (weather.js)
+const NIGHT = { on: false, at: -99, level: 0, far: 0, seen: 0, lamps: 0, no: 1, warp: null }, DAY = {}, FADES = [];
 // a set of colours that changes at night. live: the one that is drawn with. dark(colour, i): what becomes of each. keep(i): these stay as they are. plain: not touched by a warp. As they were by day they stay in DAY[name]
 const fadesAtNight = (name, live, dark = moonlit, keep = null, plain = false) => {
   DAY[name] = live.slice();
@@ -25,8 +26,19 @@ function nightfall(level) {
   }
   SCENE.nightfallen();
 }
+// day and night change places in DUSK_TAKES seconds, from wherever the light is just now. Asked again in between, it goes on as it was, or turns round: it never starts over and never jumps
+const DUSK_TAKES = 5;
+function turnNight(on) { // false if it is on its way there already
+  if (NIGHT.on === on) return false;
+  NIGHT.on = on;
+  NIGHT.at = clock;
+  return true;
+}
 function night(t) {
-  const a = smooth(0, 5, t - NIGHT.at), level = NIGHT.on ? a : 1 - a, { warp = null } = SCENE.mood(t);
+  const dt = clamp(t - NIGHT.seen, 0, DUSK_TAKES), goal = +NIGHT.on, { warp = null } = SCENE.mood(t);
+  NIGHT.seen = t;
+  NIGHT.far = t - NIGHT.at > DUSK_TAKES ? goal : clamp(NIGHT.far + (goal ? dt : -dt) / DUSK_TAKES);
+  const level = smooth(0, 1, NIGHT.far);
   if (level === NIGHT.level && warp === NIGHT.warp) return;
   NIGHT.warp = warp;
   nightfall(level);

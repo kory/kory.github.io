@@ -59,7 +59,9 @@ function kickOff() {
   Object.assign(g, {stay: PLAYS[g.kind].stay, at: clock, left: spot && onScreen(spot - M, -40, -130) ? spot : M + W * .44, wide: Math.min(W, 480), done: false, hit: 0}); play(script);
 }
 const TWELVELINES = ['GO HAWKS!', 'I\'M JUST HERE SO I WON\'T GET FINED.', 'YOU KNOW WHY I\'M HERE.', 'BEAST MODE!', 'WHY NOT US?', 'YOU MAD, BRO?', 'THE SEPARATION IS IN THE PREPARATION.', 'LEGION OF BOOM!', 'TAKE CARE OF Y\'ALL CHICKEN.', 'WE SHOULD HAVE RUN THE BALL.'];
-gag('flag1', {
+gag('flag1', { 
+  title: 'GO HAWKS', kinds: {bomb: 'THE LONG BOMB', beast: 'BEAST MODE', yard: 'ONE YARD LEFT'}, kind: () => GAMEDAY.kind,
+  dry: true,
   where: ['road', 'garden'], rides: FIELD, clicks: [2, 4], hint: `IS THERE A GAME TODAY? ${TAP} THE 12.`, hinted: {name: 'flag1'}, on: () => playing(GAMEDAY) || sentFor(FIELD), during: ['GO HAWKS!', 'LEGION OF BOOM!', 'WHY NOT US?'],
   always: ({cx, z}) => glitter(cx, z), before: [TWELVELINES], busy: TWELVELINES,
   start({n}) {

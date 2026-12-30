@@ -61,6 +61,7 @@ function cleanUp(x, rewrite) {
   if (rewrite) oldCode(park.at); else takeTurns('garbage', RUBBISH, far ? wait + 1.1 : .5);
 }
 gag('garbage', {
+  title: 'CLAUDE REWROTE IT', kind: () => REWRITE.at > DUMP.called ? '' : null,
   hello: 'BACKING UP! BEEP. BEEP.', where: ['road'],
   hint: 'GOT ANY OLD CODE TO DUMP?', hinted: {passing: true}, on: () => clock < DUMP.at + DUMP.stay, during: ({n}) => clock < DUMP.at ? say('STILL LOOKING FOR PARKING.', n) : takeTurns(n, RUBBISH),
 start: ({z}) => cleanUp(z.x0, Math.random() < .3),

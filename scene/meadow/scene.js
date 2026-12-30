@@ -48,7 +48,7 @@ function outside(t, {M, N, midShift}) {
 }
 
 /* ---------- what a click does ---------- */
-const DUSK_AND_DAWN = () => { NIGHT.on = !NIGHT.on; NIGHT.at = clock; };
+const DUSK_AND_DAWN = () => turnNight(!NIGHT.on);
 clicks({
   sun: DUSK_AND_DAWN, moon: DUSK_AND_DAWN,
   farmer: speak, person: speak, dog: dearly('WOOF!'), car: lines('HONK!', 'BEEP BEEP!'), door: ({i}) => answer(i),

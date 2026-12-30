@@ -13,8 +13,8 @@ const BULBS = packed([255, 84, 78], [255, 206, 84], [96, 226, 120], [110, 180, 2
 const FAIRYLIGHT = brush(`ivec2 p = AT - 1; float l = floor(p == ivec2(0) ? K.x : p == ivec2(1, 0) ? max(K.y, K.z) : abs(p.x) + abs(p.y) == 1 ? K.z : 0.); if (l < 1.) discard; paint(C, l / 16.);`),
   TREETOPSTAR = brush(`vec2 p = vec2(AT - BIG / 2); if (abs(p.x) + abs(p.y) > K.x * .75 && (p.x * p.y != 0. || abs(p.x + p.y) > K.x)) discard; solid(p.x + p.y < 0. ? C2 : C, 0);`);
 function trim(T, L, t, lights, dense, star) {
-  measure(T); for (const b of T.bulbs) { if (b.when > lights || dense < 2 && b.hue & 1) continue; const l = 10 + 6 * Math.sin(t * 2.2 + b.hue * 1.3) | 0, c = BULBS[mod(b.hue, 5) | 0]; const day = 1 - NIGHT.level; FAIRYLIGHT(b.x - L - 1, b.y + oy - 1, 3, 3, {c, k: [Math.max(6 + 7 * day, l), day > .5 ? l : 0, l > 11 ? 6 + 3 * day : 0, 0]}); }
-  if (star <= 0) return; const x = T.tip - L, y = T.top + oy - 3, r = 3 * star * (dense > 1 ? 1.7 : 1.2); halo(x, y, 12 + r * 2, 10 + r * 2, TOPSTAR, (5 + 5 * NIGHT.level) * star); { const a = Math.ceil(r); TREETOPSTAR(x - a, y - a, a * 2 + 1, a * 2 + 1, {c: TOPSTAR, c2: pack([255, 250, 214]), k: [r, 0, 0, 0]}); }
+  measure(T); for (const b of T.bulbs) { if (b.when > lights || dense < 2 && b.hue & 1) continue; const l = 10 + 6 * Math.sin(t * 2.2 + b.hue * 1.3) | 0, c = BULBS[mod(b.hue, 5) | 0]; const day = 1 - NIGHT.level; FAIRYLIGHT(b.x + bentBy(b.x - X0, b.y, t) - L - 1, b.y + oy - 1, 3, 3, {c, k: [Math.max(6 + 7 * day, l), day > .5 ? l : 0, l > 11 ? 6 + 3 * day : 0, 0]}); }
+  if (star <= 0) return; const x = T.tip + bentBy(T.tip - X0, T.top, t) - L, y = T.top + oy - 3, r = 3 * star * (dense > 1 ? 1.7 : 1.2); halo(x, y, 12 + r * 2, 10 + r * 2, TOPSTAR, (5 + 5 * NIGHT.level) * star); { const a = Math.ceil(r); TREETOPSTAR(x - a, y - a, a * 2 + 1, a * 2 + 1, {c: TOPSTAR, c2: pack([255, 250, 214]), k: [r, 0, 0, 0]}); }
 }
 const shoo = T => { if (Math.abs(T.x - (EAGLE.side ? 499 : 139)) < 9 && clock - EAGLE.at > FLIGHT_TIME) EAGLE.next = clock; };   // the eagle makes room for the star
 const doorBy = x => DOORS.reduce((best, d, i) => Math.abs(d.x - x) < Math.abs(DOORS[best].x - x) ? i : best, 0);
@@ -75,11 +75,13 @@ onto('trees', (t, L) => { FIRS.forEach((T, i) => { measure(T); for (let n = 0; n
 onto('houses', (t, L) => { if (playing(GREENERY, t)) SPECIALS[GREENERY.kind].draw(GREENERY.tree, L, t, t - GREENERY.at); }, 1);
 onto('lawn', (t, L) => { const {glow} = SPECIALS[GREENERY.kind] || {}; if (!glow || !playing(GREENERY, t)) return; for (const T of GREENERY.kind === 'war' ? [GREENERY.tree, rival(GREENERY.tree)] : [GREENERY.tree]) light(T.x - L, 200 + oy, 96, [1, .74, .42], glow(t - GREENERY.at), 268 + oy); });   // and the houses around it glow along
 hintAt('evergreen', 4, 'THOSE EVERGREENS HAVE FOUR SECRETS.');
+const headless = ({i}) => !!SNAPPED.piece && SNAPPED.i === +i;   // that very one, and not one of the others
 gag('evergreen', {
+  title: 'EVERGREEN CONTENT', kinds: {christmas: 'CHRISTMAS, WHENEVER', war: 'SCALING LAWS', timber: 'SPARSITY', owls: 'WHO?'}, kind: () => GREENERY.kind,
   hello: 'SOMETHING IS UP HERE...', where: ['lawn'],
-  hint: `BORED? ${TAP} A BIG EVERGREEN.`, hinted: {first: 3}, on: () => playing(GREENERY),
+  hint: `BORED? ${TAP} A BIG EVERGREEN.`, hinted: {first: 3}, on: () => playing(GREENERY), when: e => !headless(e) && WEATHER.flood < .3, otherwise: e => takeTurns(e.n, headless(e) ? ['NOT NOW. I LOST MY HEAD.', 'I AM A STUB. SOMEBODY IMPLEMENT ME.'] : ['NOT NOW. I AM HOLDING ON.', 'I BEND. I DO NOT BREAK. USUALLY.'], 0, headless(e) ? 'stub' : 'windy'),
   always({x, y}) { burst(x, y, 14, () => ({x: x + rnd(-7, 7), y: y + rnd(-5, 5), vx: rnd(-8, 8), vy: rnd(-4, 6), g: 24, sway: 1, life: rnd(1, 1.9), c: ink(FIR, 3 + (Math.random() * 4 | 0))})); },   // a few needles
-  start({i}) { GREENERY.kind = ORDER[turn++ % ORDER.length]; GREENERY.tree = measure(FIRS[i]); GREENERY.at = clock; const {stay, start} = SPECIALS[GREENERY.kind]; GREENERY.stay = stay; hold(stay); start(GREENERY.tree); },
+  start({i}) { do GREENERY.kind = ORDER[turn++ % ORDER.length]; while (SNAPPED.piece && GREENERY.kind === 'war'); GREENERY.tree = measure(FIRS[i]); GREENERY.at = clock; const {stay, start} = SPECIALS[GREENERY.kind]; GREENERY.stay = stay; hold(stay); start(GREENERY.tree); },
 });
 clicks({
   owl: lines('WHO?', 'WHO ASKED?', 'I VOTED.'),

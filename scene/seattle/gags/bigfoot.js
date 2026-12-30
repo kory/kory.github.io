@@ -1,5 +1,5 @@
 /* ---------- somebody large lives in the gap between two houses: out he strolls, stops for a look at you, and strolls back ---------- */
-const BIGFOOT = {gone: -99, x: 0}, bigfootArt = sheet(46, 46, 21, 42, (p, f) => {   // the famous walk, to the right: enormous shoulders, no neck, arms to the knees; f: 0 to 3 the stride, 4 stopping to look at you
+const BIGFOOT = {gone: -99, met: -99, x: 0}, bigfootArt = sheet(46, 46, 21, 42, (p, f) => {   // the famous walk, to the right: enormous shoulders, no neck, arms to the knees; f: 0 to 3 the stride, 4 stopping to look at you
   const s = [.9, .15, -.9, -.15, .75][f], C = K.BROWN, limb = (x0, y0, x1, y1, x2, y2, r, q) => { p.tube(x0, y0, x1, y1, r, r * .92, C, q); p.tube(x1, y1, x2, y2, r * .92, r * .84, C, q); };
   limb(5, -24, 7 + s * 4, -16.5, 6 + s * 8, -8, 2.7, 2); limb(-1, -13, 1 - s * 4, -7.5, -1 - s * 7, -2, 3.3, 2.2); p.ell(.6 - s * 7, -1, 4.6, 1.7, C, 2.4);                       // the far arm and leg
   p.tube(-1.4, -13, 1.6, -24, 5.8, 7.2, C, 4); p.ell(2, -26, 7.8, 4.8, C, 4.6); limb(-.6, -13, 2 + s * 4, -7.5, s * 7, -2, 3.6, 4.2); p.ell(1.8 + s * 7, -1, 5, 1.8, C, 4.6);   // a barrel of a body, big feet
@@ -22,6 +22,7 @@ function bigfoot(t, L) {
 }
 onto('houses', bigfoot);
 hintAt('bigfoot', 1, 'DID SOMETHING BIG JUST MOVE?', {passing: true});
-clicks({
-  bigfoot({n}) { BIGFOOT.gone = clock; takeTurns(n, ['YOU SAW NOTHING.', 'LOW CONFIDENCE DETECTION.', 'I AM JUST AN OUTLIER.']); },
+gag('bigfoot', {
+  minor: true, title: 'LOW CONFIDENCE DETECTION', on: () => clock - BIGFOOT.met < 2,
+  start({n}) { BIGFOOT.gone = BIGFOOT.met = clock; takeTurns(n, ['YOU SAW NOTHING.', 'LOW CONFIDENCE DETECTION.', 'I AM JUST AN OUTLIER.']); },
 });

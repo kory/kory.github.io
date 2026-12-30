@@ -53,6 +53,14 @@ const SCENE = {
   },
   mood: () => ({}), // mood(t): warp, a function that changes every colour
   nightfallen() {}, // the colours have just changed
+  // the weather (weather.js). raining(t): is it? 2 is a downpour, and then what is made of floods (a street, say) is under water before long. smooth: the materials that shine when they are wet, by number. haze: how many metres away things begin to fade in the rain, and where only shadows are left of them
+  raining: () => false,
+  windy: () => WEATHER.rain * (1 + WEATHER.flood * .5), // (t): how hard the wind blows. 0 is a breeze, 1 a gale, and 1.5 a storm: that is what comes with a flood
+  smooth: [],
+  floods: [],
+  haze: [150, 1500],
+  lost: /(?!)/, // whatever is behind the fog altogether, by name: nobody can click what they can't see
+  gap: () => null, // [x, row, how wide]: a hole in the clouds while it rains, where the sky shows through. It opens up as the rain goes
   drift: null, // [from, how far]: clouds go round once they have come this far. Otherwise as wide as the world
   ground: null, // {top, deep, takes, near}: the open ground that the sun warms by day: from which row, how many rows, and which materials. Shadows need none of it
   bend: () => .55, // (y): how far leaves at that height move in the wind
@@ -71,6 +79,8 @@ const SCENE = {
   // people and words
   greetings: ['HELLO!'],
   hello: ['ON IT!'], // what somebody says who has just been clicked into a gag that takes a while to begin
+  soaked: ['NOT IN THIS RAIN.'], // what they say when it is too wet for what they do (dry, gags.js)
+  book: '', // what the book of gags is kept under in the browser. Nothing: it is forgotten when the page is closed
   busy: ['NOT NOW.'], // what somebody says who has a gag of their own, while another one is on
   hosts: [],
   shy: /(?!)/, // hosts: who gives the hints, in order of preference. shy: names that don't glint or get mentioned

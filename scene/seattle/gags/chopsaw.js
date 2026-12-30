@@ -3,7 +3,7 @@ const SAWYER = {h: 18, top: K.RED, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, s
 // where he works: just outside the garage. As on the far side of the street
 const BENCH = [283, 250], OUTDOORS = route([[258, 242], [286, 242], [283, 250]]);
 // whoever comes out of the garage steps out from behind its wall, and has to fit under the door
-const inGarage = (L, draw) => within(278 - L, 296 - L, draw), stooped = o => o.low ||= {...o, h: 16, poses: null};
+const inGarage = (L, draw) => within(278 - L, 296 - L, draw), stooped = o => o.low ||= {...o, h: 16, bold: 1, poses: null};
 const sawArt = sheet(24, 22, 10, 19, (p, down) => {   // a stand with crossed legs, the table, and the arm with the blade. down: 0 up, 3 all the way through
   p.line(-5, 0, 4, -7, K.GREY, 4); p.line(5, 0, -4, -7, K.GREY, 5); p.box(-6, -8, 7, -7, K.INK, 4); p.box(-6, -9, 7, -8, K.GREY, 5); p.box(-6, -11, -5, -9, K.INK, 3);   // the fence
   const y = -15 + down * 1.4; p.tube(6, -9, 4, y + 1, .9, .8, K.INK, 4); p.ell(0, y, 3.3, 3.3, K.GREY, 6.4, 0, .4); p.put(0, y, K.INK, 3); p.poly([[-3.6, y], [-3.2, y - 2], [0, y - 4], [3.2, y - 2], [3.6, y]], K.GOLD, 5); p.box(2, y - 4, 5, y - 2, K.GOLD, 4); p.box(-5, y - 4, -2, y - 3, K.INK, 3);   // blade, guard, motor, handle
@@ -11,7 +11,7 @@ const sawArt = sheet(24, 22, 10, 19, (p, down) => {   // a stand with crossed le
 function chopping(t, L) {
   const s = SAWING, a = t - s.at; if (!playing(s, t)) return; const out = smooth(1.2, 3.6, a) * (1 - smooth(21.4, 23.6, a)), moving = out > 0 && out < 1; if (out <= 0) return;
   const at = OUTDOORS.at(out), inside = at.leg === 1, x = at.x - L, y = Math.round(at.y) + oy, now = CUTS.findIndex(c => a >= c && a < c + CUTTING), q = now < 0 ? 0 : (a - CUTS[now]) / CUTTING, down = now < 0 ? 0 : Math.round(3 * smooth(0, .3, q) * (1 - smooth(.75, 1, q))), done = CUTS.filter(c => a > c + CUTTING * .72).length, bench = Math.round(x) + 11;   // he wheels it out in front of him
-  if (NIGHT.level) light(288 - L, 230 + oy, 44, [1, .78, .48], .9 * out * NIGHT.level, y + 2);   // the bulb in the garage
+  if (NIGHT.lamps) light(288 - L, 230 + oy, 44, [1, .78, .48], .9 * out * NIGHT.lamps, y + 2);   // the bulb in the garage
   const man = pose(inside ? stooped(SAWYER) : SAWYER, moving ? footing(t * 1.1) : -1, person), draw = () => {
     place(man, x, y, a > 12 && moving && !inside ? 1 : a > 12 && moving ? -1 : 1, L, down && t * 22 & 1 ? 1 : 0); groundedAt(y + 1, () => blit(sawArt(down), bench, y + 1, FLUT));
     if (!moving && a < 21) { const left = PLANK - done * 4; groundedAt(y + 1, () => { fill(bench - left + 3, bench + 3, y - 9, y - 8, folk(K.TAN, 6)); fill(bench - left + 3, bench + 3, y - 8, y - 7, folk(K.TAN, 3)); }); }   // what is left of the plank
@@ -24,6 +24,7 @@ function chopping(t, L) {
 onto('lawn', chopping, 2);
 const TODAY = () => oneOf(SAWING.deck, [true, false, false]);
 gag('garage', {
+  title: 'MEASURE ONCE, CUT TWICE', kind: () => playing(SAWING) ? '' : null,
   hello: 'RATTLE RATTLE!', where: ['lawn'], hint: 'WONDER WHAT IS IN THAT GARAGE.', on: () => playing(SAWING) || playing(STANDOFF), during: e => say(playing(SAWING) ? 'VRRRRR!' : 'HONK HONK!', e.n),
   when: () => playing(SAWING) || playing(STANDOFF) || !shutter.open && !GARAGE.out && !engaged(['lawn']) && TODAY(), otherwise: e => { shutter.secs = 10; rollOut(e); },
   start() {

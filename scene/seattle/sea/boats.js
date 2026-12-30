@@ -15,7 +15,7 @@ function ferry(t, L, wtop) { ages(t, () => ferryToday(t, L, wtop), () => { const
 function ferryToday(t, L, wtop) {
   const [x, d] = shuttle(t, 412, -1, .63), X = x - L, y = wtop + 13 + bobbing(t); if (!onScreen(X, 40, 64)) return; zoneAt('ferry', X, y, 29, 18, 2); cast(FERRYBOAT, X, y, 1);
   speckle(X - d * 28, y, 22, ink(FERRY, 6), {gaps: [.4, .4], l: [8, 2], tick: t * 3 | 0, zig: true, back: d > 0}); speckle(X - 27, y + 1, 54, ink(FERRY, 7), {gaps: [.55, .55], seed: 13, tick: t * 2 | 0});
-  const n = NIGHT.level; if (n) {                    // the car deck, lit from end to end, and its light on the white hull and the water
+  const n = NIGHT.lamps; if (n) {                    // the car deck, lit from end to end, and its light on the white hull and the water
     stain(HULLSHINE, X, y, blend(DAY.folk[1 + K.SNOW * 8 + 6], WARMTH, 5), n, false); stain(DECKSHINE, X, y, WARMTH, n, false);
     for (let j = 2; j < 9; j++) speckle(X - 25 + Math.round(Math.sin(t * 2 + j) * 1.4), y + j, 50, WARMTH, {gaps: [.78, .78], l: [(9 - j) * n, (9 - j) * n], seed: j * 7, tick: t * 3 | 0});
   }
@@ -59,7 +59,7 @@ function heel(X, y, list, half, up) {                // a ship heeling over, one
 function freighter(t, L, wtop) { ages(t, () => freighterToday(t, L, wtop), () => { oldShip('schooner', freighterX(t, L), wtop + 6 + (Math.sin(t * .32) > .7 ? 1 : 0), t); }); }
 function freighterToday(t, L, wtop) {                     // slow, enormous, and in no hurry
   const X = freighterX(t, L), [lift, list] = heave(t), y = wtop + 6 + (Math.sin(t * .32) > .7 ? 1 : 0) - lift; if (!onScreen(X, 54)) { OVERBOARD.length = 0; return; } zoneAt('freighter', X, y, 44, 17, 2); blit(freighterArt(OVERBOARD.filter(o => t >= o.at).length), X, y, FAINT);
-  stain(BRIDGESHINE, X, y, WARMTH, NIGHT.level, false);
+  stain(BRIDGESHINE, X, y, WARMTH, NIGHT.lamps, false);
   shipLights(t, X, y, 2, FREIGHTLIGHTS); speckle(X - 47, y + 1, 91, ink(SIDE, 7), {gaps: [.5, .5], l: [6, 6], seed: 43, tick: 40 + (t * 2 | 0), zig: true}); streak(X + 42, y - 1 + (t * 3 & 1), X + 46, y + 1, ink(WHITE, 7), 9);   // the bow wave
   stream(t, 7, .22, (q, i) => { puff(X - 21 - q * 11, y - 16 - q * 6, 1 + q * 3, 1 + q * 2, ink(SIDE, 3), 6 * (1 - q)); });
   heel(X, y, list, 48, 26);

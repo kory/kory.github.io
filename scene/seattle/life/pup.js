@@ -19,11 +19,12 @@ function pupFrenzy(t, L) {
   stream(t, 9, 3, (g, j) => { put(X - d * (9 + g * 16 + j), Y - g * 7, folk(K.TAN, 4), (1 - g) * 12 | 0); }); zoneAt('pup', X, Y - hop, 12, 18, 2); const p = pup(t * 22 & 7, false); throwShade(p, X, Y, d, L); groundedAt(Y, () => cast(p, X, Math.round(Y - hop), d));
 }
 function pupRun(t, L) {
-  behindNearer(() => thrilled(t) ? pupFrenzy(t, L) : pupStroll(t, L));   // the angel and the birdbath stand nearer to us
+  if (hiding(4.2, 3.4) < 1) behindNearer(() => thrilled(t) ? pupFrenzy(t, L) : pupStroll(t, L));   // the angel and the birdbath stand nearer to us
 }
 function pupStroll(t, L) {
   const {k, from: [, x0, y0], to: [, x1, y1]} = legAt(ROUTE, t % 26), run = runaway(t), still = x0 === x1 && !run, e = lerp(k, smooth(0, 1, k), .5), X = lerp(lerp(x0, x1, e), run ? run.x - run.d * 27 : 0, run ? run.near : 0) - L, a = ago('pup'), Y = lerp(lerp(y0, y1, e), run ? run.y : 0, run ? run.near : 0) + oy - (a < .9 ? Math.abs(Math.sin(a * 7)) * 6 : 0), d = still ? (x0 > 300 && x0 < 440 ? -1 : 1) : run ? run.d : Math.sign(x1 - x0), f = Math.floor(still ? t * (a < 2 ? 14 : 8) : Math.abs(run ? t * 60 : lerp(x0, x1, e)) / 3.2) & 7;
-  if (!onScreen(X, 24)) return; 
+  const off = hiding(4.2, 3.4); if (off) { const x = lerp(X, 454 - L, smooth(0, .8, off)), y = lerp(Y, H + 30, off); if (off < 1) { zoneAt('pup', x, y, 12, 18, 2); const p = pup(t * 14 & 7, false); throwShade(p, x, y, x < 454 - L ? 1 : -1, L); groundedAt(y, () => cast(p, x, Math.round(y), (454 - L >= X) === HOMETIME.rain ? 1 : -1)); } return; }   // after the rest of the family, and in
+  if (!onScreen(X, 24)) return;
   if (!still) stream(t, 5, 3, (g, j) => { put(X - d * (9 + g * 12 + j), lerp(y0, y1, e) + oy - g * 5, folk(K.TAN, 4), (1 - g) * 11 | 0); });   // kicked-up dirt
   zoneAt('pup', X, Y, 12, 18, 2); const p = pup(f, still); throwShade(p, X, lerp(y0, y1, e) + oy, d, L); cast(p, X, Y, d);
 }

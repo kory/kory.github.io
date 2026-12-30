@@ -8,6 +8,7 @@ function render(t) {
   if (!gl || gl.isContextLost()) return;
   const view = lookingAt();
   night(t);
+  weather(t);
   lookUp(t, view.L);
   ZONES = [];
   DRAWN = [];
@@ -18,11 +19,14 @@ function render(t) {
   wipe();
   SCENE.paint(t, view);
   whoStands(t);
+  if (WEATHER.rain > .5) ZONES = ZONES.filter((z) => !SCENE.lost.test(z.name));
   lightUp();
   paintingOn(LAYER.after);
+  rainOver(t, view);
   FOOT = deepAt(1900); // from here on, in front of everything
   drawOnto('light', t, view.N);
   reactions(t);
+  keepCount();
   FOOT = null;
   show();
 }

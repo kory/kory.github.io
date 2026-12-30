@@ -60,6 +60,7 @@ afoot(t => {
   return all;
 });
 gag('eats', {
+  title: 'SOMEBODY ORDERED FRIES', kinds: {door: 'LEFT AT THE DOOR', blocked: 'BLOCKING CALL'}, kind: () => STANDOFF.at > DINNERSTOP.at ? 'blocked' : 'door',
   hello: 'I THINK THIS IS THE HOUSE.', where: ['road', 'lawn'], rides: EATSCAR, hint: 'SOMEBODY ORDERED FRIES AGAIN.', hinted: {passing: true}, on: () => clock < DINNERSTOP.at + DINNERSTOP.stay || playing(STANDOFF), during: ['IT IS NOT MY FOOD.', 'I ATE ONE FRY. FOR QUALITY.'],
   start: ({z}) => dropFood(z.x0),
 });
@@ -91,6 +92,7 @@ const rideUp = () => summon(freshPick(RIDECARS), x => giveRide(x), ['road', 'law
 surprise(rideUp); surprise(() => NIGHT.level > .5 ? summon(EATSCAR, x => dropFood(x), ['road', 'lawn']) : rideUp());
 const DRIVERSAY = ['MY OTHER CAR IS ALSO A CAR.', 'I HAVE A 4.97. DO NOT ASK ABOUT THE .03.', 'WATER? GUM? CRYPTO ADVICE?', 'I DRIVE FOR BOTH. THEY DO NOT KNOW.'];
 gag(['uber', 'lyft'], {
+  title: 'FIVE STARS', kinds: {away: 'PICKUP', home: 'DROPOFF'}, kind: () => RIDE.home ? 'home' : 'away',
   hello: 'RIDE FOR... SOMEBODY?', where: ['road', 'lawn'], rides: RIDECARS, hint: 'SOMEBODY CALLED A CAR.', hinted: {passing: true}, clicks: [1, 2], on: () => clock < RIDESTOP.at + RIDESTOP.stay, before: [DRIVERSAY], during: DRIVERSAY, busy: DRIVERSAY,
   start: ({z}) => giveRide(z.x0),
 });

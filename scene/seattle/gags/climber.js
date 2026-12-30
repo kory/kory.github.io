@@ -17,8 +17,8 @@ const TOP = 1.8, ROUNDED = 30.8, UNDER_TREE = 8.2, onRound = q => { const {n, k,
 const fromDoor = g => { if (g >= TOP) return onRound(g); const down = (1 - g / TOP) * Math.max(40, H - oy - 395 + 30); return {x: 41 - down * .4, y: 395 + down}; }, wayOut = q => { const {n, k} = onRound(q); return lerp(ROUND[16 - n][0], ROUND[15 - n][0], k); };   // wayOut: the same spot on the way back, counted from the door
 const MOM = {h: 26, top: K.PLUM, leg: K.DENIM, skin: K.SKIND, hair: K.INK, long: 1, coat: 1}, CALLER = {g: 0, goal: 0, mode: 'in', at: 0, walked: 0, d: 1};
 function climberNow(t) {                             // moves the two of them along, and says where the girl is
-  const c = CLIMBER, m = CALLER, dt = clamp(t - c.last, 0, .2); c.last = t; const night = NIGHT.on, was = m.g;
-  // at nightfall: one last climb, wherever she was, and out comes her mother
+  const c = CLIMBER, m = CALLER, dt = clamp(t - c.last, 0, .2); c.last = t; const night = HOMETIME.on, was = m.g;
+  // at nightfall, or when it rains: one last climb, wherever she was, and out comes her mother
   if (night && !c.called) { c.called = true; if (c.q >= 20.2) c.q = Math.max(TOP, wayOut(c.q)); else if (c.q < TOP) c.q = TOP; Object.assign(m, {mode: 'out', goal: UNDER_TREE, at: 0}); }
   if (!night && c.called) { c.called = false; if (m.mode !== 'in') m.mode = 'back'; }
   const resting = c.q < 1.7, waiting = night && m.mode === 'out'; c.home = clamp(c.home + (night && resting ? dt : -dt) / 1.6, 0, 1.4);
@@ -27,7 +27,7 @@ function climberNow(t) {                             // moves the two of them al
   // the mother: out to the tree, a few words, and home right behind her daughter
   const g = c.q >= 20.2 ? wayOut(c.q) : resting && night ? TOP * (1 - c.home) : 99;
   if (m.mode === 'out') {
-    m.g = Math.min(m.goal, m.g + dt * (m.g < TOP ? 1 : .8)); if (m.g === m.goal && !m.at && c.q > 13.2 && !showtime()) { m.at = t; byThemselves([['mom', 'MILA! DOWN FROM THAT TREE! DINNER!'], ['girl', 'FIVE MORE MINUTES!', 3], ['mom', "I'M COUNTING TO THREE. ONE... TWO...", 5.2], ['girl', 'COMING, MOM!', 8.6]]); }
+    m.g = Math.min(m.goal, m.g + dt * (m.g < TOP ? 1 : .8)); if (m.g === m.goal && !m.at && c.q > 13.2 && !showtime()) { m.at = t; byThemselves([['mom', HOMETIME.rain ? 'MILA! DOWN FROM THAT TREE! IT IS POURING!' : 'MILA! DOWN FROM THAT TREE! DINNER!'], ['girl', 'FIVE MORE MINUTES!', 3], ['mom', "I'M COUNTING TO THREE. ONE... TWO...", 5.2], ['girl', 'COMING, MOM!', 8.6]]); }
     if (m.at && t - m.at > 9) { if (c.q < 20.2 && c.q > 13) c.q = 20.2; if (g + .36 <= m.goal) m.mode = 'follow'; }
   } else if (m.mode === 'follow') { m.g = Math.min(m.g, g + .36); if (m.g <= 0) m.mode = 'in'; } else if (m.mode === 'back') { m.g -= dt * .8; if (m.g <= 0) m.mode = 'in'; }
   if (m.mode === 'out' && c.home >= 1) m.mode = 'back'; if (m.mode === 'in') m.g = 0; m.moving = Math.abs(m.g - was) > 1e-4; if (m.moving) { m.d = m.g > was ? 1 : -1; m.walked += dt * 27; } else if (m.mode === 'out') m.d = 1;
@@ -50,3 +50,5 @@ clicks({
     say(how === 'sit' ? nextLine(['I AM KING OF THE TREE SEARCH!', 'I CAN SEE VASHON FROM UP HERE!', 'THIS IS MY BRANCH. DO NOT MERGE.', 'I FOUND THE GLOBAL MAXIMUM!'], 'girl up') : how === 'climb' ? nextLine(['CLIMBING THE GRADIENT!', 'DEPTH FIRST! DEPTH FIRST!', 'DO NOT TELL MY MOM.'], 'girl climbing') : nextLine(['LAST ONE TO THE TREE IS A LINEAR MODEL!', 'CANNOT TALK! TRAINING RUN!', 'FIVE MORE MINUTES! THAT IS LIKE, TEN EPOCHS!', 'I AM FASTER THAN YOUR WIFI!'], 'girl running'), n);
   },
 });
+// on their way home, one behind the other, for whoever can see it
+sighting('climber', {title: 'FIVE MORE MINUTES', kinds: {night: 'DINNER!', rain: 'IT IS POURING!'}, on: () => CALLER.mode === 'follow' && visible(zoneOf('girl')), kind: () => HOMETIME.rain ? 'rain' : 'night'});

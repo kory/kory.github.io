@@ -68,13 +68,15 @@ const brownout = t => { const a = t - DELIVERY.at; return !DELIVERY.hot && a > P
 // it only comes when it is sent for
 const CONVOY = {oneWay: true, wait: 18, speed: 58, draw: convoy, long: 319};
 onto('path', collection); onto('hands', myPrecious); onto('light', dimming);
-gag('kory', {
+gag('kory', { dry: true, soaked: 'GPUS AND WATER? ONLY IF IT IS LIQUID COOLING.',
   where: ['road', 'garden'],
   hint: `${TAP} THAT GUY 3 TIMES. HE NEEDS A GPU.`, clicks: 3, before: [speak], busy: speak, on: () => sentFor(CONVOY) || clock < DELIVERY.at + Math.max(DELIVERY.stay, PLUGGED + 5) || clock < MELT.at + MELT.stay,
   during(e) { if (GUEST.next.includes(CONVOY)) say('TRACKING SAYS: ANY SECOND NOW.', e.n); else if (!CONVOY.due && !playing(DELIVERY)) speak(e); },
   start({n}) { summon(CONVOY); say(PARCEL.home ? 'ONE MORE GPU. FOR THE KIDS.' : 'OK, FINE. I ORDERED A GPU.', n); hush(); },
 });
-gag('gputruck', {
+gag('gputruck', { 
+  title: 'THE MORE YOU BUY', kinds: {dark: 'LIGHTS OUT', hot: 'THERMAL THROTTLED SALMON'}, kind: () => DELIVERY.hot ? 'hot' : 'dark',
+  dry: true, soaked: 'WE DO NOT DO WATER COOLING THIS WAY.',
   where: ['road', 'garden'],
   rides: CONVOY, on: () => clock < DELIVERY.at + DELIVERY.stay, during: 'NOTHING TO SEE HERE. 24 GB OF NOTHING.',
   start({n, z}) {

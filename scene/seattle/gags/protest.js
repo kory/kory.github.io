@@ -34,7 +34,7 @@ const crowdAt = (t, late = 0) => { const p = PROTEST, a = t - p.at - late; retur
 /* the car. It stops right in front of them, there is a discussion, and then it goes back where it came from */
 const HEMMEDIN = {wait: 40, speed: 80, body: 72, long: 130, draw(x, y, bump, L) {
   const p = PROTEST, art = p.car ||= p.quarrel.car || freshPick(ORDINARY), a = clock - p.at, back = backedUp(clock), rolls = back > 0; if (p.sets === Infinity && ONROAD.shown > 40) argue(x);
-  driveBy('blocked', 22)(art, x + back, y, rolls || !playing(BLOCKADE) ? bump : 0, L); if (rolls) { const u = x + back + art.w - 14; sheen(u, y - 9, 7, 5, pack([255, 255, 240]), 12); if (NIGHT.level) torch(u, y - 9, 70, [.9, .9, .85], .8 * NIGHT.level, y + 1, -1); }   // the white lights that say: backwards
+  driveBy('blocked', 22)(art, x + back, y, rolls || !playing(BLOCKADE) ? bump : 0, L); if (rolls) { const u = x + back + art.w - 14; sheen(u, y - 9, 7, 5, pack([255, 255, 240]), 12); if (NIGHT.lamps) torch(u, y - 9, 70, [.9, .9, .85], .8 * NIGHT.lamps, y + 1, -1); }   // the white lights that say: backwards
   if (back > W + 160) nextUp(roadTime(clock));       // whoever is next waits until the last of them has gone
 }};
 const MARCHROUTE = closure();
@@ -61,6 +61,7 @@ afoot(t => {
   return all;
 });
 gag('activist', {
+  title: 'MOSTLY PEACEFUL', kind: () => playing(PROTEST) ? '' : null,
   where: ['road', 'garden', 'lawn'], clicks: [4, 6], rides: [HEMMEDIN, MARCHROUTE], hint: 'THE ONE WITH THE BLUE HAIR HATES EVERYBODY. ASK HER WHY.', hinted: {passing: true}, on: () => playing(PROTEST) || sentFor(MARCHROUTE), during: ['LOUDER! THEY CAN STILL THINK!', 'ARE YOU FILMING? FILM MY GOOD SIDE.', 'CHECK YOUR PRIVILEGE. AND YOUR MIRRORS.'], always() { HER.talks = clock; }, before: [OPINIONS], busy: OPINIONS,
   start({z, n}) {                                     // not before the last car has gone. She waits for that, and then the next one is theirs
     const x = middle(z) + lookingAt().N; play([[n, 'THAT IS IT. EVERYBODY INTO THE STREET!'], ...(busyRoad() ? [[n, 'AFTER THIS CAR. SAFETY FIRST.', 2.8]] : [])]); close(MARCHROUTE, .5, () => rally(x), ['road', 'garden', 'lawn']);

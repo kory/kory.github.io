@@ -39,7 +39,9 @@ function bunnyRescue(t, x, y) {                           // the rocket that goe
   if (BATTLE.hit < 3) { BATTLE.hit = 3; boom(x, y); UFO.at = Math.min(UFO.at, t - 7.3); } smoking(x, y, t, 14, i => [x + i * 3, y - i * 1.4]);
 }
 onto('sea', battle, 1); onto('offshore', goesUnder);
-gag('carrier', {
+gag('carrier', { 
+  title: 'TOP GUN: OFF BY ONE', kinds: {battle: 'WE COME IN PEACE', rescue: 'SAVING PRIVATE BUNNY'}, kind: () => playing(BATTLE) ? 'battle' : 'rescue',
+  dry: true,
   where: ['water', 'sky'],
   hint: `${TAP} THE CARRIER 3 TIMES. THEN LOOK UP.`, clicks: 3, on: () => playing(BATTLE) || clock - BATTLE.rescue < 3, during: 'WE ARE A LITTLE BUSY!',
   before: [({n}) => { if (playing(JET)) { say('ONE AT A TIME, PLEASE!', n); return; } JET.at = clock; takeTurns(n, ['CLEARED FOR TAKEOFF!', 'GRADIENT ASCENT!', 'SHOOOOM!']); }],
@@ -47,3 +49,4 @@ gag('carrier', {
   joins: () => clock - UFO.at > .5 && clock - UFO.at < 7,   // somebody is stealing a bunny
   joinIn({n}) { BATTLE.rescue = clock; BATTLE.hit = 0; play([[n, 'HANDS OFF OUR BUNNY!'], ['ufo', 'FINE! KEEP YOUR RABBIT!', 1.9], ['bunny1', 'THANK YOU FOR YOUR SERVICE.', 4.2]]); },
 });
+sighting('jet', {minor: true, title: 'GRADIENT ASCENT', on: () => playing(JET)});

@@ -46,6 +46,7 @@ function hose(x, y, far, fall, high, wet, much = 1) {                     // one
 const LADDERTRUCK = {wait: 13, speed: 84, body: 193, draw: ladderTruck, long: 210};
 drives(LADDERTRUCK);
 gag(['firetruck', 'firefighter'], {
+  title: 'FIREWALL', kinds: {drill: 'MAKE IT RAIN', call: 'MY GPU IS ON FIRE'}, kind: () => onCall('fire') ? 'call' : 'drill',
   hello: 'A REAL ONE! HANG ON!',
   where: ['road', 'lawn'],
   hint: `QUICK! ${TAP} THE FIRE TRUCK!`, hinted: {passing: true}, on: () => onCall('fire') || playing(ALARM), during: () => say(!onCall('fire') ? 'WEE-OO! WEE-OO!' : CALLOUT.coming ? 'MOVE! MOVE! MOVE!' : 'WE HAVE GOT THIS!', 'firetruck'),

@@ -20,6 +20,7 @@ function growhouse(t, L) {
 }
 onto('houses', growhouse);
 gag('growhouse', {
+  title: 'GREEN COMPUTE',
   where: ['growhouse'], hint: 'WHY IS THAT WINDOW RED?', hinted: {first: 1, when: () => !!growing(clock)}, on: () => playing(GROWN), during: ['NOBODY IS HOME!', 'WE ARE ASLEEP!'],
   start({n}) {
     const g = growing(clock); if (!g) return false; const l = GROWS[g.pane]; Object.assign(GROWN, {at: clock, pane: g.pane}); l[5] = GROWN; l.pulled = clock;   // down with the shade, first of all

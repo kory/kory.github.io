@@ -11,11 +11,23 @@ const sitter = sheet(30, 40, 14, 26, (p, i, f) => {                            /
   if (f !== 4) { const x = Math.round(hand[0] + .6), y = Math.round(hand[1]) - 4; p.box(x, y, x + 5, y + 6, o.mug, 5.6); p.box(x, y, x + 5, y + 1, K.SNOW, 7); p.box(x + 1, y, x + 4, y + 1, K.BROWN, 2); p.box(x + 1, y + 1, x + 2, y + 5, o.mug, 7); for (const [a, b] of [[5, 1], [6, 2], [6, 3], [5, 4]]) p.put(x + a, y + b, o.mug, 5); p.ell(x, y + 3.4, 1.3, 1.2, K.SKINA, 6); /* a proper mug: coffee inside the rim, a shine, a handle */ }
 });
 const COOKIES = drawing(8, 2, 4, 1, p => { for (const x of [-3, -1, 1, 3]) p.put(x, 0, K.TAN, 4); for (const x of [-2, 0, 2]) p.put(x, -1, K.TAN, 5); p.put(0, -1, K.BROWN, 1); p.put(-3, 0, K.BROWN, 1); });
+// when it rains they take their coffee and go in, which is just behind us. in: how far they have got. Their voices still come from there
+const SIPPING = {last: 0}, STOOD_UP = PATIO.map((o, i) => ({h: 32 - i, top: o.top, leg: o.leg, skin: K.SKINA, hair: o.hair, bun: !i, long: i, bag: o.mug}));
+const patioDoor = o => { if (o.tall !== H) { o.tall = H; o.way = route([[o.x + 6 * o.d, o.y + 8], [o.x + 14 * o.d, H - oy + 56]]); } return o.way; };
+afoot(t => {
+  const s = SIPPING, dt = clamp(t - s.last, 0, .2), rain = HOMETIME.rain; s.last = t;
+  return PATIO.flatMap((o, i) => {
+    const way = patioDoor(o), {long} = way; o.in = clamp((o.in || 0) + (rain ? t - DRIZZLE.began > 6.5 + i * 1.2 ? 26 : 0 : -26) * dt, 0, long); if (!o.in || o.in === long) return [];
+    const {x, y, d} = strides(way, o.in, !rain); return [{x, y, d, p: striding(STOOD_UP[i], o.in), name: 'patio' + i, tall: 32}];
+  });
+});
 function patio(t, L) {
-  PATIO.forEach((o, i) => { const X = o.x - L, Y = o.y + oy, q = (t + o.sip) % 11, a = ago('patio' + i), f = a < 2.6 ? 4 : q > 9.2 ? 2 : (t + i * 6) % 13 < 1.2 ? 3 : (t * 1.1 + i) % 3.7 < .16 ? 1 : 0; if (!onScreen(X, 20)) return; zoneAt('patio' + i, X, Y, 7, 21, 8); place(sitter(i, f), X + buzz(t + i * .02), Y, o.d, L); if (f !== 4 && f !== 2) stream(t, 5, .5, (q, k) => { dots(X + o.d * 9 + Math.sin(q * 7 + i) * 1.6, Y - 11 - q * 9, [[0, 0], [0, 1]], ink(WHITE, 7), (1 - q) * 13 | 0); }); });   // steam
+  PATIO.forEach((o, i) => { if (o.in) { if (o.in === patioDoor(o).long) zone('patio' + i, o.x - L - 6, H - 7, o.x - L + 6, H); return; } const X = o.x - L, Y = o.y + oy, q = (t + o.sip) % 11, a = ago('patio' + i), f = a < 2.6 ? 4 : q > 9.2 ? 2 : (t + i * 6) % 13 < 1.2 ? 3 : (t * 1.1 + i) % 3.7 < .16 ? 1 : 0; if (!onScreen(X, 20)) return; zoneAt('patio' + i, X, Y, 7, 21, 8); place(sitter(i, f), X + buzz(t + i * .02), Y, o.d, L); if (f !== 4 && f !== 2) stream(t, 5, .5, (q, k) => { dots(X + o.d * 9 + Math.sin(q * 7 + i) * 1.6, Y - 11 - q * 9, [[0, 0], [0, 1]], ink(WHITE, 7), (1 - q) * 13 | 0); }); });   // steam
   const px = 157 - L, py = 400 + oy; fill(px - 4, px + 5, py + 1, py + 2, ink(SLATE, 6)); spun(COOKIES, px, py, 0);   // cookies
 }
-gag('patio', {
+gag('patio', { 
+  title: 'ONE MORE EPOCH',
+  dry: true, soaked: ['THIS CUP IS HALF RAIN.', 'WE CAN SEE EVERYTHING FROM IN HERE, TOO.'],
   where: ['garden'],
   hint: 'THOSE TWO COULD USE 3 MORE COFFEES.', clicks: 3, on: () => playing(jitters), during: speak, before: [speak, 'OK, ONE MORE CUP.'],
   start() { jitters.at = clock; play([['patio0', 'ONE MORE EPOCH!'], ['patio1', 'I CAN SEE THROUGH TIME.', 1.4], ...(PARCEL.home < 2 ? [['patio1', 'DO NOT BUY THE SECOND GPU.', 4.8], ['kory', 'SO THE THIRD ONE IS FINE?', 7.6]] : [['patio1', 'DO NOT BUY THE SECOND GPU.', 4.8], ['kory', 'YOU COULD HAVE SAID THAT EARLIER.', 7.6], ['patio1', 'I DID. TOMORROW.', 10.6]])]); },

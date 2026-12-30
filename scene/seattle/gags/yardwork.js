@@ -43,10 +43,12 @@ function yard(t, L) {                                // the stripes he leaves, a
 }
 const TRIMMED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) < K.x || cell(AT.x * 7, AT.y * 5) > K.y) discard; solid(ink(v), v);`);   // from the ground up, and later leaf by leaf back into a bush
 onto('lawn', yard, -4);
-surprise(() => summon(YARDTRUCK, x => yardWork(x), ['road', 'lawn']));
+surprise(() => !HOMETIME.rain && summon(YARDTRUCK, x => yardWork(x), ['road', 'lawn']));
 const KENSAYS = ['RANDOM FOREST? THAT IS EXTRA.', 'I ONLY DO REAL TREES. NOT DECISION TREES.', 'GRASS IS JUST A GREEN GRADIENT.', 'I MOW IN BATCHES.'];
-gag('yardtruck', {
-  hello: 'PULLING OVER!', where: ['road', 'lawn'], hint: `THE LAWN GUY! ${TAP} THE TRUCK 3 TIMES.`, hinted: {passing: true}, clicks: 3, on: () => clock < YARDSTOP.at + YARDSTOP.stay, before: [KENSAYS], during: KENSAYS, busy: KENSAYS,
+gag('yardtruck', { 
+  title: 'HEDGE FUND', kinds: {bunny: 'BUNNY', llama: 'LLAMA', cube: 'CUBE', duck: 'DUCK'}, kind: () => YARD.shape,
+  dry: true, soaked: 'MOWING IN THIS? I WOULD NEED A BOAT.',
+  hello: 'PULLING OVER!', where: ['road', 'lawn'], hint: `THE LAWN GUY! ${TAP} THE TRUCK TWICE.`, hinted: {passing: true}, clicks: 2, on: () => clock < YARDSTOP.at + YARDSTOP.stay, before: [KENSAYS], during: KENSAYS, busy: KENSAYS,
   start: ({z}) => yardWork(z.x0),
 });
 clicks({ken: lines('MIND THE CLIPPINGS.', 'DROPOUT IS JUST LEAF BLOWING.', 'I HAVE A GREEN THUMB AND A RED MOWER.')});

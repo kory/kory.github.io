@@ -83,9 +83,28 @@ const builtFirst = async () => {
 const buildRest = () => {
   const next = MADE.find((it) => it.vert && !it.on);
   if (!next) return;
-  usable(next);
+  if (usable(next)) warmUp(next);
   setTimeout(buildRest, 50);
 };
+// built is not ready: the card does the last part of the work when a shader paints for the first time, and everything waits for that. So each of them paints nothing at all once, long before somebody asks for it
+function warmUp(it) {
+  if (it.layers !== LAYERS || !LAYER) return;
+  const { id, slots } = it.on;
+  washing();
+  for (const on of [LAYER.now, LAYER.after]) {
+    paintOn(on);
+    gl.useProgram(id);
+    for (const { unit } of Object.values(slots)) {
+      if (unit === undefined) continue;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, textured(RANDOM)); // anything but what is being painted on
+    }
+    if (slots.AREA) gl.uniform4iv(slots.AREA.at, NOTHING);
+    mixing('over');
+    quad();
+  }
+  gl.flush();
+}
 function usable(it) {
   if (it.on || it.first) return true;
   if (!it.id) {

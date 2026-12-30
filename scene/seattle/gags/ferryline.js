@@ -25,6 +25,7 @@ const uproar = () => {
 const toot = (words, e) => toots(words, z => middle(z) + 3, 1, [-4, 9], 7)(e);
 const remarks = e => toot(playing(KRAKEN) ? 'WE SAW NOTHING. FULL SPEED AHEAD.' : nextLine(REMARKS, e.n), e);
 gag('ferry', {
+  title: 'THE FERRY LINE', kinds: {police: 'NO CUTTING', delorean: 'A SHORTCUT'}, kind: () => LINE.scene,
   where: ['road'],                                       // calls the cars
   clicks: 3, before: [remarks], on: () => sentFor(LINE), during: remarks, busy: remarks,
   start(e) { INLINE.splice(0, 7, ...someCars(7)); LINE.long = lineLong(); LINE.art = INLINE[INLINE.length - 1]; LINE.told = false; LINE.scene = SCENES[LINE.round = (LINE.round ?? -1) + 1 & 1]; summon(LINE); toot('ALL CARS: LINE UP ON THE STREET!', e); const who = somebody(); if (who) say('UH OH. LOOK AT THE STREET. FERRY LINE!', who, 2); },

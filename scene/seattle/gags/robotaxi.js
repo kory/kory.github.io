@@ -16,7 +16,7 @@ const lineUp = (cars, from, a, x, y, bump, L, name) => {
 };
 const queueUp = () => someCars(3).map((art, i) => [art, 1.8 + i * 1.5]); let STUCK = queueUp();
 function selfDriving(x, y, bump, L) {
-  const a = clock - ROBOTAXI.at, met = a > -.4 && a < 40, n = NIGHT.level; if (met) lineUp(STUCK, 80, a, x, y, bump, L, 'stuck');
+  const a = clock - ROBOTAXI.at, met = a > -.4 && a < 40, n = NIGHT.lamps; if (met) lineUp(STUCK, 80, a, x, y, bump, L, 'stuck');
   if (met && a < BOARDING + 1) {                     // out of the grass, and then it just sits there
     const come = clamp((a + .4) / 1.4), go = clamp((a - BOARDING) / .8), hop = come < 1 ? Math.abs(Math.sin(come * TURN)) * 5 : go ? arch(go) * 9 : 0, f = come < 1 || go ? 3 : a % 5 < 2 ? 2 : Math.floor(clock * 5) & 1, X = lerp(x - 30, x - 17, come) + go * 40, Y = lerp(y + 19, y - 1, come) - go * 13;
     if (go < 1) { throwShade(bunny(2, f), X, Y + go * 13, 1, L); cast(bunny(2, f), X, Y - hop, 1); if (!go) zoneAt('crossing', X, Y, 7, 14, 2); }
@@ -30,6 +30,7 @@ function selfDriving(x, y, bump, L) {
 const SCAN = pack([120, 230, 255]), SCANNING = brush(`int i = 51 - AT.x; if (AT.y != i / 2 - 2) discard; float f = float(i), l = floor(7. * (.5 + .5 * sin(f * .7 - K.x)) * (1. - f / 56.) + bay(i, 0) - .5); if (l < 1.) discard; paint(C, l / 16.);`);   // the beam it looks along, in waves
 drives({wait: 15, speed: 72, body: 72, draw: selfDriving, long: 330});
 gag('robotaxi', {
+  title: '51% BUNNY',
   hello: 'REROUTING...', where: ['road'],
   hint: 'IS ANYBODY DRIVING THAT THING?', hinted: {passing: true}, on: () => clock < ROBOTAXI.at + ROBOTAXI.stay, during: 'STILL THINKING.',
   start({n, z}) {

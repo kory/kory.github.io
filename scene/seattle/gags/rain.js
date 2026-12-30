@@ -1,9 +1,60 @@
-/* ---------- click a cloud and it drizzles. Nobody opens an umbrella: this is Seattle ---------- */
-let drizzle = -99; function rain(t) {
-  const a = during(t - drizzle, 11, 1.2, 2); if (a > 0) for (let i = 0; i < 260 * a; i++) { const fast = 150 + cell(i, 120) * 70, y = (cell(i, 121) * H + t * fast) % H, x = mod(cell(i, 122) * W - y * .16, W); streak(x, y, x - .5, y + 3, ink(SLATE, 7), 7); }
+/* ---------- click a cloud and it rains for a while (weather.js does the rest). Nobody opens an umbrella: this is Seattle. The big ships can't see each other any more, and say so ---------- */
+const DRIZZLE = act(50, {began: -99, cleared: -99, next: 0, turn: 0, pours: false, told: false, wet: 0}), raining = t => playing(DRIZZLE, t) && (DRIZZLE.pours ? 2 : 1), RARELY = 1 / 8;   // pours: this time the street will be under water
+// once in a while it is raining already when somebody comes by
+if (!DEV && Math.random() < 1 / 15) { DRIZZLE.at = 0; DRIZZLE.pours = Math.random() < RARELY; rainedAlready(DRIZZLE.pours); }
+const FOGHORNS = ['freighter', 'ferry', 'carrier'], BLIND = ['HOOOOOOONK.', 'HOOOONK?', 'HOOOOOOOOOONK!', 'MARCO.', 'POLO.', 'HOOOONK. LOW CONFIDENCE AHEAD.'];
+onto('light', t => {
+  if (!raining(t) || !foggedIn() || t < DRIZZLE.next || showtime()) return; DRIZZLE.next = t + 6 + Math.random() * 3;
+  const out = FOGHORNS.filter(n => { const z = zoneOf(n); return z && onScreen(middle(z), -10); }); if (out.length) say(BLIND[DRIZZLE.turn % BLIND.length], out[DRIZZLE.turn++ % out.length]);
+});
+// it takes no talent to predict the weather here, and everybody wants the credit
+const ECHOES = [[/^person\d+0$/, 'SAME.'], [/^chicken$/, 'BAWK. SAME.'], [/^pup$/, 'WOOF. SAME.'], [/^lemonade$/, 'SAME! 50 CENTS.'], [/^(freighter|ferry|carrier)$/, 'HOOONK. SAME.'], [/^girl$/, 'ME TOO!'], [/^bunny\d$/, 'SAME.'], [/^robot$/, 'BEEP. SAME.'], [/^baseball1$/, 'ME TOO!'], [/^patio0$/, 'I SAID IT FIRST.']];
+function everyoneElse() {                            // all over the picture, one after the other, and nobody on top of anybody else
+  const said = []; for (const z of shuffled(ZONES)) {
+    const echo = ECHOES.find(([who]) => who.test(z.name)), x = middle(z); if (!echo || said.length > 9 || !onScreen(x, -24) || z.y0 < 12 || said.some(o => o.name === z.name || Math.abs(o.x - x) < 62 && Math.abs(o.y - z.y0) < 22)) continue;
+    said.push({name: z.name, x, y: z.y0, what: echo[1]});
+  }
+  return said.map(({name, what}, i) => [name, what, 2.9 + i * .16]);
 }
-onto('light', rain, -1);
+const FORECASTS = [
+  () => [['patio1', 'I PREDICTED THIS!', 1.2], ...everyoneElse(), ['kory', 'YOU AND EVERYONE ELSE.', 5]],
+  () => [['kory', 'MY WEATHER MODEL IS ONE LINE. RETURN RAIN.', 1.2], ['patio1', 'IS IT ANY GOOD?', 3.6], ['kory', 'STATE OF THE ART.', 5.2]],
+  () => [['patio1', 'RAIN. CALLED IT.', 1.2], ['picnic', 'YOU CALL IT EVERY DAY.', 2.8], ['patio1', 'AND LOOK AT MY ACCURACY.', 4.6]],
+  () => [['picnic', 'THE APP SAID SUN.', 1.2], ['kory', 'THE APP WAS TRAINED IN CALIFORNIA.', 2.9]],
+];
+// and there is a hole in the clouds, a sun break, as they say here. Click it, and that was it with the rain
+const sunBreak = () => [Math.round(home + W * .2) - lookingAt().L, W > H ? 38 : 134, 22];
+onto('light', t => {
+  if (raining(t) && WEATHER.rain > .5) zone('greysky', 0, 0, W, HORIZON + oy - 34);
+  if (raining(t) && foggedIn()) { const [x, y, wide] = sunBreak(); zone('sunbreak', x - wide, y - wide * .5, x + wide, y + wide * .5); } });
+// a flood: somebody has to say it, the rubber duck has waited for this all its life, and whoever walks along the kerb gets their share
+const LAKE = [[['kory', 'THE STREET IS NOW A DATA LAKE.'], ['patio1', 'I PREDICTED RAIN. NOT THIS.', 3.2]], [['kory', 'BUFFER OVERFLOW.'], ['picnic', 'DID YOU CLEAN THE STORM DRAIN?', 2.4], ['kory', 'IT WAS ON THE ROADMAP.', 4.8]], [['picnic', 'THE CAR IS FLOATING.'], ['kory', 'FLOATING POINT ERROR.', 2.6]]];
+const SOAKED = ['THANK YOU. VERY MUCH.', 'I WAS ALMOST DRY!', 'THAT WAS A FULL BATCH.', 'NOW I AM A WET LAB.'];
+onto('road', (t, L) => {
+  const {flood} = WEATHER; if (flood > .75 && !DRIZZLE.told && !showtime()) { DRIZZLE.told = true; byThemselves(freshPick(LAKE)); }
+  if (flood > .6 && t > DRIZZLE.wet && trafficSpeed() > .8 && !showtime()) { const x = ONROAD.turned ? ONROAD.shown - 40 : W - ONROAD.shown + 40, z = ZONES.find(z => /^person\d+$/.test(z.name) && Math.abs(middle(z) - x) < 26 && onScreen(middle(z), -20)); if (z) { DRIZZLE.wet = t + 12; say(nextLine(SOAKED), z.name, .5); } }
+  if (flood < .45) return; const X = SCENE.left - 30 + (t * 13 + 200) % (SCENE.wide + 60) - L, y = 325 + oy + (Math.sin(t * 2.1) > .3 ? 1 : 0); if (!onScreen(X, 10)) return; groundedAt(326 + oy, () => cast(DUCK, X, y, 1)); zoneAt('sailor', X, y, 6, 9, 2);
+});
+// as long as it rains the whole sky is one big cloud. Two clicks on that, and it pours, every time
+const sayUpThere = (text, {n, x, y}) => say(text, n, 0, 0, 0, [x, y]);
+gag('greysky', {
+  where: ['sky'], anytime: true, clicks: 2, hint: `NOT ENOUGH RAIN? ${TAP} THE SKY TWICE.`, hinted: {when: () => raining(clock) === 1}, before: [e => sayUpThere('MORE? REALLY?', e)],
+  on: () => DRIZZLE.pours && raining(clock), during: e => sayUpThere(nextLine(ARK), e),
+  start(e) { Object.assign(DRIZZLE, {pours: true, told: false, at: clock, stay: 80}); sayUpThere('FINE. YOU ASKED FOR IT.', e); },
+});
+const ARK = ['ANY MORE AND YOU WILL NEED AN ARK.', 'THIS IS THE MAXIMUM. EVEN FOR SEATTLE.', 'RATE LIMIT REACHED.'];
+hintAt('sunbreak', 1, `SEE THAT HOLE IN THE CLOUDS? ${TAP} IT.`, {first: 0, again: true});
 hintAt('cloud', 1, `SEATTLE TIP: ${TAP} A CLOUD.`);
 clicks({
-  cloud({n}) { drizzle = clock; takeTurns(n, ['DRIP. DROP.', 'CLOUD COMPUTING.', '100% CHANCE OF SEATTLE.']); say('UMBRELLA? WHAT UMBRELLA?', 'kory', 2.4); },
+  sailor: lines('FLOATING POINT, AT LAST.', 'I HAVE TRAINED FOR THIS IN A BIRDBATH.', 'QUACK. STREAMING NOW.', 'WHICH WAY TO THE SOUND?'),
+  cloud({n}) {
+    if (raining(clock)) return; if (dryGagOn() || engaged(['sky'])) { takeTurns(n, ['IN A MINUTE. THERE IS A SHOW ON.', 'I DO NOT RAIN ON PARADES.'], 0, 'waits'); return; }
+    DRIZZLE.at = clock;
+    DRIZZLE.began = clock; DRIZZLE.pours = Math.random() < RARELY; DRIZZLE.told = false; DRIZZLE.stay = DRIZZLE.pours ? 80 : 50; say(DRIZZLE.pours ? 'OH, THIS ONE IS A BIG ONE.' : 'DRIP. DROP.', n); if (!showtime()) byThemselves(freshPick(FORECASTS)());
+  },
+});
+sighting('weather', {title: 'SEATTLE WEATHER', kinds: {rain: 'DRIP. DROP.', flood: 'BUFFER OVERFLOW'}, on: () => raining(clock), kind: () => WEATHER.flood > .5 ? 'flood' : raining(clock) === 1 && WEATHER.rain > .9 ? 'rain' : null});
+gag('sunbreak', {
+  minor: true, title: 'FOUR MINUTES OF SUMMER', on: () => clock - DRIZZLE.cleared < 2,
+  start({n, cx, cy}) { DRIZZLE.at = clock - DRIZZLE.stay; DRIZZLE.cleared = clock; say('SUN BREAK!', n); sparkle(cx, cy + 6, 26, [16, 40], [1, 1.8]); if (!showtime()) byThemselves([['kory', nextLine(['EVERYBODY OUT! WE HAVE FOUR MINUTES.', 'FINALLY. SOME VITAMIN D REINFORCEMENT.', 'THE SKY HAS CONVERGED.']), 1.8]]); },
 });

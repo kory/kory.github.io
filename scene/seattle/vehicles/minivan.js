@@ -36,6 +36,7 @@ function slideDoor(t, vx, vy) {
   if (!inside) teddyTime(t, vx, vy, warm);
 }
 const vanArt = drawing(88, 40, 4, 34, p => { odyssey(p, 79); });
-clicks({
-  car6: swings(slider, 'BEEP BEEP!', 'CLUNK!'),
+gag('car6', {
+  minor: true, title: 'ONE LARGE TEDDY', on: () => slider.open,
+  start: swings(slider, 'BEEP BEEP!', 'CLUNK!'),
 });

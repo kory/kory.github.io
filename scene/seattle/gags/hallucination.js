@@ -12,7 +12,9 @@ function hallucinate(t) {                            // everything sways, and an
   const sign = 'HALLUCINATING' + '.'.repeat(1 + (t * 3 | 0) % 3), x = onGlass(W / 2 - 58 | 0), y = W > H ? 62 : 116; fill(x, x + 116, y, y + 26, lit(K.INK, 0), 13); spun(textArt(sign, 1 + K.PINK * 8 + 7), x + 4, y + 4, 0, 1.72, 2, DAY.folk); words('CONFIDENCE: 100%', x + 26, y + 18, lit(K.TEAL, 7));
 }
 onto('light', hallucinate, 1);
-gag('angel', {
+gag('angel', { 
+  title: 'HALLUCINATION',
+  dry: true,
   hint: `${TAP} THE ANGEL 3 TIMES. TRUST NOTHING.`, hinted: {first: 5}, clicks: 3, on: () => playing(dream), before: ['ASK ME ANYTHING.', 'ARE YOU SURE? ASK AGAIN.'],
   always({z, cx}) { sparkle(cx, z.y0 + 7, 28, [12, 22], [.9, 1.7], v => v - 4); },
   start({n}) { dream.at = clock; play([[n, 'THIS IS AN UNEDITED PHOTO. I AM 100% SURE.', .3], ['pup', 'MEOW!', 5.4], ['cat', 'WOOF!', 6], ['car7', 'I HAVE ALWAYS BEEN PURPLE.', 7.4], ['picnic', 'STRAWBERRY HAS TWO RS.', 10.6], ['kory', 'I HAVE ALWAYS HAD SIX FINGERS.', 13.4], ['patio1', 'AS CITED IN A PAPER I JUST MADE UP.', 16.2], [n, 'SORRY FOR THE CONFUSION!', dream.stay + .2]]); },

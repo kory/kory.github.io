@@ -16,3 +16,4 @@ function herobrine(t, L) {
 }
 onto('houses', herobrine);
 clicks({herobrine() { BRINE.at = -99; }});
+sighting('herobrine', {title: '/* REMOVED */', on: () => clock - BRINE.at < LINGERS && clock - BRINE.at > 3});

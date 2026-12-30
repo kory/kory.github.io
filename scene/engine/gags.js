@@ -15,8 +15,56 @@
      always(e) {...},                goes with every click: feathers, sparks
      joins: (e) => ..., joinIn,      it has a part in somebody else's gag: when, and what
      hint: 'WHAT IS THAT?', hinted   what somebody lets slip about it, and how (see hintAt)
+     minor: true,                    only a small one: it just happens (start), at any time and at the first click, without the golden box. It keeps nobody waiting, so it can't take the stage either
+     title: 'GREAT SCOTT',           what it is called in the book of gags, once it has been seen. It needs on for that. Without a title it isn't counted
+     kinds: {a: 'BY DAY', b: ...},   if it doesn't always go the same way: every way there is, and what that is called
+     kind: () => 'a',                which one it is this time. null: can't be told yet, or it isn't the real thing
    });
    Wherever words are asked for: a line, a list to go through by turns, or a function. e: see clicks ---------- */
+// the book: which gags have been seen, and in which variations. The engine watches what is on, so it doesn't matter who set it off, or whether it began all by itself. It is kept for the next visit, if the scene has a name for it (SCENE.book)
+const GAGBOOK = { seen: {}, news: [] }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
+  kindsOf = (g) => Object.keys(g.kinds || { '': '' }),
+  seenIn = (g) => kindsOf(g).filter((k) => GAGBOOK.seen[g.name]?.includes(k)),
+  // something that is worth counting, though it isn't clicked into motion here: {title, on, minor, kinds, kind}
+  sighting = (name, what) => {
+    if (DEV && what.title && !what.on) throw new Error(name + ' has a title, but nobody can tell when it is on');
+    GAGS.push(Object.assign(what, { name }));
+  };
+function jotDown(name, kind) {
+  (GAGBOOK.seen[name] ||= []).push(kind);
+  try {
+    if (!DEV && SCENE.book) localStorage.setItem(SCENE.book, JSON.stringify(GAGBOOK.seen));
+  } catch { /* then it is only for today */ }
+}
+// whether anything has ever been clicked into doing something is in there as well. From then on nobody needs to be told that it can be done, and .played on the page says so (the sign goes away)
+const triedIt = () => !!GAGBOOK.seen.click, showTried = () => cv.parentNode.classList.toggle('played', triedIt());
+// a variation counts from the moment it is clear which one it is. One can turn into another on the way: rain that becomes a flood is both
+function keepCount() {
+  for (const g of GAGS) {
+    if (!g.title || !g.on()) continue;
+    const kind = g.kind ? g.kind() : '';
+    if (kind === null || GAGBOOK.seen[g.name]?.includes(kind)) continue;
+    if (DEV && !kindsOf(g).includes(kind)) throw new Error(g.name + ' has no kind ' + kind);
+    g.found = true;
+    jotDown(g.name, kind);
+    for (const tell of GAGBOOK.news) tell(g, kind);
+  }
+}
+function recallGags() { // what was seen on earlier visits. Once everything is in, because only then the scene has said what the book is called (loop.js)
+  try {
+    if (!DEV && SCENE.book) Object.assign(GAGBOOK.seen, JSON.parse(localStorage.getItem(SCENE.book)));
+  } catch { /* nothing yet */ }
+  for (const g of GAGS) g.found = seenIn(g).length > 0;
+  showTried();
+}
+function forgetGags() { // and all over again
+  GAGBOOK.seen = {};
+  try {
+    if (!DEV && SCENE.book) localStorage.removeItem(SCENE.book);
+  } catch { /* there was nothing to forget */ }
+  for (const g of GAGS) g.found = false;
+  showTried();
+}
 const remark = (words, e) => {
   if (typeof words === 'function') words(e);
   else if (Array.isArray(words)) takeTurns(e.n, words);
@@ -24,6 +72,8 @@ const remark = (words, e) => {
 };
 const drawn = (clicks) =>
   typeof clicks === 'function' ? clicks() : Array.isArray(clicks) ? Math.floor(rnd(clicks[0], clicks[1] + 1)) : clicks;
+// dry: it needs fair weather, so it doesn't begin in the rain (soaked: what is said instead), and as long as it is on, it can't begin to rain (dryGagOn)
+const GAGS = [], dryGagOn = () => GAGS.some((g) => g.dry && g.on?.());
 const gag = (names, how) => {
   const g = { clicks: 1, before: [], where: null, ...how, counts: {} };
   const begin = (part, e, from = 1) => acting(g.where, () => gilded(from, 1, () => part(e)));
@@ -31,7 +81,13 @@ const gag = (names, how) => {
     const from = count.gold || 0;
     gilded(from, count.gold = count.n / count.of, words);
   };
+  sighting([names].flat()[0], g);
+  if (g.minor) { // no more than a click like any other, only that it is counted
+    for (const name of [names].flat()) CLICK[name] = g.start;
+    return;
+  }
   const click = (e) => {
+    if (g.dry && HOMETIME.rain) return remark(g.soaked ?? SCENE.soaked, e);
     if (g.when && !g.when(e)) return remark(g.otherwise, e);
     g.always?.(e);
     if (g.on?.()) return remark(g.during, e);

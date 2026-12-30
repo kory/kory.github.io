@@ -198,7 +198,7 @@ function passBy(layer, t) {
   const { floors, slide } = SCENE.footing, i = floors.findIndex((f) => f.layer === layer);
   if (i < 0) return;
   if (outNow.t !== t) {
-    const all = PEDESTRIANS.flatMap((who) => who(t) || []);
+    const all = PEDESTRIANS.flatMap((who) => unlessBroken(who, who, [t]) || []);
     outNow = { t, all, slopes: all.filter((o) => o.slope).map((o) => o.slope) };
   }
   const { to, shade: base, up = 0 } = floors[i], from = i ? floors[i - 1].to : -Infinity, { M, N } = lookingAt();

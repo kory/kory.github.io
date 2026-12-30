@@ -20,6 +20,7 @@ afoot(t => SCHOOLRUN.on.flatMap(k => {
   const {x, y, d} = strides(k.way, s, home); return [{x, y, d, p: striding(k.o, a * TROT), name: 'pupil' + k.i, tall: k.o.h, hop: up > 0 ? up * 7 : a * 5 & 1}];
 }));
 gag('schoolbus', {
+  title: 'SUPERVISED LEARNING', kinds: {there: 'ALL ABOARD', home: 'END OF EPOCH'}, kind: () => SCHOOLRUN.home ? 'home' : 'there',
   hello: 'STOP REQUESTED!', where: ['road', 'lawn'], hint: 'HERE COMES THE SCHOOL BUS!', hinted: {passing: true}, on: () => clock < BUSSTOP.at + BUSSTOP.stay, during: ['HI! HI! HI!', 'HI KORY!', 'WE LEARNED LONG DIVISION!'], always: ({cx, z}) => hearts(cx, z.y0),
   start: ({z}) => busStop(z.x0),
 });

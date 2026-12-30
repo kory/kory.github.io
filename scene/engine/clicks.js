@@ -94,8 +94,8 @@ const TAP = matchMedia('(pointer: coarse)').matches ? 'TAP' : 'CLICK',
     HINTS.push({ name, times, text, first: 99, ...more });
     HINTS.sort((a, b) => a.first - b.first);
   };
-// until the first click: somebody lets on that everything here can be clicked, and now and then something glints
-let tried = false, tellAt = .3, glintAt = .5;
+// until the first click that does something: somebody lets on that everything here can be clicked, and now and then something glints
+let tellAt = .3, glintAt = .5;
 const invite = () => {
   const near = ZONES.filter((z) => !z.inks && z.x0 > 12 && z.x1 < W - 12 && z.y1 < H - 4 && !SCENE.shy.test(z.name)),
     who = somebody();
@@ -120,7 +120,8 @@ let nudgeAt = 9, told = [];
 const nudge = () => {
   if (clock < nudgeAt) return;
   const open = HINTS.filter((h) =>
-      (!h.when || h.when()) && (h.gag ? h.again || !h.gag.found : (presses[h.name] || 0) < h.times) && zoneLike(h.name)
+      (!h.when || h.when()) && !(h.gag?.dry && HOMETIME.rain) &&
+      (h.gag ? h.again || !h.gag.found : (presses[h.name] || 0) < h.times) && zoneLike(h.name)
     ),
     fresh = open.filter((h) => !told.includes(h)),
     from = fresh.length ? fresh : open,
@@ -158,7 +159,7 @@ let chatAt = 4;
 // now and then somebody thinks out loud
 const chatter = () => {
   if (quiet()) return;
-  if (!tried) invite();
+  if (!triedIt()) invite();
   nudge();
   if (clock < chatAt) return;
   const near = ZONES.filter((z) => TALK[z.name] && z.x0 > 24 && z.x1 < W - 24);
@@ -172,8 +173,6 @@ const chatter = () => {
   chatAt = clock + rnd(12, 18);
 };
 function poke(x, y) {
-  if (!tried) cv.parentNode.classList.add('played');
-  tried = true;
   const z = findZone(x, y);
   if (!z) {
     SCENE.missed(x, y);
@@ -187,4 +186,8 @@ function poke(x, y) {
   if (DEV) STAGE.reacting = does && !does.gag ? n : null;
   if (does) does({ n, i, z, cx: middle(z), cy: (z.y0 + z.y1) / 2, x, y });
   if (DEV) STAGE.reacting = null;
+  if (does && !triedIt()) {
+    jotDown('click', '');
+    showTried();
+  }
 }

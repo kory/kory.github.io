@@ -9,5 +9,5 @@ function tableLamps(t, L) {                          // the lamps themselves, in
   x = 157 - L; y = 397 + oy; fill(x, x + 2, y - 4, y, ink(LAMP, 5), a); put(x, y - 5 - lift, ink(LAMP, 7), a); put(x, y - 5, ink(LAMP, 7), a); halo(x, y - 5, 17, 14, WARMTH, 7 * n);
 }
 function lantern(t, L) {
-  const l = 1 + Math.sin(t * 1.3) * .06, c = pack([255, 196, 108]), dusk = 4.5 + 2.5 * NIGHT.level; sheen(432 - L, 356 + oy, 36, 32, c, dusk * l); sheen(446 - L, 396 + oy, 50, 21, c, dusk * .45 * l);
+  const l = 1 + Math.sin(t * 1.3) * .06, c = pack([255, 196, 108]), dusk = 4.5 + 2.5 * NIGHT.lamps; sheen(432 - L, 356 + oy, 36, 32, c, dusk * l); sheen(446 - L, 396 + oy, 50, 21, c, dusk * .45 * l);
 }

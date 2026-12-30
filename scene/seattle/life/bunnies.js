@@ -1,5 +1,5 @@
 function cat(t, L) {
-  const X = 195 - L, Y = 421 + oy; if (!onScreen(X, 16) || Y > H + 12) return; const awake = ago('cat') < 3.5, f = Math.floor(t * (awake ? 3 : .8)) & 1; zoneAt('cat', X, Y, 11, 9, 6); stamp(catArt(awake, f), X, Y);
+  const off = hiding(.3, 1.5), X = 195 - L - off * off * 40, Y = 421 + oy + off * 16; if (off === 1 || !onScreen(X, 16) || Y > H + 12) return; const awake = off > 0 || ago('cat') < 3.5, f = Math.floor(t * (awake ? 3 : .8)) & 1; zoneAt('cat', X, Y, 11, 9, 6); stamp(catArt(awake, f), X, Y);
   if (!awake) stream(t, 2, .35, (q, i) => { if (q < .85) dots(X - 9 - q * 4, Y - 6 - q * 9, [[0, 0], [1, 0], [2, 0], [1, 1], [0, 2], [1, 2], [2, 2]], ink(WHITE, 6), 12 * (1 - q) | 0); });   // z z z
 }
 /* ---------- bunnies, munching: two on the grass by the street, two on the lawn on the right ---------- */
@@ -12,14 +12,16 @@ const bunny = sheet(22, 22, 10, 18, (p, i, f) => {   // round all over, with big
 });
 function bunnies(side, t, L) {                       // munch, two hops along, munch, two hops back; startled, they jump
   BUNNIES.forEach((o, i) => {
-    if (o.side !== side) return; const q = (t + i * 4.3) % 14, out = clamp(q - 6) - clamp(q - 13), hopping = out % 1 > 0, a = ago('bunny' + i), leap = a < .7 ? arch(a / .7) * 9 : 0, lifted = i === 1 ? abduction(t) : 0, X = (o.now = o.x + o.go * out) - L, Y = o.y + oy; if (!onScreen(X, 12)) return;
+    if (o.side !== side) return; const q = (t + i * 4.3) % 14, out = clamp(q - 6) - clamp(q - 13), hopping = out % 1 > 0, a = ago('bunny' + i), leap = a < .7 ? arch(a / .7) * 9 : 0, lifted = i === 1 ? abduction(t) : 0, X = (o.now = o.x + o.go * out) - L, Y = o.y + oy; if (!onScreen(X, 12)) return; const down = lifted ? 0 : hiding(1 + i * .8, 1.1); if (down) { lyingAt(Y, () => oval(X, Y, 7 * Math.min(1, down * 4), 2 * Math.min(1, down * 4), folk(K.INK, 1))); if (down < 1) groundedAt(Y, () => tucked(bunny(i, 2), X, Y + Math.round(down * 17), Y + 1, FLUT, Math.sign(o.go))); if (down < .5) zoneAt('bunny' + i, X, Y, 7, 13, 2); return; }   // it is a rabbit hole
     const d = Math.sign(o.go) * (q > 13 ? -1 : 1), f = lifted ? 2 : hopping || leap ? 3 : a < 3 || (t + i * 2.7) % 7 < 1 ? 2 : Math.floor(t * 5 + i) & 1, p = bunny(i, f), high = leap + Math.abs(Math.sin(out * TURN)) * 3 + lifted * 46;
     zoneAt('bunny' + i, X, Y - high, 7, 13, 2); throwShade(p, X, Y, d, L); groundedAt(Y, () => cast(p, X, Math.round(Y - high), d));
   });
 }
-function butterflies(t, L) { for (let i = 0; i < 4; i++) { const x = [60, 235, 340, 470][i] + Math.sin(t * .31 + i * 2) * 34 + Math.sin(t * 1.1 + i) * 6 - L, y = 268 + i * 34 + Math.sin(t * .8 + i * 3) * 11 + oy, f = Math.sin(t * 13 + i) > 0, m = [DAFF, LILAC, WHITE, TULIP][i]; put(x, y, ink(DARK, 1)); for (const k of [-1, 1]) { put(x + k, y - 1, ink(m, 6)); if (f) { put(x + k * 2, y - 1, ink(m, 5)); put(x + k * 2, y - 2, ink(m, 7)); } put(x + k, y, ink(m, 4)); } } }
+function butterflies(t, L) { if (fairWeather()) for (let i = 0; i < 4; i++) { const x = [60, 235, 340, 470][i] + Math.sin(t * .31 + i * 2) * 34 + Math.sin(t * 1.1 + i) * 6 - L, y = 268 + i * 34 + Math.sin(t * .8 + i * 3) * 11 + oy, f = Math.sin(t * 13 + i) > 0, m = [DAFF, LILAC, WHITE, TULIP][i]; put(x, y, ink(DARK, 1)); for (const k of [-1, 1]) { put(x + k, y - 1, ink(m, 6)); if (f) { put(x + k * 2, y - 1, ink(m, 5)); put(x + k * 2, y - 2, ink(m, 7)); } put(x + k, y, ink(m, 4)); } } }
 clicks({
   cat: dearly('PURRRRR...', 'YOU MAY PET ME ONCE.', 'I PUSHED IT OFF THE TABLE FOR SCIENCE.', 'FIVE MORE HOURS.'),
 });
 const NIBBLES = ['NOM NOM NOM.', 'WE ARE GREAT AT MULTIPLYING. EVEN MATRICES.', 'I ONLY EAT ORGANIC TOKENS.', 'IT IS A RABBIT HOLE. BRING SNACKS.'];
-gag('bunny', {where: ['garden', 'sky'], hint: `DON'T BOTHER THAT BUNNY 3 TIMES.`, hinted: {name: 'bunny1'}, clicks: 3, apart: true, on: () => playing(UFO), during: NIBBLES, before: [NIBBLES], always({z, cx}) { hearts(cx, z.y0); }, start({n}) { UFO.at = clock; hold(UFO.stay); takeTurns(n, NIBBLES); }});   // bother the same one three times, and somebody notices
+gag('bunny', { 
+  title: 'JUST TAKING A SAMPLE',
+  dry: true,where: ['garden', 'sky'], hint: `DON'T BOTHER THAT BUNNY 3 TIMES.`, hinted: {name: 'bunny1'}, clicks: 3, apart: true, on: () => playing(UFO), during: NIBBLES, before: [NIBBLES], always({z, cx}) { hearts(cx, z.y0); }, start({n}) { UFO.at = clock; hold(UFO.stay); takeTurns(n, NIBBLES); }});   // bother the same one three times, and somebody notices

@@ -16,13 +16,13 @@ const lampless = (lay) => {
     return lay === stamp ? DAYLAMPS.things : DAYLAMPS.folk;
   },
   layCar = (lay, art, x, y, d = 1) => {
-    if (NIGHT.level || clock - party < 14 || NIGHT.warp) lay(art, x, y, d);
+    if (NIGHT.lamps > .1 || clock - party < 14 || NIGHT.warp) lay(art, x, y, d);
     else blit(art, x, y, lampless(lay), d);
   };
 // on the road ahead, and on whoever is there: a long cone of light, the haze in it, and the lamp itself. It swells while the car is still out of the picture, or it would pop up at the edge
 // clear: how far it is to whoever drives in front. The haze ends there, softly, instead of running across them
 const headlamps = (x, y, [u, v] = [0, -8], clear = Infinity) => {
-  const n = NIGHT.level * smooth(0, 75, mirror ? mirror - x + 85 : W + 85 - x);
+  const n = NIGHT.lamps * smooth(0, 75, mirror ? mirror - x + 85 : W + 85 - x);
   if (!n) return;
   const X = x + u, Y = y + v, far = Math.min(130, clear - 1);
   torch(X, Y, 215, HEADLIGHT, 1.25 * n, y + 1);
@@ -31,6 +31,46 @@ const headlamps = (x, y, [u, v] = [0, -8], clear = Infinity) => {
   sheen(X - wide * .25, Y, wide, wide * .85, BEAM, 9 * n); // around the lamp, a little ahead of it: not on the car it belongs to, nor on the next one
   sheen(X - 1, Y, 4, 4, BEAM, 7 * n);
 };
+// water thrown up by the wheels: a little on a wet street, more in every puddle, and sheets of it in a flood. The box begins at the wheel, and it flies backwards. K: the time, how much, and which wheel
+const SPRAY = brush(`
+  float s = 0.; vec2 here = vec2(AT.x - 3, BIG.y - 1 - AT.y); int w_ = int(K.z);
+  for (int i = 0; i < 26; i++) {
+    float r = cell(i, 71 + w_), q = fract(K.x * (1.5 + r) + cell(i, 72 + w_)), far = (5. + cell(i, 73) * 16.) * (.5 + K.y * .6), high = (2.5 + r * 9.) * K.y; if (cell(i, 75 + w_) > .3 + K.y * .6) continue;
+    vec2 o = floor(vec2(q * far, 4. * high * q * (1. - q * .9))), off = here - o; float wide = q < .5 && K.y > .5 ? 1. : 0.; if (off.x >= 0. && off.x <= wide && off.y >= 0. && off.y <= wide) s = max(s, 1. - q * .5);
+  }
+  // in deep water it is a whole sheet, thick at the wheel and torn to drops further back
+  float u = here.x / (7. + 15. * K.y), top = K.y * 10. * sqrt(max(0., u)) * (1. - u * .7) * (.8 + .25 * sin(K.x * 7. - here.x * .35 + K.z) + .2 * sin(K.x * 11. - here.x * .9)); if (K.y > .9 && u > 0. && u < 1. && here.y < top && (cell(int(here.x - K.x * 46.) >> 1, int(here.y) + w_) * .6 + cell(int(here.x - K.x * 62.), int(here.y) * 3 + w_) * .4) > .16 + u * .62 - (1. - here.y / top) * .16) s = max(s, .62 + .3 * here.y / top);
+  if (s <= 0.) discard; solid(mix(C2, C, s), 0);`),
+  WHEELS = new Map();
+// where a vehicle touches the ground: the middle of every tyre, from the drawing itself
+const wheelsOf = (art) => {
+  if (WHEELS.has(art)) return WHEELS.get(art);
+  const { w, d, ox } = art, row = inked(art)[3] - 1, at = [];
+  for (let x = 0, from = -1; x <= w; x++) {
+    const on = x < w && d[row * w + x];
+    if (on && from < 0) from = x;
+    if (!on && from >= 0) {
+      if (x - from > 2 && x - from < 16) at.push((from + x) / 2 - ox);
+      from = -1;
+    }
+  }
+  WHEELS.set(art, at);
+  return at;
+};
+const trafficSpeed = () => clamp((roadTime(clock) - roadTime(clock - .1)) / .1); // how fast the traffic goes just now, 0 to 1: it may be braking, or standing
+function splashes(art, x, y, L) {
+  const { wet, flood } = WEATHER;
+  if (wet < .15) return;
+  const fast = trafficSpeed();
+  if (fast < .1) return;
+  wheelsOf(art).forEach((u, i) => {
+    const X = x + u,
+      much = fast * (.28 * wet + .62 * puddleAt((mirror ? mirror - X : X) + L, y) + 1.15 * flood),
+      wide = Math.ceil(16 + much * 20),
+      tall = Math.ceil(5 + much * 12);
+    SPRAY(X - 1, y + 1 - tall, wide, tall, { c: ink(WHITE, 7), c2: ink(SLATE, 5), k: [clock % 512, much, i * 5, 0] });
+  });
+}
 let REARS = []; // where the cars in the same row end, those that have been drawn so far
 const driveBy = (name, tall, lay = stamp, tail) => (art, x, y, bump, L) => {
     const top = y - Math.max(tall, art.oy - inked(art)[2]), left = mirror ? mirror - x - art.w + 12 : x;
@@ -47,6 +87,7 @@ const driveBy = (name, tall, lay = stamp, tail) => (art, x, y, bump, L) => {
         x - Math.max(-Infinity, ...REARS.filter((rear) => rear < x + 8)),
       );
       REARS.push(x + art.w - 12);
+      splashes(art, x, y, L);
     });
   },
   neighbour = (...how) => driveBy(SCENE.commuter, 22)(...how);
@@ -119,7 +160,7 @@ const tails = new Map(),
   };
 const BRAKES = pack([255, 58, 44]);
 function tailLights(x, y, [u, v]) { // on whenever they drive, and brighter while somebody has pulled them over
-  const n = NIGHT.level;
+  const n = NIGHT.lamps;
   const a = clock - road.stop.at,
     brake = a >= 0 ? during(a, road.stop.stay, .2, .3) : 0,
     on = .55 + .45 * brake,

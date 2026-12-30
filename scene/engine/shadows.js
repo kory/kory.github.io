@@ -2,11 +2,17 @@
 const DUSK = pack([34, 20, 52]), WARM = pack([255, 150, 84]);
 const source = () => NIGHT.level > .5 ? SCENE.moon() : SCENE.sun()[0],
   gloom = () =>
-    NIGHT.level > .5 ? (2 * NIGHT.level - 1) * SCENE.moonlight.shadows : (1 - 2 * NIGHT.level) * SCENE.sunlight.shadows; // where the light comes from. The moon's are softer than the sun's, and between the two there are none at all. Those of all other lights: lights.js
+    clearSky() *
+    (NIGHT.level > .5 ? (2 * NIGHT.level - 1) * SCENE.moonlight.shadows : (1 - 2 * NIGHT.level) * SCENE.sunlight.shadows); // where the light comes from. The moon's are softer than the sun's, and between the two there are none at all. Those of all other lights: lights.js
 // the same two that throw the shadows shine on whatever stands in their way (lights.js), and one takes over from the other as the night falls. What each is like: sunlight and moonlight, scene.js.
 // The sun is low, and behind everything: it only catches edges. The moon is high, and shines on the ground and on every slope
 // where the moon is on the screen: she comes up as the night falls
 const moonRow = () => Math.round(lerp(SCENE.horizon + oy + 14, W > H ? 52 : 118, NIGHT.level));
+// where in the scene the light is, [x, row]: the sun, and after dark the moon. For whatever shades itself, like a cloud
+const lightSpot = () => {
+  const [x, row] = SCENE.sun();
+  return [lerp(x, SCENE.moon(), NIGHT.level), lerp(row, moonRow() - oy, NIGHT.level)];
+};
 const shines = (
     x,
     seen,
@@ -18,16 +24,21 @@ const shines = (
   highUp = (row) => Math.atan((SCENE.horizon - row) / LENS) / TURN * 360; // for whatever stands where it is painted: how many degrees that is
 // As the night falls the sun goes down behind whatever there is, and its light with it. The moon only shines once she is up. In between it is dusk: nothing shines, but the sky still glows, and whatever stands in front of that is dark. low: how many rows the sun has sunk. What still shows of it is its upper edge
 casts((t, L) => {
-  const n = NIGHT.level, [x, row] = SCENE.sun(), { low, wide } = SCENE.sunlight;
+  const n = NIGHT.level, clear = clearSky(), [x, row] = SCENE.sun(), { low, wide } = SCENE.sunlight;
   return [
     shines(
       x - L,
       row - wide + low * n + oy,
       { ...SCENE.sunlight, high: SCENE.sunlight.high ?? highUp(row - wide + low * n) },
-      1 - smooth(.1, .6, n),
-      1 - smooth(.6, 1, n),
+      (1 - smooth(.1, .6, n)) * clear,
+      (1 - smooth(.6, 1, n)) * clear,
     ),
-    shines(SCENE.moon() - L, moonRow(), { ...SCENE.moonlight, high: SCENE.moonlight.high * smooth(.4, 1, n) }, smooth(.55, 1, n)),
+    shines(
+      SCENE.moon() - L,
+      moonRow(),
+      { ...SCENE.moonlight, high: SCENE.moonlight.high * smooth(.4, 1, n) },
+      smooth(.55, 1, n) * clear,
+    ),
   ];
 });
 const fan = (x, base) => clamp((x - source()) / (base - SCENE.horizon), -2.2, 2.2);
@@ -106,7 +117,7 @@ function shadeSheet(p, X) {
     return q;
   })();
   if (l >= .1) stain(map, X, map.first + oy, DUSK, l);
-  if (map.sunny && NIGHT.level < .5) stain(map.sunny, X, SCENE.ground.top + oy, WARM, 2);
+  if (map.sunny && NIGHT.level < .5) stain(map.sunny, X, SCENE.ground.top + oy, WARM, 2 * clearSky());
 }
 // a drawing used as a stain: the higher its paint, the more solid, times k
 const STAIN = brush(`float l = floor(float(sprite(AT)) * K.x); if (l < 1.) discard; paint(C, l / 16.);`),

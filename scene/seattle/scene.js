@@ -27,9 +27,10 @@ setting({
   paint(t, view) { paintFar(t, view); paintNear(t, view); },
   eachFrame() { const nudge = `translateY(${(clock * 1.25 & 1) * 6 - 3}px)`; if (arrow && nudge !== nudged) arrow.style.transform = nudged = nudge; },   // the arrow on the button below
   sunlight: {colour: [1, .56, .22], strong: 1.5, gilt: .55, fronts: .16, halo: 115},          // more red: more like a fire. gilt: how golden every edge gets
+  raining: t => raining(t), smooth: [STREET, WALK], floods: [STREET], haze: [260, 1500], lost: /^(sun|moon|star|peaks|cloud)\d*$/, gap: () => sunBreak(),      // fog up to the second row of houses. Of the ships only shadows are left
   sun: () => SUN, moon: moonX, mood: t => ({warp: playing(dream, t) ? trippy : null}),
   ground: {top: 244, deep: 40, near: 372, takes: kinds(GRASS, WALK, HEDGE, STREET, TULIP, DAFF, BLOOM, LILAC, LEAF)},
-  bend: y => y < 262 ? clamp((226 - y) / 80) * 2.4 : .55,   // tall trees lean most at the top
+  bend: y => y < 262 ? clamp((226 - y) / 80, 0, 1.25) * 2.4 : .55,   // tall trees lean most at the top
   pavements: [{y: 280, shade: 281, doorShade: 244}, {y: 364, shade: 346}], walk: [SOW - 60, SOWN + 120],
   // on foot. Both sides of the street are measured as on ours, so the other one is NARROW further up in the picture
   footing: {
@@ -45,9 +46,11 @@ setting({
   mind: (...who) => mindTheCar(...who), dress: (t, x, y) => ages(t, null, () => bowler(x, y)),   // hats in the 1920s
   places: ['growhouse', 'road', 'lawn', 'garden', 'water', 'sky'],   // lawn: the houses across the street, and what is in front of them. garden: ours
   road: {y: 317, from: 700, nearer: 3, kerb: {y: 304, gaps: long => gapsFor(long)}}, commuter: 'car10',
-  hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold',
+  book: 'seattle gags',
+  soaked: ['NOT IN THIS WEATHER.', 'HAVE YOU LOOKED UP?', 'RAIN CHECK. LITERALLY.', 'COME BACK WHEN IT HAS CONVERGED TO DRY.'],
+  hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|greysky|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold, .tally',
   mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|yardtruck|boxtruck|blocked|activist|flag|sail|watertaxi|uber|lyft|eats|dinners|rides|rows)/,
   thinks(name) { if (name === 'baby') poked.baby = clock; },
-  missed(x, y) { if (y < HORIZON + oy - 62) burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); },   // empty sky: a shooting star
+  missed(x, y) { if (y < HORIZON + oy - 62 && !raining(clock)) burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); },   // empty sky: a shooting star
 });
 Object.assign(WINDOWS, {dim: t => brownout(t), front: [217, 246], nobody: l => potted(l) || l === CALLOUT.pane || CALLOUT.kind && l[0] === CALLOUT.pane?.[0] || (playing(RAGER) || TEEN.out) && atTheParty(l) || playing(BROKEN) && l === LIGHTS[BROKEN.pane]}); SUNSET.rise = 36; FLIGHT.water = {row: () => HORIZON + oy, free: x => freeWater(x)}; Object.assign(SWARM, {near: [346, 62], far: [252 + NARROW, 22]});

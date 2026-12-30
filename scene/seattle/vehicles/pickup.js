@@ -16,6 +16,7 @@ function tailgate(t, tx, ty) {
 }
 /* ---------- at the kerb, and driving by ---------- */
 const truckArt = drawing(92, 42, 4, 36, p => { truck(p, 82, GREEN); });
-clicks({
-  car7: swings(gate, 'TIMBER!', 'CLUNK!'),
+gag('car7', {
+  minor: true, title: 'TIMBER!', on: () => gate.open,
+  start: swings(gate, 'TIMBER!', 'CLUNK!'),
 });

@@ -31,6 +31,7 @@ function amazon(x, y, bump, L) {
 drives({wait: 13, speed: 76, body: 98, long: 130, draw: amazon});
 onto('lawn', boxPile);
 gag('amazon', {
+  title: 'SAME DAY REGRET',
   hello: 'YOUR PACKAGE IS 1 STOP AWAY.', where: ['road', 'lawn'],
   hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: () => clock < AMAZON.at + AMAZON.stay, during: 'PLEASE SIGN FOR ALL OF IT.',
   start({n, z}) {

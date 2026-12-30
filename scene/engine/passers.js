@@ -110,7 +110,10 @@ function walkers(side, t, L) {
         go: slide ? go + far.gather * Math.abs(to - from) : go,
       };
     };
-    const ahead = (o, make, f, ...how) => once(o.ahead ||= {}, [f, ...how].join(), () => make(o, f, ...how)),
+    const ahead = (who, make, f, ...how) => {
+        const o = dressed(who);
+        return once(o.ahead ||= {}, [f, ...how].join(), () => make(o, f, ...how));
+      },
       up = visit && !far.leaving;
     for (const [k, [off, o, pet, brings]] of w.who.entries()) {
       const { x, d, go: gone = go } = standAt(off, k),

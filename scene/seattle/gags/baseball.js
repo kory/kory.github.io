@@ -9,15 +9,15 @@ const player = sheet(32, 26, 16, 23, (p, i, pose, f) => {   // drawn facing left
   p.ell(0, -12.4, 2.9, 2.8, K.SKINA, 5.8, 0, .5); p.ell(.2, -14.6, 3, 1.6, cap, 5); p.box(-5, -14, 0, -13, cap, 3.4); eyes(p, [-2, 1], -12); if (pose === 'oops') p.box(-1, -11, 1, -9, K.RED, 4); else p.box(-1, -10, 1, -9, K.RED, 5);
   ARMS[pose].forEach(([a, b, c, d], k) => { const s = k ? 1 : -1; p.tube(Math.sign(a) * 2, -8.6, a, b, .9, .8, top, 5.6); p.tube(a, b, c, d, .8, .7, K.SKINA, 5.6); if (i && !k && pose !== 'windup' && pose !== 'thrown' && pose !== 'oops') p.ell(c, d, 1.9, 1.9, K.BROWN, 6); });
 });
-const GAME = {at: -99, kind: 'hit', n: 0, last: 0, done: false, to: null}, BROKEN = {at: -99}, LONG = {miss: 5, hit: 6.4, smash: 9.5}, EXCUSES = ['IT WAS THE DOG!', 'LEARNING RATE TOO HIGH!', 'WE OVERSHOT THE MINIMUM.', 'THAT ONE IS AN OUTLIER.'];
+const GAME = {at: -99, kind: 'hit', n: 0, last: 0, done: false, to: [397, 258]}, BROKEN = {at: -99}, LONG = {miss: 5, hit: 6.4, smash: 9.5}, EXCUSES = ['IT WAS THE DOG!', 'LEARNING RATE TOO HIGH!', 'WE OVERSHOT THE MINIMUM.', 'THAT ONE IS AN OUTLIER.'];
 const PANES = [[385, 223], [372, 223], [446, 223]].map(([x, y]) => LIGHTS.findIndex(l => l[0] === x && l[1] === y));
 function pitch(t, kind) { const n = GAME.n++; Object.assign(GAME, {at: t, kind, done: false, pane: PANES[n % 3], to: [386 + cell(n, 182) * 22, 254 + cell(n, 183) * 6]}); if (kind === 'smash') GAME.last = t; }
-// at nightfall they're called in; in the morning they come back out. True while there is no game
+// at nightfall, or when it rains, they're called in; afterwards they come back out. True while there is no game
 function dinner(t, L) {
-  const a = t - (NIGHT.on ? Math.max(NIGHT.at, TREATS.back) : NIGHT.at), i = DOORS.findIndex(d => d.x === 343); if (a < 0 || a > 7 && !NIGHT.on) return false; if (GAME.called !== NIGHT.at) { GAME.called = NIGHT.at; GAME.opened = false; if (NIGHT.on && a < 2) say('DINNER TIME!', 'door' + i, .8); else if (a < 2) say('BATTER UP!', 'baseball0', 6); }
-  if (!GAME.opened && a > (NIGHT.on ? 1.8 : 0) && a < 6) { openUp(i); GAME.opened = true; }
+  const a = t - (HOMETIME.on ? Math.max(HOMETIME.at, TREATS.back) : HOMETIME.at), i = DOORS.findIndex(d => d.x === 343); if (a < 0 || a > 7 && !HOMETIME.on) return false; if (GAME.called !== HOMETIME.at) { GAME.called = HOMETIME.at; GAME.opened = false; if (HOMETIME.on && a < 2) say(HOMETIME.rain ? 'RAIN DELAY! EVERYBODY IN!' : 'DINNER TIME!', 'door' + i, .8); else if (a < 2) say('BATTER UP!', 'baseball0', 6); }
+  if (!GAME.opened && a > (HOMETIME.on ? 1.8 : 0) && a < 6) { openUp(i); GAME.opened = true; }
   TEAM.forEach((o, i) => {                           // the nearest one is home first
-    const far = 1.4 + (o.x - 347) / 34, k = NIGHT.on ? clamp((a - 1) / far) : 1 - clamp((a - .8 - (2 - i) * .5) / far); if (k >= 1) return; if (k > .88) { throughDoor(DOORS.findIndex(d => d.x === 343), player(i, 'glove', 1 + (t * 9 & 1)), (k - .88) / .12, -1, L); return; } const X = lerp(o.x, 347, Math.min(1, k / .88)) - L, Y = Math.round(lerp(o.y, 249, Math.min(1, k / .88)) + oy), p = player(i, 'glove', k > 0 ? 1 + (t * 9 & 1) : 0), d = NIGHT.on ? 1 : -1;
+    const far = 1.4 + (o.x - 347) / 34, k = HOMETIME.on ? clamp((a - 1) / far) : 1 - clamp((a - .8 - (2 - i) * .5) / far); if (k >= 1) return; if (k > .88) { throughDoor(DOORS.findIndex(d => d.x === 343), player(i, 'glove', 1 + (t * 9 & 1)), (k - .88) / .12, -1, L); return; } const X = lerp(o.x, 347, Math.min(1, k / .88)) - L, Y = Math.round(lerp(o.y, 249, Math.min(1, k / .88)) + oy), p = player(i, 'glove', k > 0 ? 1 + (t * 9 & 1) : 0), d = HOMETIME.on ? 1 : -1;
     field(p, i, X, Y, d, L);
   }); GAME.at = t; GAME.kind = 'hit'; return true;
 }
@@ -54,7 +54,9 @@ function smashed(pane, L, a) {           // a jagged hole, and cracks running ou
 }
 onto('lawn', baseball);
 const swing = (what, kind) => ({n}) => { pitch(clock - .8, kind); say(what, n); };
-gag('baseball', {
+gag('baseball', { 
+  title: 'GRAND SLAM, SMALL WINDOW',
+  dry: true,
   hint: `THAT KID HITS HARD. ${TAP} THEM 3 TIMES.`, clicks: 3, where: ['lawn'], when: () => !timeOut(), otherwise: 'TIME OUT! ICE CREAM!', on: () => GAME.kind === 'smash' && clock - GAME.at < 9, during: EXCUSES,
   before: [swing('BATTER UP!', 'hit'), swing('SWING FOR THE FENCES!', 'hit')], start: swing('WATCH THIS ONE!', 'smash'),   // through a window
 });

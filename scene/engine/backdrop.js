@@ -1,9 +1,8 @@
 /* ---------- everything that stands still: a few big painted sheets, one behind the other, whose leaves rustle; and trees that bend ---------- */
-const wind = (x, t) => .5 + .5 * Math.sin(t * .6 - x * .012),
-  CLUMP = (() => {
-    const v = SMOKE.slice(0, 65536), o = [...v].sort((a, b) => a - b), lo = o[2000], hi = o[63000];
-    return v.map((q) => clamp((q - lo) / (hi - lo), 0, .999));
-  })();
+const CLUMP = (() => {
+  const v = SMOKE.slice(0, 65536), o = [...v].sort((a, b) => a - b), lo = o[2000], hi = o[63000];
+  return v.map((q) => clamp((q - lo) / (hi - lo), 0, .999));
+})();
 // which paints are made of these materials: a table to look them up in
 const kinds = (...list) => new Uint8Array(INKCOUNT).map((_, v) => v && list.includes(v - 1 >> 3)),
   LEAFY = kinds(FIR, HEDGE, LEAF),
@@ -29,6 +28,14 @@ const SHEETS = [],
     SHEETS.push(p);
     return p;
   };
+// how far the leaves at (x, y) of a painted sheet have been blown aside just now, in dots: for whatever sits in them, or hangs there. The same sum as in LAYERED. STORMY: how much further that is in a storm, at most, than in a breeze
+const STORMY = 6;
+const bentBy = (x, y, t) => {
+  const T = airTime(t), g = WIND.speed, gust = Math.max(0, Math.sin(T * .37 - x * .006));
+  const sway = (.5 + .5 * Math.sin(T * .6 - x * .012) + g * (.5 + .9 * gust) * (1 + Math.max(0, g - 1) * 1.6)) *
+    (.6 + .4 * Math.sin(T * 2.1 + x * .05));
+  return Math.floor(SCENE.bend(y) * Math.min(STORMY, sway) + .5);
+};
 // everything about a sheet on one texture: its paint, how deep it is, and, wherever a leaf could reach, which clump it stirs with
 function bake(p) {
   const { w, h, d } = p,
@@ -36,7 +43,7 @@ function bake(p) {
     all = new Uint8Array(w * h * 4),
     bends = Float32Array.from({ length: h }, (_, y) => SCENE.bend(y));
   for (let y = 0; y < h; y++) {
-    const reach = Math.floor(bends[y] + .999);
+    const reach = Math.ceil(bends[y] * STORMY);
     for (let x = 0; x < w; x++) {
       const i = y * w + x, v = d[i];
       let near = LEAFY[v];
@@ -66,7 +73,37 @@ function bake(p) {
   }
   p.front = deep.reduce((a, v) => Math.max(a, v), 0);
   p.sheet = texture('colour', w, h, all);
+  p.bytes = all;
   p.bends = texture('number', h, 1, bends);
+}
+// take a piece out of a painted sheet, all of the paints in which, between [x0, y0, x1, y1] in the world: a drawing of its own, that turns round (x, y). back() puts it where it was
+function liftOut(p, [x0, y0, x1, y1], which, x, y) {
+  if (!p.sheet) bake(p);
+  const w = x1 - x0, h = y1 - y0, art = new Sprite(w, h, x - x0, y - y0), part = new Uint8Array(w * h * 4), kept = [];
+  const all = (each) => {
+    for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) each((v + y0) * p.w + u + x0 + p.ox, v * w + u);
+  };
+  const paste = () => {
+    all((i, k) => part.set(p.bytes.subarray(i * 4, i * 4 + 4), k * 4));
+    update(p.sheet, x0 + p.ox, y0, w, h, part);
+  };
+  all((i, k) => {
+    if (!which[p.d[i]]) return;
+    kept.push([i, p.d[i], p.deep[i], ...p.bytes.subarray(i * 4, i * 4 + 3)]);
+    art.d[k] = p.d[i];
+    p.d[i] = p.deep[i] = 0;
+    p.bytes.fill(0, i * 4, i * 4 + 3);
+  });
+  paste();
+  const back = () => {
+    for (const [i, paint, deep, ...bytes] of kept) {
+      p.d[i] = paint;
+      p.deep[i] = deep;
+      p.bytes.set(bytes, i * 4);
+    }
+    paste();
+  };
+  return { art, back };
 }
 // how deep the painted backdrop is, dot by dot, worked out once from the bottom up: the ground lies flat, and whatever is on it stands where the ground below it ends
 function depths(p) {
@@ -92,21 +129,23 @@ function depths(p) {
 }
 const LEAFYINKS = texture('byte', INKCOUNT, 1, LEAFY.map((v) => v * 255));
 const LAYERED = shader(`
-uniform sampler2D SHEET, BENDS, INKS, LEAFYINKS; uniform ivec2 FROM; uniform float T, SLIDE; uniform int MORE;
+uniform sampler2D SHEET, BENDS, INKS, LEAFYINKS; uniform ivec2 FROM; uniform float T, SLIDE, GALE; uniform int MORE;
 int paintAt(vec4 q) { return int(q.r * 255. + .5) | int(q.b * 255. + .5) >> 4 << 8; }
 void main() {
   ivec2 at = P + FROM; vec4 here = texelFetch(SHEET, at, 0); int was = paintAt(here), v = was;
   if (here.a > 0.) {
-    float x = float(at.x), wind = .5 + .5 * sin(T * .6 - x * .012), sway = wind * (.6 + .4 * sin(T * 2.1 + x * .05));
-    int g = int(floor(texelFetch(BENDS, ivec2(at.y, 0), 0).r * sway + (here.a * 255. - 1.) / 254.));
-    if (g != 0) { int q = paintAt(texelFetch(SHEET, at - ivec2(g, 0), 0)); if (q == 0 || texelFetch(LEAFYINKS, ivec2(q, 0), 0).r > 0.) v = q; }
+    float x = float(at.x), sway = (.5 + .5 * sin(T * .6 - x * .012) + GALE * (.5 + .9 * max(0., sin(T * .37 - x * .006))) * (1. + max(0., GALE - 1.) * 1.6)) * (.6 + .4 * sin(T * 2.1 + x * .05));
+    int g = int(floor(texelFetch(BENDS, ivec2(at.y, 0), 0).r * min(sway, ${STORMY}.) + (here.a * 255. - 1.) / 254.));
+    // a leaf that has moved here is still as far away as it was
+    if (g != 0) { vec4 from = texelFetch(SHEET, at - ivec2(g, 0), 0); int q = paintAt(from); if (q == 0 || texelFetch(LEAFYINKS, ivec2(q, 0), 0).r > 0.) { v = q; here = from; } }
   }
-  if (v == 0 && was == 0) discard;
-  if (v == 0) { COLOUR = vec4(0); NOGLOW; } else paint(texelFetch(INKS, ivec2(v, 0), 0).rgb, 1.);
-  DEPTH = was == 0 ? vec4(0) : depthOf((int(here.g * 255. + .5) | (int(here.b * 255. + .5) & 15) << 8) + MORE, vec2(SLIDE, 0), v);
+  if (v == 0) discard;   // and where one has gone, whatever is behind it shows
+  paint(texelFetch(INKS, ivec2(v, 0), 0).rgb, 1.);
+  DEPTH = depthOf((int(here.g * 255. + .5) | (int(here.b * 255. + .5) & 15) << 8) + MORE, vec2(SLIDE, 0), v);
 }`);
 function layer(p, shift, t) { // foliage rustles in small clumps; everything else holds still
   if (!p.sheet) bake(p);
+  p.top = oy; // the row where it begins
   const left = Math.round(cx - W / 2) - dotAt(-shift) + p.ox;
   flush();
   BEHIND.front = Math.max(BEHIND.front, p.front + (oy + 64 << 1));
@@ -117,7 +156,8 @@ function layer(p, shift, t) { // foliage rustles in small clumps; everything els
     INKS: liveInks(LUT),
     LEAFYINKS,
     FROM: [left, -oy],
-    T: t,
+    T: airTime(t),
+    GALE: WIND.speed,
     MORE: oy + 64 << 1,
     SLIDE: pastDot(-shift),
   }, [
@@ -188,15 +228,16 @@ function rest(T) {
 }
 // where a dot of a tree is just now, in this wind: from the foot of the trunk, y upwards negative. For the tree, and for its shadow (shadows.js)
 const INTHEWIND = `
-layout(location = 0) in vec4 DOT; uniform sampler2D JOINTS; uniform float T, WIND;
+layout(location = 0) in vec4 DOT; uniform sampler2D JOINTS; uniform float T, WIND, GALE;
 // how much the wind turns one joint. Whatever grows on it turns along
-float sway(int i) { vec4 q = texelFetch(JOINTS, ivec2(i, 1), 0); return (WIND * .016 + sin(T * (1.1 + q.x * .1) + q.y) * .012) * (7. - q.z) * .55; }
+float sway(int i) { vec4 q = texelFetch(JOINTS, ivec2(i, 1), 0); return (WIND * .016 * (1. + GALE * 1.5) + sin(T * (1.1 + q.x * .1) + q.y) * .012 * (1. + GALE * 1.6)) * (7. - q.z) * .55; }
 bool leaf() { return (int(DOT.w) & 8192) != 0; }
 vec2 inTheWind() {
   int me = int(DOT.x), i = me; float turn = 0.; for (int n = 0; n < 24; n++) { int up = int(texelFetch(JOINTS, ivec2(i, 0), 0).z); if (up < 0) break; turn += sway(i); i = up; }
   // from this joint down to the ground, adding up every piece of wood on the way
   vec2 tip = vec2(0), start = vec2(0); i = me; for (int n = 0; n < 24; n++) { vec4 b = texelFetch(JOINTS, ivec2(i, 0), 0); vec2 piece = vec2(cos(b.x + turn), sin(b.x + turn)) * b.y; tip += piece; if (i != me) start += piece; if (b.z < 0.) break; turn -= sway(i); i = int(b.z); }
-  return leaf() ? floor(tip + DOT.yz + .5) : floor(mix(start, tip, DOT.y) + vec2(DOT.z, 0));
+  return leaf() ? floor(tip + DOT.yz + GALE * vec2(sin(T * 5.3 + DOT.y * 1.9 + DOT.z * 2.7), sin(T * 4.1 + DOT.y * 2.3 - DOT.z) * .6) * (.5 + WIND * .35) + .5) :   // in a gale every leaf flutters as well
+    floor(mix(start, tip, DOT.y) + vec2(DOT.z, 0));
 }
 void dotAt_(vec2 at) { gl_PointSize = 1.; gl_Position = vec4((at + .5) / vec2(VIEW) * 2. - 1., 0, 1); }`;
 const TREE = shader(
@@ -240,8 +281,9 @@ function treeAt(T, X, Y, shift, t) {
     JOINTS: T.sheet,
     SPARE: VIEW.sheet,
     FOOTROW: Y,
-    T: t,
+    T: airTime(t),
     WIND: wind(T.x, t),
+    GALE: WIND.speed,
     INKS: liveInks(LUT),
     FOLKS: liveInks(FLUT),
     FROM: [X, Y],
@@ -289,7 +331,14 @@ function treeShade(T, X, Y, t) {
   layShade(Y, [X - 190, Y, X + 190, Y + 70], () => {
     if (!usable(LEAFSHADE)) return;
     dotsOf(T);
-    using(LEAFSHADE, { JOINTS: T.sheet, T: t, WIND: wind(T.x, t), FROM: [X, Y], ...slant(T.x, Y, 64) });
+    using(LEAFSHADE, {
+      JOINTS: T.sheet,
+      T: airTime(t),
+      WIND: wind(T.x, t),
+      GALE: WIND.speed,
+      FROM: [X, Y],
+      ...slant(T.x, Y, 64),
+    });
     gl.drawArrays(gl.POINTS, 0, T.many);
   });
 }

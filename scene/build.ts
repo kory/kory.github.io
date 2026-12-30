@@ -10,7 +10,7 @@
 //   "pictures": {"__SKY__": "art/sky.jpg"} }   and as a picture
 // All files share one scope, the engine's first, then the kit's. So a name can only be used once
 import { minify } from "npm:terser@5.36.0";
-const ENGINE = ["maths", "scene", "colours", "sprites", "motion", "screen", "gpu", "draw", "glow", "shapes", "lights", "stage", "speech", "sparks", "clicks", "gags", "shadows", "backdrop", "night", "eras", "figures", "doors", "passers", "afoot", "inview", "road", "frame"], LAST = ["loop"];
+const ENGINE = ["maths", "scene", "colours", "sprites", "motion", "screen", "gpu", "draw", "glow", "shapes", "lights", "stage", "speech", "sparks", "clicks", "gags", "shadows", "backdrop", "night", "weather", "eras", "figures", "doors", "passers", "afoot", "inview", "road", "frame"], LAST = ["loop"];
 
 const here = new URL(".", import.meta.url).pathname, dev = Deno.args.includes("--dev"), name = Deno.args.find((a) => !a.startsWith("--")) ?? "seattle", home = `${here}${name}/`;
 const read = (f: string) => Deno.readTextFileSync(f), scene = JSON.parse(read(home + "scene.json"));

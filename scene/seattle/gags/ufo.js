@@ -8,7 +8,7 @@ function saucer(x, y, t, tilt = 0, water = 999) {     // water: the row where th
   SHEARED(x - 14, y - 14, 29, 26, {art: SAUCER, row: n ? FLUT.map((c, i) => blend(c, DAY.folk[i], 14 * n | 0)) : FLUT, k: [tilt / 14, water - y + 14, 0, 0]}); for (let i = -2; i < 3; i++) { const v = y + i * 5 / 14 * tilt, c = DAY.folk[1 + [K.RED, K.GOLD, K.TEAL][mod(i + (t * 6 | 0), 3)] * 8 + 7]; if (v >= water) continue; put(x + i * 5, v, c); if (n) sheen(x + i * 5, v + 1, 4, 3, c, 5 * n); }
 }
 function ufo(t, L) {
-  onCue(UFO, t); const a = t - UFO.at; if (a < 0 || a > 11) return; const o = BUNNIES[1], here = smooth(0, 1.8, a), gone = smooth(9.4, 11, a), x = o.now - L + (1 - here) * 260 - gone * 420 + Math.sin(a * 2) * 2, y = o.y + oy - 62 - (1 - here) * 60 - gone * 130 + Math.sin(a * 3) * 1.5, beam = during(a - 1.8, 7.4, .5);
+  if (!HOMETIME.rain) onCue(UFO, t); const a = t - UFO.at; if (a < 0 || a > 11) return; const o = BUNNIES[1], here = smooth(0, 1.8, a), gone = smooth(9.4, 11, a), x = o.now - L + (1 - here) * 260 - gone * 420 + Math.sin(a * 2) * 2, y = o.y + oy - 62 - (1 - here) * 60 - gone * 130 + Math.sin(a * 3) * 1.5, beam = during(a - 1.8, 7.4, .5);
   groundedAt(o.y + 1 + oy, () => {                    // all of it is above the bunny
     if (beam > 0) TAKEN(x - 14, y + 5, 30, 57, {c: PLASMA, k: [5.5 + 2 * NIGHT.level, t, beam, 0]}); if (beam > 0 && NIGHT.level) halo(x, y + 62, 40, 13, PLASMA, 9 * beam * NIGHT.level); light(x, y + 34, 78, PLASMA, beam, y + 62);
     const hurt = t - BATTLE.rescue; bunnyRescue(t, x, y); inBeat(x, () => saucer(x, y, t, hurt > 1.5 && hurt < 6 ? Math.sin(t * 14) * 4 : 0));

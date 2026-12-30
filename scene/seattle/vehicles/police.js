@@ -23,7 +23,8 @@ drives(PATROLCAR);
 const BEATLINES = ['EVENING! IS YOUR AI SAFE?', 'DO YOU KNOW HOW FAST YOU WERE TRAINING?', 'LICENSE AND MODEL WEIGHTS, PLEASE.', 'ANYTHING YOU SAY CAN AND WILL BE TRAINING DATA.', 'YOU WERE DOING 90 IN A RATE LIMITED ZONE.', 'PULL OVER! YOUR GRADIENT IS EXPLODING.', 'YOU HAVE THE RIGHT TO REMAIN DETERMINISTIC.', 'FREEZE! THE WEIGHTS, I MEAN.', 'STEP AWAY FROM THE PRODUCTION DATABASE.', 'SEND BACKUP. AND CHECKPOINTS.', 'RELAX, IT IS JUST A ROUTINE EVAL.', 'HAVE YOU BEEN PROMPTING TONIGHT?'];
 const waves = ({n}) => { if (!playing(PATROL)) { PATROL.stay = 6; hail(PATROL); } takeTurns(n, BEATLINES, .7); };   // it stops, and the officer waves. Nice, but not a gag
 gag('police', {
-  hello: 'WEE-OO! WE HAVE A REAL ONE!', where: ['road', 'lawn'], hint: `${TAP} THE POLICE CAR 3 TIMES. SAY HI!`, hinted: {passing: true}, clicks: 3, rides: [PATROLCAR, PATROL], on: () => onCall('arrest'),
+  title: 'OPEN WEIGHTS, OPEN WINDOW',
+  hello: 'WEE-OO! WE HAVE A REAL ONE!', where: ['road', 'lawn'], hint: `${TAP} THE POLICE CAR TWICE. SAY HI!`, hinted: {passing: true}, clicks: 2, rides: [PATROLCAR, PATROL], on: () => onCall('arrest'),
   during: ({n}) => CALLOUT.coming ? say('WEE-OO! WEE-OO!', n) : takeTurns(n, BEATLINES), before: [waves], busy: ({n}) => takeTurns(n, BEATLINES),
   start() { if (!dispatched('arrest', 'police', true)) return false; if (playing(PATROL)) PATROL.stay = Math.min(PATROL.stay, Math.max(BRAKE, clock - PATROL.at) + BRAKE); },   // no time to wave
 });

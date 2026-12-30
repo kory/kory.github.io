@@ -6,7 +6,7 @@ const SHIMMER = shader(`uniform sampler2D PICTURE; uniform float T, HEAT, FEET; 
 let THAW = null; function meltdown(t, L) {           // every dot of snow turns to bare rock, the low ones first, and comes back the other way round
   const k = heat(t); if (k < .01 || !PANO) return; const {w, h, d} = PANO, X = X0 - L - look * .7, Y = HORIZON + oy - h + 1;
   if (!THAW) { THAW = image(w, h, new Uint32Array(w * h)); const dark = rgb(0x3a3860), lite = rgb(0x82749c), warm = rgb(0xe2a890); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = d[y * w + x]; if (v && v - 1 >> 3 === 3 && y < foothills[x]) THAW.paint[y * w + x] = thawing(clamp(.12 + (1 - y / h) * .6 + (noise(x * .13, y * .2) - .5) * .5 + bay(x, y) * .06, .05, .97), pack(mix(mix(dark, lite, (v - 1 & 7) / 7), warm, .2))); } }
-  BARE(X, Y, w, h, {art: THAW, c: pack([62, 26, 40]), k: [k, 12 * NIGHT.level / 16, 13 + 2 * NIGHT.level | 0, 0], flat: true});
+  BARE(X, Y, w, h, {art: THAW, c: pack(moonlit(pack([112, 100, 128]))), k: [k, 12 * NIGHT.level / 16, 13 + 2 * NIGHT.level | 0, 0], flat: true});
 }
 function hotStuff(t, L) {                            // all of them, glowing, and the air above them wobbling
   const k = heat(t); if (k < .01) return; const n = clamp(PARCEL.home, 1, 4), x = 482 + (n - 1) * 3.5 - L, y = 390 + oy; halo(x, y - 2, 16 + n * 3.5, 17, SINGED, 9 * k + Math.sin(t * 5)); for (let i = 0; i < n; i++) fill(480 - L + i * 7, 485 - L + i * 7, y - 5 + (i & 1), y - 4 + (i & 1), SINGED, 12 * k); light(x, y - 6, 92, SINGED, .9 * k, y + 4);

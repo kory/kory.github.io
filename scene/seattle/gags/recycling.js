@@ -8,6 +8,7 @@ function recycling(t, L) {
 }
 onto('farPavement', (t, L) => ages(t, () => recycling(t, L)), -3);
 hintAt('bin', 1, 'SOMEBODY LIVES IN THE RECYCLING.');
-clicks({
-  bin({n, cx, z}) { if (flip(BIN)) { takeTurns(n, ["ONE MODEL'S TRASH IS ANOTHER'S TRAINING DATA.", 'GARBAGE IN, DINNER OUT.', 'DO YOU MIND? I AM FINE-TUNING.'], .3); spray(cx, z.y0, 8, [-18, 18], [-34, -18], paints(6, DAFF, WHITE, LEAF), {g: 70, s: 2}); } else say('CLUNK!', n); },
+gag('bin', {
+  minor: true, title: 'GARBAGE IN, DINNER OUT', on: () => BIN.open,
+  start({n, cx, z}) { if (flip(BIN)) { takeTurns(n, ["ONE MODEL'S TRASH IS ANOTHER'S TRAINING DATA.", 'GARBAGE IN, DINNER OUT.', 'DO YOU MIND? I AM FINE-TUNING.'], .3); spray(cx, z.y0, 8, [-18, 18], [-34, -18], paints(6, DAFF, WHITE, LEAF), {g: 70, s: 2}); } else say('CLUNK!', n); },
 });

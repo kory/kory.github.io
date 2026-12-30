@@ -59,12 +59,21 @@ function person(o, f) { // drawn walking to the right
   p.tube(0, hip - H * .02, sh[0], sh[1] + H * .02, H * .082 * slim, H * .088 * slim, o.top, 4.6);
   const hx = sh[0] + Math.sin(lean) * H * .14 + H * .012, hy = sh[1] - H * .115;
   p.tube(sh[0], sh[1], hx, hy, R * .8, R * .8, o.skin, 4);
-  if (o.pony) {
+  if (o.pony && o.hood === undefined) {
     p.tube(hx - H * .06, hy - H * .02, hx - H * .27, hy + H * .05 + Math.sin(a * 2) * 1.2, H * .05, H * .025, o.hair, 2);
   }
-  if (o.long) p.ell(hx - H * .04, hy + H * .05, H * .05, H * .095, o.hair, 3.4);
+  if (o.long && o.hood === undefined) p.ell(hx - H * .04, hy + H * .05, H * .05, H * .095, o.hair, 3.4);
   p.ell(hx, hy, H * .066, H * .078, o.skin, 5);
   p.put(hx + H * .07, hy + H * .01, o.skin, 5);
+  if (o.hood !== undefined) { // pulled up, and only the face looks out
+    p.ell(hx - H * .03, hy - H * .004, H * .082, H * .098, o.hood, 4.2);
+    p.ell(hx - H * .012, hy - H * .05, H * .082, H * .056, o.hood, 5.6);
+    p.ell(hx + H * .045, hy + H * .018, H * .034, H * .048, o.skin, 5.4);
+    p.put(hx + H * .07, hy + H * .01, o.skin, 5.4);
+    if (o.bag !== undefined) p.ell(-H * .1, hip - H * .17, H * .055, H * .09, o.bag, 4);
+    p.hand = drawArm(a, 0, o.lead || o.push);
+    return p;
+  }
   p.ell(hx - H * .018, hy - H * .035, H * .07, H * .058, o.hair, o.silver ? 1.4 : 4.4);
   if (o.bun) p.ell(hx - H * .08, hy - H * .06, H * .035, H * .035, o.hair, 4);
   if (o.silver) { for (const [u, v] of [[-.05, -.06], [0, -.075], [.03, -.06]]) p.put(hx + H * u, hy + H * v, K.GREY, 4); }
@@ -110,6 +119,7 @@ function dog(o, f) { // a trot: opposite corners move together
   const wag = Math.sin(a * 2) * .3;
   p.tube(-L * .45, by - L * .05, -L * (.66 + wag * .06), by - L * (.3 + wag * .2), r * 1.2, r * (o.fluff ? 1.7 : .8), o.c, 4.6);
   p.tube(-L * .36, by, L * .34, by - L * .02, L * .15, L * .17, o.c, 4.4);
+  if (o.jacket !== undefined) p.tube(-L * .3, by - L * .04, L * .28, by - L * .06, L * .15, L * .165, o.jacket, 5.2);
   if (o.sock !== undefined) p.ell(L * .36, by + L * .06, L * .1, L * .12, o.sock, 5);
   leg(-L * .4, a + 3.14, 0);
   leg(L * .36, a, 0);
@@ -126,7 +136,23 @@ function dog(o, f) { // a trot: opposite corners move together
   return p;
 }
 const footing = (q) => Math.floor(q * CYCLE) % CYCLE, striding = (o, s) => pose(o, footing(s / stride(o.h)), person);
-const pose = (o, f, make) => once(o.poses ||= [], f, () => make(o, f));
+// what somebody wears just now. In the rain whoever is out puts on a jacket and pulls up the hood, each at a moment of their own, and small dogs get a coat. slicker: its colour, if not that of what they wear anyway. Children's are yellow. bold: never wears one
+const WARDROBE = new Map();
+const rainwear = (o) => {
+  if (WARDROBE.has(o)) return WARDROBE.get(o);
+  const colour = o.slicker ?? (o.h < 18 ? K.GOLD : o.top), fresh = { poses: null, ahead: null };
+  const worn = o.l
+    ? { ...o, ...fresh, jacket: o.l < 13 ? K.GOLD : undefined }
+    : { ...o, ...fresh, top: colour, hood: colour, coat: 1, hat: undefined, long: 0, bun: 0 };
+  WARDROBE.set(o, worn);
+  return worn;
+};
+const dressed = (o) =>
+  WEATHER.hid && !o.bold && WEATHER.hid > 1 + cell((o.h || o.l) * 7, (o.top ?? o.c) * 13 + o.leg | 0) * 4 ? rainwear(o) : o;
+const pose = (o, f, make) => {
+  const wears = make === person || make === dog ? dressed(o) : o;
+  return once(wears.poses ||= [], f, () => make(wears, f));
+};
 function dogAhead(o, f, back) { // the same dogs, facing us or going away
   const p = new Sprite(18, 20, 9, 17), H = o.l * o.tall, wide = o.l * .17 + (o.fluff ? .5 : 0), low = -H * .55, top = -H * 1.05;
   for (const s of [-1, 1]) {
@@ -146,7 +172,7 @@ function dogAhead(o, f, back) { // the same dogs, facing us or going away
     }
   };
   if (back) head();
-  p.ell(0, low - H * .16, wide + .6, H * .36, o.c, 4.6);
+  p.ell(0, low - H * .16, wide + .6, H * .36, o.jacket ?? o.c, 4.6);
   if (o.collar !== undefined) p.line(-1.6, top + .8, 1.6, top + .8, o.collar, 5);
   if (back) p.tube(0, low - H * .3, [-1.6, 0, 1.6, 0][f], low - H * .3 - 3.6, .8, .6, o.c, 5.4);
   else head();
@@ -192,8 +218,14 @@ function resident(o, f, walk, back, knock) { // facing us, or seen from behind: 
     } else for (const s of [-1.8, 1.8]) tube(s, -13, s, -9, .5, .5, o.bag, 4);
   }
   ell(0, -16.4, 2.7, 2.9, o.skin, 5.2, 0, .5);
-  ell(0, -18.6, 3, 1.7, o.hair, 4.4);
-  if (back) ell(0, -17, 3, o.long ? 4.4 : 2.8, o.hair, 4);
+  if (o.hood !== undefined) {
+    ell(0, -17, 3.6, 3.9, o.hood, 4.6);
+    if (!back) {
+      ell(0, -16, k > .9 ? 2.2 : 2.8, k > .9 ? 2.5 : 3, o.skin, 5.6, 0, .5);
+      if (k > .9) ell(0, -18, 2, .8, o.hair, 4);
+    }
+  } else ell(0, -18.6, 3, 1.7, o.hair, 4.4);
+  if (back && o.hood === undefined) ell(0, -17, 3, o.long ? 4.4 : 2.8, o.hair, 4);
   if (o.bun) ell(0, back ? -18.4 : -20.6, 1.4, 1.3, o.hair, 5);
   if (o.hat !== undefined) ell(0, -19, 3.3, 1.7, o.hat, 5);
   if (!back) {

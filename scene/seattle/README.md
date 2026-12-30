@@ -21,7 +21,7 @@ Clicks, hints and timetables live in the file of whatever they belong to.
 - On our side of the street `oy` is already shifted by `NARROW`. `onStage(...)` draws somebody on a walk at the right depth.
 - Whoever walks across the driveway is told by `mindTheCar` to wait or to hurry.
 - The fire truck, the ambulance and the police car are drawn from photos of Seattle's own.
-- `seaview.html` is the scene by itself; it uses the same script and `style.css` as `index.html`, so anything the script looks up on the page may be missing.
+- `seattle.html` is the scene by itself; it uses the same script and `style.css` as `index.html`, so anything the script looks up on the page may be missing.
 - Several stories behind one click: `shuffled([...])` when the page opens, then one after another (`ORDER` in `evergreens.js`, `SCENES` in `ferryline.js`). A vehicle with `everywhere: true` does its own driving, and gets the road to itself for `stays` seconds.
 - `emergencyCall(kind, x, L)` (`gags/callout.js`) sets off a fire or somebody fainting at one of the houses in `HOUSECALLS`; the truck pulls up there by itself. `unloading(x, y, e)` in `vehicles/ambulance.js` is how the medic and the stretcher get out of the ambulance, `e` seconds in; run it backwards and they get in.
 

@@ -17,7 +17,7 @@ const SILVER = pack([214, 228, 255]);
 const INRIPPLES = brush(`int i = int(K.y); if (cell(i * 5 + AT.y, int(K.x * 2.5 + cell(i, 261) * 4.)) <= .22) discard; int u = AT.x - 3 - int(floor(sin(K.x * 1.9 + K.y + float(AT.y) * 1.4) * 1.3)); float l = u == 0 ? min(16., K.z * (1.25 - float(AT.y) * .24)) : u == 1 && AT.y == 0 && K.z > 7. ? K.z * .7 : 0.; if (l < 1.) discard; paint(C, floor(l) / 16.);`),
   EVENINGPATH = brush(`int k = AT.y + 2; float f = float(k); if (cell(k, int(K.x * 2.6 + cell(k, 262) * 3.)) <= .3) discard; int u = AT.x - 6 - int(floor(sin(f * 1.1 + K.x * 1.7) * (.6 + f * .06))); float l = u == 0 ? K.y * (1. - f / K.z * .6) : u == 1 && (k & 1) == 1 ? K.y * .55 : 0.; if (l < 1.) discard; paint(C, floor(l) / 16.);`);
 function moonOnWater(t, L, wtop, evening) {
-  const n = NIGHT.level; if (n < .1) return; const mx = SCENE.moon() - L;
+  const n = NIGHT.level * clearSky(); if (n < .1) return; const mx = SCENE.moon() - L;
   const sky = SCENE.horizon + oy; for (let j0 = 0, all = starCount() * 2; j0 < all; j0++) { const i = j0 >> 1, again = j0 & 1;   // every star again, upside down, trembling, and twinkling when it does; the brighter ones smear into a short streak
     const [x0, y, l] = twinkle(i, t, L), x = again ? mod(x0 + skySpan() * .37, skySpan()) : x0; if (l < 4) continue; const k = 2 + (again ? cell(i, 263) : 1 - y / sky) * (SCENE.water - 7), long = l > 11 ? 4 : l > 7 ? 3 : 2; INRIPPLES(x - 3, wtop + k, 8, long, {c: STARS, k: [t, i, l, 0]});
   }

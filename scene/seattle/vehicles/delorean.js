@@ -32,7 +32,7 @@ const GULLWING = hinge(9), HOME = {x: 86, y: 394, k: 1.27, yaw: -.14, tilt: .34}
 // at night, the blue glow it has about it: the same whether it is parked or on its way. y is where the middle of the car touches the ground
 const footOf = ({yaw, k}) => 7 * Math.max(0, Math.cos(yaw)) * k, acrossOf = ({yaw, k}) => lerp(23, 31, Math.abs(Math.sin(yaw))) * k;
 function fluxGlow(X, y, how, t) {
-  const n = NIGHT.level, k = how.k / HOME.k, c = pack([110, 220, 255]); if (!n) return; halo(X + 3, y - 19 * k, 26 * k, 13 * k, c, (6 + Math.sin(t * 1.6)) * n);
+  const n = NIGHT.lamps, k = how.k / HOME.k, c = pack([110, 220, 255]); if (!n) return; halo(X + 3, y - 19 * k, 26 * k, 13 * k, c, (6 + Math.sin(t * 1.6)) * n);
   for (const u of [-.5, .5]) light(X + u * acrossOf(how), y + footOf(how) + 1, 33 * k, FLUX, (.62 + Math.sin(t * 1.6) * .1) * n, y + footOf(how) - 6);   // and it lights up the ground underneath
 }
 function driveway(t, L) {
@@ -42,3 +42,4 @@ function driveway(t, L) {
   if (n) { for (const s of [-1, 1]) if (on) halo(X + s * 17, Y - 7, 17, 12, BEAM, 10 * on); fluxGlow(X, HOME.y + oy, HOME, t); }   // the blue glow of something that isn't entirely a car
   if (open > 4) halo(X + 4, Y - 24, 30, 16, pack([120, 240, 255]), 5 + f * 2);
 }
+sighting('gullwing', {minor: true, title: 'DOORS GO UP', on: () => GULLWING.open});

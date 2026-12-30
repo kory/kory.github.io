@@ -14,8 +14,14 @@ const littleHen = sheet(16, 16, 7, 12, (p, f) => {   // the same bird at the siz
   p.box(0, -9 + d, 3, -8 + d, K.RED, 5); p.put(1, -10 + d, K.RED, 6); p.put(2, -7 + d, K.INK, 0); p.put(4, -7 + d, K.GOLD, 6); p.put(4, -6 + d, K.GOLD, 5); p.put(3, -5 + d, K.RED, 5);
   if (f === 2) { p.box(-3, -8, -1, -4, K.SNOW, 4.6); p.put(-4, -8, K.SNOW, 5); } else if (f === 3) p.box(-4, -3, -1, 1, K.SNOW, 4); else { p.box(-3, -4, 0, -2, K.SNOW, 4.4); p.put(-1, -4, K.SNOW, 6); }
 });
+// she can't fly off with the others. She runs, across the lawn and into the brick house, where they say they can't keep her
+function runsHome(t, L, off, X) {
+  const i = DOORS.findIndex(d => d.x === 343), door = DOORS[i], k = clamp(off / .88), p = littleHen(t * 12 & 1 ? 2 : 0); if (off > .6) openUp(i);
+  if (off > .88) { throughDoor(i, p, (off - .88) / .12, -1, L); return; } const x = lerp(X, door.x + 4 - L, k), y = Math.round(lerp(HEN.y, door.foot + 2, k)) + oy; place(p, x, y, HOMETIME.rain ? -1 : 1, L, t * 10 & 1); zoneAt('chicken', x, y, 6, 10, 4);
+}
 function chicken(t, L) {
-  const step = t * .22, leg = Math.floor(step), k = smooth(.55, 1, step % 1), from = (cell(leg, 220) - .5) * 26, to = (cell(leg + 1, 220) - .5) * 26, walking = k > 0 && k < 1, X = HEN.x + lerp(from, to, k) - L, a = ago('chicken'), cross = a < .8, d = to > from ? 1 : -1; if (!onScreen(X, 12)) return;
+  const step = t * .22, leg = Math.floor(step), k = smooth(.55, 1, step % 1), from = (cell(leg, 220) - .5) * 26, to = (cell(leg + 1, 220) - .5) * 26, walking = k > 0 && k < 1, X = HEN.x + lerp(from, to, k) - L, a = ago('chicken'), cross = a < .8, d = to > from ? 1 : -1, off = hiding(1.4, 3.6); if (off === 1 || !onScreen(X, 12)) return;
+  if (off) { runsHome(t, L, off, X); return; }
   const hop = cross ? arch(a / .8) * 5 : walking ? t * 9 & 1 : 0, f = cross || playing(HEN, t) ? 2 + (t * 14 & 1) : !walking && t % 1.9 < .9 && t * 5 & 1 ? 1 : 0, p = littleHen(f); place(p, X, HEN.y + oy, d, L, hop); zoneAt('chicken', X, HEN.y + oy - hop, 6, 10, 4);
 }
 function revenge(t, L) {                             // out of nowhere, from both sides, straight at whoever is nearest
@@ -28,7 +34,9 @@ function revenge(t, L) {                             // out of nowhere, from bot
   }
 }
 onto('farPavement', chicken, 1); onto('air', revenge);
-gag('chicken', {
+gag('chicken', { 
+  title: 'THE LEGEND OF THE HEN',
+  dry: true,
   where: ['lawn', 'garden'],
   hint: 'DO NOT ANNOY THAT CHICKEN.', clicks: 5, on: () => playing(HEN), during: 'TOO LATE.', before: ['BAWK.', 'I AM NOT A STOCHASTIC PARROT.', 'STOP THAT. I HAVE FRIENDS.', 'LAST WARNING.'],
   always({z, cx}) { if (!playing(HEN)) spray(cx, z.y0 + 5, 9, [-14, 14], [-22, -6], [folk(K.SNOW, 6)], {g: 22}); },

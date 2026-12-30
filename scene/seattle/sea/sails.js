@@ -10,6 +10,7 @@ const WIPEOUT = act(4.6), surferArt = sheet(10, 10, 5, 8, (p, f) => {     // fiv
   p.box(-3, 0, 3, 1, K.GOLD, 7); p.put(-1, -1, K.INK, 3); p.put(1, -1, K.INK, 3); p.box(-1 + f, -3, 1 + f, -1, K.INK, 4); p.put(f, -4, K.SKINA, 7); p.put(f, -5, K.BLOND, 6); p.put(2, -3, K.SKINA, 7); p.put(-2, -3 - f, K.SKINA, 6);
 });
 function sails(t, L, wtop) {
+  if (foggedIn()) return;                     // nobody goes sailing in this. The fog hides how they leave
   SAILS.forEach((o, i) => {
     const X = mod(o.x + t * o.v + 290, 1030) - 290 - L, y = wtop + o.y + (Math.sin(t * .9 + i * 2) > .5 ? 1 : 0); if (!onScreen(X, 40)) return; const gust = ago('sail' + i) < 2.6 ? 2 : 0, lean = Math.round(.4 + Math.sin(t * .8 + i) * .5 + gust * .7);
     blit(sailArt(i, lean), X, y, FAINT); wake(X - 4, y + 1, 5 + gust * 3, t, i * 30); shipLights(t, X, y, 1, [[0, -10, MASTHEAD, 1]]); zoneAt('sail' + i, X, y, 5, 10, 3);
@@ -28,7 +29,7 @@ const TAXIGLASS = [[-5, -1, -5], [-5, -1, -4], [1, 6, -5], [1, 6, -4], [-1, 5, -
 }), TAXILIGHTS = [[-3, -5, WARMTH, 1], [3, -5, WARMTH, 1], [1, -13, MASTHEAD, 1], [11, -3, STARBOARD, 1]];
 function waterTaxi(t, L, wtop) { ages(t, () => waterTaxiToday(t, L, wtop), () => { const [x, d] = shuttle(t, 318, 1, 2.4); oldShip('tug', x - L, wtop + 10, t, d); }); }
 function waterTaxiToday(t, L, wtop) {
-  const [x, d] = shuttle(t, 318, 1, 2.4), X = x - L, y = wtop + 10, n = NIGHT.level; if (!onScreen(X, 40)) return; cast(TAXI, X, y, d); if (n) for (const [a, b, v] of TAXIGLASS) fill(d > 0 ? X + a : X - b + 1, d > 0 ? X + b : X - a + 1, y + v, y + v + 1, WARMTH, 15 * n);
+  const [x, d] = shuttle(t, 318, 1, 2.4), X = x - L, y = wtop + 10, n = NIGHT.lamps; if (!onScreen(X, 40)) return; cast(TAXI, X, y, d); if (n) for (const [a, b, v] of TAXIGLASS) fill(d > 0 ? X + a : X - b + 1, d > 0 ? X + b : X - a + 1, y + v, y + v + 1, WARMTH, 15 * n);
   wake(X - 10 * d, y, 18, t, 90, d); shipLights(t, X, y, 2, d < 0 ? turned(TAXILIGHTS, 1) : TAXILIGHTS); zoneAt('watertaxi', X, y, 12, 12, 3);
 }
 // to the left it has come from downtown, to the right from the island
@@ -38,6 +39,9 @@ const EITHERWAY = ['LOWER LATENCY THAN THE BRIDGE.', 'VASHON: HALF COMMUNE, HALF
 hintAt('surfer', 1, `BET HE FALLS IF YOU ${TAP} HIM.`);
 clicks({
   sail: lines('WE HAVE NO ENGINE AND NO PLAN.', 'IT IS NOT DRIFTING. IT IS A LIFESTYLE.', 'WHICH SIDE IS PORT? ASKING FOR THE CAPTAIN.', 'ZERO EMISSIONS. UNLESS YOU COUNT THE CHILI.'),
-  surfer({n, cx, z}) { if (playing(WIPEOUT)) { say('GLUB GLUB.', n); return; } WIPEOUT.at = clock; takeTurns(n, ['WIPEOUT!', 'FOUND A LOCAL MINIMUM!', 'I OVERFIT TO SMALL WAVES!', 'COWABUNGAAAA!']); burst(cx - 3, z.y1, 14, () => ({t0: clock + .7, vx: rnd(-11, 11), vy: rnd(-22, -8), g: 60, life: .8, c: ink(WHITE, 7)})); },
   watertaxi: e => { toots('', z => z.x0 + 7, 1, [-9, -2], 7)(e); const [, d] = shuttle(clock, 318, 1, 2.4); takeTurns(e.n, [...(d < 0 ? TOVASHON : TODOWNTOWN), ...EITHERWAY]); },
+});
+gag('surfer', {
+  minor: true, title: 'LOCAL MINIMUM', on: () => playing(WIPEOUT),
+  start({n, cx, z}) { if (playing(WIPEOUT)) { say('GLUB GLUB.', n); return; } WIPEOUT.at = clock; takeTurns(n, ['WIPEOUT!', 'FOUND A LOCAL MINIMUM!', 'I OVERFIT TO SMALL WAVES!', 'COWABUNGAAAA!']); burst(cx - 3, z.y1, 14, () => ({t0: clock + .7, vx: rnd(-11, 11), vy: rnd(-22, -8), g: 60, life: .8, c: ink(WHITE, 7)})); },
 });

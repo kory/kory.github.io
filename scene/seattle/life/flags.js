@@ -1,9 +1,9 @@
 /* ---------- flags on two porches, blowing the way the clouds go, and the eagle who approves of both ---------- */
 const FLAGS = [{x: 247, y: 233}, {x: 82, y: 234}];
-// both are worked out backwards, from each dot on the screen to its place on the flag, so that no stripe is ever torn. K: the time, and how hard it flaps
+// both are worked out backwards, from each dot on the screen to its place on the flag, so that no stripe is ever torn. K: the time, how hard it flaps, and how much it hangs
 // Every column of the cloth rides up and down with the wave, and not only in whole dots: what is left over goes along with it (SLIDE, engine/gpu.js), so it flows
 const cloth = (m, q) => `solid(ink(${1 + m * 8} + clamp(int(floor(${q.toFixed(1)} + ripple * .7 + .5)), 0, 7)), 0);`;
-const waves_ = (long, fast, hang, high) => `float px = float(AT.x) - 6., ripple = sin(px * ${long} - K.x * ${fast} * K.y), lift = px * ${hang} + ripple * max(0., px) * ${high} * K.y + SLIDE.y; SLIDE.y = fract(lift); int v = AT.y - 2 - int(floor(lift)), u = AT.x - 6 + int(nearest(float(v) * .45));`;
+const waves_ = (long, fast, hang, high) => `float px = float(AT.x) - 6., ripple = sin(px * ${long} - K.x * ${fast}), lift = px * ${hang} * K.z + ripple * max(0., px) * ${high} * K.y + SLIDE.y; SLIDE.y = fract(lift); int v = AT.y - 5 - int(floor(lift)), u = AT.x - 6 + int(nearest(float(v) * .45));`;
 const STARSANDSTRIPES = brush(`                      // by the book: thirteen stripes, red at the top and red at the bottom; the blue as deep as seven of them and two fifths as long as the flag; stars in staggered rows
   ${waves_('.34', '4.2', '.07', '.055')} if (v < 0 || v > 12 || u < 0 || u > 23) discard;
   if (u < 10 && v < 7) { if (v > 0 && v < 6 && u > 0 && u < 9 && (AT.x + v & 1) == 0) ${cloth(K.SNOW, 7)} else ${cloth(K.DENIM, 1)} } else if ((v & 1) == 1) ${cloth(K.SNOW, 6)} else ${cloth(K.RED, 4)}`),
@@ -13,10 +13,15 @@ const STARSANDSTRIPES = brush(`                      // by the book: thirteen st
 function flags(t, L) {
   FLAGS.forEach((o, i) => ages(t, () => inBeat(o.x, () => flag(o, i, t, L)), () => { if (!i) flag(o, i, t, L); }));   // the twelves came later
 }
-function flag({x, y}, i, t, L) {
-    const X = x - L, Y = y + oy; if (!onScreen(X + 12, 20)) return; const cheer = ago('flag' + i) < 2 ? 2 : 1;
+// a storm is too much for them: first one and then the other tears off and is gone, over the roofs. When it is calm again, a new one goes up
+const TORN = 1.3, FAREWELLS = ['FREEDOM!', 'GOING LONG!'];
+function flag(o, i, t, L) {
+    const {x, y} = o, X = x - L, Y = y + oy, cloth = i ? TWELVES : STARSANDSTRIPES, [wide, high] = i ? [27, 21] : [31, 25];
+    if (o.off === undefined && WIND.speed > TORN + i * .1 && wind(x, t) > 2.2) { o.off = t; if (onScreen(X, 0) && !showtime()) say(FAREWELLS[i], 'flag' + i); } if (o.off !== undefined && WIND.speed < .3) { o.off = undefined; o.up = t; }
+    const a = t - o.off, u = X + 3 + a * 34 + a * a * 40, v = Y - 22 - a * 30 + Math.sin(a * 4) * 5; if (a > .6 && a < 2 && onScreen(u, 0)) FLAGS.seen = t; if (a >= 0 && u < W + 40) { groundedAt(300 + oy, () => cloth(u, v, wide, high, {row: FLUT, k: [airTime(t) * 1.6, 3, -.6 + Math.sin(a * 5) * .8, 0]})); zone('flag' + i, u, v, u + wide, v + high); }
+    if (!onScreen(X + 12, 20)) return; const cheer = ago('flag' + i) < 2 ? 2 : 1, up = 1 - smooth(0, 1.6, t - (o.up ?? -99));
     streak(X, Y, X + 9, Y - 18, folk(K.TAN, 3)); put(X + 9, Y - 18, folk(K.TAN, 7));   // the pole, leaning out from the porch
-    groundedAt(246 + oy, () => (i ? TWELVES : STARSANDSTRIPES)(X + 3, Y - 19, i ? 27 : 31, i ? 17 : 21, {row: FLUT, k: [t, cheer, 0, 0]}));
+    if (o.off !== undefined) return; groundedAt(246 + oy, () => cloth(X + 3 - up * 6, Y - 22 + up * 13, wide, high, {row: FLUT, k: [...flagInWind(x, t, cheer), 0]}));
     zone('flag' + i, X, Y - 19, X + (i ? 25 : 33), Y - 1);
 }
 
@@ -35,21 +40,26 @@ function eagle(t, L) {                               // from the top of one big 
   const treetop = x => { let best = TALL, at = x; for (let u = x - 14; u < x + 15; u++) for (let y = 90; y < 220; y++) if (mid.is(u, y, FIR)) { if (y < best) { best = y; at = u; } break; } return [at, best + 2]; };
   const e = EAGLE; e.tops ||= [treetop(139), treetop(499)]; if (t < e.at) { e.at = -99; e.next = t + 11; } if (t > e.next) { e.at = t; e.next = t + FLIGHT_TIME + 15; e.side ^= 1; }
   const k = clamp((t - e.at) / FLIGHT_TIME), q = smooth(0, 1, k), [x0, y0] = e.tops[e.side ^ 1], [x1, y1] = e.tops[e.side], d = (e.side ? 1 : -1) * (k < 1 ? 1 : -1), shout = ago('eagle') < 1.6;
-  const X = lerp(x0, x1, q) - L, Y = lerp(y0, y1, q) - arch(k) * 12 + oy + (k < 1 ? Math.sin(t * 2) : 0); if (!onScreen(X, 20)) return;
-  const flapping = k < .3 || k > .82 || t % 3 < 1; groundedAt(210 + oy, () => cast(eagleArt(k < 1 ? flapping ? t * 7 & 3 : 3 : saluting(t) && !(shout && t * 3 & 1) ? 6 : shout ? 5 : 4), X, Y, d)); zoneAt('eagle', X, Y, k < 1 ? 13 : 8, 17, 3);
+  const off = hiding(1.2, 4), dir = off ? HOMETIME.rain ? 1 : -1 : d, X = lerp(x0, x1, q) - L + off * off * W + (k === 1 && !off ? bentBy(x1 - X0, y1, t) : 0), Y = lerp(y0, y1, q) - arch(k) * 12 + oy + (k < 1 ? Math.sin(t * 2) : 0) - Math.sin(off * TURN / 4) * 60; if (off === 1 || !onScreen(X, 20)) return;
+  const flapping = k < .3 || k > .82 || t % 3 < 1; groundedAt(210 + oy, () => cast(eagleArt(off ? t * 6 & 3 : k < 1 ? flapping ? t * 7 & 3 : 3 : saluting(t) && !(shout && t * 3 & 1) ? 6 : shout ? 5 : 4), X, Y, dir)); zoneAt('eagle', X, Y, k < 1 ? 13 : 8, 17, 3);
 }
 hintAt('eagle', 1, 'IS THAT A BALD EAGLE?');
 clicks({
   eagle({n, cx, z}) { say('GO HAWKS!', n); say('GO HAWKS!', 'picnic', 1.5); glitter(cx, z); if (clock - EAGLE.at > FLIGHT_TIME) EAGLE.next = clock + 1.5; },
 });
 // the other flag: gags/seahawks.js
-gag('flag0', {
+const ROCKETS = act(7);
+gag('flag0', { 
+  title: 'FREEDOM UNITS',
+  dry: true, on: () => playing(ROCKETS), during: 'LOOK UP!',
   hint: `FEELING PATRIOTIC? ${TAP} THE FLAG 3 TIMES.`, hinted: {name: 'flag0'}, clicks: 3, where: ['sky'], always() { SALUTE.at = clock; hush(); },
-  before: [['MURICA!!!', 'WHAT THE HECK IS A KILOMETER?', 'CELSIUS? SORRY, I ONLY SPEAK FREEDOM UNITS.', 'THESE COLORS DO NOT RUN. THEY RENDER AT 60 FPS.', 'I MEASURE LATENCY IN BALD EAGLES PER FOOTBALL FIELD.', 'ONE NATION, UNDER 128 KILOBYTES.', 'WE HOLD THESE WEIGHTS TO BE SELF EVIDENT.', 'GIVE ME LIBERTY OR GIVE ME MORE GPUS!', 'LIFE, LIBERTY, AND THE PURSUIT OF LOWER LOSS.', 'WE WENT TO THE MOON WITH 4 KILOBYTES OF RAM.', 'FREE REFILLS ARE A CONSTITUTIONAL RIGHT.']],
+  before: [['MURICA!!!', 'WHAT THE HECK IS A KILOMETER?', 'CELSIUS? SORRY, I ONLY SPEAK FREEDOM UNITS.', 'THESE COLORS DO NOT RUN. THEY RENDER AT 60 FPS.', 'I MEASURE LATENCY IN BALD EAGLES PER FOOTBALL FIELD.', 'ONE NATION, UNDER 350 KILOBYTES.', 'WE HOLD THESE WEIGHTS TO BE SELF EVIDENT.', 'GIVE ME LIBERTY OR GIVE ME MORE GPUS!', 'LIFE, LIBERTY, AND THE PURSUIT OF LOWER LOSS.', 'WE WENT TO THE MOON WITH 4 KILOBYTES OF RAM.', 'FREE REFILLS ARE A CONSTITUTIONAL RIGHT.']],
   start({n, cx, z}) {
-    say('RAAAAAH! FREEDOM!', n); const colours = packed([255, 62, 72], [255, 255, 255], [84, 140, 255]); [[.5, -34, 92], [1.3, 26, 112], [2.1, -8, 78], [2.95, 56, 94], [3.75, -62, 114], [4.55, 4, 104]].forEach(([wait, u, v], n) => {
+    ROCKETS.at = clock; say('RAAAAAH! FREEDOM!', n); const colours = packed([255, 62, 72], [255, 255, 255], [84, 140, 255]); [[.5, -34, 92], [1.3, 26, 112], [2.1, -8, 78], [2.95, 56, 94], [3.75, -62, 114], [4.55, 4, 104]].forEach(([wait, u, v], n) => {
       flare(cx + u, [[1, .22, .25], [.85, .85, .9], [.3, .5, 1.1]][n % 3], 1, wait); burst(cx + u, z.y0, 1, () => ({t0: clock + wait - .5, vy: -v / .5, life: .5, c: colours[1], trail: 9})); for (const [count, speed, c] of [[30, 118, n], [18, 66, n + 1]]) burst(cx + u, z.y0 - v, count, (k, a) => ({t0: clock + wait, vx: Math.cos(a) * speed * rnd(.92, 1.08), vy: Math.sin(a) * speed * rnd(.92, 1.08), g: 26, life: rnd(1.3, 1.8), c: colours[c % 3], trail: 9, drag: 1, flash: !k}));
     });   // fireworks, naturally
     if (visible(zoneOf('eagle'))) { poked.eagle = clock + .9; say('SCREEEEEEE!', 'eagle', .9); }
   },
 });
+sighting('flags', {minor: true, title: 'WIND OF CHANGE', on: () => clock - (FLAGS.seen ?? -99) < 1});
+sighting('salute', {minor: true, title: 'ATTENTION IS ALL YOU NEED', on: () => saluting(clock)});

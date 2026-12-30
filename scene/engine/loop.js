@@ -1,4 +1,5 @@
 /* ---------- keep it moving, gently, and only while someone is looking ---------- */
+recallGags();
 let ready = false, seen = true, running = false, focused = true, last = 0;
 const spotOf = (e) => {
   const b = cv.getBoundingClientRect();
@@ -177,8 +178,23 @@ const load = async (src) => {
 };
 // it begins the way it looks outside, and so does the page behind the picture (.dark, style sheet). From then on it is up to the visitor
 if (!DEV) cv.parentNode.classList.toggle('dark', NIGHT.on = darkOutside());
+if (WEATHER.rain) cv.parentNode.classList.add('grey'); // it was raining before we came
 // what the very first frame is painted with, all at once: the browser builds them side by side while the pictures are being unpacked
-if (gl) buildFirst([STROKES, GROUND, LAYERED, TREE, LEAFSHADE, INTHESHADE, LAMPLIGHT, LIGHTUP, FINISH, ...SCENE.shaders()]);
+if (gl) {
+  buildFirst([
+    STROKES,
+    GROUND,
+    LAYERED,
+    TREE,
+    LEAFSHADE,
+    INTHESHADE,
+    LAMPLIGHT,
+    LIGHTUP,
+    FINISH,
+    ...(WEATHER.rain ? [RAINED] : []),
+    ...SCENE.shaders(),
+  ]);
+}
 Promise.all(Object.entries(SCENE.pictures).map(async ([name, src]) => [name, await load(src)])).then(async (list) => {
   SCENE.loaded(Object.fromEntries(list));
   if (!gl) { // no WebGL 2: the page keeps its plain background, and says so to its style sheet

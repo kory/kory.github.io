@@ -113,13 +113,27 @@ const lines = (...list) => ({ n }) => takeTurns(n, list),
   };
 // where in the picture something belongs. The scene names the places itself, by calling drawOnto(name) at the right moment; a gag adds itself to one with onto(name, draw). 'light' always exists: it comes last, on top of the finished picture
 // depth: the higher, the nearer
+// one broken gag must not stop the whole picture: it is left out from then on, and everything else goes on. While building it says so, loudly
+const BROKENDOWN = new Set();
+function unlessBroken(it, run, at) {
+  if (BROKENDOWN.has(it)) return;
+  const was = [mirror, FOOT, hides];
+  try {
+    return run(...at);
+  } catch (e) {
+    if (DEV) throw e;
+    console.error(e);
+    BROKENDOWN.add(it);
+    [mirror, FOOT, hides] = was;
+  }
+}
 const PLACES = {},
   onto = (where, draw, depth = 0) => {
     (PLACES[where] ||= []).push({ draw, depth });
     PLACES[where].sort((a, b) => a.depth - b.depth);
   },
   drawOnto = (where, ...at) => {
-    for (const { draw } of PLACES[where] || []) draw(...at);
+    for (const it of PLACES[where] || []) unlessBroken(it, it.draw, at);
     passBy(where, at[0]); // and then whoever is on foot, hidden only by what is nearer than they are (afoot.js)
   };
 // what somebody has to say when nothing else is going on: talks({name: ['...', '...']})
