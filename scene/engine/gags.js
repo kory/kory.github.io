@@ -86,7 +86,10 @@ const remark = (words, e) => {
 };
 const drawn = (clicks) =>
   typeof clicks === 'function' ? clicks() : Array.isArray(clicks) ? Math.floor(rnd(clicks[0], clicks[1] + 1)) : clicks;
-// It would happen, but something else is on. Whoever was clicked says so on grey paper with an hourglass (sparks.js), and what they are waiting for. As soon as it is over they glint, and say that it is their turn now
+// It would happen, but something else is on. Whoever was clicked says so on grey paper with an hourglass (sparks.js), and what they are waiting for
+// Until it is their turn nothing starts by itself and cuts in, but only for so long (HELDBACK). Then they glint and say so, and a bar on their paper runs down (DRAINS): as long as it does, the stage is kept free for them, and not a moment longer
+const HELDBACK = 60, DRAINS = 10, MYTURN = { n: '', g: null, until: -99 };
+const keptFree = () => clock < MYTURN.until || [...TOWAIT.values()].some((o) => clock - o.since < HELDBACK);
 const TOWAIT = new Map();
 const heldUp = (g, e, words, by) => {
   remark(words, e);
@@ -101,7 +104,7 @@ const heldUp = (g, e, words, by) => {
       life: b.life + 1.5,
     });
   }
-  TOWAIT.set(e.n, { g, since: clock });
+  TOWAIT.set(e.n, { g, since: TOWAIT.get(e.n)?.since ?? clock });
 };
 // which gag is it that is on there? One that has not been seen yet keeps its name to itself
 const onNow = (g) => {
@@ -109,14 +112,24 @@ const onNow = (g) => {
   return o && seenIn(o).length ? o.title : 'MY TURN';
 };
 function whoseTurn(t) { // once a frame
+  const mine = MYTURN, held = (g) => g.dry && HOMETIME.rain || !!g.waits?.() || !g.anytime && engaged(g.where, g.rides);
+  if (t < mine.until) {
+    if (!mine.g.on?.() && !held(mine.g)) return; // one after the other
+    if (!mine.g.on?.()) TOWAIT.set(mine.n, { g: mine.g, since: t - HELDBACK }); // somebody else was clicked instead: back in line
+    sayings = sayings.filter((b) => !b.drains);
+    mine.until = -99;
+  }
   for (const [n, { g, since }] of TOWAIT) {
-    if (g.on?.() || t - since > 150) TOWAIT.delete(n);
-    if (t - since < 2 || g.dry && HOMETIME.rain || g.waits?.() || !g.anytime && engaged(g.where, g.rides)) continue;
+    if (g.on?.() || t - since > 200) TOWAIT.delete(n);
+    if (t - since < 2 || held(g)) continue;
     TOWAIT.delete(n);
     const z = zoneOf(n);
     if (!visible(z)) continue;
-    idly(nextLine(SCENE.ready, 'ready'), n, true);
+    say(nextLine(SCENE.ready, 'ready'), n);
+    Object.assign(sayings[sayings.length - 1], { hint: true, drains: true, life: DRAINS });
+    Object.assign(mine, { n, g, until: t + DRAINS });
     for (const wait of [.1, 1.2, 2.3]) sparkle(middle(z), z.y0 + 3, 9, [8, 18], [.7, 1.2], undefined, wait);
+    return;
   }
 }
 // dry: it needs fair weather, so it doesn't begin in the rain (soaked: what is said instead), and as long as it is on, it can't begin to rain (dryGagOn)

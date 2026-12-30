@@ -128,7 +128,7 @@ function reactions(t) {
       at = b.spot && [b.spot[3] ? onGlass(b.spot[0]) : b.spot[0] + moved(b, b.spot[1]), ...b.spot.slice(1)] ||
         [s ? s < 0 ? z.x0 + 5 : z.x1 - 5 : middle(z), z.under ? z.y1 + 4 : z.y0 + (s ? 3 : 0)],
       w = Math.max(...b.lines.map((l) => l.length)) * 4 + 5 + (b.hint || b.waits ? 8 : 0),
-      tall = b.lines.length * 7 + 4,
+      tall = b.lines.length * 7 + (b.drains ? 8 : 4),
       pop = a < .12 ? 2 : 0;
     let x = clamp(at[0] - (s ? s < 0 ? w - 4 : 4 : w / 2) + b.dx, onGlass(1), onGlass(W - w - 1)),
       under = b.spot ? b.spot[2] : z.under, // a zone may say under: true, if there is something to see above it
@@ -195,6 +195,11 @@ function reactions(t) {
     b.lines.forEach((line, n) =>
       words(line, x + (b.hint || b.waits ? 11 : 3), y + 3 + n * 7, b.waits && n >= b.plain ? WAITINK : dark, faint)
     );
+    if (b.drains) { // how much time there is left
+      const long = w - 6, left = Math.ceil(long * clamp(1 - (t - b.t0) / b.life));
+      fill(x + 3, x + 3 + long, y + tall - 4, y + tall - 2, WAITPAPER);
+      fill(x + 3, x + 3 + left, y + tall - 4, y + tall - 2, pack([250, 178, 40]));
+    }
     if (b.hint) picto(BULB, x + 3, y + 2);
     if (b.waits) picto(HOURGLASS, x + 3, y + 2);
     if (gold >= 1) dots(x + w, y - 1, STAR, STARGLOW);

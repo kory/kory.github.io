@@ -195,6 +195,10 @@ const closure = () => ({
   },
   // is somebody driving there just now?
   busyRoad = () => !!ONROAD.c && !ONROAD.c.everywhere && ONROAD.shown > -20 && ONROAD.shown < W + bodyOf(ONROAD.c) + 20;
+// whoever was sent for has driven out of the picture, with everything behind them. The street goes on for a while out there, but nobody has to wait for that
+const hasPassed = () =>
+  !!GUEST.now && GUEST.now === ONROAD.c && !GUEST.now.everywhere &&
+  ONROAD.shown > W + Math.max(GUEST.now.long || 0, bodyOf(GUEST.now) + 12);
 const sentFor = (c) => GUEST.next.includes(c) || GUEST.now === c;
 // an ordinary car, wherever it is needed
 const onTheRoad = (name, art, x, y, bump, L) => {
