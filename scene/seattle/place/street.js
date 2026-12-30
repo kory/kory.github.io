@@ -11,7 +11,6 @@ function rock(p, R, x, y, a, b, m) {                 // rough and angular: a dar
   const between = ranged(R), ring = Array.from({length: 7}, (_, i) => [Math.cos(i * .9) * between(.8, 1.1), Math.sin(i * .9) * between(.8, 1.1)]), at = (k, dx, dy) => ring.map(([u, v]) => [x + dx + u * a * k, y + dy + v * b * k]);
   p.ell(x + .5, y + b * .5, a + .8, b * .7, DARK, 1.4); p.poly(at(1, 0, 0), m, 3.2); p.poly(at(.66, -a * .14, -b * .3), m, 5.4);
 }
-const FLEET = [{x: 12, y: 304, w: 56, h: 22, art: portrait(56, 30, p => beetle(p, 56, SAGE))}, {x: 85, y: 305, w: 73, h: 24, turned: true, art: portrait(76, 36, p => wagon(p, 73, BLUE, true))}, {x: 494, y: 304, w: 62, h: 31, turned: true, art: portrait(62, 42, p => bus(p, 62, SLATE))}, {x: 598, y: 304, w: 54, h: 20, art: portrait(54, 28, p => mini(p, 54, BUTTER))}];
 { // the far side of the hill: trees and hedges in rows, hazier the further off, and back fences where there is a gap between two houses
   const R = seeded(12), G = seeded(90), ridge = x => { const gap = smooth(296, 322, x) * (1 - smooth(418, 446, x)); return 194 + gap * 7 - noise(x * .05, 3) * 5 * (1 - gap * .7) - noise(x * .21, 8) * 4 * (1 - gap * .6); };
   for (let x = SOW; x < SOW + SOWN; x++) for (let y = ridge(x); y < 262; y++) mid.put(x, y, SAGE, 1 + noise(x * .3, y * .3) * 1.4 + (y - ridge(x) < 1.5 ? 1.4 : 0));

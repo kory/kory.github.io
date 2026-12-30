@@ -11,11 +11,11 @@ const SURPRISES = [], surprise = what => SURPRISES.push(what);
 for (const kind of ['fire', 'medic', 'arrest']) surprise(() => { const turned = Math.random() < .5; if (emergencyCall(kind, turned ? -280 : W + 80, lookingAt().M, turned)) summon(BRINGS[kind](), null, ['road', 'lawn'], turned); });
 const onCall = kind => CALLOUT.kind === kind, middleOf = ([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
 // where it would have to stop for that house, if all of it can be seen from here
-const INTHEWAY = [...FLEET, {x: 172, w: 52}, {x: 362, w: 32}, {x: 448, w: 28}];   // the parked cars; the bin and the fish stall; the chicken; the lemonade
+const alongTheKerb = () => [...farKerb(), {x: 172, w: 52}, {x: 362, w: 32}, {x: 448, w: 28}];   // the parked cars; the bin and the fish stall; the chicken; the lemonade
 // turned: it comes from the left, and has its back that way
 const parksAt = {fire: (h, pane, L, turned) => { const x = middleOf(pane)[0] - L; return turned ? x < W - 14 && x > 84 ? x - 157 : null : x > 14 && x + 84 < W ? x - 36 : null; }, medic(h, pane, L, turned) {   // as near as it can get, with a gap to go through
-    if (turned) { const x = h.lies[0] - L, near = x + 19, spots = [clamp(near, 59, W - 99), ...INTHEWAY.flatMap(c => [c.x + c.w + 67 - L, c.x - L])].filter(s => s >= 59 && s <= W - 99 && kerbFree(s + L, 97, INTHEWAY, true)); return x > 40 && x < W - 14 && spots.length ? openest(spots.map(s => s + L), near + L, 80) - L : null; }
-    const x = h.lies[0] - L, near = x - 116, spots = [clamp(near, 2, W - 156), ...INTHEWAY.flatMap(c => [c.x - 164 - L, c.x + c.w - 97 - L])].filter(s => s >= 2 && s <= W - 156 && kerbFree(s + L, 97, INTHEWAY, false));
+    if (turned) { const x = h.lies[0] - L, near = x + 19, spots = [clamp(near, 59, W - 99), ...alongTheKerb().flatMap(c => [c.x + c.w + 67 - L, c.x - L])].filter(s => s >= 59 && s <= W - 99 && kerbFree(s + L, 97, alongTheKerb(), true)); return x > 40 && x < W - 14 && spots.length ? openest(spots.map(s => s + L), near + L, 80) - L : null; }
+    const x = h.lies[0] - L, near = x - 116, spots = [clamp(near, 2, W - 156), ...alongTheKerb().flatMap(c => [c.x - 164 - L, c.x + c.w - 97 - L])].filter(s => s >= 2 && s <= W - 156 && kerbFree(s + L, 97, alongTheKerb(), false));
     return x > 14 && x + 40 < W && spots.length ? openest(spots.map(s => s + L), near + L, 80) - L : null;
   }, arrest(h, pane, L, turned) {   // where the officer isn't let out right beside a parked car
     const x = h.lies[0] - L, back = turned ? bodyOf(PATROLCAR) - BEHINDCAR : BEHINDCAR, near = clamp(x - BEHINDCAR + (x > W - 100 ? -52 : 52), 6, W - 90), spots = Array.from({length: W - 95 >> 2}, (_, i) => 6 + i * 4).filter(s => roomFor(s + back + L, 318, 8));

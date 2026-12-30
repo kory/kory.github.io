@@ -1,0 +1,21 @@
+/* ---------- people who drive other people, and their dinner. Their own cars, nothing painted on them: only a sticker in the back window gives them away. What they stop for: gags/rides.js ---------- */
+const LOGOS = {                                        // letter by letter, after the real ones
+  uber: ['#.#.#..........', '#.#.##...#..#.#', '#.#.#.#.###.##.', '#.#.#.#.#...#..', '###.##...##.#..'],
+  lyft: ['#......#.#.', '#.#.#.#..##', '#.#.#.##.#.', '#.#.#.#..#.', '.#.##.#..##', '...##......'],
+  eats: ['###......#.....', '#....##.###..##', '##..#.#..#..#..', '#...#.#..#....#', '###..##..##.##.'],
+};
+// a card behind the glass: its rounded corners, and what is printed on it. Never mirrored, whichever way the car is going (logo)
+const sticker = (p, x, y, art, colour, card, round = 0, below = 1) => {
+  const wide = Math.max(...art.map(r => r.length)) + 2 + round * 2, tall = art.length + 1 + below, dot = logo(x, wide, (...a) => p.put(...a));
+  grid(0, wide, 0, tall, (u, v) => { const off = Math.min(v, tall - 1 - v), side = Math.min(u, wide - 1 - u); if (side + off < 1 + round) return; const on = art[v - 1]?.[u - 1 - round] === '#'; dot(u, y + v, ...(on ? colour : card)); });
+};
+// every one of them is a Prius, of course. The card is in the back window; in front sits whoever drives
+const hired = (colour, name, print, card, [skin, hair, shirt], round = 0) => portrait(96, 40, p => {
+  prius(p, 90, colour); p.ell(39, -23.6, 1.9, 2.3, skin, 4.4); p.ell(39.4, -25.4, 2.2, 1.3, hair, 1.4); p.box(37, -21, 43, -20, shirt, 4); sticker(p, 52, -28, LOGOS[name], print, card, round);
+});
+const eatsArt = hired(GLACIER, 'eats', [WHITE, 7], [EMERALD, 4], [CLAY, DARK, NAVY]), rideArts = [hired(SLATE, 'uber', [DARK, 0], [WHITE, 7], [CEDAR, DARK, GREEN]), hired(BRICK, 'lyft', [MAGENTA, 5], [WHITE, 7], [CREAM, CLAY, SAGE], 1)];
+// the light is on in there: they are looking for a house number
+const cabinLight = (x, y) => { if (NIGHT.level) light(x, y, 20, [1, .92, .78], 1.5 * NIGHT.level, y + 24); };
+const EATSCAR = {wait: 12, speed: 74, body: 90, pullsIn: 320, art: eatsArt, get often() { return NIGHT.level > .5 ? 1 : 0; }, draw(x, y, bump, L) { driveBy('eats', 30)(eatsArt, x, y, bump, L); cabinLight(x + 56, y - 24); }};   // nobody orders before dark
+const RIDECARS = ['uber', 'lyft'].map((name, i) => ({wait: 11, speed: 78, body: 90, pullsIn: 320, art: rideArts[i], often: .6, draw(x, y, bump, L) { driveBy(name, 26)(rideArts[i], x, y, bump, L); cabinLight(x + 56, y - 24); }}));
+drives(EATSCAR); RIDECARS.forEach(drives);

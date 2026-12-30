@@ -36,9 +36,9 @@ function unloading(x, y, e) {
   return {doors: e > .32 ? 2 : e > .1 ? 1 : 0, bx, by: y + lerp(-8, 1, leap * leap) - arch(leap) * 6, bot: leap > 0 && leap < 1 ? LEAPING : e >= 1.23 && e < 1.4 ? CROUCHED : pull > 0 || walk < 1 ? Math.floor(clock * 9) & 3 : 8, cx, cy: y + lerp(-8, 1, drop), legs: Math.round(drop * 2), dust: clamp((e - 1.23) / .35), jolt: e > .85 && e < 1.05 ? 1 : 0};
 }
 // where it can stop (x, in the world) and still have an empty bit of kerb behind it, so that nobody is wheeled into a parked car. from: where that bit begins; what: what else is in the way
-const kerbFree = (x, from = 86, what = FLEET, turned = ONROAD.turned) => { const [a, b] = turned ? [x + 97 - 164, x + 97 - from] : [x + from, x + 164]; return !what.some(c => a < c.x + c.w && b > c.x); };
-const freeKerb = (x, L) => ONROAD.turned ? [x, L + 70, ...FLEET.map(c => c.x + c.w + 67)].sort((a, b) => a - b).find(s => s >= x && s < L + W - 101 && s > L + 66 && kerbFree(s)) ?? x
-  : [x, L + W - 163, ...FLEET.map(c => c.x - 164)].sort((a, b) => b - a).find(s => s <= x && s > L + 4 && s + 162 < L + W && kerbFree(s)) ?? x;   // the next one it comes to that we can see
+const kerbFree = (x, from = 86, what = farKerb(), turned = ONROAD.turned) => { const [a, b] = turned ? [x + 97 - 164, x + 97 - from] : [x + from, x + 164]; return !what.some(c => a < c.x + c.w && b > c.x); };
+const freeKerb = (x, L) => ONROAD.turned ? [x, L + 70, ...farKerb().map(c => c.x + c.w + 67)].sort((a, b) => a - b).find(s => s >= x && s < L + W - 101 && s > L + 66 && kerbFree(s)) ?? x
+  : [x, L + W - 163, ...farKerb().map(c => c.x - 164)].sort((a, b) => b - a).find(s => s <= x && s > L + 4 && s + 162 < L + W && kerbFree(s)) ?? x;   // the next one it comes to that we can see
 function ambulance(x, y, bump, L) {
   if (onCall('medic')) answers(x, MEDIC, L); const f = clock * 5 & 1, since = clock - MEDIC.at, real = onCall('medic') && !CALLOUT.coming, a = real ? since : since - Math.min(MEDIC.more, Math.floor(since / EPISODE)) * EPISODE, back = real ? UNLOADED + CALLOUT.trip * 2 + CARE : 11.4;
   const e = a < 0 ? 0 : a < back ? Math.min(a, UNLOADED) : Math.max(0, UNLOADED - (a - back) * 1.2), on = a >= 0 && since < MEDIC.stay, u = unloading(x, y + bump, e), Y = y + bump - u.jolt; clinic(ambulanceArt(+f, on ? u.doors : 0), x, y, bump - u.jolt, L);

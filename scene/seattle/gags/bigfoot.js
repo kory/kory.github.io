@@ -12,8 +12,9 @@ const BIGFOOT = {gone: -99, x: 0}, bigfootArt = sheet(46, 46, 21, 42, (p, f) => 
 const HAUNTS = [{from: 250, to: 286, y: 250, shows: [262, 999]}, {to: 346, top: 196, tall: 23}, {from: 546, to: 510, y: 250, shows: [-99, 533]}, {to: 497, top: 224, tall: 25}];   // by the garage, over the brick house's roof, from the house on the right, over the fence
 function bigfoot(t, L) {
   const time = t + 28, visit = Math.floor(time / 58), q = time % 58, shy = t - BIGFOOT.gone; if (q > 9) return;
-  if (BIGFOOT.visit !== visit) { const free = HAUNTS.filter(h => h !== BIGFOOT.haunt && onScreen(h.to - L, -16)); BIGFOOT.visit = visit; BIGFOOT.haunt = free.length ? free[cell(visit, 190) * free.length | 0] : HAUNTS[0]; }
-  const h = BIGFOOT.haunt, seen = shy >= 0 && shy < 12, look = seen ? shy < 1 : q >= 3 && q < 5.6; if (!seen) BIGFOOT.out = q < 3 ? q / 3 : q < 5.6 ? 1 : 1 - (q - 5.6) / 3.2; const out = seen ? BIGFOOT.out - Math.max(0, shy - 1) * .9 : BIGFOOT.out; if (out <= 0) return;
+  if (BIGFOOT.visit !== visit) { const free = HAUNTS.filter(h => h !== BIGFOOT.haunt && onScreen(h.to - L, -16)); BIGFOOT.visit = visit; BIGFOOT.out = 0; BIGFOOT.haunt = free.length ? free[cell(visit, 190) * free.length | 0] : HAUNTS[0]; }
+  const h = BIGFOOT.haunt; if (!h.top && shy >= 12 && engaged(['lawn'])) BIGFOOT.gone = t;   // too many people on the lawn: he slips away again, or doesn't even come
+  const seen = t - BIGFOOT.gone < 12, look = seen ? shy < 1 : q >= 3 && q < 5.6; if (!seen) BIGFOOT.out = q < 3 ? q / 3 : q < 5.6 ? 1 : 1 - (q - 5.6) / 3.2; const out = seen ? BIGFOOT.out - Math.max(0, shy - 1) * .9 : BIGFOOT.out; if (out <= 0) return;
   const way = h.top ? 1 : Math.sign(h.to - h.from), d = !look && (seen || q >= 5.6) ? -way : way, x = h.top ? h.to + (look ? 0 : Math.sin(t * 3)) : lerp(h.from, h.to, out), y = h.top ? h.top + 38 - Math.round(h.tall * smooth(0, 1, out)) : h.y, p = bigfootArt(look || h.top ? 4 : Math.floor(x / 3.2) & 3);
   if (!h.top && out > .5) throwShade(p, x - L, y + oy, d, 250, L, .3);
   if (h.top) tucked(p, x - L, y + oy, h.top + oy, FLUT, d); else within(...h.shows.map(u => u - L), () => tucked(p, x - L, y + oy, 999, FLUT, d));

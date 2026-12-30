@@ -48,7 +48,7 @@ What comes for free: day and night, light and shadow, depth, leaves in the wind,
 | `night.js`, `eras.js` | day and night (`fadesAtNight`); two versions of a place (`ages`) |
 | `stage.js`, `speech.js`, `sparks.js` | what is going on and whose turn it is; words; sparks, hearts, fireworks |
 | `clicks.js` | what is where, what it does, and who drops a hint about it |
-| `figures.js`, `doors.js`, `passers.js`, `road.js` | people and dogs; front doors; walkers; traffic. `closure` and `close` take the whole road for a while (a march, a game): it begins when the last car has gone, and nobody drives in |
+| `figures.js`, `doors.js`, `passers.js`, `road.js` | people and dogs; front doors; walkers; traffic. `closure` and `close` take the whole road for a while (a march, a game): it begins when the last car has gone, and nobody drives in. A vehicle with `pullsIn` parks in a gap at the kerb if there is one that close (`road.kerb` says where the gaps are), and stops in the road if not |
 | `afoot.js` | people on foot. `wayTo(from, to)` finds the way round whatever stands there (path finding, a few milliseconds). Nobody keeps a list of what that is: the engine takes it from the painted sheets, and from every drawing that hasn't moved for a while. `afoot((t) => [{x, y, p, d, name, then}, ...])` draws them, hidden dot by dot by whatever is nearer (`behindNearer`, gpu.js), and by nothing else |
 | `inview.js` | can you see it? While a gag is running, whoever is out there says where they are (`notice`, by itself), and leaves in front of them thin out softly until it is over. `hiddenAt` says how much of a vehicle would be hidden at a spot, and `parkAt` uses it to pull over where it is open |
 | `dev.js` | test tools, left out of the published script |

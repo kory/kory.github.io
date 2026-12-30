@@ -50,7 +50,7 @@ function collect(a, x, y, t, real, edge) {                       // everything t
 function garbageTruck(x, y, bump, L) {           // DUMP.again: when the blade has to come down once more
   const a = clock - DUMP.at, busy = a >= 0 && a < DUMP.stay, sweep = busy ? clamp((a - (a > DUMP.again - .7 ? DUMP.again : 9.5)) / 1.3) : 0, blade = Math.round((sweep < .8 ? sweep / .8 : (1 - sweep) / .2) * 8), full = !busy || sweep >= .8 ? 0 : a > BINS[1].hook + 1.1 ? 2 : a > BINS[0].hook + 1.1 ? 1 : 0, shudder = sweep > 0 && sweep < 1 && clock * 16 & 1 ? 1 : 0;
   hauler(garbageArt(busy ? clock * 5 & 1 : 0, full, blade), x, y, bump - shudder, L); if (sweep > 0 && sweep < 1) stream(clock, 12, .9, (q, i) => { puff(x + 21 + q * 9 + cell(i, 285) * 3, y - 37 - q * 17, 2 + q * 4, 2 + q * 3, folk(K.GREY, 3), 6 * (1 - q)); }, 284);   // the engine working for it
-  const van = PARKED[1].x + 44 - L; collect(busy ? a : 0, x, y + bump, clock, a, mirror ? mirror + 40 : van > x + 150 && van < W ? van : W + 40);   // out from behind the white van, or from wherever nobody can see
+  const van = VAN.x + 44 - L; collect(busy ? a : 0, x, y + bump, clock, a, mirror ? mirror + 40 : van > x + 150 && van < W ? van : W + 40);   // out from behind the white van, or from wherever nobody can see
 }
 const HAULER = {wait: 14, speed: 64, body: 131, draw: garbageTruck, long: 150};
 drives(HAULER);

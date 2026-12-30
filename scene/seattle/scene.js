@@ -34,16 +34,16 @@ setting({
     area: [X0, 262, X0 + WORLD, 480], slide: y => smooth(345, 372, y),
     toll: (x, y) => y > 389 && y < 405 && Math.abs(x - 410) < 24 ? 14 : y < 290 && mid.at(x, y - NARROW) - 1 >> 3 === HEDGE ? 20 : y < 274 ? DOORS.some(d => Math.abs(x - d.x - 4) < 8) ? 1 : 5 : Math.abs(y - 299) < 5 || y > 355 && y < 372 ? .7 : y > 322 && y < 346 ? 1.8 : 1,   // in front of the bird bath, not behind it; round the shrubs; straight out of the door; the sidewalks; the road
     sheets: () => [[mid, NARROW], [near, 0]], row: y => y - oy + NARROW,   // from a row of the screen to a row as on our side
-    solid: () => [...FLEET.map(c => [c.x, 311, c.x + c.w, 322]), ...PARKED.map(c => [c.x, c.y - 12, c.x + c.w, c.y + 1]), ...TREES.map(({x, y}) => [x - 3, y - 3 + (y < 318 ? NARROW : 0), x + 3, y + 1 + (y < 318 ? NARROW : 0)]), ...HEDGEROWS],
+    solid: () => [...farKerb().map(c => [c.x, 311, c.x + c.w, 322]), ...PARKED.map(c => [c.x, c.y - 12, c.x + c.w, c.y + 1]), ...TREES.map(({x, y}) => [x - 3, y - 3 + (y < 318 ? NARROW : 0), x + 3, y + 1 + (y < 318 ? NARROW : 0)]), ...HEDGEROWS],
     floors: [{layer: 'lawn', to: 297, shade: 270, up: NARROW}, {layer: 'farPavement', to: 312.5, shade: 290, up: NARROW}, {layer: 'verge', to: 322.5, shade: 290, up: NARROW},   // behind the lemonade and the fish, and in front of them
       {layer: 'gutter', to: 335.5, shade: 317, up: NARROW}, {layer: 'road', to: 345, shade: 317, up: NARROW},
       {layer: 'kerb', to: 361, shade: 346}, {layer: 'pavement', to: 374, shade: 346}, {layer: 'path', to: 391, shade: 380}, {layer: 'hands', to: 999, shade: 380}],
   },
   mind: (...who) => mindTheCar(...who), dress: (t, x, y) => ages(t, null, () => bowler(x, y)),   // hats in the 1920s
   places: ['road', 'lawn', 'garden', 'water', 'sky'],   // lawn: the houses across the street, and what is in front of them. garden: ours
-  road: {y: 317, from: 700, nearer: 3}, commuter: 'car10',
+  road: {y: 317, from: 700, nearer: 3, kerb: {y: 304, gaps: long => gapsFor(long)}}, commuter: 'car10',
   hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold',
-  mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|yardtruck|boxtruck|blocked|activist|flag|sail|watertaxi)/,
+  mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|yardtruck|boxtruck|blocked|activist|flag|sail|watertaxi|uber|lyft|eats|dinners|rides)/,
   thinks(name) { if (name === 'baby') poked.baby = clock; },
   missed(x, y) { if (y < HORIZON + oy - 62) burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); },   // empty sky: a shooting star
 });

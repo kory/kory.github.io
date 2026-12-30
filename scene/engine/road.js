@@ -144,15 +144,33 @@ const pullUp = (stop, x, spot, speed) => {
 };
 // the same, for a spot in the picture: where in the world it will stand, and when it stands still
 // Of all the places it can still get to, it takes one where you can see it (openest, inview.js), and not too far from the one it wanted. fits(at): is that a good place otherwise?
+// Whoever has pullsIn (how many dots further it would go for that) doesn't stand in the road if there is a gap at the kerb: it pulls in there. The scene says where the gaps are (road.kerb). aside: how many rows further up it stands then
+// Gives {at, wait, still, aside, box}. box: what it takes up on the ground, for wayTo. fits(at, aside)
 const parkAt = (stop, x, wanted, speed, fits = () => true) => {
-  const slows = speed * BRAKE / 2, { M } = lookingAt(), long = bodyOf(ONROAD.c), spots = [];
-  for (let u = 4; u <= W - long - 4; u += 4) {
-    if ((ONROAD.turned ? u >= x + slows : u <= x - slows) && fits(u + M)) spots.push(u + M);
-  }
-  const spot = (openest(spots, wanted + M, long) ?? wanted + M) - M;
-  const at = (ONROAD.turned ? Math.max(x + slows, spot) : Math.min(x - slows, spot)) + lookingAt().M,
-    wait = pullUp(stop, x, spot, speed);
-  return wait === null ? null : { at, wait, still: clock + wait + BRAKE };
+  const { turned, c } = ONROAD, slows = speed * BRAKE / 2, { M } = lookingAt(), long = bodyOf(c), { kerb } = SCENE.road;
+  const reaches = (at) => at - M >= 4 && at - M <= W - long - 4 && (turned ? at - M >= x + slows : at - M <= x - slows),
+    want = wanted + M;
+  const up = kerb && c.pullsIn ? SCENE.road.y + (turned ? SCENE.road.nearer || 0 : 0) - kerb.y : 0;
+  const gap =
+    (up ? kerb.gaps(long) : []).map(([a, b]) => Math.round(clamp(want, a, b))).filter((at) =>
+      Math.abs(at - want) <= c.pullsIn && reaches(at) && fits(at, up)
+    )
+      .sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
+  const spots = [];
+  for (let u = 4; u <= W - long - 4; u += 4) if (reaches(u + M) && fits(u + M, 0)) spots.push(u + M);
+  const spot = (gap ?? openest(spots, want, long) ?? want) - M;
+  const at = (turned ? Math.max(x + slows, spot) : Math.min(x - slows, spot)) + M,
+    wait = pullUp(stop, x, spot, speed),
+    aside = gap === undefined ? 0 : up;
+  if (wait === null) return null;
+  stop.aside = aside;
+  const foot = SCENE.footing.row(SCENE.road.y + oy) - aside;
+  return { at, wait, still: clock + wait + BRAKE, aside, box: [at, foot - 9, at + long, foot + 1] };
+};
+// how far up at the kerb whoever has stopped is by now: in while it brakes, and out again as it starts
+const pulledIn = (t) => {
+  const { at, stay, aside = 0 } = road.stop, a = t - at;
+  return aside ? aside * smooth(.1, BRAKE, a) * (1 - smooth(stay - BRAKE, stay - .1, a)) : 0;
 };
 function passing(t, L) {
   if (!SCENE.road || !DRIVERS.length && !ORDINARY.length) return;
@@ -168,12 +186,12 @@ function passing(t, L) {
     body = bodyOf(c),
     driven = Math.round((startOf(c) - q * c.speed) * 64) / 64,
     x = (turned ? lo + hi - body - driven : driven) - L,
-    y = SCENE.road.y + oy + (turned ? SCENE.road.nearer || 0 : 0),
+    y = SCENE.road.y + oy + (turned ? SCENE.road.nearer || 0 : 0) - Math.round(pulledIn(t)),
     bump = Math.sin(t * 11) > .8 ? 1 : 0;
   on.shown = turned ? x + body : W - x;
   if (!c.everywhere && (on.shown < -90 || on.shown > W + (c.long || 120))) return;
   acting(GUEST.now ? c.where : ROAD, () => {
-    if (c.arrives && on.shown > 40) {
+    if (c.arrives && (c.everywhere || on.shown > 40)) {
       const { arrives } = c;
       c.arrives = null;
       arrives(x);

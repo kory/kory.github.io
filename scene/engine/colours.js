@@ -50,6 +50,9 @@ const RAMP = {
   CEDAR: [0x4a2d20, 0xd2a072],
   CREAM: [0x6e5f50, 0xfff0cc],
   AZURE: [0x0e3f58, 0x4cc4f2],
+  EMERALD: [0x0b5a2c, 0x3fdc7c],
+  MAGENTA: [0x5a0638, 0xff3aa8],
+  GLACIER: [0x24466c, 0xa8cfee],
 };
 const palette = (ramps, bend) => {
   const out = new Uint32Array(8 + Object.keys(ramps).length * 8);
@@ -94,6 +97,9 @@ const {
   CEDAR,
   CREAM,
   AZURE,
+  EMERALD,
+  MAGENTA,
+  GLACIER,
 } = numbered(RAMP);
 const ink = (m, q) => LUT[1 + m * 8 + q]; // a colour for things
 const FOLK = {

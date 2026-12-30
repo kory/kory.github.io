@@ -1,9 +1,27 @@
-const coolBaby = sheet(24, 26, 12, 22, (p, f) => {                               // the hidden boss of the street: up out of the pram, shades on
-  const w = [0, 1.6, 0, -1.6][f & 3]; p.tube(0, 1, 0, -4, 2.8, 2.6, K.PINK, 5); for (const k of [-1, 1]) { p.tube(k * 2.4, -4, k * 5.4, -8 + w * k, 1.1, 1, K.PINK, 5.4); p.ell(k * 5.8, -9 + w * k, 1.3, 1.3, K.SKINA, 6); }
+const coolBaby = sheet(24, 26, 12, 22, (p, f, m = K.PINK) => {                               // the hidden boss of the street: up out of the pram, shades on
+  const w = [0, 1.6, 0, -1.6][f & 3]; p.tube(0, 1, 0, -4, 2.8, 2.6, m, 5); for (const k of [-1, 1]) { p.tube(k * 2.4, -4, k * 5.4, -8 + w * k, 1.1, 1, m, 5.4); p.ell(k * 5.8, -9 + w * k, 1.3, 1.3, K.SKINA, 6); }
   p.ell(0, -9, 4, 3.8, K.SKINA, 6, 0, .6); p.line(0, -14, 1, -13, K.HONEY, 5); p.put(-1, -13, K.HONEY, 5); p.box(-4, -11, 4, -10, K.INK, 1); for (const x of [-3, 1]) { p.box(x, -10, x + 3, -8, K.INK, 0); p.put(x, -10, K.TEAL, 7); } p.box(-1, -7, 2, -6, K.RED, f & 2 ? 2 : 5);
 });
 const pram = sheet(26, 24, 8, 21, (p, f, empty) => { p.tube(-6, -13, 0, -8, .6, .6, K.INK, 4); p.poly([[0, -12], [13, -12], [11, -5], [2, -5]], K.TEAL, 4); p.poly([[0, -12], [1, -17], [5, -19], [8, -12]], K.TEAL, 5.4); if (!empty) p.ell(9, -13, 2, 2, K.SKINA, 5); for (const x of [2, 11]) { p.line(x, -5, x, -2, K.INK, 4); p.ell(x, -2, 2.4, 2.4, K.INK, 2); p.put(x + Math.cos(f / CYCLE * 6.28) * 1.4, -2 + Math.sin(f / CYCLE * 6.28) * 1.4, K.GREY, 6); } });
 const withPram = ({x, y, d, o, go, L}) => { const a = ago('baby'), up = during(a, 4.6, .22, .4), px = x + d * o.h * .52, hop = up > 0 ? Math.round(Math.abs(Math.sin(a * 9)) * 1.4) : 0, wheel = footing(go / 14), hy = y - 7 - up * 6 - hop; zone('baby', px + (d > 0 ? -1 : -14), y - 19 - up * 9, px + (d > 0 ? 14 : 1), y); if (up > 0) { const jig = Math.floor(a * 9) & 3; cast(coolBaby(jig), px + d * 8, hy, d); } throwShade(pram(wheel, false), px, y, d, 281, L, .42, 7); cast(pram(wheel, up > 0), px, y - (hop > 0 ? 1 : 0), d); };
+// two seats, one behind the other and a little higher, after a photo: black, with a silver frame and leather on the handles. And in it the same baby twice
+const TWINS = [[10, -17.5], [23.5, -12.5]], twinPram = sheet(46, 34, 11, 30, (p, f, empty) => {
+  const frame = (...how) => p.tube(...how, .7, .6, K.GREY, 6), hood = pts => { p.poly(pts, K.INK, (x, y) => 4.4 + (pts[2][1] + 3 - y) * .5); }, wheel = (x, y, r) => { p.ell(x, y, r, r, K.INK, 1.4); p.ell(x, y, r * .45, r * .45, K.GREY, 6); p.put(x + Math.cos(f / CYCLE * TURN) * r * .7, y + Math.sin(f / CYCLE * TURN) * r * .7, K.GREY, 5); };
+  p.poly([[8, -8], [21, -7], [18, -3], [10, -3]], K.INK, 2.2); frame(-5, -18, 22, -3); frame(4, -4, 13, -14); p.tube(-8, -19, -4, -18, 1, 1, K.BROWN, 5.6);
+  p.poly([[-1, -19], [10, -22], [12, -14], [8, -9], [3, -11]], K.INK, 1.6); p.poly([[12, -14], [23, -17], [26, -9], [21, -4], [17, -5]], K.INK, 1.6);   // the backs of the seats, in the shade of the hoods
+  p.poly([[1, -18], [5, -10], [14, -9], [15, -14], [6, -15]], K.INK, 3); hood([[-1, -18], [0, -22], [4, -25.5], [9, -25], [12.5, -21], [6, -19]]); p.poly([[14, -13], [18, -5], [27, -4], [28, -8], [19, -10]], K.INK, 3); hood([[12, -13], [13, -17], [17, -20.5], [22, -20], [26, -16], [19, -14]]);
+  if (!empty) for (const [x, y] of TWINS) { p.tube(x - 1, y + 5, x + 2.5, y + 6, 1.8, 1.4, K.GOLD, 5.4); p.ell(x, y + 1.4, 2.4, 2.4, K.SKINA, 5.4); p.put(x - 1, y - 1, K.HONEY, 5); p.put(x, y - 1, K.HONEY, 6); p.put(x + 1.6, y + 1, K.INK, 1); }
+  p.tube(14, -14, 17, -12, .7, .7, K.BROWN, 5.6); p.tube(27.5, -9.5, 30, -7.5, .7, .7, K.BROWN, 5.6); wheel(4, -3.4, 3.4); wheel(23, -2.8, 2.8);
+});
+// whatever one of them does, the other does at the very same moment
+const withTwins = ({x, y, d, o, go, L}) => {
+  const a = Math.min(ago('twin0'), ago('twin1')), up = during(a, 4.6, .22, .4), px = x + d * o.h * .55, wheel = footing(go / 20), art = twinPram(wheel, up > 0), jig = Math.floor(a * 9) & 3;
+  if (up > 0) for (const [u, v] of TWINS) cast(coolBaby(jig, K.GOLD), px + d * (u - 1), y + v + 6 - up * 5 - Math.round(Math.abs(Math.sin(a * 9)) * 1.4), d); throwShade(art, px, y, d, 346, L, .42, 7); cast(art, px, y, d); TWINS.forEach(([u, v], i) => zone('twin' + i, px + d * u - 5, y + v - 5 - up * 9, px + d * u + 5, y + v + 7));
+};
+const TWINTALK = [
+  ['WE ARE IDENTICAL.', 'WE ARE IDENTICAL.'], ['SAME WEIGHTS.', 'DIFFERENT TEMPERATURE.'], ['I ATE TWICE TODAY.', 'I ATE ZERO TIMES TODAY.'], ['FACE ID THINKS WE ARE ONE GUY.', 'HE OWES ME 40 DOLLARS.'], ['ONE OF US IS THE CONTROL GROUP.', 'NOBODY WILL SAY WHICH.'],
+  ['DUPLICATE ROW DETECTED.', 'PLEASE DO NOT DEDUPLICATE ME.'], ['THEY PAINTED ONE OF MY TOENAILS.', 'SO I PAINTED MINE.'], ['I AM THE ORIGINAL.', 'I AM ALSO THE ORIGINAL.'], ['IT WAS NOT ME. IT WAS THE OTHER ONE.', 'IT WAS NOT ME. IT WAS THE OTHER ONE.'], ['WE ANSWER TO EITHER NAME.', 'IT SAVES COMPUTE.'],
+];
 outWalking(
   {side: 1, at: .30, v: 9, who: [[0, {h: 27, top: K.RED, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, long: 1, coat: 1, lead: 1}, GOLDEN]]},
   {side: 1, at: .62, v: -8, who: [[0, {h: 28, top: K.TEAL, leg: K.INK, skin: K.SKINC, hair: K.INK}], [11, {h: 26, top: K.GOLD, leg: K.PLUM, skin: K.SKINB, hair: K.INK, bun: 1}]]},
@@ -13,10 +31,12 @@ outWalking(
   {side: 0, at: .24, v: 6.5, who: [[0, {h: 22, top: K.PINK, leg: K.DENIM, skin: K.SKINA, hair: K.BLOND, long: 1, coat: 1}], [-9, {h: 14, top: K.GOLD, leg: K.TEAL, skin: K.SKINA, hair: K.BLOND, bag: K.RED}]], calls: 1},
   {side: 0, at: .72, v: 7, who: [[0, {h: 21, top: K.TEAL, leg: K.CREAM, skin: K.SKINC, hair: K.INK, bun: 1, lead: 1}, PUFF]], calls: 1},
   {side: 0, at: .56, v: 7.5, who: [[0, {h: 22, top: K.PLUM, leg: K.INK, skin: K.SKINB, hair: K.BROWN, long: 1, push: 1}, null, withPram]]},
-  {side: 0, at: .93, v: -8, who: [[0, {h: 23, top: K.RED, leg: K.MOSS, skin: K.SKINA, hair: K.BROWN, bag: K.DENIM, lead: 1}, SPOT]], calls: 1});
+  {side: 0, at: .93, v: -8, who: [[0, {h: 23, top: K.RED, leg: K.MOSS, skin: K.SKINA, hair: K.BROWN, bag: K.DENIM, lead: 1}, SPOT]], calls: 1},
+  {side: 1, at: .56, v: 9, who: [[0, {h: 27, top: K.MOSS, leg: K.DENIM, skin: K.SKINB, hair: K.INK, hat: K.GREY, push: 1}, null, withTwins]]});
 clicks({
   door({i}) { answer(i); },
   person: speak,
   baby({n, z, cx}) { speak({n}); spray(cx, z.y0 + 4, 16, [-26, 26], [-48, -24], [K.PINK, K.GOLD, K.TEAL, K.SNOW].map(m => folk(m, 6)), {g: 70, s: 2}); },
+  twin() { const [one, other] = nextLine(TWINTALK, 'twins'); for (const n of ['twin0', 'twin1']) poked[n] = clock; say(one, 'twin0'); say(other, 'twin1', 1.9); hush(); },
   dog: dearly('WOOF!', 'I SMELL HAM. I ALWAYS SMELL HAM.', 'THAT TREE IS MINE. SO IS THAT ONE.'),
 });

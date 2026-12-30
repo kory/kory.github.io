@@ -1,7 +1,7 @@
 /* ---------- the ferry line: the whole street, bumper to bumper, one car that thinks it is special, and the law ---------- */
 const LINEUP = stops(31), GAP = 70, CUTTER = portrait(58, 30, p => mini(p, 56, DAFF, true)), INLINE = someCars(7), lineLong = () => INLINE.reduce((n, art) => n + art.w - 4, GAP), SIREN_ON = 13.6, TOWED = 23.6;
 function ferryLine(x, y, bump, L) {                  // x is where the gap is: one car ahead of it, the rest behind
-  const van = PARKED[1].x - L, room = van > 70 && van < W ? van - 70 : W * .2, a = clock - LINEUP.at; if (x < room + 40 && LINE.due) { LINE.due = false; if (hail(LINEUP)) { LINEUP.stay = 31; LINE.scene === 'police' ? uproar() : tooSlow(); } }
+  const van = VAN.x - L, room = van > 70 && van < W ? van - 70 : W * .2, a = clock - LINEUP.at; if (x < room + 40 && LINE.due) { LINE.due = false; if (hail(LINEUP)) { LINEUP.stay = 31; LINE.scene === 'police' ? uproar() : tooSlow(); } }
   if (LINE.due && !LINE.told && x < W - 20) { LINE.told = true; play([['inline0', 'BEEP BEEP! FERRY LINE, COMING THROUGH!']]); for (const wait of [0, .8, 1.6]) sparkle(x - 36 - wait * 62, y - 24, 14, [12, 26], [.7, 1.2], undefined, wait); }   // look here, not at the boat
   let back = GAP; INLINE.forEach((art, i) => { const X = i ? x + back : x + 2 - art.w; if (i) back += art.w - 4; onTheRoad('inline' + i, art, X, y, bump, L); });
   if (LINE.scene !== 'police') { stuckAt0(x + 3, y, a, bump, L); return; }

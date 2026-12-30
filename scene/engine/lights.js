@@ -133,6 +133,8 @@ const lookUp = (t, L) => {
   LAMPS = [];
 };
 // and there was light: once, when everything has been painted. At night the colours of the picture are dimmed ones (moonlit, night.js); here the real ones come back wherever something shines on them
+// the row of the ground that is this many metres away. For whatever flies: groundedAt(rowAt(300), ...), or it would be taken for a part of the mountains behind it
+const rowAt = (metres) => SCENE.horizon + oy + LENS * 10 / metres;
 const LENS = 1630,
   FARLIGHTS = 12,
   LIGHTUP = shader(
