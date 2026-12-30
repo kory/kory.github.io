@@ -79,7 +79,8 @@ void main() {
   }
   // whatever stands beside it is half lit; in front of it, a dark back with a bright edge. A torch shines along whatever is beside it: that gets an edge, too
   float rim = !lies && (away < 0. || MORE.y != 0. && away < 6.) ? A.w * 2. * onEdge(P, deep, dx > 0. ? -1 : 1) * l : 0.; l *= share;
-  if (A.w > ${STRONG} && A.z > 34. && l + rim > .02) { float open = 1. - .92 * blocked(vec3(P.x, foot, foot - float(P.y)), vec3(A.x, MORE.x, MORE.x - A.y), MORE.y != 0. ? 5. : 8., !lies); l *= open; rim *= open; }
+  // a headlamp shines flat along the road, and so right through under a parked car: every wheel has a shadow of its own
+  if (A.w > ${STRONG} && A.z > 34. && l + rim > .02) { float open = 1. - .92 * blocked(vec3(P.x, foot, foot - float(P.y)), vec3(A.x, MORE.x, (MORE.x - A.y) * (MORE.y != 0. && lies ? .22 : 1.)), MORE.y != 0. ? 5. : 8., !lies); l *= open; rim *= open; }
   SUM = vec4(TINT.rgb * l, rim);   // rim: the bright edges, apart from the rest, so that they stay sharp (falls)
 }`,
   `
