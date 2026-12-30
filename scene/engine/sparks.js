@@ -78,44 +78,48 @@ const GILT = pack([206, 142, 36]),
   bool rim = edge == 0 || e.x + e.y == 2; float shine_ = K.y < 1. ? 0. : max(0., 1. - abs(float(AT.x) + float(AT.y) * .6 + 24. - mod(K.x * 34., 190.)) / 9.);
   vec3 c = rim ? mix(vec3(.93, .7, .24), vec3(.74, .47, .1), at.y) : mix(vec3(1., .965, .8), vec3(1., .885, .56), floor(at.y * 4. + bay(AT.x, AT.y)) / 4.); solid(mix(c, vec3(1., 1., .94), shine_ * (rim ? .8 : .55)), 0);`);
 let spokenAt = 0;
+// one of them. With a row, that is where they fly, and whatever stands nearer is in front of them. Without, they are in front of everything
+function spark(b, t) {
+  const a = Math.max(0, t - b.t0),
+    from = b.x + moved(b, b.at),
+    x = from + b.vx * a + (b.sway ? Math.sin(a * 5 + b.x) * 3 : 0),
+    y = b.y + b.vy * a + b.g * a * a / 2,
+    left = 1 - a / b.life;
+  if (b.star) {
+    const c = pack([255, 250, 224]);
+    const tail = Math.min(22, a * 90), l = 16 * Math.min(1, left * 2.4);
+    streak(x, y, x - b.vx * tail * .011, y - b.vy * tail * .011, c, l, l * (1 - tail / 22));
+    dots(x, y, CROSS.slice(0, 2), c, 9);
+  } else if (b.trail) { // a firework: each spark slows, droops and drags a glowing tail
+    if (t < b.t0) return;
+    if (b.flash && a < 1.2) sheen(from, b.y, 28, 24, b.c, 7 * smooth(0, .3, a) * (1 - smooth(.3, 1.2, a)));
+    for (let i = b.trail; i >= 0; i--) {
+      const u = a - i * .03;
+      if (u < 0) continue;
+      const k = b.drag ? (1 - Math.exp(-u * 2.4)) / 2.4 : u,
+        X = from + b.vx * k,
+        Y = b.y + b.vy * k + b.g * u * u / 2,
+        l = (1 - i / (b.trail + 1)) * 16 * Math.min(1, left * 2.2) | 0;
+      put(X, Y, i ? b.c : pack([255, 250, 235]), l);
+      if (i < 4) put(X + 1, Y, b.c, l * .8 | 0);
+    }
+  } else if (b.bird) {
+    const f = Math.sin(a * 22) > 0;
+    dots(x, y, [[0, 0], [-1, 0], [1, 0], [-2, 0]], ink(NAVY, 6));
+    put(x - 3, y, ink(DAFF, 6));
+    for (const k of [0, 1]) put(x + k, y + (f ? -1 : 1), ink(NAVY, 7));
+    if (f) put(x + 1, y - 2, ink(NAVY, 7));
+  } else if (b.heart) { if (left > .15) heart(x - 2, y, b.c); }
+  else if (!b.twinkle || Math.sin(a * 20 + b.vx) > -.4) {
+    for (let j = 0; j < (b.s > 1 && left > .3 ? 2 : 1); j++) put(x + j, y, b.c, left < .25 ? 8 : 16);
+    if (b.twinkle && left > .5) dots(x, y, CROSS, b.c, 9);
+  }
+}
 function reactions(t) {
   bits = bits.filter((b) => t - b.t0 < b.life);
-  for (const b of bits) {
-    const a = Math.max(0, t - b.t0),
-      from = b.x + moved(b, b.at),
-      x = from + b.vx * a + (b.sway ? Math.sin(a * 5 + b.x) * 3 : 0),
-      y = b.y + b.vy * a + b.g * a * a / 2,
-      left = 1 - a / b.life;
-    if (b.star) {
-      const c = pack([255, 250, 224]);
-      const tail = Math.min(22, a * 90), l = 16 * Math.min(1, left * 2.4);
-      streak(x, y, x - b.vx * tail * .011, y - b.vy * tail * .011, c, l, l * (1 - tail / 22));
-      dots(x, y, CROSS.slice(0, 2), c, 9);
-    } else if (b.trail) { // a firework: each spark slows, droops and drags a glowing tail
-      if (t < b.t0) continue;
-      if (b.flash && a < 1.2) sheen(from, b.y, 28, 24, b.c, 7 * smooth(0, .3, a) * (1 - smooth(.3, 1.2, a)));
-      for (let i = b.trail; i >= 0; i--) {
-        const u = a - i * .03;
-        if (u < 0) continue;
-        const k = b.drag ? (1 - Math.exp(-u * 2.4)) / 2.4 : u,
-          X = from + b.vx * k,
-          Y = b.y + b.vy * k + b.g * u * u / 2,
-          l = (1 - i / (b.trail + 1)) * 16 * Math.min(1, left * 2.2) | 0;
-        put(X, Y, i ? b.c : pack([255, 250, 235]), l);
-        if (i < 4) put(X + 1, Y, b.c, l * .8 | 0);
-      }
-    } else if (b.bird) {
-      const f = Math.sin(a * 22) > 0;
-      dots(x, y, [[0, 0], [-1, 0], [1, 0], [-2, 0]], ink(NAVY, 6));
-      put(x - 3, y, ink(DAFF, 6));
-      for (const k of [0, 1]) put(x + k, y + (f ? -1 : 1), ink(NAVY, 7));
-      if (f) put(x + 1, y - 2, ink(NAVY, 7));
-    } else if (b.heart) { if (left > .15) heart(x - 2, y, b.c); }
-    else if (!b.twinkle || Math.sin(a * 20 + b.vx) > -.4) {
-      for (let j = 0; j < (b.s > 1 && left > .3 ? 2 : 1); j++) put(x + j, y, b.c, left < .25 ? 8 : 16);
-      if (b.twinkle && left > .5) dots(x, y, CROSS, b.c, 9);
-    }
-  }
+  const far = bits.filter((b) => b.row);
+  if (far.length) behindNearer(() => far.forEach((b) => groundedAt(b.row, () => spark(b, t))));
+  for (const b of bits) if (!b.row) spark(b, t);
   sayings = sayings.filter((b) => t - b.t0 < b.life);
   const plain = pack([255, 246, 230]), dark = pack([58, 32, 58]);
   const shown = [];
