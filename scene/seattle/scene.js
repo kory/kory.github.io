@@ -4,7 +4,7 @@
 /* ---------- the place, in the photo's own coordinates (halved), and what the engine needs to know about it (engine/scene.js) ---------- */
 const X0 = -56, WORLD = 744, TALL = 448;             // as much street as an ordinary wide screen can show
 const SOW = -210, SOWN = 940;                        // seeds were scattered over a longer street once; keeping that span keeps every plant where it grew
-const HORIZON = 174, SEA = 36, SPOTS = [[99, 140], [257, 136]];                      // the sky sits a little higher than in the photo, to leave room for bigger mountains
+const HORIZON = 174, SEA = 36, SUNSPOT = [99, 140], FITS = 338;                      // the sky sits a little higher than in the photo, to leave room for bigger mountains. FITS: how many rows of dots it takes to show both the sky and the garden
 const NARROW = 18;                                  // a slimmer street: everything on our side moves up, and the sky gets the room
 // where that is: 0 the far pavement, 1 the road, 2 our pavement, 3 the garden path. Whoever comes closer is drawn bigger
 const stageOf = y => y < 318 ? 0 : y < 345 ? 1 : y < 373 ? 2 : 3;
@@ -14,8 +14,11 @@ const moonX = () => Math.round(home + W * .055), arrow = document.querySelector(
 
 setting({
   left: X0, wide: WORLD, tall: TALL, horizon: HORIZON, water: SEA, drift: [SOW, SOWN],
-  zoom: (w, h, narrow) => narrow ? Math.round(h / 440) : Math.max(Math.round(h / 372), Math.floor(Math.min(w / 500, h / 284))), least: 320,   // never crop the sky or the garden
-  sit: narrow => narrow ? {home: 206, reach: [14, 616], oy: H - 426} : {home: 316, reach: [X0 + 10, X0 + WORLD - 10], oy: Math.max(H - 398, Math.round((H - 382) * .84) - 24)},
+  zoom(w, h, narrow, sharp) {
+    if (narrow) return Math.round(h / 440); const whole = Math.max(1, Math.floor(h / FITS));
+    return sharp < 1.5 ? Math.max(Math.round(h / 372), Math.floor(Math.min(w / 500, h / 304))) : h / whole < FITS + 20 ? whole : h / (FITS + 3);   // whole dots if they fit, or else exactly as big as it takes: the same picture in every window
+  }, least: 304,
+  sit: narrow => narrow ? {home: 206, reach: [14, 616], oy: H - 426} : {home: 316, reach: [X0 + 10, X0 + WORLD - 10], oy: Math.max(H - 398, Math.round((H - 382) * .84) - 24, -70)},   // -70: from there on a low window loses a little of the garden rather than more sky, or the mountains would come up to the moon and the sun under the title
   beside: (...how) => livingRoom(...how),
   resized() { placeSun(); paintHills(); },
   shaders: () => [SKYWASH, WATERWASH, MODEL],

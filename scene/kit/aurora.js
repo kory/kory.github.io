@@ -52,7 +52,7 @@ void main() {
   float all = (e.r + soft_ * .42 + haze) * N; lay(all, (e.g * 127. + 34. * (soft_ * .42 + .004)) / (e.r + soft_ * .42 + .004) * ${TONES}. / 128.);
 }`), REFLECTED = shader(LAID + `uniform float T, L, TOP;
 void main() {
-  float x = float(P.x), y = float(P.y), j = y - TOP; ivec2 size = textureSize(RAYS_, 0), at = ivec2(clamp(P.x + int(nearest(sin(y * 1.9 + T * 1.6 + x * .03) * (1. + j * .1))), 0, size.x - 1), max(0, size.y - 1 - int(nearest(j * float(size.y) / 40.))));
+  float x = float(P.x), y = float(P.y), j = y - TOP; ivec2 size = textureSize(RAYS_, 0), at = ivec2(clamp(P.x + int(nearest(sin(y * 1.9 + T * 1.6 + (x + L) * .03) * (1. + j * .1))), 0, size.x - 1), max(0, size.y - 1 - int(nearest(j * float(size.y) / 40.))));
   vec2 ray = texelFetch(RAYS_, at, 0).rg; float e = ray.r * N * (cell(P.x + int(L) >> 2, P.y * 3 + int(T * 2.5)) > .4 ? 1.1 : .4); if (e <= .02) discard; lay(e, ray.g / ray.r * 127. * ${TONES}. / 128.);
 }`);
 function northernLights(t, L) {

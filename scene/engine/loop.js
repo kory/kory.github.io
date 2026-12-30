@@ -175,6 +175,8 @@ const load = async (src) => {
   g.drawImage(i, 0, 0);
   return { w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data };
 };
+// it begins the way it looks outside, and so does the page behind the picture (.dark, style sheet). From then on it is up to the visitor
+if (!DEV) cv.parentNode.classList.toggle('dark', NIGHT.on = darkOutside());
 // what the very first frame is painted with, all at once: the browser builds them side by side while the pictures are being unpacked
 if (gl) buildFirst([STROKES, GROUND, LAYERED, TREE, LEAFSHADE, INTHESHADE, LAMPLIGHT, LIGHTUP, FINISH, ...SCENE.shaders()]);
 Promise.all(Object.entries(SCENE.pictures).map(async ([name, src]) => [name, await load(src)])).then(async (list) => {

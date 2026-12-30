@@ -1,6 +1,6 @@
 /* ---------- a photograph of a sunset, kept alive: the sky folds slowly, the water below it glitters, and the sun sits in front. Needs three things in scene.json: the photo's own colours (__PAL__), and the picture ---------- */
-// sun: where it is, in the world. rise: how many rows higher the photo sits. glow: paint the red around the sun, if it isn't where it was in the photo. picture: the photo itself
-const SUN = [0, 0], SUNSET = {rise: 0, glow: false, picture: null};
+// sun: where it is, in the world. rise: how many rows higher the photo sits. picture: the photo itself
+const SUN = [0, 0], SUNSET = {rise: 0, picture: null};
 const PAL = '__PAL__'.split(',').map(h => rgb(parseInt(h, 16))), PACKED = PAL.map(c => { const g = (c[0] + c[1] + c[2]) / 3, q = mix(c.map(v => clamp((g + (v - g) * 1.1) * 1.03, 0, 255)), [255, 190, 200], .05); return pack(q); }), CUBE = new Uint8Array(32768);
 for (let i = 0; i < 32768; i++) { const r = (i >> 10) * 8 + 4, g = (i >> 5 & 31) * 8 + 4, b = (i & 31) * 8 + 4; let m = 1e9; PAL.forEach((c, k) => { const d = (c[0] - r) ** 2 * .9 + (c[1] - g) ** 2 * 1.3 + (c[2] - b) ** 2 * .8; if (d < m) { m = d; CUBE[i] = k; } }); }
 fadesAtNight('sky', PACKED, midnight);
@@ -14,12 +14,11 @@ vec3 photo(float u, float v) {
 }
 void nearestOf(vec3 c) { ivec3 q = ivec3(clamp(c, 0., 255.)) >> 3; int i = q.r << 10 | q.g << 5 | q.b, k = int(texelFetch(CUBE, ivec2(i & 255, i >> 8), 0).r * 255. + .5); paint(texelFetch(INKS, ivec2(k, 0), 0).rgb, 1.); }
 `;
-const SKYWASH = shader(PHOTO + `uniform float LOOK, RISE, GLOWING, N;
+const SKYWASH = shader(PHOTO + `uniform float LOOK, RISE, N;
 void main() {
   float x = float(P.x), wx = x + L + LOOK * .5, wy = float(P.y) - OY, amp = mix(24., 9., clamp(wy / 170., 0., 1.));
   float n1 = smoke(wx * .7 + T * 1.1, wy * 1.7 + T * .35), n2 = smoke(wx * 1.9 - T * .8, wy * 3.6 + 90.), n3 = smoke(wx * .45 - T * .5 + 60., wy * 1.1 + 30.);
   vec3 c = photo(wx * .5 + (n1 - .5) * 9. + (n3 - .5) * 7., (wy + RISE) * .5 + (n2 - .5) * 5. + (n1 - .5) * 4.);
-  vec2 from = vec2(wx, wy + 10.) - SUN; if (GLOWING > 0. && abs(from.x) < 230.) { float g = .82 * exp(-from.x * from.x / 15000. - from.y * from.y / 2600.), l = clamp((dot(c, vec3(.4, .5, .1)) - 70.) / 150., 0., 1.); if (g > .02) c = mix(c, mix(vec3(196, 70, 52), vec3(255, 176, 92), vec3(l, l * l, l)), g); }
   float e = (n2 - .5) * amp * 2. + (n1 - .5) * amp + (bay(P.x + int(L), P.y) - .5) * 17., glow = 1. + sin(T * .23) * .03; nearestOf(vec3(c.r * glow + e * 1.15, c.g * glow + e * .85, c.b + e * .6));
   // the photo's few colours and their grain are for the sunset. After dark they would only be patches, so the night sky is just the light of the photo, blurred wide
   if (N > 0.) {
@@ -33,7 +32,7 @@ void main() {
 }`);
 const photoOf = (t, L) => ({PIC: SUNSET.sheet ||= texture('colour', 256, SUNSET.picture.length / 1024, SUNSET.picture), CUBE: SUNSET.cube ||= texture('byte', 256, 128, CUBE), INKS: liveInks(PACKED), T: t, L, OY: oy, SUN});
 /* ---------- painting it ---------- */
-const paintSky = (t, L) => wash(SKYWASH, {...photoOf(t, L), LOOK: look, RISE: SUNSET.rise, GLOWING: SUNSET.glow, N: NIGHT.level}, [0, 0, W, SCENE.horizon + oy + 3]);
+const paintSky = (t, L) => wash(SKYWASH, {...photoOf(t, L), LOOK: look, RISE: SUNSET.rise, N: NIGHT.level}, [0, 0, W, SCENE.horizon + oy + 3]);
 const paintWater = (t, L, wtop) => wash(WATERWASH, {...photoOf(t, L), TOP: wtop}, [0, wtop, W, wtop + SCENE.water]);
 const SUNGOLD = pack([255, 236, 172]), sunOnWater = (t, L, wtop) => lightOnWater(t, SUN[0] - L, wtop, SCENE.water, SUNGOLD, 1 - NIGHT.level, 7);   // it fades as the sun goes down
 const HAZE = brush(`vec2 at = vec2(AT) - vec2(96, 30); float l = (1. - length(at / vec2(94, 28))) * K.x + bay(P.x, P.y) - .5; if (l <= 0.) discard; float a = min(11., floor(l * 1.7)); if (a < 1.) discard; paint(l > 3.6 ? C : C2, a / 16.);`),

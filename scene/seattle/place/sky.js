@@ -1,8 +1,8 @@
 CLOUDS.push({w: 140, h: 34, base: 165, x: 420, v: .34, seed: 5}, {w: 100, h: 25, base: 132, x: 240, v: .5, seed: 23}, {w: 150, h: 35, base: 166, x: -80, v: .27, seed: 41}, {w: 90, h: 22, base: 157, x: 600, v: .42, seed: 67});
 let PANO = null;
-// the sun belongs in the red; if the title would cover it, it steps out to the next gap
+// the sun belongs in the red, and stays there. The title makes room for it: --sky is how high the free sky above the sun is, and in a low window the letters get smaller until they fit (style.css)
 function placeSun() {
-  const r = cv.getBoundingClientRect(), per = r.height / H, x = (SPOTS[0][0] - Math.round(home - W / 2)) * per, y = (SPOTS[0][1] - 11 + oy) * per, hidden = [...document.querySelectorAll('h1, nav')].some(q => { const b = q.getBoundingClientRect(); return b.left - r.left < x + 11 * per && b.right - r.left > x - 11 * per && b.bottom - r.top > y; }), at = SPOTS[hidden ? 1 : 0]; SUN[0] = at[0]; SUN[1] = at[1]; SUNSET.glow = hidden;
+  [SUN[0], SUN[1]] = SUNSPOT; cv.parentNode.style.setProperty('--sky', (SUN[1] - 11 + oy) * shown / (window.devicePixelRatio || 1) - 4 + 'px');
 }
 let SHORE = null; const SHORES = Uint32Array.from([0x3c4056, 0x474c62, 0x565a70, 0xb4a4b0, 0xffd890].map(tint));   // three kinds of wood, a roof, a porch light
 fadesAtNight('shore', SHORES, moonlit, i => i === 4);

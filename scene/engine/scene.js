@@ -6,7 +6,7 @@ const SCENE = {
   tall: 360,
   horizon: 150,
   water: 0, // water: so many rows of it below the horizon
-  // the view. zoom: how many of the screen's own dots make one of ours (narrow: taller than wide, a phone). sit: which x is in the middle at first, how far you can walk (reach), and what is added to every height (oy)
+  // the view. zoom: how many of the screen's own dots make one of ours (narrow: taller than wide, a phone; sharp: how many dots the screen has to a CSS pixel). Not a whole number? Then the picture is shrunk to fit, which only looks good on a sharp screen. sit: which x is in the middle at first, how far you can walk (reach), and what is added to every height (oy)
   zoom: (w, h) => Math.round(h / SCENE.tall),
   least: 240,
   sit: () => ({ home: SCENE.left + SCENE.wide / 2, reach: [SCENE.left, SCENE.left + SCENE.wide], oy: H - SCENE.tall }),
