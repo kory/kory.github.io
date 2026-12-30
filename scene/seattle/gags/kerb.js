@@ -27,7 +27,10 @@ function drivesOff(c) {
 }
 function comesToPark(spot) { const c = parkedIn(spot, newcomer(spot)); Object.assign(MOVER, {car: c, spot, coming: true, from: fromAfar(c), at: Infinity, ready: clock}); }
 const needsRoad = ({car, coming, from}) => { const {speed, gains, waits} = PULLSOUT; return coming ? (from + PASTIT - RUNUP) / speed + gains + BACKSIN[0] + BACKSIN[1] + .2 : waits + gains + (tillGone(car) - RUNUP) / speed; };
-function sets(m) { m.at = clock; if (m.coming) return; const all = sideOf(m.spot); all.splice(all.indexOf(m.car), 1); fromCar(OFFWEGO, 'leaving', m.car.id, .3); }
+function sets(m) {
+  if (!m.car) return; m.at = clock; if (m.coming) return; const all = sideOf(m.spot), i = all.indexOf(m.car); if (i < 0) return;
+  all.splice(i, 1); fromCar(OFFWEGO, 'leaving', m.car.id, .3);
+}
 function kerbLife(t) {
   const m = MOVER, c = m.car; if (c && m.at === Infinity && t >= m.ready && !sentFor(OPENROAD)) close(OPENROAD, needsRoad(m), () => sets(m), []);   // as soon as the road is free
   if (c && m.at < t && t - m.at > OPENROAD.stays - .1) { if (m.coming) { sideOf(m.spot).push(c); fromCar(PARKEDIT, 'arriving', c.id, .2); if (!m.spot.ours) walksOver(c, true, t + 1.2); } m.car = null; m.at = Infinity; }
