@@ -1,6 +1,6 @@
 /* ---------- the car in the driveway, clicked three times: it backs out, swings round, races off in two lines of fire, takes to the air, and is gone. Everybody else spends a while in the 1920s ---------- */
 const LEAPS = 9.3, ARRIVES = 27.6, LANDED = ARRIVES + 2.7, JUMP = act(LANDED + 10, {clicks: 0, asked: 0}), FLUX = pack([120, 220, 255]);
-const WAITING = {yaw: -TURN / 4, k: .92};             // the one that waits for the ferry, seen from the side
+const ONSTREET = 1.05, WAITING = {yaw: -TURN / 4, k: ONSTREET};             // the one that waits for the ferry, seen from the side
 const horseless = portrait(48, 34, p => {            // any colour you like, as long as it is black
   p.box(13, -28, 43, -26, DARK, 3.4); p.box(15, -26, 41, -25, DARK, 1); for (const x of [15, 27, 40]) p.line(x, -26, x, -15, DARK, 2); p.box(16, -25, 27, -16, GLASS, 4); p.box(28, -25, 40, -16, CREAM, 3); p.box(34, -23, 39, -18, GLASS, 3);
   p.poly([[14, -16], [43, -16], [44, -6], [13, -6]], DARK, (x, y) => 2.8 - (y + 16) * .1); p.box(4, -15, 14, -7, DARK, 3); p.box(4, -15, 14, -14, DARK, 5); p.box(3, -16, 5, -6, DAFF, 4); p.box(14, -16, 43, -15, DARK, 5); for (const x of [7, 10]) p.line(x, -13, x, -9, DARK, 1); p.ell(3, -12, 1.5, 1.6, LAMP, 6); p.box(20, -5, 34, -4, DARK, 4);
@@ -20,20 +20,20 @@ const ALOFT = 150, KERBSIDE = 104, TAKEOFFS = [{from: 6.9, to: LEAPS, lift: .3},
 ERA.when = t => playing(JUMP, t) ? {a: t - JUMP.at, begins: LEAPS, ends: TAKEOFFS[1].to, from: [W * .74, ALOFT + oy]} : null;
 // flat out along the kerb, over the houses and away
 function takeOff({x: x0, lift}, k, L) {
-  const far = L + W * .74, spot = k => { const s = k ** (x0 ? 2 : 1.5), up = clamp((s - lift) / (1 - lift)); return [lerp(x0 || L - 60, far, s), lerp(338, ALOFT, up ** 1.35), up]; }, [x, y, up] = spot(k), [x1, y1] = spot(k + .02); return {x, y, k: lerp(1, .34, up), yaw: TURN / 4 + up * .35, pitch: Math.atan2(y - y1, x1 - x) * .9, air: up};
+  const far = L + W * .74, spot = k => { const s = k ** (x0 ? 2 : 1.5), up = clamp((s - lift) / (1 - lift)); return [lerp(x0 || L - 60, far, s), lerp(338, ALOFT, up ** 1.35), up]; }, [x, y, up] = spot(k), [x1, y1] = spot(k + .02); return {x, y, k: lerp(ONSTREET, .34, up), yaw: TURN / 4 + up * .35, pitch: Math.atan2(y - y1, x1 - x) * .9, air: up};
 }
 // out of the driveway the way a car does it: straight back, then the front wheels turn and the tail swings into the street. It goes where its wheels point, and it nods when it brakes
 function reversing(a) {
   const s = 97 * smooth(1, REVERSED, a), bend = clamp((s - 43) / 54), turn = bend * TURN / 4, t0 = Math.min(1, s / 43), y = bend ? 354 - 16 * Math.sin(turn) : lerp(HOME.y, 354, t0), b = a - REVERSED + .25, nod = b > 0 ? Math.sin(b * 11) * Math.exp(-b * 4) * .045 : 0;
-  return {x: HOME.x + 8.6 * t0 + 34 * (1 - Math.cos(turn)), y, k: lerp(1, HOME.k, (y - 338) / (HOME.y - 338)), yaw: HOME.yaw - bend * (TURN / 4 + HOME.yaw), pitch: nod, steer: .5 * during(s, 97, 14, 10, 34), air: 0};
+  return {x: HOME.x + 8.6 * t0 + 34 * (1 - Math.cos(turn)), y, k: lerp(ONSTREET, HOME.k, (y - 338) / (HOME.y - 338)), yaw: HOME.yaw - bend * (TURN / 4 + HOME.yaw), pitch: nod, steer: .5 * during(s, 97, 14, 10, 34), air: 0};
 }
 function onItsWay(a, L) {
   const far = L + W * .74; if (a < 4.9) return reversing(a);
   if (a < 6.2) { const u = (a - 4.9) / 1.3; return {x: lerp(STREETSIDE, L - 60, u * u), y: 338, k: 1, yaw: -TURN / 4, pitch: .05 * during(u, 1, .2, .6), air: 0}; }   // and off to the left, out of sight, for a run-up
   for (const run of TAKEOFFS) if (a >= run.from && a < run.to) return takeOff(run, (a - run.from) / (run.to - run.from), L);
   // in the 1920s it comes down by the kerb, has seen enough, turns on the spot and leaves the same way
-  if (a >= THEN && a < PARKS) { const u = (a - THEN) / (PARKS - THEN), v = (1 - u) ** 2; return {x: lerp(KERBSIDE, far, v), y: lerp(338, ALOFT, v) - (u > .84 ? arch((u - .84) / .16) * 2 : 0), k: lerp(1, .3, v), yaw: -TURN / 4, pitch: -.3 * Math.min(1, v * 3) + (u > .6 ? arch((u - .6) / .4) * .14 : 0), air: v}; }
-  if (a >= PARKS && a < TAKEOFFS[1].from) { const u = smooth(TURNS, TAKEOFFS[1].from - .2, a); return {x: KERBSIDE, y: 338 - arch(u) * 9, k: 1, yaw: lerp(-1, 1, u) * TURN / 4, pitch: 0, air: arch(u) * .05}; }
+  if (a >= THEN && a < PARKS) { const u = (a - THEN) / (PARKS - THEN), v = (1 - u) ** 2; return {x: lerp(KERBSIDE, far, v), y: lerp(338, ALOFT, v) - (u > .84 ? arch((u - .84) / .16) * 2 : 0), k: lerp(ONSTREET, .3, v), yaw: -TURN / 4, pitch: -.3 * Math.min(1, v * 3) + (u > .6 ? arch((u - .6) / .4) * .14 : 0), air: v}; }
+  if (a >= PARKS && a < TAKEOFFS[1].from) { const u = smooth(TURNS, TAKEOFFS[1].from - .2, a); return {x: KERBSIDE, y: 338 - arch(u) * 9, k: ONSTREET, yaw: lerp(-1, 1, u) * TURN / 4, pitch: 0, air: arch(u) * .05}; }
   // home again: down from the sky, straight at us
   if (a < ARRIVES) return null; const u = clamp((a - ARRIVES) / (LANDED - ARRIVES)), v = (1 - u) ** 2, bump = u > .82 ? arch((u - .82) / .18) * 3 : 0; return {x: HOME.x + (far - HOME.x) * .45 * v, y: HOME.y - (HOME.y - ALOFT) * v - bump, k: lerp(HOME.k, .3, v ** .7), yaw: HOME.yaw - v * .7, pitch: -arch(u) * .16, air: v};
 }

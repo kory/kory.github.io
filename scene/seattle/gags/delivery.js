@@ -1,12 +1,12 @@
 /* ---------- one graphics card, delivered: two black cars, an armoured truck, two men in sunglasses, a velvet cushion and a leather jacket ---------- */
 const DELIVERY = stops(18), PARCEL = {x: 0, home: 0, at: -99}, CHIP = pack([122, 255, 132]), HANDOVER = 8.4, PLUGGED = 20.6;
-const escort = portrait(72, 32, p => wagon(p, 70, DARK)), armoured = drawing(112, 58, 4, 50, p => {   // boxy, riveted, and far too big for what's in it
+const escort = portrait(92, 36, p => suburban(p, 88, DARK)), armoured = drawing(112, 58, 4, 50, p => {   // boxy, riveted, and far too big for what's in it
   p.poly([[0, -8], [0, -20], [4, -23], [10, -36], [26, -36], [26, -8]], K.GREY, (x, y) => 2.6 - (y + 20) * .03); p.poly([[6, -24], [11, -34], [16, -34], [16, -24]], K.INK, 2); p.box(18, -34, 25, -24, K.INK, 2); p.line(8, -26, 13, -33, K.SNOW, 4); p.box(17, -36, 18, -8, K.INK, 1); p.box(20, -20, 23, -19, K.SNOW, 5); p.box(-1, -16, 2, -12, K.GLOW, 7); p.box(-2, -10, 28, -6, K.INK, 2);
   p.box(27, -44, 104, -8, K.GREY, (x, y) => 2.2 - (y + 30) * .02); p.box(27, -45, 104, -43, K.GREY, 5); p.box(27, -11, 104, -10, K.MOSS, 7); p.box(27, -8, 104, -5, K.INK, 1.4); for (let x = 29; x < 104; x += 5) { p.put(x, -41, K.SNOW, 5); p.put(x, -9, K.SNOW, 4); } p.box(98, -40, 99, -16, K.INK, 1); p.box(102, -38, 104, -18, K.INK, 2);
-  letters('HANDLE WITH VRAM', 34, -19, (u, v) => p.put(u, v, K.MOSS, 7)); p.box(103, -18, 105, -14, K.RED, 5); tyres(p, [15, 78, 92], -5.4, 6, null, [3.2, K.GREY, 4], [K.INK, 1.6]);
+  centred('HANDLE WITH VRAM', 62.5, -18, (u, v) => p.put(u, v, K.MOSS, 7)); p.box(103, -18, 105, -14, K.RED, 5); tyres(p, [15, 78, 92], -5.4, 6, null, [3.2, K.GREY, 4], [K.INK, 1.6]);
 });
 const agent = hair => ({h: 28, top: K.INK, leg: K.INK, skin: hair === K.BLOND ? K.SKINA : K.SKINC, hair, shades: 1}), AGENTS = [agent(K.INK), agent(K.BLOND)], COURIER = [28, 31, 36].map(h => ({h, top: K.INK, leg: K.INK, skin: K.SKINE, hair: K.GREY, silver: 1, leather: 1, slim: 1.2, push: 1}));   // the boss brings it himself, in the jacket. Three sizes: he comes closer
-const NVIDIA = (dots => drawing(Math.max(...dots.map(d => d[0])) + 1, Math.max(...dots.map(d => d[1])) + 1, 0, 0, p => { for (const [x, y] of dots) p.d[y * p.w + x] = 1; }))(pattern(['......###########', '......###########', '...###.....######', '.##...####...####', '##..##....##..###', '#..#..###..##..##', '##..#.###.##..###', '.##..####....####', '...##.......#####', '......###########', '......###########'])), LOGO = pack([118, 200, 20]);
+const NVIDIA = (dots => drawing(Math.max(...dots.map(d => d[0])) + 1, Math.max(...dots.map(d => d[1])) + 1, 0, 0, p => { const dot = logo(0, p.w, (x, y) => { p.d[y * p.w + x] = 1; }); for (const [x, y] of dots) dot(x, y); }))(pattern(['......###########', '......###########', '...###.....######', '.##...####...####', '##..##....##..###', '#..#..###..##..##', '##..#.###.##..###', '.##..####....####', '...##.......#####', '......###########', '......###########'])), LOGO = pack([118, 200, 20]);
 const founder = sheet(32, 46, 13, 42, (p, f) => {      // face to face: short silvering hair, black glasses, the big grin and the leather jacket. f: 0 holding it out, 1 hands free, 2 a blink
   const J = K.INK; for (const k of [-1, 1]) { p.tube(k * 2, -14, k * 2.3, -2, 2, 1.7, J, k < 0 ? 2.6 : 1.8); p.box(k * 2.4 - 2, -2, k * 2.4 + 2, 0, J, 1); }
   p.tube(-3.8, -23, -5.8, -18.4, 1.9, 1.6, J, 3); p.tube(-5.8, -18.4, f ? -4.8 : -2, f ? -14.4 : -16.4, 1.5, 1.3, J, 2.6); p.ell(f ? -4.6 : -.6, f ? -13.2 : -16.2, 1.3, 1.3, K.SKINE, 5.4);
@@ -20,18 +20,24 @@ function parcel(x, y, strong) {                      // five dots wide. It hums
   const n = NIGHT.level; halo(x, y - 2, 15 + 8 * strong, 12 + 6 * strong, CHIP, 4 + 5 * strong + 3 * n + Math.sin(clock * 3)); fill(x - 3, x + 3, y - 5, y, folk(K.INK, 2)); for (const u of [-2, 1]) fill(x + u, x + u + 1, y - 4, y - 1, CHIP); fill(x - 1, x + 1, y - 5, y - 4, CHIP);
 }
 // if it was ordered, it knows the address, and stops by itself.
-const guarded = driveBy('gputruck', 24), hauled = driveBy('gputruck', 45, cast, [104, -16]);
+const guarded = driveBy('gputruck', 31), hauled = driveBy('gputruck', 45, cast, [104, -16]);
+// a little flag on the fender, as if it were the president. It streams backwards, and ripples from the pole outwards
+function fenderFlag(x, y, seed) {
+  fill(x, x + 1, y - 14, y, folk(K.GREY, 6)); put(x, y - 15, folk(K.GOLD, 6)); const wave = u => Math.sin(clock * 7 + seed - u * .62) * Math.min(1.6, u * .16);
+  for (let u = 0; u < 13; u++) for (let r = 0; r < 8; r++) { const red = !(r & 2), shade_ = wave(u) < wave(u + 1) - .25 ? 2 : 0; put(x + 1 + u, y - 14 + Math.round(wave(u)) + r, u < 6 && r < 4 ? u & 1 && r & 1 ? folk(K.SNOW, 6) : folk(K.DENIM, 4 - (shade_ >> 1)) : red ? folk(K.RED, 5 - shade_) : folk(K.SNOW, 7 - shade_)); }
+}
+const ESCORTED = [0, 211];                            // where in the line the two black ones are. The truck is in between
 function convoy(x, y, bump, L) {
-  PARCEL.x = x + L; zone('gputruck', x, y - 40, x + 256, y); if (CONVOY.due && x < W - 20) { CONVOY.due = false; CLICK.gputruck({n: 'gputruck', z: zoneOf('gputruck')}); }
-  const a = clock - DELIVERY.at, blink = clock * 1.4 & 1; for (const at of [0, 190]) guarded(escort, x + at, y, bump, L);
-  hauled(armoured, x + 78, y, -bump, L); for (const [u, k] of [[30, 0], [220, 1]]) { const c = blink ^ k ? CHIP : BEAM; dots(x + u, y - 24 + bump, [[0, 0], [1, 0], [2, 0]], c); sheen(x + u + 1, y - 24, 8, 6, c, 5 + 4 * NIGHT.level); }
-  stencil(NVIDIA, x + 135, y - 40 - bump, LOGO); words('NVIDIA', x + 132, y - 27 - bump, NIGHT.level ? pack([236, 244, 236]) : folk(K.SNOW, 7)); if (NIGHT.level) halo(x + 143, y - 34, 24, 14, LOGO, 5 * NIGHT.level);
+  PARCEL.x = x + L; zone('gputruck', x, y - 40, x + ESCORTED[1] + 88, y); if (CONVOY.due && x < W - 20) { CONVOY.due = false; CLICK.gputruck({n: 'gputruck', z: zoneOf('gputruck')}); }
+  const a = clock - DELIVERY.at, blink = clock * 1.4 & 1; for (const at of ESCORTED) { guarded(escort, x + at, y, bump, L); fenderFlag(x + at + 11, y - 19 + bump, at); }
+  hauled(armoured, x + 96, y, -bump, L); for (const [k, at] of ESCORTED.entries()) { const u = at + 34; const c = blink ^ k ? CHIP : BEAM; dots(x + u, y - 32 + bump, [[0, 0], [1, 0], [2, 0]], c); sheen(x + u + 1, y - 32, 8, 6, c, 5 + 4 * NIGHT.level); }
+  stencil(NVIDIA, x + 150, y - 37 - bump, LOGO); words('NVIDIA', x + 147, y - 25 - bump, NIGHT.level ? pack([236, 244, 236]) : folk(K.SNOW, 7)); if (NIGHT.level) halo(x + 158, y - 31, 24, 14, LOGO, 5 * NIGHT.level);
 }
 // the three of them: over to the path and back
 const ERRANDS = [[AGENTS[0], 0, 486, 367, 1], [null, .4, 447, 393, 1], [AGENTS[1], .8, 498, 365, 1]];
 afoot(t => {
   const a = t - DELIVERY.at; if (a < 1.3 || a > DELIVERY.stay - .6) return []; const x0 = PARCEL.x;
-  if (DELIVERY.planned !== DELIVERY.at) { DELIVERY.planned = DELIVERY.at; DELIVERY.ways = ERRANDS.map(([, , ex, ey]) => wayTo([x0 + 185, 329], [ex, ey], {more: [[x0, 326, x0 + 180, 336], [x0 + 191, 326, x0 + 262, 336]], wide: 4})); }   // out from between the last two
+  if (DELIVERY.planned !== DELIVERY.at) { DELIVERY.planned = DELIVERY.at; DELIVERY.ways = ERRANDS.map(([, , ex, ey]) => wayTo([x0 + 205, 329], [ex, ey], {more: [[x0, 326, x0 + 199, 336], [x0 + 212, 326, x0 + 300, 336]], wide: 4})); }   // out from between the last two
   return ERRANDS.flatMap(([who, late, , , look], i) => {
     const out = clamp((a - 1.4 - late) / 4), back = clamp((a - 13 - late * .5) / 3.6), q = out - back, way = DELIVERY.ways[i]; if (q <= 0) return []; const s = q * way.long, at = strides(way, s, back > 0), {x, y} = at, o = who || COURIER[Math.max(1, stageOf(y)) - 1], stands = q === 1;
     const d = stands ? (i === 1 ? look : look * (Math.sin(t * 1.1 + i * 2) > -.3 ? 1 : -1)) : at.d, p = !stands ? striding(o, s) : i === 1 ? founder(t % 3.7 < .16 ? 2 : a < HANDOVER ? 0 : 1) : pose(o, -1, person);
@@ -57,7 +63,7 @@ function dimming(t, L) {                              // the world goes quiet an
 const receiving = t => t - DELIVERY.at > 2 && t - DELIVERY.at < 16;   // no time for the dog just now
 const brownout = t => { const a = t - DELIVERY.at; return !DELIVERY.hot && a > PLUGGED && a < PLUGGED + 5 ? during(a - PLUGGED, 4.4, .5, 1.4) : overloaded(t); };   // and then he plugs it in
 // it only comes when it is sent for
-const CONVOY = {oneWay: true, wait: 18, speed: 58, draw: convoy, long: 265};
+const CONVOY = {oneWay: true, wait: 18, speed: 58, draw: convoy, long: 304};
 onto('path', collection); onto('hands', myPrecious); onto('light', dimming);
 gag('kory', {
   where: ['road', 'garden'],
@@ -69,7 +75,7 @@ gag('gputruck', {
   where: ['road', 'garden'],
   rides: CONVOY, on: () => clock < DELIVERY.at + DELIVERY.stay, during: 'NOTHING TO SEE HERE. 24 GB OF NOTHING.',
   start({n, z}) {
-    const you = zoneOf('kory'), wait = pullUp(DELIVERY, z.x0, you ? middle(you) - 164 : 40, 58), first = DELIVERY.first = !DELIVERY.first, hot = DELIVERY.hot = PARCEL.home % 2 === 1; say('MAKE WAY! GPU COMING THROUGH!', n);
+    const you = zoneOf('kory'), wait = pullUp(DELIVERY, z.x0, you ? middle(you) - 184 : 40, 58), first = DELIVERY.first = !DELIVERY.first, hot = DELIVERY.hot = PARCEL.home % 2 === 1; say('MAKE WAY! GPU COMING THROUGH!', n);
     play([['pup', 'WOOF! WOOF! WOOF!', .4], ['agent0', 'SECTOR CLEAR.', 1.7], ['pup', 'IS IT FOR ME? IS IT FOR ME?', 3.7], ['agent0', 'DOG NOT CLEAR. REPEAT: DOG NOT CLEAR.', 8], ['pup', 'WOOF! WOOF!', 12.6], ['courier', first ? 'THE MORE YOU BUY, THE MORE YOU SAVE.' : 'BACK SO SOON? THE MORE YOU BUY...', 5.8], ['kory', first ? 'ONLY 14 MONTHS LATE. IT IS BEAUTIFUL.' : 'THIS ONE IS FOR WORK.', 10.6], ['agent2', 'THE PACKAGE IS HOME. MOVE OUT.', 14.4], ['kory', 'OK. PLUGGING IT IN...', 18.4], ...(hot ? [] : [[kidsVoice(), 'DAAAD! THE LIGHTS!', PLUGGED + 1.2], ['kory', 'WORTH IT.', PLUGGED + 4.2]])], wait); if (hot) tooMany(wait + PLUGGED);   // the first one takes the lights out, the second one the snow
   },
 });

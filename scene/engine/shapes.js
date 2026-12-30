@@ -76,6 +76,7 @@ const SPECKLE = brush(`
     });
 const STENCIL = brush(`if (sprite(AT) == 0) discard; ${TINTED}`),
   stencil = (art, x, y, c, l = 16) => {
+    art = readable(art);
     if (l >= 1) STENCIL(x - art.ox, y - art.oy, art.w, art.h, { art, c, l: Math.min(16, l | 0) });
   };
 const TUCKED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) >= K.x) discard; solid(ink(v), v);`),
@@ -96,7 +97,7 @@ const WORDS = new Map(),
     }
     return WORDS.get(key);
   },
-  words = (text, x, y, c, l) => stencil(readable(textArt(text)), x, y, c, l);
+  words = (text, x, y, c, l) => stencil(textArt(text), x, y, c, l);
 const boundsOf = (points) => {
   const xs = points.map((p) => p[0]),
     ys = points.map((p) => p[1]),

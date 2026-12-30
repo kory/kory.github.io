@@ -1,28 +1,41 @@
 /* ---------- the school bus: click it, and it stops for whoever has to get in or out (gags/schoolrun.js). Down come the windows meanwhile ---------- */
-const RIDERS = [[K.HONEY, K.RED], [K.INK, K.TEAL], [K.AUBURN, K.PLUM], [K.BLOND, K.PINK], [K.BROWN, K.MOSS], [K.HONEY, K.DENIM], [K.BROWN, K.CREAM]];
+const RIDERS = [[K.HONEY, K.RED], [K.INK, K.TEAL], [K.AUBURN, K.PLUM], [K.BLOND, K.PINK], [K.BROWN, K.MOSS], [K.HONEY, K.DENIM], [K.BROWN, K.CREAM], [K.INK, K.RED]];
 const WAVERS = [1, 3, 6];                           // the rest stay behind the glass
-const busArt = sheet(114, 46, 4, 42, (p, open, f) => {                           // open: how far the windows are down, 0 to 4; f: which way the hands are waving
-  p.poly([[17, -34], [20, -37], [101, -37], [104, -34], [104, -6], [17, -6]], K.GOLD, (x, y) => y < -35 ? 7 : 5.4); p.poly([[1, -8], [1, -16], [4, -19], [18, -20], [18, -6], [2, -6]], K.GOLD, (x, y) => y < -17 ? 6.4 : 5); p.box(20, -38, 101, -37, K.SNOW, 6);
-  p.box(0, -8, 105, -5, K.INK, 2); for (const y of [-18, -12]) p.box(20, y, 104, y + 1, K.INK, 1.6); p.box(1, -15, 3, -9, K.GREY, 3); p.box(2, -17, 5, -15, K.GLOW, 7); p.box(103, -16, 104, -12, K.RED, 5); p.box(8, -14, 16, -13, K.INK, 2);   // bumper, rails, grille, lights
-  p.poly([[17, -31], [23, -31], [23, -20], [15, -20]], K.INK, 2.6); p.line(18, -22, 21, -29, K.DENIM, 6); p.ell(20.5, -23.4, 1.8, 2, K.SKINA, 4.6); p.box(19, -26, 23, -25, K.DENIM, 3);   // the driver, in a cap
-  letters('SCHOOL BUS', 43, -36, (x, y) => p.put(x, y, K.INK, 1));
-  RIDERS.forEach(([hair, top], i) => {
-    const down = WAVERS.includes(i) ? open : 0, x = 27 + i * 11, sill = -20, glass = -30 + Math.round(down * 2.2); p.box(x - 1, -31, x + 9, sill, K.INK, 1); p.box(x, -30, x + 8, sill, K.INK, 2.6);
-    const lift = down ? (f + i & 1 ? 1 : 0) : 0, hx = x + 3.4, hy = -24.4 - lift; if (down > 1) p.box(x + 1, -22, x + 6, sill, top, 5); p.ell(hx, hy - .8, 2.9, 2.8, hair, down ? 4 : 2.4); p.ell(hx, hy + .4, 2.2, 2.2, K.SKINA, down ? 5.8 : 2.6, 0, .4);
-    if (down > 1) { eyes(p, [hx - 1, hx + 1], hy + .4); p.put(hx, hy + 2, K.RED, 5); }
-    if (glass < sill) { p.line(x, glass, x + 7, glass, K.GREY, 6); if (down < 3) { p.line(x + 5, Math.min(sill - 1, glass + 5), x + 7, glass + 1, K.DENIM, 6); } }
-    if (down > 3) { const w = [-1.4, 0, 1.4, 0][f + i & 3]; p.tube(x + 6.4, -20.5, x + 7.4, -25, 1.1, 1, top, 6); p.ell(x + 7.6 + w, -27.4, 1.3, 1.4, K.SKINA, 6.4); }   // a hand out in the breeze
-  });
-  p.ell(25, -15, 2.6, 2.6, K.RED, 5); p.put(24, -15, K.SNOW, 7); p.put(25, -15, K.SNOW, 7); if (open) p.box(f & 1 ? 21 : 98, -39, f & 1 ? 24 : 101, -37, K.RED, 7);   // stop sign, and red lights taking turns
-  tyres(p, [13, 84], -4.4, 5.4, null, [2.6, K.GREY, 5], [K.INK, 2], .8);
+const SEATS = 8, windowAt = i => 35 + i * 12.5 | 0;
+// somebody at a window. down: how far that window is down, beat: which way the hand is waving
+const passenger = sheet(18, 58, 2, 53, (p, hair, top, skin, down, beat) => {
+  const hx = 4.4, hy = -30.6 - (down ? beat & 1 : 0); if (down > 1) p.box(1, -28, 8, -26, top, 5); p.ell(hx, hy - .9, 3.2, 3.1, hair, down ? 4 : 2.4); p.ell(hx, hy + .4, 2.5, 2.5, skin, down ? 5.8 : 2.6, 0, .4);
+  if (down > 1) { eyes(p, [hx - 1, hx + 1], hy + .4); p.put(hx, hy + 2, K.RED, 5); } else p.line(6, -32, 9, -37, K.DENIM, 6);
+  if (down > 3) { const w = [-1.4, 0, 1.4, 0][beat & 3]; p.tube(8, -26.5, 9, -32, 1.1, 1, top, 6); p.ell(9.2 + w, -34.4, 1.3, 1.4, K.SKINA, 6.4); }   // a hand out in the breeze
 });
-const pupils = (...at) => driveBy('schoolbus', 38, cast, [103, -14])(...at);
-function schoolBus(x, y, bump, L) {
-  const a = clock - BUSSTOP.at, open = during(a, BUSSTOP.stay, .7), down = Math.round(open * 4); pupils(busArt(down, down ? Math.floor(a * 4) & 3 : 0), x, y, bump, L); if (mirror) { const wide = Math.round(open * 4); blit(BUSDOOR, x + 23, y + bump, FLUT); fill(x + 27 - wide, x + 27 + wide, y - 29, y - 7, folk(K.INK, 0)); fill(x + 24, x + 30, y - 9, y - 7, folk(K.GREY, 5), 16 * open); return; }   // this side has the door, which folds open from the middle
-  if (a < 0 || !down) return;
-  const out = Math.round(open * 7); streak(x + 27 - out, y - 15, x + 27, y - 15, folk(K.GREY, 5)); blit(STOPSIGN, x + 25 - out, y - 15, FLUT);   // it swings out, and everybody waits
+const busArt = sheet(148, 58, 4, 53, (p, open, f) => {                           // nine metres of it. open: how far the windows are down, 0 to 4; f: which way the hands are waving
+  p.poly([[19, -42], [21, -45], [25, -48], [131, -48], [135, -46], [137, -42], [137, -7], [19, -7]], K.GOLD, (x, y) => y < -45 ? 7 : y < -23 ? 5.6 : 5); p.poly([[1, -9], [1, -20], [4, -24], [9, -26], [21, -27], [21, -7], [2, -7]], K.GOLD, (x, y) => y < -24 ? 6.4 : 5); p.box(25, -49, 131, -48, K.SNOW, 6);
+  p.box(0, -9, 138, -6, K.INK, 2); for (const y of [-23, -14]) p.box(22, y, 137, y + 1, K.INK, 1.6); p.box(1, -19, 3, -11, K.GREY, 3); p.box(2, -22, 6, -19, K.GLOW, 7); p.box(136, -21, 137, -15, K.RED, 5); p.box(8, -18, 18, -17, K.INK, 2); p.box(8, -15, 18, -14, K.INK, 2);   // bumper, rails, grille, lights
+  p.poly([[20, -39], [29, -39], [29, -26], [18, -26]], K.INK, 2.6); p.line(21, -29, 25, -38, K.DENIM, 6); p.ell(25, -30.4, 2.1, 2.3, K.SKINA, 4.6); p.box(23, -34, 28, -32, K.DENIM, 3);   // the driver, in a cap
+  centred('SCHOOL BUS', 80, -46, (x, y) => p.put(x, y, K.INK, 1));
+  for (let i = 0; i < SEATS; i++) {                  // empty windows. Whoever sits there comes on top (passenger)
+    const down = WAVERS.includes(i) ? open : 0, x = windowAt(i), glass = -38 + Math.round(down * 2.7); p.box(x - 1, -39, x + 11, -26, K.INK, 1); p.box(x, -38, x + 10, -26, K.INK, 2.6); p.box(x + 1, -30, x + 9, -26, K.INK, 4);
+    if (glass < -26) { p.line(x, glass, x + 9, glass, K.GREY, 6); if (down < 3) p.line(x + 6, Math.min(-27, glass + 6), x + 9, glass + 1, K.DENIM, 6); }
+  }
+  p.ell(29, -18.6, 3, 3, K.RED, 5); p.box(28, -19, 31, -18, K.SNOW, 7); if (open) p.box(f & 1 ? 26 : 127, -51, f & 1 ? 30 : 131, -49, K.RED, 7);   // stop sign, and red lights taking turns
+  tyres(p, [14, 109], -5.6, 6.8, null, [3.3, K.GREY, 5], [K.INK, 2], .8);
+});
+const pupils = (...at) => driveBy('schoolbus', 48, cast, [136, -18])(...at);
+// who is on it, seat by seat. In the morning it comes half empty, and whoever gets in sits down at a free window; in the evening it is nearly full, and they leave their seats one by one
+const LOAD = {trip: null, seats: [], run: []};
+function boardedBefore() {                           // another trip, other children
+  if (LOAD.trip === ONROAD.since) return; const home = NIGHT.on, some = shuffled(RIDERS).map(([hair, top]) => ({hair, top, skin: K.SKINA})), all = home ? [...PUPILS, ...some.slice(0, 3)] : some.slice(0, 2 + (Math.random() * 3 | 0));
+  LOAD.trip = ONROAD.since; LOAD.run = []; LOAD.seats = shuffled([...all, ...Array(SEATS - all.length).fill(null)]);
 }
-const BUSDOOR = drawing(10, 28, 0, 32, p => { p.box(0, -31, 9, -6, K.GOLD, 4); for (const x of [1, 5]) { p.box(x, -30, x + 3, -7, K.INK, 2.6); p.line(x, -24, x + 2, -29, K.DENIM, 6); p.box(x, -17, x + 3, -16, K.GOLD, 5); } });
+const inSeat = (n, t) => { const here = LOAD.seats[n], {home} = SCHOOLRUN, k = LOAD.run.find(k => home ? k.o === here : k.seat === n); return !k ? here : home ? t < k.sets - .4 ? here : null : t > k.sets + k.takes + .6 ? k.o : null; };
+function schoolBus(x, y, bump, L) {
+  const a = clock - BUSSTOP.at, open = during(a, BUSSTOP.stay, .7), down = Math.round(open * 4); f = down ? Math.floor(a * 4) & 3 : 0; boardedBefore(); pupils(busArt(down, f), x, y, bump, L);
+  for (let i = 0; i < SEATS; i++) { const o = inSeat(i, clock), wound = WAVERS.includes(i) ? down : 0; if (o) layCar(cast, passenger(o.hair, o.top, o.skin, wound, wound ? f + i & 3 : 0), x + windowAt(i), y + bump); }
+  if (mirror) { const wide = Math.round(open * 5); blit(BUSDOOR, x + 21, y + bump, FLUT); fill(x + 27 - wide, x + 27 + wide, y - 38, y - 8, folk(K.INK, 0)); fill(x + 23, x + 31, y - 10, y - 8, folk(K.GREY, 5), 16 * open); return; }   // this side has the door, which folds open from the middle
+  if (a < 0 || !down) return;
+  const out = Math.round(open * 7); streak(x + 31 - out, y - 18, x + 31, y - 18, folk(K.GREY, 5)); blit(STOPSIGN, x + 29 - out, y - 18, FLUT);   // it swings out, and everybody waits
+}
+const BUSDOOR = drawing(12, 37, 0, 41, p => { p.box(0, -40, 11, -7, K.GOLD, 4); for (const x of [1, 6]) { p.box(x, -39, x + 4, -8, K.INK, 2.6); p.line(x, -30, x + 3, -37, K.DENIM, 6); p.box(x, -21, x + 4, -20, K.GOLD, 5); } });
 const STOPSIGN = drawing(9, 9, 4, 4, p => { p.poly([[-2, -4], [2, -4], [4, -2], [4, 2], [2, 4], [-2, 4], [-4, 2], [-4, -2]], K.RED, 5); p.box(-3, -1, 4, 1, K.SNOW, 7); });
-const SCHOOLBUS = {wait: 20, speed: 46, body: 104, draw: schoolBus}, BUSSTOP = stops(8);
+const SCHOOLBUS = {wait: 20, speed: 46, body: 138, long: 150, draw: schoolBus}, BUSSTOP = stops(8);
 drives(SCHOOLBUS);

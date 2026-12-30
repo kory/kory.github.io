@@ -4,13 +4,14 @@ const SCHOOLRUN = {on: [], home: false}, TROT = 44;
 surprise(() => summon(SCHOOLBUS, x => busStop(x), ['road', 'lawn']));
 const boarding = (bus, i) => ONROAD.turned ? [bus + fromNose(27), 339] : [bus + 30 + i * 9, 324], canBoard = (bus, i) => { const [x, y] = boarding(bus, i); return roomFor(x, y, 8) && (ONROAD.turned || roomFor(x, 317, 8)); };   // no parked car in front of the door
 function busStop(x) {                                // home: it is evening, and they are on their way back. It stops where no tree is in the way
-  const {M} = lookingAt(), home = NIGHT.on, park = parkAt(BUSSTOP, x, clamp(95 - M, 6, W - 110), 46, at => [0, 1, 2, 3].every(i => canBoard(at, i))); if (!park) return false;
+  const {M} = lookingAt(), home = NIGHT.on, park = parkAt(BUSSTOP, x, clamp(80 - M, 6, W - 144), 46, at => [0, 1, 2, 3].every(i => canBoard(at, i))); if (!park) return false;
   const {at: bus, wait, still} = park, doors = doorsInView(), many = doors.length ? Math.min(2 + (Math.random() * 3 | 0), [0, 1, 2, 3].filter(i => canBoard(bus, i)).length) : 0;
+  boardedBefore(); const free = LOAD.seats.flatMap((o, n) => o ? [] : [n]);
   SCHOOLRUN.home = home; SCHOOLRUN.nearDoor = ONROAD.turned; SCHOOLRUN.on = shuffled(PUPILS).slice(0, many).map((o, i) => {
-    const door = doors[i % doors.length], d = DOORS[door], way = wayTo([d.x + 4, d.foot + NARROW], boarding(bus, i), {more: [[bus, 326, bus + 104, 336]]}), takes = way.long / TROT, late = !home && i === many - 1 ? 3.4 : 0;   // nobody steps in front of it before it stands still. And there is always one who is late
-    return {o, i, door, way, sets: home ? still + .8 + i * .9 : Math.max(clock + .3 + i * .8, still + (ONROAD.turned ? 2.4 : .4) + i * .5 - takes) + late, takes};
+    const door = doors[i % doors.length], d = DOORS[door], way = wayTo([d.x + 4, d.foot + NARROW], boarding(bus, i), {more: [park.box]}), takes = way.long / TROT, late = !home && i === many - 1 ? 3.4 : 0;   // nobody steps in front of it before it stands still. And there is always one who is late
+    return {o, i, door, way, seat: free[i], sets: home ? still + .8 + i * .9 : Math.max(clock + .3 + i * .8, still + (ONROAD.turned ? 2.4 : .4) + i * .5 - takes) + late, takes};
   });
-  const last = Math.max(still + 2, ...SCHOOLRUN.on.map(k => home ? k.sets + 1.2 : k.sets + k.takes)); BUSSTOP.stay = last - BUSSTOP.at + 2.6; const [one] = SCHOOLRUN.on, end = SCHOOLRUN.on[many - 1], at = t => t - clock; if (!one) { say('NOBODY AT THIS STOP. EMPTY BATCH.', 'schoolbus'); return; }
+  LOAD.run = SCHOOLRUN.on; const last = Math.max(still + 2, ...SCHOOLRUN.on.map(k => home ? k.sets + 1.2 : k.sets + k.takes)); BUSSTOP.stay = last - BUSSTOP.at + 2.6; const [one] = SCHOOLRUN.on, end = SCHOOLRUN.on[many - 1], at = t => t - clock; if (!one) { say('NOBODY AT THIS STOP. EMPTY BATCH.', 'schoolbus'); return; }
   play(home ? [['schoolbus', 'END OF EPOCH! EVERYBODY OUT!', wait + .4], ['pupil' + one.i, 'I LEARNED SO MUCH TODAY!', at(one.sets) + 1], ['door' + one.door, 'LIKE WHAT?', at(one.sets) + 3.2], ['door' + one.door, 'I FORGOT.', at(one.sets) + 5.2], ['kory', 'CATASTROPHIC FORGETTING.', at(one.sets) + 7.2]]
     : [['schoolbus', 'ALL ABOARD! BATCH SIZE: ' + many + '.', wait + .4], ['door' + one.door, 'DID YOU PACK YOUR CONTEXT?', at(one.sets) + .8], ['pupil' + end.i, 'WAIT! CLAUDE ATE MY HOMEWORK!', at(end.sets) + .5], ['schoolbus', 'NEXT STOP: SUPERVISED LEARNING.', at(last) + .7]]);
 }

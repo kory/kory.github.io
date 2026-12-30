@@ -75,6 +75,8 @@ const letters = (text, x, y, dot) => {
     })
   );
 };
+// the same, with its middle there
+const centred = (text, middle, y, dot) => letters(text, Math.round(middle - (text.length * 4 - 1) / 2), y, dot);
 const wrap = (text) => {
   const out = [''];
   for (const word of text.split(' ')) {

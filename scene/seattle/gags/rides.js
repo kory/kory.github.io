@@ -17,7 +17,7 @@ const EATING = [
   ['PHOTO TAKEN. IT WAS MY THUMB.', 'I ORDERED SUSHI. THIS IS A CHARGER.', 'CLOSE ENOUGH. SAME EMBEDDING.'],
 ];
 function dropFood(x) {
-  const o = curbside(DINNERSTOP, x, 74, 32, true); if (!o) return false; const {door, d, way, still, wait} = o, front = [d.x + 4, d.foot + NARROW + 1], at = still + .7;
+  const o = curbside(DINNERSTOP, x, 74, 25, true); if (!o) return false; const {door, d, way, still, wait} = o, front = [d.x + 4, d.foot + NARROW + 1], at = still + .7;
   const plan = errand([{way, speed: 44, doing: 'bring'}, {at: front, secs: 1.3, doing: 'drop'}, {at: front, secs: 1.9, doing: 'photo'}, {way, from: 1, to: 0, speed: 58, doing: 'back'}]), t = doing => at - clock + plan.when(doing), [first, second, third] = nextLine(EATING, 'dinners');
   Object.assign(DINNER, {plan, door, at, stay: plan.secs + 9, eaten: at + plan.when('back') + 3.4, opened: false}); DINNERSTOP.stay = at + plan.secs - DINNERSTOP.at + 1.3;
   play([['eats', '1 MINUTE AWAY. FOR THE LAST 20 MINUTES.', wait + .4], ['foodguy', first, t('drop') + .2], ['door' + door, second, t('back') + 2.6], ['kory', third, t('back') + 5.6]]); return true;
@@ -50,7 +50,7 @@ const PICKUPS = [
   [['c', 'THAT WILL BE 94 DOLLARS.'], ['r', 'FOR SIX BLOCKS?'], ['c', 'SURGE PRICING. SOMEBODY SNEEZED.'], ['k', 'SUPPLY, DEMAND, AND VIBES.']],
 ];
 function giveRide(x) {
-  const o = curbside(RIDESTOP, x, 78, 56, false); if (!o) return false; const {door, way, still, wait} = o, home = Math.random() < .5, takes = way.long / HURRIED, at = still + (home ? .9 : 1.6), name = RIDECARS.indexOf(ONROAD.c) === 1 ? 'lyft' : 'uber';
+  const o = curbside(RIDESTOP, x, 78, 44, false); if (!o) return false; const {door, way, still, wait} = o, home = Math.random() < .5, takes = way.long / HURRIED, at = still + (home ? .9 : 1.6), name = RIDECARS.indexOf(ONROAD.c) === 1 ? 'lyft' : 'uber';
   Object.assign(RIDE, {way, home, door, who: freshPick(FARES), at, stay: takes + .7, opened: false}); const script = nextLine(home ? DROPOFFS : PICKUPS, 'rides' + home), first = home ? at - clock + .4 : wait + .5; RIDESTOP.stay = Math.max(at + takes + 1.4, clock + first + 7.4) - RIDESTOP.at;
   play(script.map(([who, text], i) => [{c: name, r: 'rider', k: 'kory'}[who], text, first + i * 2.5])); return true;
 }

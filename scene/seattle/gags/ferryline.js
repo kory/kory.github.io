@@ -1,7 +1,7 @@
 /* ---------- the ferry line: the whole street, bumper to bumper, one car that thinks it is special, and the law ---------- */
-const LINEUP = stops(31), GAP = 70, CUTTER = portrait(58, 30, p => mini(p, 56, DAFF, true)), INLINE = someCars(7), lineLong = () => INLINE.reduce((n, art) => n + art.w - 4, GAP), SIREN_ON = 13.6, TOWED = 23.6;
+const LINEUP = stops(31), GAP = 77, CUTTER = portrait(58, 30, p => mini(p, 56, DAFF, true)), INLINE = someCars(7), lineLong = () => INLINE.reduce((n, art) => n + art.w - 4, GAP), SIREN_ON = 13.6, TOWED = 23.6;
 function ferryLine(x, y, bump, L) {                  // x is where the gap is: one car ahead of it, the rest behind
-  const van = VAN.x - L, room = van > 70 && van < W ? van - 70 : W * .2, a = clock - LINEUP.at; if (x < room + 40 && LINE.due) { LINE.due = false; if (hail(LINEUP)) { LINEUP.stay = 31; LINE.scene === 'police' ? uproar() : tooSlow(); } }
+  const van = VAN.x - L, room = van > GAP && van < W ? van - GAP : W * .2, a = clock - LINEUP.at; if (x < room + 40 && LINE.due) { LINE.due = false; if (hail(LINEUP)) { LINEUP.stay = 31; LINE.scene === 'police' ? uproar() : tooSlow(); } }
   if (LINE.due && !LINE.told && x < W - 20) { LINE.told = true; play([['inline0', 'BEEP BEEP! FERRY LINE, COMING THROUGH!']]); for (const wait of [0, .8, 1.6]) sparkle(x - 36 - wait * 62, y - 24, 14, [12, 26], [.7, 1.2], undefined, wait); }   // look here, not at the boat
   let back = GAP; INLINE.forEach((art, i) => { const X = i ? x + back : x + 2 - art.w; if (i) back += art.w - 4; onTheRoad('inline' + i, art, X, y, bump, L); });
   if (LINE.scene !== 'police') { stuckAt0(x + 3, y, a, bump, L); return; }
@@ -10,13 +10,13 @@ function ferryLine(x, y, bump, L) {                  // x is where the gap is: o
   onTheRoad('cutter', CUTTER, X, Y, 0, L);
   if (a > SIREN_ON) { const near = settle(clamp((a - SIREN_ON) / 3)), C = x - 88 + (W + 130 - x) * (1 - near) - away; if (away) streak(C + 78, Y - 6, X + 1, Y - 6, ink(DARK, 2)); if (C < W + 20) patrolCar(Math.round(C), y + 8, clock * 9 & 1 && (near < 1 || away) ? 1 : 0, L, 0, Math.round(during(a - SIREN_ON - 3, TOWED - SIREN_ON - 3, .7) * 4)); }
 }
-const LINE = {oneWay: true, wait: 17, speed: 62, lead: 70, long: lineLong(), due: false, draw: ferryLine, art: INLINE[INLINE.length - 1]};
+const LINE = {oneWay: true, wait: 17, speed: 62, lead: GAP, long: lineLong(), due: false, draw: ferryLine, art: INLINE[INLINE.length - 1]};
 // one of two stories, by turns; which comes first is drawn when the page opens: somebody cuts the line, or somebody in it owns a time machine
 const SCENES = shuffled(['police', 'delorean']);
 const REMARKS = ['TOOOT!', 'STANDING ROOM ONLY.', 'NEXT SAILING: EVENTUALLY.', 'WE ARE ON TIME. BY FERRY STANDARDS.', 'PLEASE RETURN TO YOUR CAR. NO, THE OTHER DECK.', 'WHOEVER IS SETTING OFF THAT CAR ALARM: WE ALL HATE YOU.', 'ONE BOAT IS IN THE SHOP. SO IS THE OTHER ONE.', 'THE GALLEY IS OUT OF EVERYTHING BUT CLAM CHOWDER.', 'THE JIGSAW PUZZLE IS MISSING ONE PIECE. IT HAS BEEN SINCE 1998.', 'DO NOT FEED THE GULLS. THEY HAVE A UNION.', 'VASHON WANTS A BRIDGE? VASHON DOES NOT WANT A BRIDGE.', 'BIG WAVE FOR THE TOURISTS ON THE TOP DECK!'];
 function stuckAt0(x, y, a, bump, L) {                // it revs, creeps forward, and bumps the car in front
-  const rev = during(a - 7.4, 3.2, .5, .3), creep = Math.round(4 * (smooth(8, 10.4, a) - smooth(11, 12.4, a))), X = x - creep; zone('stuckcar', X, y - 20, X + 58, y); carShade(X + 29, y - 2, WAITING); inBeat(X, () => { groundedAt(y, () => drawCar(X + 29, y + (rev && clock * 20 & 1 ? 1 : bump), WAITING)); tailLights(X, y, [57, -9]); headlamps(X, y); });
-  if (rev) { stream(clock, 10, 1.8, (q, i) => puff(X + 50 + q * 24, y - 2 - q * 9 * cell(i, 413), 2 + q * 5, 1 + q * 4, folk(K.SNOW, 5), 7 * (1 - q) * rev)); sparks(clock, X + 30, y - 9, 35, 13, rev * .5); light(X + 30, y - 8, 70, FLUX, rev * .8, y + 2); }
+  const rev = during(a - 7.4, 3.2, .5, .3), creep = Math.round(4 * (smooth(8, 10.4, a) - smooth(11, 12.4, a))), X = x - creep; zone('stuckcar', X, y - 23, X + 66, y); carShade(X + 33, y - 2, WAITING); inBeat(X, () => { groundedAt(y, () => drawCar(X + 33, y + (rev && clock * 20 & 1 ? 1 : bump), WAITING)); tailLights(X, y, [65, -10]); headlamps(X, y); });
+  if (rev) { stream(clock, 10, 1.8, (q, i) => puff(X + 58 + q * 24, y - 2 - q * 9 * cell(i, 413), 2 + q * 5, 1 + q * 4, folk(K.SNOW, 5), 7 * (1 - q) * rev)); sparks(clock, X + 34, y - 10, 39, 13, rev * .5); light(X + 34, y - 9, 70, FLUX, rev * .8, y + 2); }
 }
 const tooSlow = () => play([['inline1', 'WE LEFT AT 5 AM.', 1.4], ['stuckcar', 'I ONLY NEED TO HIT 88 MPH.', 3.4], ['inline1', 'WE ARE DOING ZERO.', 5.8], ['stuckcar', '1 MPH... 2 MPH...', 8], ['inline0', 'HEY! WATCH THE PAINT!', 10.6], ['stuckcar', '86 TO GO.', 13], ['inline1', 'WHAT IS THE HURRY?', 15], ['stuckcar', 'I AM LATE FOR YESTERDAY.', 17.2], ['ferry', 'SORRY, WE ARE FULL. NEXT BOAT IN 90 MINUTES.', 20], ['stuckcar', 'I HAVE A TIME MACHINE AND I AM WAITING FOR A BOAT.', 23], ['inline1', 'I LOVE LIVING HERE.', 27.6]]);
 const uproar = () => {

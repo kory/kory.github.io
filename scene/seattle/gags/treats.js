@@ -1,6 +1,6 @@
 /* ---------- click the ice cream truck and it pulls over, and whoever is young and nearby comes running. Never the same crowd twice ---------- */
 // all measured as on our side of the street. PITCHES: where the truck stops, at a gap between the parked cars, so that everybody can get to its window. ATWINDOW: where they stand, seen from the truck
-const PITCHES = [318, 105], ATWINDOW = [30, 44, 19, 56], TREATS = {crowd: [], back: -99}, SPRINT = 78, STROLL = 46;
+const PITCHES = [318, 105], ATWINDOW = [47, 62, 33, 76], TREATS = {crowd: [], back: -99}, SPRINT = 78, STROLL = 46;
 const youngster = o => { const own = {...o, poses: null}, k = (o.h || 21) / 21; return {
   runs: s => { const p = pose(own, footing(s / (stride(o.h) * (o.run ? 1.5 : 1))), person); return [p, ...p.hand]; },
   waits: () => [once(own.seen ||= {}, 'back', () => resident(own, 0, 1, true))],
@@ -19,7 +19,7 @@ const canReach = truck => ATWINDOW.map(u => truck + fromNose(u)).filter(x => roo
 function kidsCome(truck, wait) {                     // truck: where it is going to stand, wait: in how many seconds
   const spots = canReach(truck), stopped = clock + wait + BRAKE, near = shuffled(KIDS.filter(k => !NIGHT.on && !olden(clock) && k.free())).filter((_, i) => i < spots.length && (!i || Math.random() < .6));
   TREATS.crowd = near.map((k, i) => {                // nobody sets foot on the road before the truck stands still
-    const there = wayTo(k.at, [spots[i], 339 + (i & 1)], {more: [[truck, 326, truck + 72, 336], AROUNDHIM]}), takes = there.long / SPRINT, sets = Math.max(clock + .5 + i * .3, stopped + (k.far ? 1.5 : .3) + i * .2 - takes); return {...k, there, sets, comes: sets + takes};
+    const there = wayTo(k.at, [spots[i], 339 + (i & 1)], {more: [[truck, 326, truck + 96, 336], AROUNDHIM]}), takes = there.long / SPRINT, sets = Math.max(clock + .5 + i * .3, stopped + (k.far ? 1.5 : .3) + i * .2 - takes); return {...k, there, sets, comes: sets + takes};
   });
   const ready = Math.max(stopped + 1, ...TREATS.crowd.map(k => k.comes)), off = ready + 6.2; TREATS.crowd.forEach((k, i) => { k.served = ready + 1.6 + i * .6; k.leaves = off + (k.far ? 1.7 : .3) + i * .3; k.back = k.leaves + k.there.long / STROLL; });
   TREATS.back = Math.max(clock, ...TREATS.crowd.map(k => k.back)); return {ready, off};
@@ -32,7 +32,7 @@ afoot(t => TREATS.crowd.filter(k => t >= k.sets && t < k.back).map(k => {
 gag('car9', {
   where: ['road'], hint: 'LISTEN! THE ICE CREAM TRUCK!', hinted: {passing: true}, on: () => clock < TREAT.at + TREAT.stay, during: VENDOR,
   start({n, z, cx}) {
-    const {M} = lookingAt(), x = z.x0, spot = (PITCHES.find(p => (ONROAD.turned ? p > x + M + 72 * BRAKE / 2 : p < x + M - 72 * BRAKE / 2) && p - M > 4 && p - M + 76 < W) ?? x + M) - M, park = parkAt(TREAT, x, spot, 72, at => canReach(at).length === ATWINDOW.length); if (!park) return false;
+    const {M} = lookingAt(), x = z.x0, spot = (PITCHES.find(p => (ONROAD.turned ? p > x + M + 72 * BRAKE / 2 : p < x + M - 72 * BRAKE / 2) && p - M > 4 && p - M + 100 < W) ?? x + M) - M, park = parkAt(TREAT, x, spot, 72, at => canReach(at).length === ATWINDOW.length); if (!park) return false;
     const {ready, off} = kidsCome(park.at, park.wait), {crowd} = TREATS, girls = crowd.some(k => /sister/.test(k.name)), lead = crowd.reduce((a, b) => !a || b.comes < a.comes ? b : a, null); TREAT.stay = off - TREAT.at;
     spray(cx, z.y0, 16, [-22, 22], [-36, -16], paints(6, TULIP, DAFF, WHITE, SLATE), {g: 50, s: 2});
     play([[n, 'ICE CREAM!'], ...(lead ? [[lead.name, 'ICE CREAM!!!', .8], [lead.name, nextLine(ORDERS, 'orders'), ready - clock + .3], [n, nextLine(VENDOR, 'vendor'), ready - clock + 2.6], ...(girls ? [['picnic', nextLine(PARENTS, 'parents'), ready - clock + 4.8]] : [])] : [[n, 'HELLO? ANYBODY? THIS IS A VERY COLD START.', park.wait + 1.6]])]);
