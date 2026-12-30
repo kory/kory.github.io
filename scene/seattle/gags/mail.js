@@ -9,11 +9,11 @@ const mailTruck = portrait(68, 40, p => {             // the one with the slopin
   const white = (x, y) => y < -32 ? 7 : 6.3 - (y + 32) * .05; p.box(3, -8, 66, -4, K.INK, 1.4);
   p.poly([[0, -7], [0, -14], [2, -17], [12, -20], [19, -32], [22, -34], [66, -34], [68, -32], [68, -7]], K.SNOW, white); p.line(22, -34, 66, -34, K.SNOW, 7);
   p.poly([[13, -20], [19, -31], [21, -31], [21, -20]], K.INK, 3); p.line(15, -22, 19, -29, K.GREY, 5); p.box(24, -30, 34, -19, K.INK, 2.4);                                  // windshield, and the big door window
-  p.tube(29, -18, 29, -22, 3, 2.6, K.DENIM, 5); p.ell(28.6, -25, 2.2, 2.4, K.SKINB, 5.4); p.box(26, -28, 32, -26, K.DENIM, 4); p.box(24, -26, 27, -25, K.DENIM, 3); p.put(27, -25, K.INK, 1);        // him, in his cap
+  p.box(26, -22, 32, -19, K.DENIM, 5); p.ell(28.6, -25, 2.2, 2.4, K.SKINB, 5.4); p.box(26, -28, 32, -26, K.DENIM, 4); p.box(24, -26, 27, -25, K.DENIM, 3); p.put(27, -25, K.INK, 1);        // him, in his cap
   p.box(24, -19, 34, -18, K.GREY, 5); p.line(22, -32, 22, -9, K.GREY, 4); p.line(36, -32, 36, -9, K.GREY, 4); p.box(33, -15, 35, -14, K.INK, 2);
   p.box(1, -16, 68, -14, K.DENIM, 2.6); p.box(0, -13, 68, -12, K.RED, 4.4); p.poly([[56, -31], [66, -31], [63, -25], [53, -25]], K.DENIM, 2.6); p.line(54, -26, 61, -29, K.SNOW, 7); p.line(58, -29, 65, -30, K.SNOW, 7);   // the stripes, and something that is nearly an eagle
   p.box(10, -28, 12, -21, K.INK, 2); p.box(0, -12, 2, -10, K.GLOW, 7); p.box(67, -18, 68, -14, K.RED, 6); p.box(-1, -8, 5, -6, K.INK, 3); p.box(64, -8, 69, -6, K.INK, 3);
-  const mark = logo(37, 25, (...dot) => p.put(...dot)); pattern(POSTMARK).forEach(([u, v]) => mark(u, v - 23, K.DENIM, 2)); tyres(p, [13, 53], -5, 5.4, null, [3, K.GREY, 5], [K.INK, 1.6]);
+  const mark = logo(40, 25, (...dot) => p.put(...dot)); pattern(POSTMARK).forEach(([u, v]) => mark(u, v - 23, K.DENIM, 2)); tyres(p, [13, 53], -5, 5.4, null, [3, K.GREY, 5], [K.INK, 1.6]);
 });
 // what falls out while he is in a hurry
 const letters_ = (x, y, d) => stream(clock, 9, .8, (q, i) => { const X = Math.round(x - d * (3 + q * 34)), Y = Math.round(y - arch(q) * (7 + cell(i, 861) * 9) + q * (11 + cell(i, 862) * 3)), m = folk(K.SNOW, 7); if (clock * 5 + i & 1) { fill(X, X + 4, Y, Y + 2, m); put(X + 1, Y, folk(K.GREY, 4)); } else fill(X, X + 3, Y, Y + 1, m); });
