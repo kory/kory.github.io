@@ -135,7 +135,7 @@ afoot(t => {
   if (a > T.knock + 1.6 && w < T.leaves.long) { const k = w <= 0, at = k ? {x: d.x + 5, y: d.foot + NARROW + 5, d: 1} : strides(T.leaves, w); all.push({...at, p: k ? pose(SENIOR, -1, person) : striding(SENIOR, w), name: 'senior', tall: 21, then: k ? undefined : bag}); }
   if (a > T.packs && r < T.leaves.long && a < T.back + 7.4) { const k = r <= 0, at = strides(T.leaves, Math.max(0, r), true); all.push({...at, d: k ? 1 : at.d, p: k ? pose(SENIOR, -1, person) : striding(SENIOR, Math.max(0, r)), name: 'senior', tall: 21, then: bag}); }
   // the city takes its time to get here, and comes back when it is all over
-  for (const [comes, goes, from] of [[T.permit - .6, T.build - .2, 100], [T.back + 5.6, T.back + 12, 120]]) { const u = Math.max(0, comes - a), v = Math.max(0, a - goes), far = (u + v) * 32; if (far < from) all.push({x: 198 + far, y: 303, d: v ? 1 : -1, p: far ? striding(CLERK, far) : pose(CLERK, -1, person), name: 'clerk', tall: 24, then: board}); }
+  for (const [comes, goes, from] of [[T.permit - .6, T.build - .2, 100], [T.back + 5.6, T.back + 12, 120]]) { const u = Math.max(0, comes - a), v = Math.max(0, a - goes), far = (u + v) * 32; if (far < from) all.push({x: 156 - far, y: 303, d: v ? -1 : 1, p: far ? striding(CLERK, far) : pose(CLERK, -1, person), name: 'clerk', tall: 24, then: board}); }
   // and everybody else
   for (const c of s.crowd) {
     const u = T.march - .6 + c.id * .06 - a, off = a - T.back - 11.4 - c.id * .1, gone = off > 0 ? off * 44 : 0, x = c.x + c.side * (Math.max(0, u) * 62 + gone); if (u > 7 || x < lo - 40 || x > hi + 40) continue; const still_ = u <= 0 && !gone, glad = a > T.fine, hop = still_ ? Math.max(0, Math.sin(t * (glad ? 7 : 4.6) + c.id * 1.7)) * 3 : 0;
