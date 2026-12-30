@@ -40,15 +40,17 @@ function carrierToday(t, L, wtop) {
   dots(jx, jy + 9 * tilt, [[9, 0], [10, 0]], ink(LAMP, 7)); put(jx + 11, jy + 10 * tilt, ink(TAIL, 7));
 }
 /* ---------- a container ship, fresh out of the port and stacked to the sky ---------- */
-const FREIGHTER = drawing(98, 28, 48, 22, p => {       // heading right, so we see her starboard side. A little shorter than the carrier
+// lost: how many containers have gone overboard already (gags/kraken.js), in the order of LOOSE: always the top one of that stack
+const LOOSE = [4, 2, 8, 1, 6, 5], TOPS = [], freighterArt = sheet(98, 28, 48, 22, (p, lost) => {       // heading right, so we see her starboard side. A little shorter than the carrier
   const paint = [K.RED, K.TEAL, K.GOLD, K.DENIM, K.RED, K.MOSS, K.CREAM, K.TEAL, K.DENIM, K.TAN, K.RED, K.GREY], R = seeded(41);
   p.poly([[-44, -5], [37, -5], [40, -7], [46, -7], [42, 1], [-42, 1], [-44, -2]], K.DENIM, (x, y) => 2.8 - (y + 5) * .16 + (x > 38 ? .8 : 0)); p.box(-42, 0, 42, 1, K.RED, 3); p.line(-44, -5, 37, -5, K.SNOW, 5); p.line(40, -7, 45, -7, K.SNOW, 6); p.put(41, -4, K.INK, 1);     // blue hull, red at the waterline, a flared bow and an anchor
-  const stack = (x, high) => { for (let j = 0; j < high; j++) { const m = paint[R() * paint.length | 0], y = -7 - j * 2; p.box(x, y, x + 4, y + 1, m, 6); p.box(x, y + 1, x + 4, y + 2, m, 4); } };
-  [3, 3].forEach((n, i) => stack(-43 + i * 5, n)); [4, 4, 5, 4, 5, 4, 4, 3, 4, 3, 3].forEach((n, i) => stack(-18 + i * 5, n));                                     // every one of them is somebody's late package
+  const stack = (x, high, i) => { const less = i !== undefined && LOOSE.indexOf(i) >= 0 && LOOSE.indexOf(i) < lost; for (let j = 0; j < high; j++) { const m = paint[R() * paint.length | 0], y = -7 - j * 2; if (i !== undefined && j === high - 1) TOPS[i] = [x + 2, y, m]; if (less && j === high - 1) continue; p.box(x, y, x + 4, y + 1, m, 6); p.box(x, y + 1, x + 4, y + 2, m, 4); } };
+  [3, 3].forEach((n, i) => stack(-43 + i * 5, n)); [4, 4, 5, 4, 5, 4, 4, 3, 4, 3, 3].forEach((n, i) => stack(-18 + i * 5, n, i));                                     // every one of them is somebody's late package
   p.box(-32, -17, -24, -5, K.SNOW, x => x > -26 ? 5 : 6.4); p.box(-34, -18, -22, -16, K.SNOW, 6.6); p.box(-33, -17, -23, -16, K.INK, 2); for (let y = -14; y < -6; y += 2) for (let x = -31; x < -25; x += 2) p.put(x, y, K.INK, 2); p.line(-28, -21, -28, -18, K.GREY, 4);     // the bridge, high enough to see over all that
   p.box(-22, -14, -19, -5, K.CREAM, 5); p.box(-22, -15, -19, -13, K.RED, 4.4); p.line(43, -11, 43, -7, K.GREY, 5);                                             // funnel, and the mast at the bow
 });
 const BRIDGESHINE = drawing(8, 10, 32, 15, p => { for (let v = -14; v < -6; v += 2) for (let u = -31; u < -25; u += 2) if (cell(u + 60, 50 - v) > .3) p.d[p.index(u, v)] = 15; });   // somebody is up
+const OVERBOARD = [];                                 // {i: which of LOOSE, at: when it was knocked off, way: to which side}. Once she is out of sight, she is loaded again
 const freighterX = (t, L) => (t * .36 + 413) % 1110 - 340 - L;
 const HEELING = shader(`uniform sampler2D PICTURE; uniform vec4 SHIP; void main() { int by = int(nearest((float(P.x) - SHIP.x - SHIP.y) / SHIP.y * SHIP.z)), from = P.y - by; if (by == 0 || from < AREA_.y || from >= AREA_.w) discard; paint(texelFetch(PICTURE, ivec2(P.x, from), 0).rgb, 1.); }`.replace('void main', 'uniform ivec4 AREA_; void main'));
 function heel(X, y, list, half, up) {                // a ship heeling over, one column at a time. half: half her length, up: her height
@@ -56,7 +58,7 @@ function heel(X, y, list, half, up) {                // a ship heeling over, one
 }
 function freighter(t, L, wtop) { ages(t, () => freighterToday(t, L, wtop), () => { oldShip('schooner', freighterX(t, L), wtop + 6 + (Math.sin(t * .32) > .7 ? 1 : 0), t); }); }
 function freighterToday(t, L, wtop) {                     // slow, enormous, and in no hurry
-  const X = freighterX(t, L), [lift, list] = heave(t), y = wtop + 6 + (Math.sin(t * .32) > .7 ? 1 : 0) - lift; if (!onScreen(X, 54)) return; zoneAt('freighter', X, y, 44, 17, 2); blit(FREIGHTER, X, y, FAINT);
+  const X = freighterX(t, L), [lift, list] = heave(t), y = wtop + 6 + (Math.sin(t * .32) > .7 ? 1 : 0) - lift; if (!onScreen(X, 54)) { OVERBOARD.length = 0; return; } zoneAt('freighter', X, y, 44, 17, 2); blit(freighterArt(OVERBOARD.filter(o => t >= o.at).length), X, y, FAINT);
   stain(BRIDGESHINE, X, y, WARMTH, NIGHT.level, false);
   shipLights(t, X, y, 2, FREIGHTLIGHTS); speckle(X - 47, y + 1, 91, ink(SIDE, 7), {gaps: [.5, .5], l: [6, 6], seed: 43, tick: 40 + (t * 2 | 0), zig: true}); streak(X + 42, y - 1 + (t * 3 & 1), X + 46, y + 1, ink(WHITE, 7), 9);   // the bow wave
   stream(t, 7, .22, (q, i) => { puff(X - 21 - q * 11, y - 16 - q * 6, 1 + q * 3, 1 + q * 2, ink(SIDE, 3), 6 * (1 - q)); });

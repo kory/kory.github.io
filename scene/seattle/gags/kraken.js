@@ -45,14 +45,31 @@ function krakenInFront(t, L, wtop) {
   const splash = (from, u0, wide, high, count) => { const q = a - from; if (q < 0 || q > 1.8) return; for (let i = 0; i < count; i++) { const vx = (cell(i, 274) - .5) * 2 * wide, vy = high * (.3 + .7 * cell(i, 275)), h = vy * q - 46 * q * q; if (h > 0) { const x = X + u0 + (cell(i, 276) - .5) * wide * 1.3 + vx * q; fill(x, x + (h > 6 ? 2 : 1), y + 4 - h, y + 6 - h, ink(WHITE, 7), 15 - q * 5); } } };   // thrown up, and back into the water
   for (const [from, u] of [[1.1, -54], [1.16, 54], [1.22, -27], [1.28, 27], [1.34, 70]]) splash(from, u, 18, 48, 16); splash(2.7, 0, 36, 52, 40); splash(5.2, 98, 34, 58, 50); splash(11, 0, 32, 40, 36);
 }
-onto('behindShip', krakenBehind); onto('offshore', krakenInFront);
+// what it knocks off the decks: a container tumbles overboard, floats for a while, and goes down
+const AFLOAT = 50, crates = sheet(7, 5, 3, 2, (p, m) => { p.box(-2, -1, 3, 0, m, 6); p.box(-2, 0, 3, 2, m, 4.4); p.put(0, 0, m, 2.6); });
+function overboard(t, L, wtop) {
+  if (olden(t)) return;
+  for (const o of OVERBOARD) {
+    const q = t - o.at; if (q < 0 || q > AFLOAT) continue; const [u, v, m] = TOPS[LOOSE[o.i]], high = 4 - v, falls = (14 + Math.sqrt(196 + 92 * high)) / 46, k = Math.min(1, q / falls), x = freighterX(o.at, L) + u + o.way * 9 * Math.min(q, falls) + o.way * 1.2 * Math.max(0, q - falls) ** .6, row = wtop + 13;
+    if (k < 1) { spun(crates(m), x, lerp(wtop + 4, row, k) - high - 14 * q + 23 * q * q, o.way * q * 5); continue; }
+    const a = q - falls, sinks = smooth(AFLOAT - 9 - falls, AFLOAT - 2 - falls, a) * 4, y = row + (Math.sin(t * 1.3 + o.i * 2) > .4 ? 1 : 0);
+    if (a < 1.5) for (let i = 0; i < 22; i++) { const s = (cell(i, 820 + o.i) - .5) * 40, h = (16 + cell(i, 830) * 22) * a - 46 * a * a; if (h > 0) put(x + s * a, row - h, ink(WHITE, 7), 15 - a * 8); }
+    groundedAt(row, () => within(-99, W + 99, () => tucked(crates(m), x, y + sinks - 1, y + 1, FLUT, 1))); speckle(x - 4, row + 1, 9, ink(WHITE, 7), {gaps: [.5, .5], l: [11, 5], seed: o.i * 9, tick: t * 3 | 0});
+    zoneAt('cargo', x, row, 6, 5, 3);
+  }
+}
+onto('behindShip', krakenBehind); onto('offshore', krakenInFront); onto('offshore', overboard);
 const horn = toots('', z => middle(z) - 21, 1, [-9, 3], 5);
 gag('freighter', {
   where: ['water'],
   hint: `NEVER ${TAP} THE CONTAINER SHIP 3 TIMES.`, hinted: {first: 4}, clicks: 3, on: () => playing(KRAKEN), during: 'A LITTLE HELP HERE?',
   before: [e => { horn(e); takeTurns(e.n, ['BWOOOOOOMP!', 'THESE ARE THE ORIGINAL CONTAINERS.', 'IT WORKED ON MY SHIP.', 'YOUR PACKAGE IS IN HERE. SOMEWHERE.', 'NO, WE DO NOT RUN DOCKER. WE ARE THE DOCKER.']); }, e => { horn(e); say('SOMETHING MOVED DOWN THERE.', e.n); }],
-  start({n}) { KRAKEN.at = clock; play([[n, 'RELEASE THE KRAKEN!'], ['kory', 'TRACKING SAYS: DELAYED. REASON: KRAKEN.', 4.8], ['kraken', 'I JUST WANTED A HUG.', 7], [n, 'NEVER MIND.', 9.9]]); },
+  start({n}) {
+    KRAKEN.at = clock; const from = OVERBOARD.length, some = Math.min(LOOSE.length - from, Math.random() < .7 ? 2 : 1); for (let k = 0; k < some; k++) OVERBOARD.push({i: from + k, at: clock + 4.5 + k * .9, way: (from + k) & 1 ? -1 : 1});   // one or two containers, as long as there are any
+    play([[n, 'RELEASE THE KRAKEN!'], some && [n, some > 1 ? 'NOT THE H100S!' : 'THAT ONE WAS INSURED. I HOPE.', 5], ['kraken', 'I JUST WANTED A HUG.', 7.4], [n, 'NEVER MIND.', 9.9], ['kory', 'TRACKING SAYS: DELAYED. REASON: KRAKEN.', 12]].filter(Boolean));
+  },
 });
 clicks({
   kraken: lines('BLUB.', 'GRRRBLBLBLBL!'),
+  cargo: lines('YOUR PACKAGE IS OUT FOR DELIVERY.', 'DROPOUT. 100 PERCENT.', 'CONTAINER HAS STOPPED RESPONDING.', 'IT CONTAINS LIFE JACKETS. ONLY LIFE JACKETS.'),
 });

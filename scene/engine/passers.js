@@ -6,8 +6,9 @@ const WALKERS = [],
   };
 // one caller at a time: they gather at the foot of the path, go up it side by side with their backs to us, knock, step back for a chat, and come down again facing us
 // middling: where the first of them walks, so that together they are in the middle
-const CALL = { w: null, door: 0, at: 0, up: 0, next: 2, step: 0 },
+const CALL = { w: null, door: 0, at: 0, up: 0, next: 2, step: 0, chat: 9 }, // chat: how long they stay at the door
   CHAT = 9,
+  GIVESUP = 5,
   GATHER = 1.2,
   SIDE_BY_SIDE = 9,
   middling = (w) => -(w.who.length + (w.who[0][2] ? 1 : 0) - 1) / 2 * SIDE_BY_SIDE;
@@ -22,7 +23,7 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
     first = middling(w);
   w.lag ||= 0;
   if (c.w === w) {
-    const a = t - c.at, whole = (c.up + GATHER) * 2 + CHAT;
+    const a = t - c.at, whole = (c.up + GATHER) * 2 + c.chat;
     if (a < 0 || a > whole) {
       w.lag += clamp(a, 0, whole);
       c.w = null;
@@ -39,6 +40,7 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
         door: i,
         at: t,
         step: 0,
+        chat: CHAT,
         up: Math.hypot(DOORS[i].way(0) - DOORS[i].way(street), street - DOORS[i].foot) / 8,
       });
     }
@@ -47,7 +49,7 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
   const a = t - c.at,
     b = a - GATHER,
     talk = b - c.up,
-    back = talk - CHAT,
+    back = talk - c.chat,
     o = DOORS[c.door],
     q = back > 0 ? clamp(1 - back / c.up) : clamp(b / c.up),
     away = smooth(1.5, 2.3, talk),
@@ -60,7 +62,7 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
   }
   if (talk > 1.4 && c.step === 1) {
     c.step = 2;
-    answer(c.door, showtime());
+    if (!answer(c.door, showtime())) c.chat = GIVESUP;
   }
   return {
     x: o.way(y),

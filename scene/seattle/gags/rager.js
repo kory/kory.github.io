@@ -7,6 +7,9 @@ function teenager(t, L) {
   const x = lerp(347, 360, (out - .2) / .8) - L, y = 251 + oy, moving = out < 1, d = moving ? NIGHT.on ? 1 : -1 : (t * .13 % 1 < .7 ? 1 : -1); place(pose(TEEN, moving ? footing(t * .9) : -1, person), x, y, d, L); zoneAt('teen', x, y, 6, 22, 1); if (moving) return;
   const X = x + d * 4, Y = y - 12; dots(X, Y, [[0, 0], [0, 1]], PHONE); halo(X, Y, 5, 5, PHONE, 6, y + 1);
 }
+// as long as the teenager is out there, nobody else is home: no answer at the door, and nobody at the windows
+const NOTHOME = ['NOBODY IS HOME. I AM JUST A BACKGROUND PROCESS.', 'MY PARENTS ARE OUT. OF DISTRIBUTION.', '404. PARENTS NOT FOUND.', 'THEY WILL BE BACK. PROBABLY. I GIVE IT 80 PERCENT.'];
+Object.assign(DOORS[partyHouse()], {empty: () => TEEN.out, noAnswer(silent) { if (!silent && !playing(RAGER)) say(nextLine(NOTHOME), 'teen', .8); }});
 const atTheParty = ([x0, y0, x1, y1]) => x0 > 300 && x1 < 400 && y0 > 217 && y1 < 246;   // every window of the brick house, on both sides of the door. The blue one next to it is only the garage
 const partying = t => playing(RAGER, t) ? smooth(1.5, 3.5, t - RAGER.at) * (RAGER.over ? 1 - smooth(0, 1.6, t - RAGER.over) : 1) : 0;
 function rager(t, L) {

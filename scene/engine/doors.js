@@ -56,16 +56,25 @@ function doors(t, L) {
     );
   });
 }
+// a door may have an empty(): is everybody out? Then nobody comes, however long one knocks, and noAnswer(silent) says what happens instead. True if somebody does come
 const answer = (i, silent) => {
   const d = DOORS[i];
+  if (d.empty?.()) {
+    d.noAnswer?.(silent);
+    return false;
+  }
   if (clock - d.at > VISIT) {
     d.at = clock;
     d.family = false;
     d.visits++;
-    if (silent) return;
-    say(nextLine(SCENE.greetings, 'door'), 'door' + i, 1.4);
+    if (!silent) say(nextLine(SCENE.greetings, 'door'), 'door' + i, 1.4);
   }
+  return true;
 };
-// the doors that can be seen just now and where nobody is calling, in any order
+// the doors that can be seen just now, where somebody is home and nobody is calling, in any order
 const doorsInView = (room = 8) =>
-  shuffled(DOORS.map((_, i) => i).filter((i) => onScreen(DOORS[i].x - lookingAt().M, -room) && !(CALL.w && CALL.door === i)));
+  shuffled(
+    DOORS.map((_, i) => i).filter((i) =>
+      onScreen(DOORS[i].x - lookingAt().M, -room) && !DOORS[i].empty?.() && !(CALL.w && CALL.door === i)
+    ),
+  );

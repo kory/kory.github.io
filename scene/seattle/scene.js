@@ -43,11 +43,11 @@ setting({
       {layer: 'kerb', to: 361, shade: 346}, {layer: 'pavement', to: 374, shade: 346}, {layer: 'path', to: 391, shade: 380}, {layer: 'hands', to: 999, shade: 380}],
   },
   mind: (...who) => mindTheCar(...who), dress: (t, x, y) => ages(t, null, () => bowler(x, y)),   // hats in the 1920s
-  places: ['road', 'lawn', 'garden', 'water', 'sky'],   // lawn: the houses across the street, and what is in front of them. garden: ours
+  places: ['growhouse', 'road', 'lawn', 'garden', 'water', 'sky'],   // lawn: the houses across the street, and what is in front of them. garden: ours
   road: {y: 317, from: 700, nearer: 3, kerb: {y: 304, gaps: long => gapsFor(long)}}, commuter: 'car10',
   hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold',
   mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|yardtruck|boxtruck|blocked|activist|flag|sail|watertaxi|uber|lyft|eats|dinners|rides|rows)/,
   thinks(name) { if (name === 'baby') poked.baby = clock; },
   missed(x, y) { if (y < HORIZON + oy - 62) burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); },   // empty sky: a shooting star
 });
-Object.assign(WINDOWS, {dim: t => brownout(t), front: [217, 246], nobody: l => l === CALLOUT.pane || CALLOUT.kind && l[0] === CALLOUT.pane?.[0] || playing(RAGER) && atTheParty(l) || playing(BROKEN) && l === LIGHTS[BROKEN.pane]}); SUNSET.rise = 36; FLIGHT.water = {row: () => HORIZON + oy, free: x => freeWater(x)}; Object.assign(SWARM, {near: [346, 62], far: [252 + NARROW, 22]});
+Object.assign(WINDOWS, {dim: t => brownout(t), front: [217, 246], nobody: l => potted(l) || l === CALLOUT.pane || CALLOUT.kind && l[0] === CALLOUT.pane?.[0] || (playing(RAGER) || TEEN.out) && atTheParty(l) || playing(BROKEN) && l === LIGHTS[BROKEN.pane]}); SUNSET.rise = 36; FLIGHT.water = {row: () => HORIZON + oy, free: x => freeWater(x)}; Object.assign(SWARM, {near: [346, 62], far: [252 + NARROW, 22]});

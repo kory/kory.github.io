@@ -126,12 +126,12 @@ function reactions(t) {
     if (!z) continue;
     const s = b.beside,
       at = b.spot && [b.spot[3] ? onGlass(b.spot[0]) : b.spot[0] + moved(b, b.spot[1]), ...b.spot.slice(1)] ||
-        [s ? s < 0 ? z.x0 + 5 : z.x1 - 5 : middle(z), z.y0 + (s ? 3 : 0)],
+        [s ? s < 0 ? z.x0 + 5 : z.x1 - 5 : middle(z), z.under ? z.y1 + 4 : z.y0 + (s ? 3 : 0)],
       w = Math.max(...b.lines.map((l) => l.length)) * 4 + 5,
       tall = b.lines.length * 7 + 4,
       pop = a < .12 ? 2 : 0;
     let x = clamp(at[0] - (s ? s < 0 ? w - 4 : 4 : w / 2) + b.dx, onGlass(1), onGlass(W - w - 1)),
-      under = b.spot && b.spot[2],
+      under = b.spot ? b.spot[2] : z.under, // a zone may say under: true, if there is something to see above it
       y = Math.round(Math.max(1, (under ? at[1] : at[1] - tall - 4) + b.dy + pop)),
       aside = false;
     for (const [x0, y0, x1, y1] of signs(t)) {
