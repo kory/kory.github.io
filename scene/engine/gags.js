@@ -2,12 +2,14 @@
    gag('delorean', {                 what to click, or a list: any of them will do
      clicks: 3,                      how many it takes; [2, 5]: anything from 2 to 5, drawn anew every time; or a function. 1 if left out
      apart: true,                    everybody by that name counts for themselves (one bunny, three times)
-     start(e) {...},                 the gag itself. Whatever is said first gets the golden box
+     start(e) {...},                 the gag itself. Whatever is said first gets the golden box (on the way there, every click fills it a little further). If it can't start after all, it says nothing and returns false
+     hello: 'STOP REQUESTED!',       if the first line of it comes later than in a second: what it answers at once, in the golden box. Otherwise SCENE.hello
      before: ['HM.', 'I SAID HM.'],  what it says until then, click by click; the last one repeats
      on: () => playing(JUMP),        is it on right now?
      during: 'VWOOOP!',              what it says while it is
-     busy: 'NOT NOW.',               what it says while somebody else has the stage. Such a click doesn't count. Otherwise SCENE.busy
-     anytime: true,                  so short that it needn't wait for the stage
+     busy: 'NOT NOW.',               what it says while another gag is on in the same place. Such a click counts, but it never is the last one. Otherwise SCENE.busy
+     where: ['water'],               its places in the picture, out of SCENE.places. It only has to wait for a gag that shares one of them. Everywhere if left out
+     anytime: true,                  waits for nobody
      rides: CONVOY,                  it is part of something that was sent for, so that isn't somebody else
      when: (e) => ..., otherwise,    only then is it a gag at all, and what to say if not
      always(e) {...},                goes with every click: feathers, sparks
@@ -23,19 +25,39 @@ const remark = (words, e) => {
 const drawn = (clicks) =>
   typeof clicks === 'function' ? clicks() : Array.isArray(clicks) ? Math.floor(rnd(clicks[0], clicks[1] + 1)) : clicks;
 const gag = (names, how) => {
-  const g = { clicks: 1, before: [], ...how, counts: {} };
+  const g = { clicks: 1, before: [], where: null, ...how, counts: {} };
+  const begin = (part, e, from = 1) => acting(g.where, () => gilded(from, 1, () => part(e)));
+  const closer = (count, words) => { // one click nearer: the box is as full as the count
+    const from = count.gold || 0;
+    gilded(from, count.gold = count.n / count.of, words);
+  };
   const click = (e) => {
     if (g.when && !g.when(e)) return remark(g.otherwise, e);
     g.always?.(e);
     if (g.on?.()) return remark(g.during, e);
-    if (g.joins?.(e)) return opening(() => g.joinIn(e));
-    const taken = !g.anytime && engaged(g.rides); // somebody else has the stage
-    if (taken) return remark(g.busy ?? SCENE.busy, e);
-    const count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks) };
-    if (++count.n < count.of) return remark(g.before[Math.min(count.n, g.before.length) - 1], e);
-    delete g.counts[g.apart ? e.n : ''];
-    g.found = true;
-    opening(() => g.start(e));
+    if (g.joins?.(e)) return begin(g.joinIn, e);
+    const taken = !g.anytime && engaged(g.where, g.rides), // somebody else is on, in the same place
+      count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks) };
+    if (taken) { // no click is lost, but the last one has to wait for its turn
+      count.n = Math.min(count.n + 1, count.of - 1);
+      return closer(count, () => remark(g.busy ?? SCENE.busy, e));
+    }
+    if (++count.n >= count.of) {
+      if (begin(g.start, e, count.of > 1 ? count.gold || 0 : 1) !== false) {
+        delete g.counts[g.apart ? e.n : ''];
+        g.found = true;
+        // whoever clicked wants to see at once that it worked, even if it takes a while until the first line of it
+        const late = sayings.find((b) => b.golden && b.t0 > clock + .9);
+        if (late) {
+          const [from] = late.golden;
+          late.golden = null;
+          gilded(from, 1, () => remark(g.hello ?? SCENE.hello, e));
+        }
+        return;
+      }
+      count.n = count.of - 1; // it can't be done just now: no golden box, and the next click tries again
+    }
+    closer(count, () => remark(g.before[Math.min(count.n || 1, g.before.length) - 1] ?? g.busy ?? SCENE.busy, e));
   };
   click.gag = g;
   for (const name of [names].flat()) CLICK[name] = click;

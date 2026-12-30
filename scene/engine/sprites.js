@@ -5,7 +5,7 @@ class Sprite { // a sheet of paint; coordinates may be shifted so that a drawing
     this.h = h;
     this.ox = ox;
     this.oy = oy;
-    this.d = new Uint8Array(w * h);
+    this.d = new Uint16Array(w * h);
   }
   index(x, y) {
     x = Math.floor(x) + this.ox;
@@ -71,10 +71,27 @@ class Sprite { // a sheet of paint; coordinates may be shifted so that a drawing
   }
 }
 // for things that always look the same
+// redraw: if there are words on it, the same again with the words back to front, for when it is laid down the other way round (readable, draw.js)
+let spelled = false, backwards = false;
 const drawing = (w, h, ox, oy, draw) => {
-  const p = new Sprite(w, h, ox, oy);
+  const p = new Sprite(w, h, ox, oy), was = spelled;
+  spelled = false;
   draw(p);
+  if (spelled && !backwards) {
+    p.redraw = () => {
+      backwards = true;
+      const other = drawing(w, h, ox, oy, draw);
+      backwards = false;
+      return other;
+    };
+  }
+  spelled ||= was;
   return p;
+};
+// a logo: like words, it is never the wrong way round. wide: how much room it takes. Gives a put() that counts from its left end
+const logo = (x, wide, dot) => {
+  spelled = true;
+  return (u, v, ...how) => dot(backwards ? x + wide - 1 - u : x + u, v, ...how);
 };
 // for things with a few poses: each is drawn once, the first time somebody asks for it
 const sheet = (w, h, ox, oy, draw) => {

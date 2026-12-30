@@ -29,6 +29,7 @@ function revenge(t, L) {                             // out of nowhere, from bot
 }
 onto('farPavement', chicken, 1); onto('air', revenge);
 gag('chicken', {
+  where: ['lawn', 'garden'],
   hint: 'DO NOT ANNOY THAT CHICKEN.', clicks: 5, on: () => playing(HEN), during: 'TOO LATE.', before: ['BAWK.', 'I AM NOT A STOCHASTIC PARROT.', 'STOP THAT. I HAVE FRIENDS.', 'LAST WARNING.'],
   always({z, cx}) { if (!playing(HEN)) spray(cx, z.y0 + 5, 9, [-14, 14], [-22, -6], [folk(K.SNOW, 6)], {g: 22}); },
   start({n}) { HEN.at = clock; play([[n, 'BAWK BAWK BA-GAWWWWK!!!'], ['kory', 'NOT AGAIN!', 2.2], ['kory', 'THIS IS WHY WE HAVE RATE LIMITS!', 5], [n, 'AND THAT IS THE LEGEND.', HEN.stay + .4]]); },

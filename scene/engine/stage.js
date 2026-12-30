@@ -10,6 +10,8 @@ const hail = (stop) => {
   if (clock >= was.at) road.lost += was.stay - BRAKE;
   road.stop = stop;
   stop.at = clock;
+  stop.where = onRoad();
+  stop.staged = STAGE.acts; // for a gag, and not just to say hello
   return true;
 };
 const roadTime = (t) => {
@@ -23,19 +25,36 @@ const roadTime = (t) => {
       ? a - BRAKE / 2
       : stay - BRAKE - ease(clamp((stay - a) / BRAKE)));
 };
-// a gag has the stage to itself. A scene (play) of two lines or more holds it until the last one is over, and so does whatever has pulled over or been sent for: a new gag gets this for free. One remark on its own never does, however late it comes. hold is for everything else
-// What starts by itself (byThemselves, onCue) only holds it softly: a click may break in, and then the rest of its lines are dropped. A gag that is clicked looks after that itself (gags.js), everything else asks showtime()
-const STAGE = { until: -99, softly: -99, reacting: null }, // reacting: who has been clicked and is not a gag (only while building). They may not take the stage
-  onlyGags = () => {
+// a gag has its part of the picture to itself: some of SCENE.places. Two that share none can go on at the same time. Whoever doesn't say where is everywhere (null), and gets in the way of all others
+// A scene (play) of two lines or more holds its place until the last one is over, and so does the road as long as somebody has pulled over or been sent for: a new gag gets this for free. One remark on its own never does, however late it comes. hold is for everything else
+// What starts by itself (byThemselves, onCue) only holds it softly: a click may break in, and then the rest of its lines are dropped. A gag that is clicked looks after that itself (gags.js), everything else asks showtime(), and waits until nothing at all is going on
+const meets = (a, b) => !a || !b || a.some((place) => b.includes(place));
+const STAGE = { held: [], softly: -99, where: null, acts: false, reacting: null }, // held: [until when, where]. acts, where: a gag is just being started, or a car drawn, and its places. reacting: who has been clicked and is not a gag (only while building). They may not take the stage
+  hold = (secs, where = STAGE.where) => {
     if (DEV && STAGE.reacting) throw new Error(STAGE.reacting + ' takes the stage, so it has to be a gag (gags.js)');
+    STAGE.held = [...STAGE.held.filter(([until]) => until > clock), [clock + secs, where]];
   },
-  hold = (secs) => {
-    onlyGags();
-    STAGE.until = Math.max(STAGE.until, clock + secs);
+  acting = (where, run) => {
+    const { where: was, acts } = STAGE;
+    Object.assign(STAGE, { where, acts: true });
+    const done = run();
+    Object.assign(STAGE, { where: was, acts });
+    return done;
   },
-  engaged = (mine) =>
-    // mine: whoever was sent for on your own account doesn't count
-    clock < STAGE.until || clock < road.stop.at + road.stop.stay || [GUEST.now, ...GUEST.next].some((c) => c && c !== mine),
+  // whoever stops or sends for a car takes up the road, and wherever else that gag plays, until the car has gone
+  ROAD = ['road'],
+  onRoad = () => STAGE.acts ? STAGE.where : ROAD,
+  engaged = (where = null, mine = []) =>
+    // mine: whoever was sent for, or has pulled over, on your own account doesn't count
+    STAGE.held.some(([until, place]) => clock < until && meets(place, where)) ||
+    clock < road.stop.at + road.stop.stay && ![mine].flat().includes(road.stop) && meets(road.stop.where, where) ||
+    [GUEST.now, ...GUEST.next].some((c) => c && ![mine].flat().includes(c) && meets(c.where, where)),
+  // a gag is running down here (SCENE.footing.places) right now, and not just waiting for its turn. onlyRoad: and it is about whatever is driving there
+  staged = (onlyRoad = false) => {
+    const { at, stay, staged: meant } = road.stop, { places = null } = SCENE.footing || {};
+    return meant && clock >= at && clock < at + stay || !!GUEST.now && meets(GUEST.now.where, places) ||
+      !onlyRoad && STAGE.held.some(([until, place]) => clock < until && meets(place, places));
+  },
   showtime = () => clock < STAGE.softly || engaged();
 // a scene is a list of lines: [who, what, how many seconds in].
 const play = (script, wait = 0) => {
@@ -43,12 +62,16 @@ const play = (script, wait = 0) => {
     sayings = sayings.filter((b) => b.show !== 'softly');
     STAGE.softly = clock;
   }
-  const opens = golden ? Math.min(...script.map(([, , at = 0]) => at)) : NaN;
-  golden = false;
+  const gold = golden, opens = Math.min(...script.map(([, , at = 0]) => at));
+  let first = true;
+  golden = null;
   for (const [who, what, at = 0, ...where] of script) {
     say(what, who, wait + at, ...where);
     const b = sayings[sayings.length - 1];
-    b.golden = at === opens;
+    if (first && at === opens) {
+      b.golden = gold;
+      first = false;
+    }
     if (script.length > 1) hold(b.t0 + b.life - clock);
   }
 };
@@ -97,6 +120,7 @@ const PLACES = {},
   },
   drawOnto = (where, ...at) => {
     for (const { draw } of PLACES[where] || []) draw(...at);
+    passBy(where, at[0]); // and then whoever is on foot, hidden only by what is nearer than they are (afoot.js)
   };
 // what somebody has to say when nothing else is going on: talks({name: ['...', '...']})
 const TALK = {},

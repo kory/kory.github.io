@@ -25,6 +25,18 @@ const RT = (() => {
   cell = (x, y) => RT[(x & 255) + ((y & 255) << 8)];
 const ranged = (R) => (a, b) => a + R() * (b - a); // anywhere between two numbers, from a seeded R
 const rnd = (a, b) => a + Math.random() * (b - a);
+// one out of a list, by chance, but like songs on shuffle: never the one we have just had, and the longer ago it was, the likelier it gets. often(o): some may be rarer than others
+const HEARD = new Map();
+const freshPick = (list, often = () => 1) => {
+  if (!HEARD.has(list)) HEARD.set(list, { n: 0, last: new Map() });
+  const heard = HEARD.get(list),
+    ago = (o) => heard.last.has(o) ? (heard.n - heard.last.get(o) - 1) / Math.max(1, list.length - 1) : 1;
+  const chance = list.map((o) => often(o) * Math.min(1, ago(o)) ** 2);
+  let at = Math.random() * chance.reduce((a, b) => a + b, 0), i = 0;
+  while (i < list.length - 1 && (at -= chance[i]) >= 0) i++;
+  heard.last.set(list[i], heard.n++);
+  return list[i];
+};
 const shuffled = (list) => {
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.random() * (i + 1) | 0;

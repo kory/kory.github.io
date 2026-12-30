@@ -15,6 +15,7 @@ const bytes = (c) => [c & 255, c >> 8 & 255, c >> 16 & 255],
     const [r, g, b] = bytes(c), l = (r + g + b) / 3;
     return [8 + l * .13, 13 + l * .17, 36 + l * .3];
   };
+// as many as you like: a dot has two bytes for its paint (1 + material * 8 + shade), and the tables grow by themselves (INKCOUNT)
 const RAMP = {
   FIR: [0x101b1a, 0x4e6541],
   SIDE: [0x463e4e, 0xcfc0be],
@@ -48,9 +49,10 @@ const RAMP = {
   STONE: [0x322c34, 0xbcaea6],
   CEDAR: [0x4a2d20, 0xd2a072],
   CREAM: [0x6e5f50, 0xfff0cc],
+  AZURE: [0x0e3f58, 0x4cc4f2],
 };
 const palette = (ramps, bend) => {
-  const out = new Uint32Array(256);
+  const out = new Uint32Array(8 + Object.keys(ramps).length * 8);
   Object.values(ramps).forEach((ends, m) => {
     const [a, b] = ends.map(rgb);
     for (let s = 0; s < 8; s++) out[1 + m * 8 + s] = pack(mix(a, b, Math.pow(s / 7, bend)));
@@ -91,6 +93,7 @@ const {
   STONE,
   CEDAR,
   CREAM,
+  AZURE,
 } = numbered(RAMP);
 const ink = (m, q) => LUT[1 + m * 8 + q]; // a colour for things
 const FOLK = {
@@ -121,6 +124,7 @@ const FOLK = {
   },
   K = numbered(FOLK),
   FLUT = palette(FOLK, 1);
+const INKCOUNT = Math.max(LUT.length, FLUT.length); // how many different paints there are
 const folk = (m, q) => FLUT[1 + m * 8 + q]; // a colour for people and animals
 const paints = (q, ...m) => m.map((m) => ink(m, q));
 const WARMTH = pack([255, 206, 120]), BEAM = pack([255, 226, 160]); // lamplight, headlights

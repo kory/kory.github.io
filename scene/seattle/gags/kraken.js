@@ -48,6 +48,7 @@ function krakenInFront(t, L, wtop) {
 onto('behindShip', krakenBehind); onto('offshore', krakenInFront);
 const horn = toots('', z => middle(z) - 21, 1, [-9, 3], 5);
 gag('freighter', {
+  where: ['water'],
   hint: `NEVER ${TAP} THE CONTAINER SHIP 3 TIMES.`, hinted: {first: 4}, clicks: 3, on: () => playing(KRAKEN), during: 'A LITTLE HELP HERE?',
   before: [e => { horn(e); takeTurns(e.n, ['BWOOOOOOMP!', 'THESE ARE THE ORIGINAL CONTAINERS.', 'IT WORKED ON MY SHIP.', 'YOUR PACKAGE IS IN HERE. SOMEWHERE.', 'NO, WE DO NOT RUN DOCKER. WE ARE THE DOCKER.']); }, e => { horn(e); say('SOMETHING MOVED DOWN THERE.', e.n); }],
   start({n}) { KRAKEN.at = clock; play([[n, 'RELEASE THE KRAKEN!'], ['kory', 'TRACKING SAYS: DELAYED. REASON: KRAKEN.', 4.8], ['kraken', 'I JUST WANTED A HUG.', 7], [n, 'NEVER MIND.', 9.9]]); },

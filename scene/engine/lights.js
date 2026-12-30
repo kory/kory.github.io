@@ -6,7 +6,7 @@
      beacon(x, y, reach, [colours], strong, row)      one that turns
      trail([[x, y, strong, row], ...], reach, colour)  a line of light, of any shape
      lamp(x, y, reach, strong, row)                   a homely one, after dark only
-     casts((t, L) => [[x, tint, strong, soft]])       endlessly far away: the moon, fireworks. soft: how much of it gets round to the fronts
+     casts((t, L) => [[x, tint, strong, soft, high, wide]])   endlessly far away: the sun, the moon, fireworks. soft: how much of it gets round to the fronts, high: how many degrees it stands above the horizon, wide: how far to the side it has lost half of it
    In glow.js: sheen is a halo that doesn't light its surroundings, for whatever blinks, because light must never flash; beam is a headlamp. Glows are laid over the picture afterwards and never lit themselves. puff is smoke and steam, which is paint.
    Say it again on every frame. A colour is a packed one, or [red, green, blue] from 0 to 1 ---------- */
 const ROW = 1.7; // one row of ground, further away, is as far as this many dots to the side
@@ -33,13 +33,33 @@ const EDGES = `
 uniform sampler2D DEEP; uniform float HORIZON;
 int at(int x, int y) { return deepOf(texelFetch(DEEP, ivec2(clamp(x, 0, VIEW.x - 1), max(y, 0)), 0)); }
 int beyond(int d) { return int(ceil(float(d) - clamp((float(d) - HORIZON) * .22, 3., 16.))); }
-bool rim(ivec2 p, int a, int side) { return p.y >= 3 && (at(p.x, p.y - 1) < a && at(p.x, p.y - 2) < a || at(p.x + side, p.y) < a); }
+int made(int x, int y) { return int(texelFetch(DEEP, ivec2(clamp(x, 0, VIEW.x - 1), max(y, 0)), 0).b * 1023. + .5); }   // of what
+bool rim(ivec2 p, int a, int side) {
+  if (p.y < 3) return false; int m = made(p.x, p.y), up = at(p.x, p.y - 1), by = at(p.x + side, p.y);
+  return up < a && at(p.x, p.y - 2) < a && (made(p.x, p.y - 1) != m || up < a - 110) || by < a && (made(p.x + side, p.y) != m || by < a - 110);   // a seam between two bushes of the same green is not an edge
+}
 float onEdge(ivec2 p, int d, int side) {
-  int a = beyond(d); return rim(p, a, side) ? 1. : p.y >= 3 && (at(p.x, p.y - 2) < a && at(p.x, p.y - 3) < a || at(p.x + side * 2, p.y) < a) ? .45 : 0.;
+  int a = beyond(d); if (rim(p, a, side)) return 1.; if (p.y < 3) return 0.; int m = made(p.x, p.y);
+  return at(p.x, p.y - 2) < a && at(p.x, p.y - 3) < a && made(p.x, p.y - 2) != m || at(p.x + side * 2, p.y) < a && made(p.x + side * 2, p.y) != m ? .45 : 0.;
+}
+`;
+// shadows: is anything in the way between a dot (from) and the light (to)? Both are [across, the row of the ground it is above, how high], and so is every step between them. Something is there if what the picture shows at that spot stands on that very row.
+// own: how far around the light its own post or car is not in the way. Whatever is nearer to the dot throws a darker shadow. A lamp needs some strength for it (STRONG), or every firefly would throw them
+const STRONG = .22,
+  BLOCKS = `
+float blocked(vec3 from, vec3 to, float own, bool stands) {
+  vec3 way = to - from; float far = length(vec2(way.x, way.y * ${ROW})), high = abs(way.z) * .6; int many = int(clamp(max(far, high) / 2.5, 4., 72.)); float each = 1. / float(many), begin = bay(P.x, P.y) * each;
+  for (int i = 0; i < many; i++) {
+    float s = begin + float(i) * each; vec3 at_ = from + way * s; float gone = far * s; if (gone < 2.) continue; if (at_.y - at_.z < 0.) break;
+    int d = at(int(at_.x), int(at_.y - at_.z)); if (d == 0 || (d & 1) == 1) continue; float foot = float((d >> 1) - 64);
+    if (abs(foot - at_.y) > 1.6 || stands && abs(foot - from.y) < 2. && gone < 16. || abs(foot - to.y) < 4. && far - gone < own) continue;
+    return 1. - .45 * min(1., gone / 90.);
+  }
+  return 0.;
 }
 `;
 const LAMPLIGHT = shader(
-  EDGES + `
+  EDGES + BLOCKS + `
 flat in vec4 A; flat in vec4 TINT; flat in vec4 MORE; out vec4 SUM;
 void main() {
   int deep = at(P.x, P.y); if (deep == 0) discard; bool lies = (deep & 1) == 1;
@@ -51,6 +71,7 @@ void main() {
   }; if (ahead <= 0.) discard; l *= smoothstep(0., 1., ahead); }
   // whatever stands beside it is half lit; in front of it, a dark back with a bright edge
   l *= !lies && away < 0. ? share + A.w * 2. * onEdge(P, deep, dx > 0. ? -1 : 1) : share;
+  if (A.w > ${STRONG} && A.z > 34. && l > .02) l *= 1. - .92 * blocked(vec3(P.x, foot, foot - float(P.y)), vec3(A.x, MORE.x, MORE.x - A.y), MORE.y != 0. ? 5. : 24., !lies);
   SUM = vec4(TINT.rgb * l, 0);
 }`,
   `
@@ -106,26 +127,55 @@ const SKYLIGHTS = [],
     SKYLIGHTS.push(source);
   };
 const lookUp = (t, L) => {
-  SHINE = SKYLIGHTS.flatMap((source) => source(t, L)).filter(([, , strong]) => strong > .01);
+  SHINE = SKYLIGHTS.flatMap((source) => source(t, L)).filter(([, , strong, , , , , against = 0]) =>
+    strong > .01 || against > .01
+  );
   LAMPS = [];
 };
 // and there was light: once, when everything has been painted. At night the colours of the picture are dimmed ones (moonlit, night.js); here the real ones come back wherever something shines on them
-const FARLIGHTS = 12,
+const LENS = 1630,
+  FARLIGHTS = 12,
   LIGHTUP = shader(
     EDGES + `
-uniform sampler2D PAINT, SUM; uniform float N; uniform vec3 TINT; uniform int MANY; uniform vec4 FAR[${FARLIGHTS}], HUE[${FARLIGHTS}]; layout(location = 0) out vec4 OUT; layout(location = 1) out vec4 SAME;
+// Lights endlessly far away: the sun, the moon, a flare. One rule for whatever is in the picture, from the lawn to the mountains. All their rays are parallel, so on the picture they all run towards one point: where the light stands (ROWS.x: its row, which is far above the picture if it is high up).
+// away: how many metres off a dot is. The ground: the nearer to the horizon, the further. A landscape says so itself, in steps of two kilometres (afar, draw.js). LENS: how many rows of the picture there are to a radian
+const float LENS = ${LENS}.; const int CLOUD = 127;   // CLOUD: in front of every mountain, but light goes through it, and it has no edges
+bool isSky(int d) { return d == 0 || d == CLOUD; }
+float away(int d) { return d == 0 ? 1e9 : d < 128 ? 2000. * (float(120 - (d & 254)) * .5 + 1.) : LENS * 10. / max(float(d >> 1) - HORIZON * .5, 3.); }
+// how much of the light gets here: along the ray, is there anything it would have to pass through? It gets further away on its way: something stands in its way if it isn't nearer than we are, but nearer than the ray is by then. The glow around a light is wide, so what is close by hides more of it
+float sees(vec2 to, float own) {
+  vec2 way = to - vec2(P); float far = length(way), hidden = 0.; way /= far;
+  for (float k = 1.5; k < min(far, 160.); k *= 1.35) { ivec2 q = P + ivec2(floor(way * k + .5)); if (q.y < 0 || q.x < 0 || q.x >= VIEW.x) break; float z = away(at(q.x, q.y)); if (z > own * .985 && z < own / (1. - k / far)) hidden += 1. / (1. + k / 5.); }
+  return clamp(1. - hidden / 2.8, 0., 1.);
+}
+uniform float GILT, FRONTS, HALO;   // of the sun or the moon: see scene.js
+uniform sampler2D PAINT, SUM; uniform float N; uniform vec3 TINT; uniform int MANY; uniform vec4 FAR[${FARLIGHTS}], HUE[${FARLIGHTS}], ROWS[${FARLIGHTS}]; layout(location = 0) out vec4 OUT; layout(location = 1) out vec4 SAME;
 void main() {
-  vec4 was = texelFetch(PAINT, P, 0); OUT = was; SAME = texelFetch(DEEP, P, 0); int deep = at(P.x, P.y); if (deep == 0) return; vec3 sum = texelFetch(SUM, P, 0).rgb;
-  // the ones endlessly far away differ only from left to right
+  vec4 was = texelFetch(PAINT, P, 0); OUT = was; SAME = texelFetch(DEEP, P, 0); int deep = at(P.x, P.y); if (deep == 0 || deep == CLOUD) return; vec3 sum = texelFetch(SUM, P, 0).rgb; float gilt = 0., dark = 0., gleam = 0.; vec3 spill = vec3(0), air = vec3(0);   // gilt: how much of an edge it is, in their light. dark: how much it stands against the light. gleam: how much of the glow behind it spills over its edge
   if (MANY > 0) {
-    float most = 0.; int side = 0; for (int i = 0; i < MANY; i++) { float q = (FAR[i].x - float(P.x)) / 180., l = FAR[i].y / (1. + q * q); if (l > most) { most = l; side = FAR[i].x > float(P.x) ? 1 : -1; } }
-    bool lies = (deep & 1) == 1, edge = !lies && rim(P, beyond(deep), side);
-    for (int i = 0; i < MANY; i++) { float q = (FAR[i].x - float(P.x)) / 180.; sum += HUE[i].rgb * FAR[i].y / (1. + q * q) * (lies ? 1. : edge ? FAR[i].z + 1.9 : FAR[i].z); }
+    bool lies = (deep & 1) == 1, faces = !lies || (deep >> 1) - 64 != P.y;   // faces: we see its face, turned away from a low light: anything that stands, and slopes, but not water or a road
+    float z = away(deep), size = z / LENS, round_ = min(1., .16 / size);   // size: how many metres one dot is. round_: edges are round, a hand's breadth or so. Up close that is a whole bright dot, on a mountain it is nothing
+    for (int i = 0; i < MANY; i++) {
+      vec2 to = vec2(FAR[i].x, ROWS[i].x); float high = FAR[i].w, q = (to.x - float(P.x)) / abs(HUE[i].w), l = FAR[i].y / (1. + q * q), off = length(vec2(to.x, ROWS[i].z) - vec2(P)) / HALO, glare = pow(1. + off * off, -1.5);   // glare: how close to the light we are looking
+      float edge = onEdge(P, deep, to.x > float(P.x) ? 1 : -1), share = FAR[i].z;
+      if (edge > 0.) {
+        if (isSky(at(P.x, P.y - 1)) || isSky(at(P.x + (to.x > float(P.x) ? 1 : -1), P.y))) { gleam += edge * glare * l; spill += HUE[i].rgb * edge * glare * l; }   // the sky right behind it glows, and that spills over the edge
+        edge *= max(lies ? 0. : max(high, glare), round_) * sees(to, z);   // and this is light that falls on it. Whatever stands has a top, which is like the ground: the higher the light, the more of it. And a low one skims off it, straight at us
+      }
+      if (lies) share = high * (HUE[i].w > 0. && l > .1 ? .15 + .85 * sees(to, z) : 1.);   // the ground, and every slope: the higher the light, the more of it. The long shadows of the sun and the moon are painted already
+      sum += HUE[i].rgb * l * (share + 1.9 * edge); gilt = max(gilt, (min(edge, 1.) + (lies ? 0. : FRONTS)) * l); if (faces) dark = max(dark, glare * (1. - round_) * ROWS[i].y);
+      air += HUE[i].rgb * (1. - exp(-z / 60000.)) * glare * ROWS[i].y;   // the air between here and there glows too, the more of it the further
+    }
+    gilt = min(gilt, 1.);
   }
+  vec3 c = floor(was.rgb * 255. + .5); c *= mix(vec3(1), vec3(.52, .42, .6), min(1., dark)); { float a = max(air.r, max(air.g, air.b)); if (a > 0.) c = mix(c, mix(air / a, vec3(1, .72, .62), .5) * mix(225., 60., N), min(1., a) * .55); } if (gleam > 0.) c = mix(c, mix(spill / gleam, mix(vec3(1, .95, .8), vec3(.94, .97, 1), N), .4 + .25 * N) * 255., min(1., gleam * 1.3) * .85); OUT = vec4(floor(c) / 255., was.a);
   float l = max(sum.r, max(sum.g, sum.b)), steps = floor(l * 14. + bay(P.x, P.y)); if (steps < 1.) return;
-  vec3 c = floor(was.rgb * 255. + .5), back = 1. / mix(vec3(1), vec3(.3, .38, .6) + TINT, N), off = vec3(5, 8, 22) * N;
+  vec3 back = 1. / mix(vec3(1), vec3(.3, .38, .6) + TINT, N), off = vec3(5, 8, 22) * N;
   float room = steps * mix(.42, .85, N) / (14. * l) * (1. - max(c.r, max(c.g, c.b)) / 300.), less = 1. - .3 * N * min(l * room, 1.);   // the light takes over from the blue of the night rather than coming on top of it
-  OUT = vec4(floor(clamp(c * less + ((c - off) * back + 6.) * sum * room, 0., 255.)) / 255., 1);
+  vec3 lit = clamp(c * less + ((c - off) * back + 6.) * sum * room, 0., 255.), hue = sum / l;
+  lit *= mix(vec3(1), hue, min(1., steps / 14.) * .3 * smoothstep(150., 235., max(c.r, max(c.g, c.b))));   // what is white already can't get any brighter: it takes on the colour of the light
+  lit = mix(lit, hue * max(lit.r, max(lit.g, lit.b)), gilt * GILT);   // and an edge turns gold, or silver, whatever it is made of
+  OUT = vec4(floor(lit) / 255., 1);
 }`,
     BOX,
     '',
@@ -133,10 +183,16 @@ void main() {
 function lightUp() {
   flush();
   addUp();
-  const far = SHINE.slice(0, FARLIGHTS), FAR = new Float32Array(FARLIGHTS * 4), HUE = new Float32Array(FARLIGHTS * 4);
-  far.forEach(([u, tint, strong, soft = .06], i) => {
-    FAR.set([u, strong, soft, 0], i * 4);
-    HUE.set(tint, i * 4);
+  const far = SHINE.slice(0, FARLIGHTS),
+    FAR = new Float32Array(FARLIGHTS * 4),
+    HUE = new Float32Array(FARLIGHTS * 4),
+    ROWS = new Float32Array(FARLIGHTS * 4);
+  far.forEach(([u, tint, strong, soft = .06, high = 60, wide = 180, long = false, against = 0, seen], i) => {
+    ROWS[i * 4] = SCENE.horizon + oy - LENS * Math.tan(high * TURN / 360);
+    ROWS[i * 4 + 2] = seen ?? ROWS[i * 4]; // where in the picture it is seen: that is what its glow is around
+    ROWS[i * 4 + 1] = against; // how dark whatever stands right in front of it looks
+    FAR.set([u, strong, soft, Math.sin(high * TURN / 360)], i * 4);
+    HUE.set([...tint, long ? -wide : wide], i * 4); // long: it has long shadows already (shadows.js)
   });
   washing();
   paintOn(LAYER.lit);
@@ -148,9 +204,13 @@ function lightUp() {
     SUM: LAYER.sum.layers[0],
     N: NIGHT.level,
     TINT: NIGHT.tint,
+    GILT: skylight('gilt'),
+    FRONTS: skylight('fronts'),
+    HALO: skylight('halo'),
     MANY: far.length,
     FAR,
     HUE,
+    ROWS,
   });
   mixing(null);
   quad();

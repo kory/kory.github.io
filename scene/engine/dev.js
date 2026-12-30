@@ -20,6 +20,12 @@ function snapshot() {
   return out;
 }
 function devTools() {
+  // nobody plays in a place that doesn't exist
+  for (const name in CLICK) {
+    for (const place of CLICK[name].gag?.where || []) {
+      if (!SCENE.places.includes(place)) throw new Error(`${name} plays in '${place}', which is not one of SCENE.places`);
+    }
+  }
   if (!window.SCENE_AT) return false;
   clock = window.SCENE_AT;
   render(clock);

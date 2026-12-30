@@ -7,6 +7,10 @@ const facing = (turned, x, w, draw) => {
   draw();
   mirror = 0;
 };
+// where a spot on the screen is for whatever is being drawn just now: the same place, unless it all comes out back to front
+const across = (x) => mirror ? mirror - x : x;
+// and a drawing with words on it has a second version for that, or they couldn't be read
+const readable = (p) => mirror && p.redraw ? p.other ||= p.redraw() : p;
 let veil = null; // while it is set, only some of the dots are painted: for dissolving one thing into another (eras.js)
 // when there's a party, everybody and everything dances: each to their own beat, by where they are. inBeat keeps whatever is drawn in there together, a car and its lights, say; a drawing by itself (blit) needs nothing
 let party = -99, hop = 0, inStep = false;
@@ -36,11 +40,19 @@ const deepAt = (row, flat = 0) => (clamp(Math.round(row) + 64, 1, 2000) << 1) + 
     draw();
     FOOT = was;
   };
+// lyingAt: for whatever lies flat on the ground, like a rug. Everybody walks on it, and it hides nobody
+const lyingAt = (row, draw) => {
+  const was = FOOT;
+  FOOT = deepAt(row, 1);
+  draw();
+  FOOT = was;
+};
 const blit = (p, x, y, inks, d = 1) => { // d = -1 lays it down mirrored
   if (!inStep && partyOn()) {
     inBeat(x, () => blit(p, x, y, inks, d));
     return;
   }
+  p = readable(p);
   const { w, h, ox, oy: foot } = p, was = FOOT;
   FOOT ??= deepAt(y);
   const row = inkRow(inks), at = spriteAt(p), left = d > 0 ? x - ox : x + ox - w + 1, top = y - foot;
@@ -61,12 +73,16 @@ const cast = (p, x, y, d) => {
   }, // and at a party, whoever is about as wide on both sides turns round and round
   stamp = (p, x, y) => blit(p, x, y, LUT);
 // finished paint (image, gpu.js), with its corner at left, top
-const PASTE = brush(`vec4 c = picture(AT); if (c.a == 0.) discard; solid(c.rgb * K.rgb + C, 0);`),
-  paste = (art, left, top) => { // it is as far away as the sky
+// a picture may know how far away each of its dots is: afar(colour, steps), from 0 to 58 steps of two kilometres. It is ground, only that it slopes. All of it is further than anything on the ground or in the air. Then the light finds every ridge in it by itself. Any other is as far away as the sky
+const afar = (c, steps) => (c & 0xffffff | steps + 1 << 24) >>> 0;
+const PASTE = brush(
+    `vec4 c = picture(AT); int far = int(c.a * 255. + .5); if (far == 0) discard; solid(c.rgb * K.rgb + C, 0); if (far < 255) DEPTH = depthOf(int(K.w) - far * 2 + 1, vec2(0), far * 8);`,
+  ),
+  paste = (art, left, top) => {
     const was = FOOT;
     FOOT = 0;
     const n = NIGHT.level, dark = moonlit(0), k = moonlit(0xffffff).map((v, i) => lerp(1, (v - dark[i]) / 255, n)); // the same as moonlit does to every other colour, but for a whole picture at once
-    PASTE(left, top, art.w, art.h, { art, k, c: pack(dark.map((v) => v * n)) });
+    PASTE(left, top, art.w, art.h, { art, k: [...k, deepAt(-4)], c: pack(dark.map((v) => v * n)) });
     FOOT = was;
   };
 // a small pattern, given as a list of its dots. It becomes a drawing the first time
@@ -83,6 +99,7 @@ const PATTERNS = new Map(),
   CROSS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
 // draw something, but let it show only between x0 and x1: somebody going through a door, say
 const within = (x0, x1, draw) => {
+  if (mirror) [x0, x1] = [mirror - x1 + 1, mirror - x0 + 1];
   const was = cut;
   cut = [clamp(dotAt(x0), was ? was[0] : 0, W), clamp(dotAt(x1), 0, was ? was[1] : W)];
   draw();

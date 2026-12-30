@@ -23,23 +23,24 @@ function parcel(x, y, strong) {                      // five dots wide. It hums
 const guarded = driveBy('gputruck', 24), hauled = driveBy('gputruck', 45, cast, [104, -16]);
 function convoy(x, y, bump, L) {
   PARCEL.x = x + L; zone('gputruck', x, y - 40, x + 256, y); if (CONVOY.due && x < W - 20) { CONVOY.due = false; CLICK.gputruck({n: 'gputruck', z: zoneOf('gputruck')}); }
-  delivering(clock, L, 1, true);
   const a = clock - DELIVERY.at, blink = clock * 1.4 & 1; for (const at of [0, 190]) guarded(escort, x + at, y, bump, L);
   hauled(armoured, x + 78, y, -bump, L); for (const [u, k] of [[30, 0], [220, 1]]) { const c = blink ^ k ? CHIP : BEAM; dots(x + u, y - 24 + bump, [[0, 0], [1, 0], [2, 0]], c); sheen(x + u + 1, y - 24, 8, 6, c, 5 + 4 * NIGHT.level); }
   stencil(NVIDIA, x + 135, y - 40 - bump, LOGO); words('NVIDIA', x + 132, y - 27 - bump, NIGHT.level ? pack([236, 244, 236]) : folk(K.SNOW, 7)); if (NIGHT.level) halo(x + 143, y - 34, 24, 14, LOGO, 5 * NIGHT.level);
-  delivering(clock, L, 1);
 }
 // the three of them: over to the path and back
 const ERRANDS = [[AGENTS[0], 0, 486, 367, 1], [null, .4, 447, 393, 1], [AGENTS[1], .8, 498, 365, 1]];
-function delivering(t, L, stage, hidden) {           // hidden: the first few steps, still behind the truck
-  const a = t - DELIVERY.at; if (a < 1.3 || a > DELIVERY.stay - .6) return; const rear = PARCEL.x + 184;
-  ERRANDS.forEach(([who, late, ex, ey, look], i) => {
-    const out = clamp((a - 1.4 - late) / 4), back = clamp((a - 13 - late * .5) / 3.6), q = out - back; if (q <= 0) return; const spot = route([[rear - 16, 333], [rear + 5, 335], [494, 346], [486, 363], ...(who ? [] : [[456, 368]]), [ex, ey]], 1.4).at(q), at = onStage(spot, L, stage); if (!at || stage === 1 && spot.leg > 1 === !!hidden) return;
-    const {x, y} = at, o = who || COURIER[stage - 1], stands = q === 1, d = stands ? (i === 1 ? look : look * (Math.sin(t * 1.1 + i * 2) > -.3 ? 1 : -1)) : spot.d * (back > 0 ? -1 : 1), p = !stands ? striding(o, spot.s) : i === 1 ? founder(t % 3.7 < .16 ? 2 : a < HANDOVER ? 0 : 1) : pose(o, -1, person);
-    if (i === 1) lamp(x, y - 13, 40, .5, y + 6); place(p, x, y, d, 346, L, .4, 6); zoneAt(i === 1 ? 'courier' : 'agent' + i, x, y, 6, o.h, 1);
-    if (i === 1 && a < HANDOVER) { const hx = stands ? x + 7 : x + d * p.hand[0] + d * 2, hy = stands ? y - 18 : y + p.hand[1]; for (const v of [0, 1, 2]) fill(hx - 4, hx + 5, hy + v, hy + v + 1, folk(K.RED, 5 - v)); put(hx - 4, hy + 3, folk(K.GOLD, 7)); put(hx + 4, hy + 3, folk(K.GOLD, 7)); parcel(hx, hy, 0); }
+afoot(t => {
+  const a = t - DELIVERY.at; if (a < 1.3 || a > DELIVERY.stay - .6) return []; const x0 = PARCEL.x;
+  if (DELIVERY.planned !== DELIVERY.at) { DELIVERY.planned = DELIVERY.at; DELIVERY.ways = ERRANDS.map(([, , ex, ey]) => wayTo([x0 + 185, 329], [ex, ey], {more: [[x0, 326, x0 + 180, 336], [x0 + 191, 326, x0 + 262, 336]], wide: 4})); }   // out from between the last two
+  return ERRANDS.flatMap(([who, late, , , look], i) => {
+    const out = clamp((a - 1.4 - late) / 4), back = clamp((a - 13 - late * .5) / 3.6), q = out - back, way = DELIVERY.ways[i]; if (q <= 0) return []; const s = q * way.long, at = strides(way, s, back > 0), {x, y} = at, o = who || COURIER[Math.max(1, stageOf(y)) - 1], stands = q === 1;
+    const d = stands ? (i === 1 ? look : look * (Math.sin(t * 1.1 + i * 2) > -.3 ? 1 : -1)) : at.d, p = !stands ? striding(o, s) : i === 1 ? founder(t % 3.7 < .16 ? 2 : a < HANDOVER ? 0 : 1) : pose(o, -1, person);
+    return {x, y, p, d, name: i === 1 ? 'courier' : 'agent' + i, tall: o.h, then(X, Y, d) {
+      if (i !== 1) return; lamp(X, Y - 13, 40, .5, Y + 6); if (a >= HANDOVER) return;
+      const hx = stands ? X + 7 : X + d * p.hand[0] + d * 2, hy = stands ? Y - 18 : Y + p.hand[1]; for (const v of [0, 1, 2]) fill(hx - 4, hx + 5, hy + v, hy + v + 1, folk(K.RED, 5 - v)); put(hx - 4, hy + 3, folk(K.GOLD, 7)); put(hx + 4, hy + 3, folk(K.GOLD, 7)); parcel(hx, hy, 0);
+    }};
   });
-}
+});
 function collection(t, L) {                          // they live by his feet ever after, and the dog runs past in front of them
   const a = t - DELIVERY.at, y = 391 + oy; if (a >= 14.4 && a < 60 && PARCEL.at !== DELIVERY.at) { PARCEL.at = DELIVERY.at; PARCEL.home++; } ages(t, () => { for (let i = 0; i < Math.min(4, PARCEL.home); i++) parcel(482 + i * 7 - L, y - 1 + (i & 1), 0); });
 }
@@ -56,14 +57,16 @@ function dimming(t, L) {                              // the world goes quiet an
 const receiving = t => t - DELIVERY.at > 2 && t - DELIVERY.at < 16;   // no time for the dog just now
 const brownout = t => { const a = t - DELIVERY.at; return !DELIVERY.hot && a > PLUGGED && a < PLUGGED + 5 ? during(a - PLUGGED, 4.4, .5, 1.4) : overloaded(t); };   // and then he plugs it in
 // it only comes when it is sent for
-const CONVOY = {wait: 18, speed: 58, draw: convoy, long: 265};
-onto('pavement', (t, L) => delivering(t, L, 2)); onto('path', (t, L) => delivering(t, L, 3)); onto('path', collection); onto('hands', myPrecious); onto('light', dimming);
+const CONVOY = {oneWay: true, wait: 18, speed: 58, draw: convoy, long: 265};
+onto('path', collection); onto('hands', myPrecious); onto('light', dimming);
 gag('kory', {
+  where: ['road', 'garden'],
   hint: `${TAP} THAT GUY 3 TIMES. HE NEEDS A GPU.`, clicks: 3, before: [speak], busy: speak, on: () => sentFor(CONVOY) || clock < DELIVERY.at + Math.max(DELIVERY.stay, PLUGGED + 5) || clock < MELT.at + MELT.stay,
   during(e) { if (GUEST.next.includes(CONVOY)) say('TRACKING SAYS: ANY SECOND NOW.', e.n); else if (!CONVOY.due && !playing(DELIVERY)) speak(e); },
   start({n}) { summon(CONVOY); say(PARCEL.home ? 'ONE MORE GPU. FOR THE KIDS.' : 'OK, FINE. I ORDERED A GPU.', n); hush(); },
 });
 gag('gputruck', {
+  where: ['road', 'garden'],
   rides: CONVOY, on: () => clock < DELIVERY.at + DELIVERY.stay, during: 'NOTHING TO SEE HERE. 24 GB OF NOTHING.',
   start({n, z}) {
     const you = zoneOf('kory'), wait = pullUp(DELIVERY, z.x0, you ? middle(you) - 164 : 40, 58), first = DELIVERY.first = !DELIVERY.first, hot = DELIVERY.hot = PARCEL.home % 2 === 1; say('MAKE WAY! GPU COMING THROUGH!', n);

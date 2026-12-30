@@ -68,14 +68,14 @@ const toots = (text, x, y, drift, q) => ({ n, z }) => {
   say(text, n, 0, 0, 0, null, z.x0 > 40 ? -1 : 1);
   spray(x(z), z.y0 + y, 12, drift, [-16, -5], [ink(SIDE, q)], { life: 2, s: 2 });
 };
-// a golden ticket: a gag has just begun. A gilt edge, warm paper, a star on the corner, and every few seconds a soft shine passes over it. K: how long it has been there
+// a golden ticket: a gag has just begun. A gilt edge, warm paper, a star on the corner, and every few seconds a soft shine passes over it. Until then only a part of it is gold, from the left. K: how long it has been there, and how much of it is gold
 const GILT = pack([206, 142, 36]),
   TICKETPAPER = pack([255, 232, 160]),
   STARGLOW = pack([255, 250, 224]),
   STAR = [[0, -2], [0, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [0, 1], [0, 2]],
   TICKET = brush(`
-  ivec2 e = min(AT, BIG - 1 - AT); int edge = min(e.x, e.y); if (e.x + e.y < 2) discard; vec2 at = vec2(AT) / vec2(BIG);
-  bool rim = edge == 0 || e.x + e.y == 2; float shine_ = max(0., 1. - abs(float(AT.x) + float(AT.y) * .6 + 24. - mod(K.x * 34., 190.)) / 9.);
+  ivec2 e = min(AT, BIG - 1 - AT); int edge = min(e.x, e.y); if (e.x + e.y < 2 || (float(AT.x) + bay(AT.x, AT.y) * 5. - 2.) / float(BIG.x) > K.y + (K.y >= 1. ? 1. : 0.)) discard; vec2 at = vec2(AT) / vec2(BIG);
+  bool rim = edge == 0 || e.x + e.y == 2; float shine_ = K.y < 1. ? 0. : max(0., 1. - abs(float(AT.x) + float(AT.y) * .6 + 24. - mod(K.x * 34., 190.)) / 9.);
   vec3 c = rim ? mix(vec3(.93, .7, .24), vec3(.74, .47, .1), at.y) : mix(vec3(1., .965, .8), vec3(1., .885, .56), floor(at.y * 4. + bay(AT.x, AT.y)) / 4.); solid(mix(c, vec3(1., 1., .94), shine_ * (rim ? .8 : .55)), 0);`);
 let spokenAt = 0;
 function reactions(t) {
@@ -174,24 +174,26 @@ function reactions(t) {
   }
   for (const { b, x, y, w, tall, at, under, aside, s } of shown) {
     const z = zoneOf(b.name), faint = b.dx ? 9 : 16;
-    if (b.golden) TICKET(x - 1, y - 1, w + 2, tall + 2, { k: [t - b.t0, 0, 0, 0] });
-    else {
+    const gold = b.golden ? still.matches ? b.golden[1] : lerp(...b.golden, smooth(.1, .8, t - b.t0)) : 0;
+    if (gold < 1) {
       fill(x + 1, x + w - 1, y, y + 1, paper, faint);
       fill(x, x + w, y + 1, y + tall - 1, paper, faint);
       fill(x + 1, x + w - 1, y + tall - 1, y + tall, paper, faint);
     }
+    if (gold > 0) TICKET(x - 1, y - 1, w + 2, tall + 2, { k: [t - b.t0, gold, 0, 0] });
     const at_ = clamp(at[0], x + 3, x + w - 5), left = x > z.x0;
     for (let j = 0; j < 3 && (aside || !b.dx); j++) { // the little tail, narrower and narrower: [x0, x1, y0, y1]
       const part = aside
         ? [left ? x - 3 + j : x + w + 2 - j, (left ? x - 3 + j : x + w + 2 - j) + 1, y + 6 - j, y + 7 + j]
         : [at_ + (s < 0 ? j : 0), at_ + (s < 0 ? 3 : 3 - j), under ? y - 1 - j : y + tall + j, under ? y - j : y + tall + j + 1];
-      if (b.golden) {
+      const gilt = part[0] < x + w * gold;
+      if (gilt) {
         fill(part[0] - (aside ? 0 : 1), part[1] + (aside ? 0 : 1), part[2] - (aside ? 1 : 0), part[3] + (aside ? 1 : 0), GILT);
       }
-      fill(...part, b.golden ? TICKETPAPER : paper);
+      fill(...part, gilt ? TICKETPAPER : paper);
     }
     b.lines.forEach((line, n) => words(line, x + 3, y + 3 + n * 7, dark, faint));
-    if (b.golden) dots(x + w, y - 1, STAR, STARGLOW);
+    if (gold >= 1) dots(x + w, y - 1, STAR, STARGLOW);
   }
 }
 const glitter = (x, z) => sparkle(x, z.y0 + 6, 16, [16, 30], [.8, 1.4]); // a little applause over whatever is at z

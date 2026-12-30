@@ -19,7 +19,7 @@ function bunnies(side, t, L) {                       // munch, two hops along, m
 }
 function butterflies(t, L) { for (let i = 0; i < 4; i++) { const x = [60, 235, 340, 470][i] + Math.sin(t * .31 + i * 2) * 34 + Math.sin(t * 1.1 + i) * 6 - L, y = 268 + i * 34 + Math.sin(t * .8 + i * 3) * 11 + oy, f = Math.sin(t * 13 + i) > 0, m = [DAFF, LILAC, WHITE, TULIP][i]; put(x, y, ink(DARK, 1)); for (const k of [-1, 1]) { put(x + k, y - 1, ink(m, 6)); if (f) { put(x + k * 2, y - 1, ink(m, 5)); put(x + k * 2, y - 2, ink(m, 7)); } put(x + k, y, ink(m, 4)); } } }
 clicks({
-  cat: dearly('PURRRRR...', 'MROW?', 'FIVE MORE MINUTES.'),
+  cat: dearly('PURRRRR...', 'YOU MAY PET ME ONCE.', 'I PUSHED IT OFF THE TABLE FOR SCIENCE.', 'FIVE MORE HOURS.'),
 });
 const NIBBLES = ['NOM NOM NOM.', 'WE ARE GREAT AT MULTIPLYING. EVEN MATRICES.', 'I ONLY EAT ORGANIC TOKENS.', 'IT IS A RABBIT HOLE. BRING SNACKS.'];
-gag('bunny', {hint: `DON'T BOTHER THAT BUNNY 3 TIMES.`, hinted: {name: 'bunny1'}, clicks: 3, apart: true, on: () => playing(UFO), during: NIBBLES, before: [NIBBLES], always({z, cx}) { hearts(cx, z.y0); }, start({n}) { UFO.at = clock; hold(UFO.stay); takeTurns(n, NIBBLES); }});   // bother the same one three times, and somebody notices
+gag('bunny', {where: ['garden', 'sky'], hint: `DON'T BOTHER THAT BUNNY 3 TIMES.`, hinted: {name: 'bunny1'}, clicks: 3, apart: true, on: () => playing(UFO), during: NIBBLES, before: [NIBBLES], always({z, cx}) { hearts(cx, z.y0); }, start({n}) { UFO.at = clock; hold(UFO.stay); takeTurns(n, NIBBLES); }});   // bother the same one three times, and somebody notices

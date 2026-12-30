@@ -19,9 +19,9 @@ const lampless = (lay) => {
     if (NIGHT.level || clock - party < 14 || NIGHT.warp) lay(art, x, y, d);
     else blit(art, x, y, lampless(lay), d);
   };
-// on the road ahead, and on whoever is there: a long cone of light, the haze in it, and the lamp itself. It swells while the car is still out of the picture on the right, or it would pop up at the edge
+// on the road ahead, and on whoever is there: a long cone of light, the haze in it, and the lamp itself. It swells while the car is still out of the picture, or it would pop up at the edge
 const headlamps = (x, y) => {
-  const n = NIGHT.level * smooth(0, 75, W + 85 - x);
+  const n = NIGHT.level * smooth(0, 75, mirror ? mirror - x + 85 : W + 85 - x);
   if (!n) return;
   torch(x - 3, y - 9, 215, HEADLIGHT, 1.5 * n, y + 1);
   light(x - 10, y - 6, 30, HEADLIGHT, .35 * n, y + 2);
@@ -29,7 +29,9 @@ const headlamps = (x, y) => {
   sheen(x, y - 8, 10, 8, BEAM, 13 * n);
 };
 const driveBy = (name, tall, lay = stamp, tail) => (art, x, y, bump, L) => {
-    zone(name, x, y - tall, x + art.w - 12, y);
+    const top = y - Math.max(tall, art.oy - inked(art)[2]), left = mirror ? mirror - x - art.w + 12 : x;
+    zone(name, x, top, x + art.w - 12, y);
+    if (staged(true)) notice(left, left + art.w - 12, top, y); // something is going on out there
     throwShade(art, x, y - 2, 1, y - oy, L, .4);
     inBeat(x, () => {
       layCar(lay, art, x, y + bump);
@@ -38,34 +40,39 @@ const driveBy = (name, tall, lay = stamp, tail) => (art, x, y, bump, L) => {
     });
   },
   neighbour = (...how) => driveBy(SCENE.commuter, 22)(...how);
-// who drives by: a new order every time the page loads, then round and round. Seconds until the next one, speed, and how to draw it. Something ordinary always comes between two of the interesting ones
+// the ordinary cars, which come between the interesting ones
 const ORDINARY = [],
+  // some of them, for a queue: other ones every time
+  someCars = (n) => shuffled([...ORDINARY]).slice(0, n),
   ordinary = (...arts) => {
     ORDINARY.push(...arts);
   },
-  everyday = (i) => {
-    const art = ORDINARY[i % ORDINARY.length];
-    return {
-      wait: 9.8,
-      speed: 88,
-      art,
-      draw(x, y, bump, L) {
-        neighbour(art, x, y, bump, L);
-      },
-    };
-  };
-// how long something is on the road: never less than it takes until its very end has left the picture
-const staysFor = (c) =>
-  c.stays || Math.max(c.wait, (SCENE.road.from - Math.min(reach[0], Math.round(home - W / 2)) + (c.long || 120) + 30) / c.speed);
-// everybody interesting once, in any order, and an ordinary car after one in four of them
-let TRAFFIC = null, LAP = 0;
-const timetable = () => {
-  const plain = shuffled(DRIVERS.map((_, i) => i % 4 === 0));
-  TRAFFIC =
-    (DRIVERS.length
-      ? shuffled(DRIVERS).flatMap((c, i) => plain[i] && ORDINARY.length ? [c, everyday(i)] : [c])
-      : ORDINARY.map((_, i) => everyday(i))).map((c) => ({ ...c, wait: staysFor(c) }));
-  LAP = TRAFFIC.reduce((n, c) => n + c.wait, 0);
+  everyday = (art) => ({
+    wait: 9.8,
+    speed: 88,
+    art,
+    draw(x, y, bump, L) {
+      neighbour(art, x, y, bump, L);
+    },
+  });
+// the part of the street that can be seen at all, by whoever looks around: nobody may come or go inside it. lead: how much of a vehicle is ahead of its x, long: how much behind
+const streetEnds = () => [Math.min(reach[0], Math.round(home - W / 2)), Math.max(reach[1], Math.round(home + W / 2))],
+  startOf = (c) => SCENE.road.from + (c.lead || 0),
+  hasLeft = (c, x) => x < streetEnds()[0] - (c.long || 120) - 30;
+// how long something is on the road: never less than it takes until its very end has left the street
+const staysFor = (c) => c.stays || Math.max(c.wait, (startOf(c) - streetEnds()[0] + (c.long || 120) + 30) / c.speed);
+// who is next: whoever has been sent for, or somebody by chance (freshPick), and never two ordinary cars in a row
+// They come from either side: turned means from left to right, and then everything about them is drawn back to front (facing, draw.js). shown: how much of it is in the picture already
+const ONROAD = { c: null, since: 0, stay: 0, plain: true, turned: false, shown: 0 },
+  bodyOf = (c) => c.body ?? (c.art ? c.art.w - 10 : 80);
+// u dots behind the nose of the one that is on the road, measured from its left end
+const fromNose = (u) => ONROAD.turned ? bodyOf(ONROAD.c) - u : u;
+const nextUp = (since) => {
+  GUEST.now = GUEST.next.shift() || null;
+  if (!GUEST.now) ONROAD.plain = ORDINARY.length && (!DRIVERS.length || !ONROAD.plain && Math.random() < .25);
+  const c = GUEST.now || (ONROAD.plain ? everyday(freshPick(ORDINARY)) : freshPick(DRIVERS, (d) => d.often ?? 1));
+  Object.assign(ONROAD, { c, since, stay: staysFor(c), turned: GUEST.now ? c.turned : eitherWay(c) });
+  c.due = !!GUEST.now;
 };
 // where a car's tail light is: the red part at the very back of the drawing
 const tails = new Map(),
@@ -98,64 +105,83 @@ function tailLights(x, y, [u, v]) { // on whenever they drive, and brighter whil
   halo(X + 1, Y, 9 + 5 * n, 7 + 3 * n, BRAKES, (3 + 8 * n) * on);
   pool(X + 4, y + 1, 14, 34, 6, BRAKES, (1 + 6 * n) * on); // and red on the road behind
 }
-// some are never on the timetable. They only come when somebody asks: they slip in before whoever is next, and the road's clock waits for them
-const GUEST = { next: [], now: null, from: 0, stay: 0 },
-  summon = (c) => {
-    onlyGags();
+// somebody can be sent for: they come next, and if the road is empty, at once. arrives(x): what happens as soon as they are in the picture. where: which places they take up, until they have gone
+const GUEST = { next: [], now: null },
+  eitherWay = (c) => !c.oneWay && Math.random() < .5,
+  summon = (c, arrives = null, where = onRoad(), turned = eitherWay(c)) => {
+    Object.assign(c, { where, arrives, turned });
     GUEST.next.push(c);
   };
+// the road itself can be taken: a game, a march. It is sent for like a vehicle, only that there is nothing to see of it: it waits until the last car has gone (arrives), and as long as it stays, nobody drives there. close(...): for how long, and then as summon
+const closure = () => ({
+    wait: 0,
+    speed: 0,
+    stays: 0,
+    everywhere: true,
+    draw() {},
+    get lead() {
+      return home - SCENE.road.from;
+    },
+  }),
+  close = (c, secs, begins, where) => {
+    c.stays = secs;
+    summon(c, begins, where, false);
+  },
+  // is somebody driving there just now?
+  busyRoad = () => !!ONROAD.c && !ONROAD.c.everywhere && ONROAD.shown > -20 && ONROAD.shown < W + bodyOf(ONROAD.c) + 20;
 const sentFor = (c) => GUEST.next.includes(c) || GUEST.now === c;
 // an ordinary car, wherever it is needed
 const onTheRoad = (name, art, x, y, bump, L) => {
-  if (!onScreen(x, 110, 90)) return;
+  if (!onScreen(across(x), 110, 110)) return;
   driveBy(name, 22)(art, x, y, bump, L);
 };
 // pull over at a spot where it can be seen: it drives on until then. Tells how many seconds that takes, or nothing if somebody else is standing there
 const pullUp = (stop, x, spot, speed) => {
   if (!hail(stop)) return null;
-  const wait = Math.max(0, x - spot - speed * BRAKE / 2) / speed;
+  const wait = Math.max(0, (ONROAD.turned ? spot - x : x - spot) - speed * BRAKE / 2) / speed;
   stop.at += wait;
   return wait;
 };
-let turnOf = -1, asleep = false;
+// the same, for a spot in the picture: where in the world it will stand, and when it stands still
+// Of all the places it can still get to, it takes one where you can see it (openest, inview.js), and not too far from the one it wanted. fits(at): is that a good place otherwise?
+const parkAt = (stop, x, wanted, speed, fits = () => true) => {
+  const slows = speed * BRAKE / 2, { M } = lookingAt(), long = bodyOf(ONROAD.c), spots = [];
+  for (let u = 4; u <= W - long - 4; u += 4) {
+    if ((ONROAD.turned ? u >= x + slows : u <= x - slows) && fits(u + M)) spots.push(u + M);
+  }
+  const spot = (openest(spots, wanted + M, long) ?? wanted + M) - M;
+  const at = (ONROAD.turned ? Math.max(x + slows, spot) : Math.min(x - slows, spot)) + lookingAt().M,
+    wait = pullUp(stop, x, spot, speed);
+  return wait === null ? null : { at, wait, still: clock + wait + BRAKE };
+};
 function passing(t, L) {
   if (!SCENE.road || !DRIVERS.length && !ORDINARY.length) return;
-  if (!TRAFFIC) timetable();
-  const { from } = SCENE.road, now = roadTime(t) + 4.55, held = GUEST.now ? GUEST.from : now, lap = Math.floor(held / LAP);
-  let q = held % LAP, n = 0;
-  while (q >= TRAFFIC[n].wait) q -= TRAFFIC[n++].wait;
-  q += now - held;
-  if (now < 0) return;
-  const fresh = lap * 99 + n !== turnOf;
-  if (fresh) {
-    turnOf = lap * 99 + n;
-    asleep = NIGHT.on && TRAFFIC[n].daytime && ORDINARY.length;
-  }
-  if (GUEST.now && q >= GUEST.stay) {
-    road.lost += GUEST.stay;
-    q -= GUEST.stay;
-    GUEST.now = null;
-  }
-  const usual = asleep ? everyday(6) : TRAFFIC[n]; // no school at night: somebody drives home instead
-  if (GUEST.next.length && !GUEST.now) { // as soon as the road is clear (a hair late, or rounding could put it in the slot before). If the last one has gone by, nobody waits for the timetable
-    const at = from - q * usual.speed - L;
-    if (fresh || at > W + 60) {
-      GUEST.now = GUEST.next.shift();
-      GUEST.stay = staysFor(GUEST.now);
-      GUEST.from = now - q + 1e-6;
-      GUEST.now.due = true;
-    } else if (at < -(usual.long || 120)) road.lost -= TRAFFIC[n].wait - q;
-  }
+  const now = roadTime(t), on = ONROAD;
+  if (!on.c) nextUp(now - 4.55); // the first one is there already
+  while (now - on.since >= on.stay) nextUp(on.since + on.stay);
+  const at = startOf(on.c) - (now - on.since) * on.c.speed; // in the world: it isn't gone just because nobody is looking
+  if (GUEST.next.length && !GUEST.now && (at > streetEnds()[1] + 60 || hasLeft(on.c, at))) nextUp(now);
+  const c = on.c, q = now - on.since;
   // to the nearest 64th of a dot: seconds this fine tremble in their last decimals, and whatever has stopped on the edge between two dots would jump back and forth, words and all
-  const c = GUEST.now || usual,
-    x = Math.round((from - q * c.speed) * 64) / 64 - L,
-    y = SCENE.road.y + oy,
+  const { turned } = on,
+    [lo, hi] = streetEnds(),
+    body = bodyOf(c),
+    driven = Math.round((startOf(c) - q * c.speed) * 64) / 64,
+    x = (turned ? lo + hi - body - driven : driven) - L,
+    y = SCENE.road.y + oy + (turned ? SCENE.road.nearer || 0 : 0),
     bump = Math.sin(t * 11) > .8 ? 1 : 0;
-  if (!c.everywhere && !onScreen(x, c.long || 120, 90)) return;
-  if (c.everywhere) return;
-  ages(t, () => inBeat(x, () => c.draw(x, y, bump, L, lap))); // it does its own driving
+  on.shown = turned ? x + body : W - x;
+  if (!c.everywhere && (on.shown < -90 || on.shown > W + (c.long || 120))) return;
+  acting(GUEST.now ? c.where : ROAD, () => {
+    if (c.arrives && on.shown > 40) {
+      const { arrives } = c;
+      c.arrives = null;
+      arrives(x);
+    }
+    ages(t, () => facing(turned, x, body, () => inBeat(x, () => c.draw(x, y, bump, L)))); // it does its own driving, and whatever is said on the way is said on the road
+  });
 }
-// who drives by now and then: how many seconds until the next one may come, the speed, how to draw it, and if need be how long it is (long), and whether it stays home at night (daytime)
+// who drives by now and then: how many seconds until the next one may come, the speed, how to draw it, and if need be how long it is (long), how much of that is the vehicle itself (body), how often it comes compared to the others (often), and whether it only ever comes from the right (oneWay)
 const DRIVERS = [],
   drives = (vehicle) => {
     DRIVERS.push(vehicle);

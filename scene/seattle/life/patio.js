@@ -12,10 +12,11 @@ const sitter = sheet(30, 40, 14, 26, (p, i, f) => {                            /
 });
 const COOKIES = drawing(8, 2, 4, 1, p => { for (const x of [-3, -1, 1, 3]) p.put(x, 0, K.TAN, 4); for (const x of [-2, 0, 2]) p.put(x, -1, K.TAN, 5); p.put(0, -1, K.BROWN, 1); p.put(-3, 0, K.BROWN, 1); });
 function patio(t, L) {
-  PATIO.forEach((o, i) => { const X = o.x - L, Y = o.y + oy, q = (t + o.sip) % 11, a = ago('patio' + i), f = a < 2.6 ? 4 : q > 9.2 ? 2 : (t + i * 6) % 13 < 1.2 ? 3 : (t * 1.1 + i) % 3.7 < .16 ? 1 : 0; if (!onScreen(X, 20)) return; zoneAt('patio' + i, X, Y, 7, 21, 8); cast(sitter(i, f), X + buzz(t + i * .02), Y, o.d); if (f !== 4 && f !== 2) stream(t, 5, .5, (q, k) => { dots(X + o.d * 9 + Math.sin(q * 7 + i) * 1.6, Y - 11 - q * 9, [[0, 0], [0, 1]], ink(WHITE, 7), (1 - q) * 13 | 0); }); });   // steam
+  PATIO.forEach((o, i) => { const X = o.x - L, Y = o.y + oy, q = (t + o.sip) % 11, a = ago('patio' + i), f = a < 2.6 ? 4 : q > 9.2 ? 2 : (t + i * 6) % 13 < 1.2 ? 3 : (t * 1.1 + i) % 3.7 < .16 ? 1 : 0; if (!onScreen(X, 20)) return; zoneAt('patio' + i, X, Y, 7, 21, 8); place(sitter(i, f), X + buzz(t + i * .02), Y, o.d, 380, L, .42, 6); if (f !== 4 && f !== 2) stream(t, 5, .5, (q, k) => { dots(X + o.d * 9 + Math.sin(q * 7 + i) * 1.6, Y - 11 - q * 9, [[0, 0], [0, 1]], ink(WHITE, 7), (1 - q) * 13 | 0); }); });   // steam
   const px = 157 - L, py = 400 + oy; fill(px - 4, px + 5, py + 1, py + 2, ink(SLATE, 6)); spun(COOKIES, px, py, 0);   // cookies
 }
 gag('patio', {
+  where: ['garden'],
   hint: 'THOSE TWO COULD USE 3 MORE COFFEES.', clicks: 3, on: () => playing(jitters), during: speak, before: [speak, 'OK, ONE MORE CUP.'],
   start() { jitters.at = clock; play([['patio0', 'ONE MORE EPOCH!'], ['patio1', 'I CAN SEE THROUGH TIME.', 1.4], ...(PARCEL.home < 2 ? [['patio1', 'DO NOT BUY THE SECOND GPU.', 4.8], ['kory', 'SO THE THIRD ONE IS FINE?', 7.6]] : [['patio1', 'DO NOT BUY THE SECOND GPU.', 4.8], ['kory', 'YOU COULD HAVE SAID THAT EARLIER.', 7.6], ['patio1', 'I DID. TOMORROW.', 10.6]])]); },
 });

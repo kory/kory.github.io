@@ -6,30 +6,45 @@ const X0 = -56, WORLD = 744, TALL = 448;             // as much street as an ord
 const SOW = -210, SOWN = 940;                        // seeds were scattered over a longer street once; keeping that span keeps every plant where it grew
 const HORIZON = 174, SEA = 36, SPOTS = [[99, 140], [257, 136]];                      // the sky sits a little higher than in the photo, to leave room for bigger mountains
 const NARROW = 18;                                  // a slimmer street: everything on our side moves up, and the sky gets the room
-// where that is: 0 the far pavement, 1 the road, 2 our pavement, 3 the garden path. Each is drawn at its own moment, so that whatever is nearer covers it; nothing if this is not the moment
-const stageOf = y => y < 318 ? 0 : y < 345 ? 1 : y < 373 ? 2 : 3, onStage = (spot, L, stage) => stageOf(spot.y) === stage && onScreen(spot.x - L, 20) ? {x: spot.x - L, y: Math.round(spot.y + oy - (stage < 2 ? NARROW : 0))} : null;
+// where that is: 0 the far pavement, 1 the road, 2 our pavement, 3 the garden path. Whoever comes closer is drawn bigger
+const stageOf = y => y < 318 ? 0 : y < 345 ? 1 : y < 373 ? 2 : 3;
+// the hedges along our garden, left and right of the path: they are painted as part of the ground. Everything else that stands around, the engine finds by itself
+const HEDGEROWS = [[X0, 376, 443, 389], [489, 373, X0 + WORLD, 392]];
 const moonX = () => Math.round(home + W * .055), arrow = document.querySelector('.more svg'); let nudged = '';
 
 setting({
   left: X0, wide: WORLD, tall: TALL, horizon: HORIZON, water: SEA, drift: [SOW, SOWN],
   zoom: (w, h, narrow) => narrow ? Math.round(h / 440) : Math.max(Math.round(h / 372), Math.floor(Math.min(w / 500, h / 284))), least: 320,   // never crop the sky or the garden
-  sit: narrow => narrow ? {home: 206, reach: [14, 616], oy: H - 426} : {home: 316, reach: [X0 + 10, X0 + WORLD - 10], oy: H >= 382 ? H - 398 : Math.round((H - 382) * .84) - 16},
+  sit: narrow => narrow ? {home: 206, reach: [14, 616], oy: H - 426} : {home: 316, reach: [X0 + 10, X0 + WORLD - 10], oy: Math.max(H - 398, Math.round((H - 382) * .84) - 24)},
   beside: (...how) => livingRoom(...how),
   resized() { placeSun(); paintHills(); },
   shaders: () => [SKYWASH, WATERWASH, MODEL],
-  pictures: {sky: '__SKY__', ridge: '__PANO__'},
-  loaded({sky, ridge}) { SUNSET.picture = sky.d; PANO = {w: ridge.w, h: ridge.h, d: new Uint8Array(ridge.w * ridge.h).map((_, i) => Math.round(ridge.d[i * 4] / 5))}; },   // ridge values are stored five apart: privacy-minded browsers add a little noise to pixels read back from a canvas
+  pictures: {sky: '__SKY__', ridge: '__PANO__', far: '__AFAR__'},
+  loaded({sky, ridge, far}) { SUNSET.picture = sky.d; PANO = {w: ridge.w, h: ridge.h, d: new Uint8Array(ridge.w * ridge.h).map((_, i) => Math.round(ridge.d[i * 4] / 5)), far: new Uint8Array(far.w * far.h).map((_, i) => Math.round(far.d[i * 4] / 5))}; },   // ridge values are stored five apart: privacy-minded browsers add a little noise to pixels read back from a canvas
   paint(t, view) { paintFar(t, view); paintNear(t, view); },
   eachFrame() { const nudge = `translateY(${(clock * 1.25 & 1) * 6 - 3}px)`; if (arrow && nudge !== nudged) arrow.style.transform = nudged = nudge; },   // the arrow on the button below
+  sunlight: {colour: [1, .56, .22], strong: 1.5, gilt: .55, fronts: .16, halo: 115},          // more red: more like a fire. gilt: how golden every edge gets
   sun: () => SUN, moon: moonX, mood: t => ({tint: dancing(t) > 0 ? auroraTint(t) : null, warp: playing(dream, t) ? trippy : null}),
-  ground: {top: 244, deep: 40, above: 120, takes: kinds(GRASS, WALK, HEDGE, STREET, TULIP, DAFF, BLOOM, LILAC, LEAF)},
+  ground: {top: 244, deep: 40, above: 120, near: 372, takes: kinds(GRASS, WALK, HEDGE, STREET, TULIP, DAFF, BLOOM, LILAC, LEAF)},
   bend: y => y < 262 ? clamp((226 - y) / 80) * 2.4 : .55,   // tall trees lean most at the top
   pavements: [{y: 280, shade: 281, doorShade: 244}, {y: 364, shade: 346}], walk: [SOW - 60, SOWN + 120],
+  // on foot. Both sides of the street are measured as on ours, so the other one is NARROW further up in the picture
+  footing: {
+    places: ['road', 'lawn', 'garden'],              // a gag in one of these is down here, among the trees
+    area: [X0, 262, X0 + WORLD, 480], slide: y => smooth(345, 372, y),
+    toll: (x, y) => y > 389 && y < 405 && Math.abs(x - 410) < 24 ? 14 : y < 290 && mid.at(x, y - NARROW) - 1 >> 3 === HEDGE ? 20 : y < 274 ? DOORS.some(d => Math.abs(x - d.x - 4) < 8) ? 1 : 5 : Math.abs(y - 299) < 5 || y > 355 && y < 372 ? .7 : y > 322 && y < 346 ? 1.8 : 1,   // in front of the bird bath, not behind it; round the shrubs; straight out of the door; the sidewalks; the road
+    sheets: () => [[mid, NARROW], [near, 0]], row: y => y - oy + NARROW,   // from a row of the screen to a row as on our side
+    solid: () => [...FLEET.map(c => [c.x, 311, c.x + c.w, 322]), ...PARKED.map(c => [c.x, c.y - 12, c.x + c.w, c.y + 1]), ...TREES.map(({x, y}) => [x - 3, y - 3 + (y < 318 ? NARROW : 0), x + 3, y + 1 + (y < 318 ? NARROW : 0)]), ...HEDGEROWS],
+    floors: [{layer: 'lawn', to: 297, shade: 270, up: NARROW}, {layer: 'farPavement', to: 312.5, shade: 290, up: NARROW}, {layer: 'verge', to: 322.5, shade: 290, up: NARROW},   // behind the lemonade and the fish, and in front of them
+      {layer: 'gutter', to: 335.5, shade: 317, up: NARROW}, {layer: 'road', to: 345, shade: 317, up: NARROW},
+      {layer: 'kerb', to: 361, shade: 346}, {layer: 'pavement', to: 374, shade: 346}, {layer: 'path', to: 391, shade: 380}, {layer: 'hands', to: 999, shade: 380}],
+  },
   mind: (...who) => mindTheCar(...who), dress: (t, x, y) => ages(t, null, () => bowler(x, y)),   // hats in the 1920s
-  road: {y: 317, from: 700}, commuter: 'car10',
-  hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|window|star|door/, signs: 'h1, nav a, .more, .tip',
-  mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|flag|sail|watertaxi)/,
+  places: ['road', 'lawn', 'garden', 'water', 'sky'],   // lawn: the houses across the street, and what is in front of them. garden: ours
+  road: {y: 317, from: 700, nearer: 3}, commuter: 'car10',
+  hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold',
+  mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|yardtruck|boxtruck|blocked|activist|flag|sail|watertaxi)/,
   thinks(name) { if (name === 'baby') poked.baby = clock; },
   missed(x, y) { if (y < HORIZON + oy - 62) burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); },   // empty sky: a shooting star
 });
-Object.assign(WINDOWS, {dim: t => brownout(t), front: [217, 246]}); SUNSET.rise = 36; Object.assign(SWARM, {near: [346, 62], far: [252 + NARROW, 22]});
+Object.assign(WINDOWS, {dim: t => brownout(t), front: [217, 246], nobody: l => l === CALLOUT.pane || CALLOUT.kind && l[0] === CALLOUT.pane?.[0] || playing(RAGER) && atTheParty(l) || playing(BROKEN) && l === LIGHTS[BROKEN.pane]}); SUNSET.rise = 36; FLIGHT.water = {row: () => HORIZON + oy, free: x => freeWater(x)}; Object.assign(SWARM, {near: [346, 62], far: [252 + NARROW, 22]});

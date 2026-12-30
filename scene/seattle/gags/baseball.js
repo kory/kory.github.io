@@ -14,15 +14,17 @@ const PANES = [[385, 223], [372, 223], [446, 223]].map(([x, y]) => LIGHTS.findIn
 function pitch(t, kind) { const n = GAME.n++; Object.assign(GAME, {at: t, kind, done: false, pane: PANES[n % 3], to: [386 + cell(n, 182) * 22, 254 + cell(n, 183) * 6]}); if (kind === 'smash') GAME.last = t; }
 // at nightfall they're called in; in the morning they come back out. True while there is no game
 function dinner(t, L) {
-  const a = t - NIGHT.at, i = DOORS.findIndex(d => d.x === 343); if (a < 0 || a > 7 && !NIGHT.on) return false; if (GAME.called !== NIGHT.at) { GAME.called = NIGHT.at; GAME.opened = false; if (NIGHT.on && a < 2) say('DINNER TIME!', 'door' + i, .8); else if (a < 2) say('BATTER UP!', 'baseball0', 6); }
+  const a = t - (NIGHT.on ? Math.max(NIGHT.at, TREATS.back) : NIGHT.at), i = DOORS.findIndex(d => d.x === 343); if (a < 0 || a > 7 && !NIGHT.on) return false; if (GAME.called !== NIGHT.at) { GAME.called = NIGHT.at; GAME.opened = false; if (NIGHT.on && a < 2) say('DINNER TIME!', 'door' + i, .8); else if (a < 2) say('BATTER UP!', 'baseball0', 6); }
   if (!GAME.opened && a > (NIGHT.on ? 1.8 : 0) && a < 6) { openUp(i); GAME.opened = true; }
   TEAM.forEach((o, i) => {                           // the nearest one is home first
     const far = 1.4 + (o.x - 347) / 34, k = NIGHT.on ? clamp((a - 1) / far) : 1 - clamp((a - .8 - (2 - i) * .5) / far); if (k >= 1) return; if (k > .88) { throughDoor(DOORS.findIndex(d => d.x === 343), player(i, 'glove', 1 + (t * 9 & 1)), (k - .88) / .12, -1, L); return; } const X = lerp(o.x, 347, Math.min(1, k / .88)) - L, Y = Math.round(lerp(o.y, 249, Math.min(1, k / .88)) + oy), p = player(i, 'glove', k > 0 ? 1 + (t * 9 & 1) : 0), d = NIGHT.on ? 1 : -1;
     field(p, i, X, Y, d, L);
   }); GAME.at = t; GAME.kind = 'hit'; return true;
 }
+const timeOut = (t = clock) => TEAM.some((_, i) => fetching('baseball' + i, t));   // no game without all three
 function baseball(t, L) {
-  if (t - BROKEN.at < MEND + 2.4 && t >= BROKEN.at) smashed(LIGHTS[BROKEN.pane], L, t - BROKEN.at); if (dinner(t, L)) return;
+  if (t - BROKEN.at < MEND + 2.4 && t >= BROKEN.at) smashed(LIGHTS[BROKEN.pane], L, t - BROKEN.at);
+  if (timeOut(t)) { TEAM.forEach((o, i) => { if (!fetching('baseball' + i, t) && onScreen(o.x - L, 16)) field(player(i, i ? 'glove' : 'ready', 0), i, o.x - L, o.y + oy, i ? -1 : 1, L); }); GAME.at = t; GAME.kind = 'hit'; return; } if (dinner(t, L)) return;
   let a = t - GAME.at; if (a < 0 || a > LONG[GAME.kind]) { const luck = cell(GAME.n, 181); pitch(t, luck < .22 && t - GAME.last > 35 && !showtime() ? 'smash' : luck < .5 ? 'miss' : 'hit'); a = 0; }
   const {kind, to, pane} = GAME, l = LIGHTS[pane], target = kind === 'smash' ? [(l[0] + l[2]) / 2, (l[1] + l[3]) / 2] : [to[0] + 3, to[1] - 17], lands = kind === 'smash' ? 2.6 : 3.2, sorry = kind === 'smash' && a > 2.7 && a < 8.6;
   if (kind === 'smash' && a >= 2.6 && !GAME.done) {
@@ -53,6 +55,6 @@ function smashed(pane, L, a) {           // a jagged hole, and cracks running ou
 onto('lawn', baseball);
 const swing = (what, kind) => ({n}) => { pitch(clock - .8, kind); say(what, n); };
 gag('baseball', {
-  hint: `THAT KID HITS HARD. ${TAP} THEM 3 TIMES.`, clicks: 3, anytime: true, on: () => GAME.kind === 'smash' && clock - GAME.at < 9, during: EXCUSES,
+  hint: `THAT KID HITS HARD. ${TAP} THEM 3 TIMES.`, clicks: 3, where: ['lawn'], when: () => !timeOut(), otherwise: 'TIME OUT! ICE CREAM!', on: () => GAME.kind === 'smash' && clock - GAME.at < 9, during: EXCUSES,
   before: [swing('BATTER UP!', 'hit'), swing('SWING FOR THE FENCES!', 'hit')], start: swing('WATCH THIS ONE!', 'smash'),   // through a window
 });

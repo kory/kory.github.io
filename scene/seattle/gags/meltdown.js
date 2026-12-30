@@ -13,15 +13,14 @@ function hotStuff(t, L) {                            // all of them, glowing, an
   wash(SHIMMER, {T: t, HEAT: k, FEET: Math.round(y)}, [Math.max(2, Math.round(x - 19)), Math.round(y) - 61, Math.min(W - 2, Math.round(x + 19)), Math.round(y) - 7]);
 }
 // the fishmonger comes over to our side
-const CHEF = [21, 25, 30, 35].map(h => ({h, top: K.TEAL, leg: K.INK, skin: K.SKINA, hair: K.BROWN, apron: 1, hat: K.GOLD})), GRILLING = {...CHEF[3], push: 1}, DETOUR = [[212, 309], [474, 311], [492, 340], [494, 347], [487, 363], [508, 389]], PACE = 36;
-const trip = route(DETOUR), CROSSING = trip.long / PACE, SETS_OFF = 4;
-const cooking = t => { const a = t - MELT.at; return a > SETS_OFF && a < MELT.stay ? clamp((a - SETS_OFF) / CROSSING) - clamp((a - (MELT.stay - CROSSING)) / CROSSING) : 0; };   // 0 at his stand, 1 at the grill
-function chef(t, L, stage) {
-  const q = cooking(t); if (!q) return; const spot = trip.at(q), at = onStage(spot, L, stage); if (!at) return;
-  const {x, y} = at, there = q === 1, o = CHEF[stage], home = t - MELT.at > MELT.stay - CROSSING, d = there ? -1 : spot.d * (home ? -1 : 1), p = there ? pose(GRILLING, -1, person) : striding(o, spot.s); place(p, x, y, d, stage < 2 ? 317 : 380, L, .4, 6); zoneAt('monger', x, y, 7, o.h, 1);
-  if (there) { const hx = x - p.hand[0], hy = y + p.hand[1], flick = Math.sin(t * .8 - .4) > .9 ? -3 : 0; { const end = i => hy + 1 + i * (flick ? .1 : .5) + flick * i / 9; streak(hx, end(0), hx - 6, end(6), folk(K.INK, 3)); streak(hx - 7, end(7), hx - 8, end(8), folk(K.GREY, 7)); } for (const [u, v] of PARCEL.home > 2 ? [[-22, 0], [-9, 1]] : [[-22, 0]]) salmon(x + u, y - 6 + v, Math.sin(t * .8 + u) > .92 ? .5 : 0); stream(t, 12, .4, (r, i) => { puff(x - 15 + Math.sin(i * 5 + t) * 9 * r + cell(i, 300) * 10 - 5, y - 10 - r * 40, 2 + r * 6, 2 + r * 4, folk(K.SNOW, 5), 6 * (1 - r)); }); if (NIGHT.level) halo(493 - L, y - 5, 22, 9, SINGED, 7 * NIGHT.level); }   // dinner
-}
+const CHEF = [21, 25, 30, 35].map(h => ({h, top: K.TEAL, leg: K.INK, skin: K.SKINA, hair: K.BROWN, apron: 1, hat: K.GOLD})), GRILLING = {...CHEF[3], push: 1}, PACE = 36;
+let cooksWay = null; const trip = () => cooksWay ||= wayTo([212, 316], [508, 389]), crossing = () => trip().long / PACE, SETS_OFF = 4;
+const cooking = t => { const a = t - MELT.at; return a > SETS_OFF && a < MELT.stay ? clamp((a - SETS_OFF) / crossing()) - clamp((a - (MELT.stay - crossing())) / crossing()) : 0; };   // 0 at his stand, 1 at the grill
+afoot(t => {
+  const q = cooking(t); if (!q) return []; const home = t - MELT.at > MELT.stay - crossing(), there = q === 1, {x, y, d} = strides(trip(), q * trip().long, home), o = CHEF[stageOf(y)], p = there ? pose(GRILLING, -1, person) : striding(o, q * trip().long);
+  return [{x, y, p, d: there ? -1 : d, name: 'monger', tall: o.h, then(X, Y, _, L) { if (!there) return; const hx = X - p.hand[0], hy = Y + p.hand[1], flick = Math.sin(t * .8 - .4) > .9 ? -3 : 0; { const end = i => hy + 1 + i * (flick ? .1 : .5) + flick * i / 9; streak(hx, end(0), hx - 6, end(6), folk(K.INK, 3)); streak(hx - 7, end(7), hx - 8, end(8), folk(K.GREY, 7)); } for (const [u, v] of PARCEL.home > 2 ? [[-22, 0], [-9, 1]] : [[-22, 0]]) salmon(X + u, Y - 6 + v, Math.sin(t * .8 + u) > .92 ? .5 : 0); stream(t, 12, .4, (r, i) => { puff(X - 15 + Math.sin(i * 5 + t) * 9 * r + cell(i, 300) * 10 - 5, Y - 10 - r * 40, 2 + r * 6, 2 + r * 4, folk(K.SNOW, 5), 6 * (1 - r)); }); if (NIGHT.level) halo(493 - L, Y - 5, 22, 9, SINGED, 7 * NIGHT.level); }}];   // dinner
+});
 const tooMany = wait => {                            // starts once the lights are back on
-  MELT.at = clock + wait; play([[kidsVoice(), 'DADDY? WHERE DID THE SNOW GO?', 5], ['kory', 'IT IS A SPACE HEATER THAT DOES MATH.', 9], ['monger', 'NOBODY MOVE. THAT IS A PERFECT SEAR.', SETS_OFF + CROSSING + .4], ['monger', 'ORDER UP! THERMAL THROTTLED SALMON!', SETS_OFF + CROSSING + 6], ['kory', 'FINALLY. A MODEL THAT PUTS FOOD ON THE TABLE.', SETS_OFF + CROSSING + 10.6], ['picnic', 'I MISS THE MOUNTAINS.', MELT.stay - 14], ['kory', 'FINE. I WILL UNPLUG ONE.', MELT.stay - 10]], wait);
+  MELT.at = clock + wait; play([[kidsVoice(), 'DADDY? WHERE DID THE SNOW GO?', 5], ['kory', 'IT IS A SPACE HEATER THAT DOES MATH.', 9], ['monger', 'NOBODY MOVE. THAT IS A PERFECT SEAR.', SETS_OFF + crossing() + .4], ['monger', 'ORDER UP! THERMAL THROTTLED SALMON!', SETS_OFF + crossing() + 6], ['kory', 'FINALLY. A MODEL THAT PUTS FOOD ON THE TABLE.', SETS_OFF + crossing() + 10.6], ['picnic', 'I MISS THE MOUNTAINS.', MELT.stay - 14], ['kory', 'FINE. I WILL UNPLUG ONE.', MELT.stay - 10]], wait);
 };
-onto('mountains', meltdown); onto('path', hotStuff); ['farPavement', 'road', 'pavement', 'path'].forEach((where, stage) => onto(where, (t, L) => chef(t, L, stage)));
+onto('mountains', meltdown); onto('path', hotStuff);

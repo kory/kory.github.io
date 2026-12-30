@@ -2,11 +2,11 @@
   "out": "seattle.js",
   "pages": ["../../index.html", "../../seaview.html"],
   "style": ["style.css"],
-  "kit": ["plants", "houses", "windows", "vehicles", "sunset", "clouds", "night-sky", "aurora", "boats", "model", "plane", "critters", "party"],
+  "kit": ["plants", "houses", "windows", "indoors", "vehicles", "sunset", "clouds", "night-sky", "aurora", "boats", "model", "plane", "critters", "party"],
   "files": ["scene", "place/sky", "place/street", "place/garden",
     "life/walkers", "life/picnic", "life/patio", "life/kory", "life/pup", "life/birds", "life/bunnies", "sea/boats", "sea/sails",
-    "vehicles/firetruck", "vehicles/police", "vehicles/ambulance", "vehicles/ice-cream", "vehicles/schoolbus", "vehicles/garbage-truck", "vehicles/minivan", "vehicles/pickup", "vehicles/chevy", "vehicles/delorean", "vehicles/parked"],
+    "vehicles/firetruck", "vehicles/police", "vehicles/ambulance", "vehicles/ice-cream", "vehicles/schoolbus", "vehicles/garbage-truck", "vehicles/minivan", "vehicles/pickup", "vehicles/chevy", "vehicles/delorean", "vehicles/model-s", "vehicles/parked"],
   "leave": ["place/big-clouds"],
   "text": {"__PAL__": "art/palette.txt"},
-  "pictures": {"__SKY__": "art/sky.jpg", "__PANO__": "art/ridge.webp"}
+  "pictures": {"__SKY__": "art/sky.jpg", "__PANO__": "art/ridge.webp", "__AFAR__": "art/ridge-far.webp"}
 }

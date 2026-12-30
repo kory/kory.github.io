@@ -1,0 +1,168 @@
+/* ---------- people on foot: how they get somewhere without walking into anything, and when it is their turn to be drawn ---------- */
+// The scene says what its ground is like (footing, scene.js). All of it is measured in the world: x along the street, y the row where somebody's feet are
+const STEP = [4, 3], BLOCKED = 400;
+// is there room for somebody to stand here? Whatever stops for people should stop where they can get to it: parkAt(..., fits), road.js
+const roomFor = (x, y, wide = 6) => !inTheWay().some(([a, b, c, d]) => x > a - wide && x < c + wide && y > b - 2 && y < d + 2);
+// What is in the way? Nobody has to keep a list. It is whatever the painted sheets show standing on the ground (footing.sheets), and every drawing that hasn't moved for a while: a stand, a parked car, somebody who sells fish.
+// solid(): what can't be seen that way, a low hedge that is painted as part of the ground, or a car that the view doesn't reach
+const STOOD = new Map(), PATIENCE = 1.2;
+let stoodAt = -9, painted = null;
+function whoStands(t) { // called once a frame, looks twice a second
+  if (!SCENE.footing || t - stoodAt < .5 && t >= stoodAt) return;
+  stoodAt = t;
+  const { area: [x0, y0, x1, y1], slide, row } = SCENE.footing, { M, N } = lookingAt();
+  for (const { p, left, flip, deep } of DRAWN) {
+    const y = Math.round(row((deep >> 1) - 64));
+    if (deep & 1 || y < y0 || y > y1) continue;
+    const [a, b] = feetOf(p), L = lerp(M, N, slide(y)), x = Math.round(left + L + (flip ? p.w - b : a)), wide = b - a;
+    if (wide < 3 || x + wide < x0 || x > x1) continue;
+    const key = (x >> 1) + ',' + (y >> 1), was = STOOD.get(key);
+    if (was) was.last = t;
+    else STOOD.set(key, { box: [x, y - 3, x + wide, y + 1], since: t, last: t });
+  }
+  for (const [key, { box: [a, , c, y], last }] of STOOD) { // it has gone, if it would be in view and isn't there any more
+    const L = lerp(M, N, slide(y));
+    if (last < t && a - L > 4 && c - L < W - 4) STOOD.delete(key);
+  }
+}
+// the part of a drawing that touches the ground: its lowest four rows
+const feetOf = (p) =>
+  p.feet_ ||= (() => {
+    const [, , , low] = inked(p);
+    let a = p.w, b = 0;
+    for (let v = Math.max(0, low - 3); v <= low; v++) {
+      for (let u = 0; u < p.w; u++) {
+        if (p.d[v * p.w + u]) {
+          a = Math.min(a, u);
+          b = Math.max(b, u + 1);
+        }
+      }
+    }
+    return [a, b];
+  })();
+const inTheWay = () => {
+  const { solid, sheets, area: [, y0, , y1] } = SCENE.footing;
+  painted ||= sheets().flatMap(([p, up]) =>
+    (p.sheet || bake(p), p.feet).filter(([a, y, c]) => c - a > 1 && y + up > y0 && y + up < y1).map((
+      [a, y, c],
+    ) => [a, y + up - 1, c, y + up + 1])
+  );
+  return [...solid(), ...painted, ...[...STOOD.values()].filter((o) => o.last - o.since >= PATIENCE).map((o) => o.box)];
+};
+// the way from one spot to another, round whatever stands there: a route (motion.js). more: what else is in the way just now, [x0, y0, x1, y1] on the ground: a car that has stopped, say. wide: how much room they need on either side
+// Nothing is altogether impossible, only very expensive. So somebody who starts out in the middle of a flower bed still gets out of it, and by the shortest way
+function wayTo(from, to, { more = [], wide = 6 } = {}) {
+  const { area: [x0, y0, x1, y1], toll } = SCENE.footing, [w, h] = STEP;
+  const cols = Math.ceil((x1 - x0) / w), rows = Math.ceil((y1 - y0) / h), size = cols * rows;
+  const cellAt = (x, y) => clamp((y - y0) / h | 0, 0, rows - 1) * cols + clamp((x - x0) / w | 0, 0, cols - 1);
+  const middleAt = (i) => [x0 + (i % cols + .5) * w, y0 + ((i / cols | 0) + .5) * h];
+  const price = Float32Array.from({ length: size }, (_, i) => toll(...middleAt(i)));
+  for (const [a, b, c, d] of [...inTheWay(), ...more]) {
+    for (let y = Math.max(y0, b - 2); y < Math.min(y1, d + 2 + h); y += h) {
+      for (let x = Math.max(x0, a - wide); x < Math.min(x1, c + wide + w); x += w) {
+        const i = cellAt(x, y), [u, v] = middleAt(i);
+        if (u > a - wide && u < c + wide && v > b - 2 && v < d + 2) price[i] = BLOCKED;
+      }
+    }
+  }
+  // the cheapest way, cell by cell (A*). What lies equally far is kept together, so nothing has to be sorted
+  const goal = cellAt(...to), start = cellAt(...from), [gx, gy] = middleAt(goal);
+  const cost = new Float32Array(size).fill(Infinity),
+    came = new Int32Array(size).fill(-1),
+    done = new Uint8Array(size),
+    shelves = [];
+  const far = (i) => Math.hypot(middleAt(i)[0] - gx, middleAt(i)[1] - gy) * .6;
+  const shelve = (i) => (shelves[cost[i] + far(i) | 0] ||= []).push(i);
+  cost[start] = 0;
+  shelve(start);
+  for (let shelf = 0; shelf < shelves.length && !done[goal]; shelf++) {
+    for (const i of shelves[shelf] || []) { // it may still grow while we go through it
+      if (done[i]) continue;
+      done[i] = 1;
+      const cx_ = i % cols, cy_ = i / cols | 0;
+      for (let dy = -1; dy < 2; dy++) {
+        for (let dx = -1; dx < 2; dx++) {
+          const u = cx_ + dx, v = cy_ + dy, j = v * cols + u;
+          if (u < 0 || v < 0 || u >= cols || v >= rows || done[j]) continue;
+          const now = cost[i] + Math.hypot(dx * w, dy * h) * (price[i] + price[j]) / 2;
+          if (now < cost[j]) {
+            cost[j] = now;
+            came[j] = i;
+            shelve(j);
+          }
+        }
+      }
+    }
+  }
+  const cells = [];
+  for (let i = goal; i >= 0; i = came[i]) cells.unshift(middleAt(i));
+  // and then pulled tight: straight on for as long as that costs no more than the steps did
+  const spots = [from, ...cells.slice(1, -1), to], corners = [from];
+  const straight = ([a, b], [c, d]) => {
+    const long = Math.hypot(c - a, d - b), n = Math.max(1, Math.ceil(long / 3));
+    let sum = 0;
+    for (let k = 0; k < n; k++) sum += price[cellAt(lerp(a, c, (k + .5) / n), lerp(b, d, (k + .5) / n))];
+    return sum * long / n;
+  };
+  for (let last = 0, j = 1, steps = 0; j < spots.length; j++) {
+    steps += straight(spots[j - 1], spots[j]);
+    if (j - last > 1 && straight(spots[last], spots[j]) > steps * 1.01 + .5) {
+      corners.push(spots[j - 1]);
+      last = j - 1;
+      steps = straight(spots[last], spots[j]);
+    }
+  }
+  return route([...corners, to]);
+}
+// where somebody is after s dots of the way, and which way they face. home: they are on their way back
+const strides = (way, s, home) => {
+  const here = way.at(clamp(s / way.long)), next = way.at(clamp((s + (home ? -4 : 4)) / way.long)), dx = next.x - here.x;
+  return { x: here.x, y: here.y, d: Math.abs(dx) > .3 ? Math.sign(dx) : here.d * (home ? -1 : 1), moving: s > 0 && s < way.long };
+};
+// several things in a row. steps: {way, speed, from, to} to walk (part of) a way, with to < from for backwards, or {at: [x, y], secs, d} to stay somewhere; doing: any name for it
+// now(a), a seconds in: where they are {x, y, d, moving, s}, what they are doing, how far along that is (k) and for how long already (since), or nothing once it is over. when(doing): when that begins
+const errand = (steps) => {
+  let secs = 0;
+  const all = steps.map((o) => {
+    const { way, speed = 34, from = 0, to = 1 } = o, takes = way ? way.long * Math.abs(to - from) / speed : o.secs, begins = secs;
+    secs += takes;
+    return { ...o, from, to, takes, begins };
+  });
+  return {
+    secs,
+    when: (doing) => all.find((o) => o.doing === doing).begins,
+    now(a) {
+      const o = a < 0 ? null : all.find((o) => a < o.begins + o.takes);
+      if (!o) return null;
+      const since = a - o.begins, k = since / o.takes, { way, from, to } = o;
+      return {
+        doing: o.doing,
+        k,
+        since,
+        ...(way ? strides(way, lerp(from, to, k) * way.long, to < from) : { x: o.at[0], y: o.at[1], d: o.d || 1, moving: false }),
+        s: way ? lerp(from, to, k) * way.long : 0,
+      };
+    },
+  };
+};
+// everybody who is out and about: afoot((t) => [{x, y, p, d, name, tall, hop, then}, ...]). p: the drawing, d: which way it faces, name and tall: for clicks, then(X, Y, d, L): whatever else there is to draw, once they stand there
+// Each is drawn together with whatever is just as far away (footing.floors), in front of what is behind them and behind what is in front. Nobody has to think about that any more
+const PEDESTRIANS = [], afoot = (who) => PEDESTRIANS.push(who);
+let outNow = { t: NaN, all: [] };
+function passBy(layer, t) {
+  const { floors, slide } = SCENE.footing, i = floors.findIndex((f) => f.layer === layer);
+  if (i < 0) return;
+  if (outNow.t !== t) outNow = { t, all: PEDESTRIANS.flatMap((who) => who(t) || []) };
+  const { to, shade: base, up = 0 } = floors[i], from = i ? floors[i - 1].to : -Infinity, { M, N } = lookingAt();
+  const here = outNow.all.filter(({ y }) => y >= from && y < to).sort((a, b) => a.y - b.y);
+  if (!here.length) return;
+  behindNearer(() => {
+    for (const o of here) {
+      const { p, d = 1, name, tall = 21, hop = 0 } = o, L = lerp(M, N, slide(o.y)), X = o.x - L, Y = o.y - up + oy;
+      if (!onScreen(X, 40)) continue;
+      if (p) place(p, X, Y, d, base, L, .4, 6, hop);
+      if (name) zoneAt(name, X, Y - hop, 6, tall, 1);
+      if (o.then) groundedAt(Y, () => o.then(X, Y - hop, d, L));
+    }
+  });
+}

@@ -42,11 +42,11 @@ const sparks = (t, x, y, wide, high, strong) => { for (let i = 0; i < 26 * stron
 // asked: the engine runs from that moment on, and it leaves as soon as nobody is in the way. It has a lane to itself, so it needn't wait for the traffic
 function departure(t) {
   if (!JUMP.asked) return; const waited = t - JUMP.asked; if (t - IN_THE_WAY.at < .1 && waited > 1.6 && !JUMP.honked) { JUMP.honked = true; say('BEEP BEEP! COMING OUT!', 'delorean'); }
-  if (waited < .3 || t - IN_THE_WAY.at < .1) return; JUMP.asked = 0; JUMP.at = t; play([['kory', 'WHY IS EVERYTHING BROWN?', 11.6], ['delorean', 'WHAT YEAR IS IT?', PARKS + .2], ['horseless1', 'WHERE IS YOUR HORSE?', 17], ['door1', 'FOR SALE: $3,000. OUTRAGEOUS!', 18.6], ['delorean', 'NOPE. NOPE. NOPE.', TURNS], ['kory', 'WAIT! BUY ME A HOUSE!', 22.9], ['delorean', 'THE HOUSES COST $3,000. I PANICKED.', LANDED + .8], ['kory', 'SO YOU BOUGHT ONE. RIGHT?', LANDED + 4], ['delorean', 'THEY DID NOT TAKE CARDS.', LANDED + 6.6]]);
+  if (waited < .3 || t - IN_THE_WAY.at < .1) return; JUMP.asked = 0; JUMP.at = t; JUMP.edge = lookingAt().M; play([['kory', 'WHY IS EVERYTHING BROWN?', 11.6], ['delorean', 'WHAT YEAR IS IT?', PARKS + .2], ['horseless1', 'WHERE IS YOUR HORSE?', 17], ['door1', 'FOR SALE: $3,000. OUTRAGEOUS!', 18.6], ['delorean', 'NOPE. NOPE. NOPE.', TURNS], ['kory', 'WAIT! BUY ME A HOUSE!', 22.9], ['delorean', 'THE HOUSES COST $3,000. I PANICKED.', LANDED + .8], ['kory', 'SO YOU BOUGHT ONE. RIGHT?', LANDED + 4], ['delorean', 'THEY DID NOT TAKE CARDS.', LANDED + 6.6]]);
 }
 const idling = t => JUMP.asked || playing(JUMP, t) && t - JUMP.at < 1;   // still parked, but not for long
 function dayTraffic(t, L) {                          // the traffic of the day. They rattle
-  if (!playing(JUMP, t)) return; const a = t - JUMP.at; if (a > LEAPS) ages(t, null, () => { for (const [i, start] of [10.6, 14.4, 18.6].entries()) { const X = Math.round((W + 90 - (a - start + 1.1) * 62) * 64) / 64; if (a > start - 1.1 && X > -110) driveBy('horseless' + (8 + i), 28)(horseless, X, 317 + oy, Math.sin(t * 17) > .3 ? 1 : 0, L); } });
+  if (!playing(JUMP, t)) return; const a = t - JUMP.at; if (a > LEAPS) ages(t, null, () => { for (const [i, start] of [10.6, 14.4, 18.6].entries()) { const X = JUMP.edge + W + 90 - (a - start + 1.1) * 62 - L; if (onScreen(X, 120)) driveBy('horseless' + (8 + i), 28)(horseless, X, 317 + oy, Math.sin(t * 17) > .3 ? 1 : 0, L); } });
 }
 onto('road', dayTraffic); onto('kerb', departure, -2);
 const rowOf = ({y, k, air}) => air ? oy + lerp(Math.max(338, y), 216, clamp(air * 1.05)) : y + oy + 2;   // the ground below it: over the street at first, and further and further away as it climbs
@@ -72,7 +72,7 @@ function flight(t, L, street) {                      // street: only what is on 
 }
 const FIRE = packed([255, 240, 170], [255, 176, 60], [240, 92, 40]);
 onto('hands', flight, 3); onto('kerb', (t, L) => flight(t, L, true), -1);
-const TIMECAR = {wait: 24, get stays() { return JUMP.asked ? 38 : Math.max(1, JUMP.at + 30 - clock); }, everywhere: true, speed: 1, draw() {}, due: false};   // keeps the road free of our own traffic meanwhile
+const TIMECAR = {oneWay: true, wait: 24, get stays() { return JUMP.asked ? 38 : Math.max(1, JUMP.at + 30 - clock); }, everywhere: true, speed: 1, draw() {}, due: false};   // keeps the road free of our own traffic meanwhile
 const FADED = shader(`uniform sampler2D PICTURE, DIST; uniform vec2 RING;
 void main() {
   float e = 1.; if (RING.y != 2.) { e = clamp((RING.x - texelFetch(DIST, P, 0).r) / ${RING}., 0., 1.); if (RING.y != 1.) e = 1. - e; } if (e <= 0.) discard;

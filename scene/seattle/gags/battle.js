@@ -7,7 +7,10 @@ const rocket = (x0, y0, x1, y1, q) => { const at = k => [lerp(x0, x1, k), lerp(y
 const FLARES = [], flare = (x, tint, strong = 1, wait = 0, reach) => { FLARES.push({x, tint, strong, t0: clock + wait, reach}); if (FLARES.length > 24) FLARES.shift(); };
 casts(t => still.matches ? [] : FLARES.filter(f => !f.reach && t >= f.t0 && t - f.t0 < 1.3).map(({x, tint, strong, t0}) => { const a = t - t0; return [x, tint, smooth(0, .24, a) * (1 - smooth(.26, 1.3, a)) * strong * .85]; }));
 // open water: where no tree or chimney is in front of it, as near as possible to where it would have come down anyway
-const openWater = (x, L) => { for (let d = 0; d < 200; d += 4) for (const X of [x - d, x + d]) { let free = X > 20 && X < W - 20; for (let u = -18; free && u < 19; u += 3) for (const v of [2, 9]) if (mid.at(X + L + u, HORIZON + v)) free = false; if (free) return X; } return x; };
+const isOpen = (X, L, rows, half = 18) => { if (X < 20 || X > W - 20) return false; for (let u = -half; u <= half; u += 3) for (const v of rows) if (mid.at(X + L + u, HORIZON + v)) return false; return true; };   // nothing of ours in front of it
+const openWater = (x, L) => { for (let d = 0; d < 200; d += 4) for (const X of [x - d, x + d]) if (isOpen(X, L, [2, 9])) return X; return x; };
+// for a landing: nothing in front of it, no ship near it (the big ones are much further out), and nobody fighting there
+const freeWater = x => { const {L} = lookingAt(), ships = ZONES.filter(z => /^(ferry|watertaxi|sail|kraken)/.test(z.name)); if (playing(BATTLE) || playing(KRAKEN)) return null; for (let d = 0; d < W * .45; d += 5) for (const X of [x - L - d, x - L + d]) if (isOpen(X, L, [2, 8, 12], 12) && !ships.some(z => { const room = /sail/.test(z.name) ? 10 : 22; return X > z.x0 - room && X < z.x1 + room; })) return X + L; return null; };
 // from the moment it is hit (b: seconds since), all in one motion: down in an arc, into the water with all the speed it has, up again like a cork, rocking, and then slowly under. fall: from where, and where it comes to rest, in the world
 const STRUCK = 5.6, PLUNGES = 1.79, wreckAt = (b, wtop) => {
   const {x, y, rest} = BATTLE.fall, glide = 2.5, splash = x + (rest - x) / (1 + 1 / (PLUNGES * glide)), deep = wtop + 8, s = b - PLUNGES, rock = q => Math.sin((STRUCK + q) * 15) * 5; if (s < 0) return [lerp(x, splash, b / PLUNGES), lerp(y, deep, (b / PLUNGES) ** 2), rock(b)];
@@ -37,6 +40,7 @@ function bunnyRescue(t, x, y) {                           // the rocket that goe
 }
 onto('sea', battle, 1); onto('offshore', goesUnder);
 gag('carrier', {
+  where: ['water', 'sky'],
   hint: `${TAP} THE CARRIER 3 TIMES. THEN LOOK UP.`, clicks: 3, on: () => playing(BATTLE) || clock - BATTLE.rescue < 3, during: 'WE ARE A LITTLE BUSY!',
   before: [({n}) => { if (playing(JET)) { say('ONE AT A TIME, PLEASE!', n); return; } JET.at = clock; takeTurns(n, ['CLEARED FOR TAKEOFF!', 'GRADIENT ASCENT!', 'SHOOOOM!']); }],
   start({n}) { BATTLE.at = clock; BATTLE.hit = 0; BATTLE.fall = null; play([[n, 'BATTLE STATIONS!', .3], ['ufo', 'WE COME IN PEACE!', 1.9], ['ufo', 'MOSTLY!', 4], [n, 'ANOMALY DETECTED. ANOMALY REMOVED.', 7.7], ['kory', 'THAT WAS NOT IN THE TRAINING DATA.', 9.6]]); },

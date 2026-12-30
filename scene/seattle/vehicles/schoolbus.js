@@ -1,4 +1,4 @@
-/* ---------- the school bus: click it, and down come the windows ---------- */
+/* ---------- the school bus: click it, and it stops for whoever has to get in or out (gags/schoolrun.js). Down come the windows meanwhile ---------- */
 const RIDERS = [[K.HONEY, K.RED], [K.INK, K.TEAL], [K.AUBURN, K.PLUM], [K.BLOND, K.PINK], [K.BROWN, K.MOSS], [K.HONEY, K.DENIM], [K.BROWN, K.CREAM]];
 const WAVERS = [1, 3, 6];                           // the rest stay behind the glass
 const busArt = sheet(114, 46, 4, 42, (p, open, f) => {                           // open: how far the windows are down, 0 to 4; f: which way the hands are waving
@@ -18,10 +18,11 @@ const busArt = sheet(114, 46, 4, 42, (p, open, f) => {                          
 });
 const pupils = (...at) => driveBy('schoolbus', 38, cast, [103, -14])(...at);
 function schoolBus(x, y, bump, L) {
-  const a = ago('schoolbus'), open = during(a, 7, .7), down = Math.round(open * 4), f = down ? Math.floor(a * 7) & 3 : 0, p = busArt(down, f);
-  pupils(p, x, y, bump, L);
+  const a = clock - BUSSTOP.at, open = during(a, BUSSTOP.stay, .7), down = Math.round(open * 4); pupils(busArt(down, down ? Math.floor(a * 4) & 3 : 0), x, y, bump, L); if (mirror) { const wide = Math.round(open * 4); blit(BUSDOOR, x + 23, y + bump, FLUT); fill(x + 27 - wide, x + 27 + wide, y - 29, y - 7, folk(K.INK, 0)); fill(x + 24, x + 30, y - 9, y - 7, folk(K.GREY, 5), 16 * open); return; }   // this side has the door, which folds open from the middle
+  if (a < 0 || !down) return;
+  const out = Math.round(open * 7); streak(x + 27 - out, y - 15, x + 27, y - 15, folk(K.GREY, 5)); blit(STOPSIGN, x + 25 - out, y - 15, FLUT);   // it swings out, and everybody waits
 }
-drives({wait: 20, speed: 46, draw: schoolBus, daytime: true});
-clicks({
-  schoolbus({n, z, cx}) { takeTurns(n, ['HI! HI! HI!', 'HI KORY!', 'WE LEARNED LONG DIVISION!'], .6); hearts(cx, z.y0); },
-});
+const BUSDOOR = drawing(10, 28, 0, 32, p => { p.box(0, -31, 9, -6, K.GOLD, 4); for (const x of [1, 5]) { p.box(x, -30, x + 3, -7, K.INK, 2.6); p.line(x, -24, x + 2, -29, K.DENIM, 6); p.box(x, -17, x + 3, -16, K.GOLD, 5); } });
+const STOPSIGN = drawing(9, 9, 4, 4, p => { p.poly([[-2, -4], [2, -4], [4, -2], [4, 2], [2, 4], [-2, 4], [-4, 2], [-4, -2]], K.RED, 5); p.box(-3, -1, 4, 1, K.SNOW, 7); });
+const SCHOOLBUS = {wait: 20, speed: 46, body: 104, draw: schoolBus}, BUSSTOP = stops(8);
+drives(SCHOOLBUS);

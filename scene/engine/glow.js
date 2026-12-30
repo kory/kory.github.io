@@ -46,3 +46,14 @@ const puff = (x, y, rx, ry, c, strong, u = 0, v = 0) => {
     k: [rx, ry, strong, (u & 3) + (v & 3) * 4],
   });
 };
+// the sun or the moon on water: a path of glitter from the horizon towards us. x: right below it, top: where the water begins, deep: how many rows of it there are
+// the further down, the wider: broken up by the ripples, and densest in the middle
+const LIGHTPATH = brush(`
+  float k = float(AT.y) + 1., t = K.x, wide = 3. + K.w + k * .62 + sin(k * 1.3 + t * 1.1) * 1.6, u = float(AT.x) - 74. - sin(k * .8 + t * 1.4) * (1. + k * .06), off = abs(u) / wide; if (off > 2.4) discard;
+  if (cell(int(nearest(u)) + 600 >> 1, int(k) * 7 + int(t * 3. + cell(int(k), 260) * 3.)) >= (off < 1. ? .6 - off * .24 : .4 / (off * off * 1.6))) discard;
+  float l = floor((off < 1. ? 14. - off * 6. : 6.) * (1. - k / K.z * .35) * K.y); if (l < 1.) discard; paint(C, l / 16.);`);
+const lightOnWater = (t, x, top, deep, c, strong, wider = 0) => { // wider: by how many dots, where it begins
+  if (strong < .1) return;
+  sheen(x, top + 12, 70, 20, c, 4 * strong);
+  LIGHTPATH(Math.round(x) - 74, top + 1, 149, deep - 1, { c, k: [t, strong, deep, wider] });
+};

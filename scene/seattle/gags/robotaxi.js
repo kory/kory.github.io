@@ -11,10 +11,10 @@ const ROBOTAXI = stops(23), BOARDING = 17.6, robotaxi = portrait(70, 40, p => { 
 // a queue of ordinary cars that comes up from behind and stops, one after another. at: when each arrives, in seconds; from: how far back the first one stands
 const lineUp = (cars, from, a, x, y, bump, L, name) => {
   let back = from; cars.forEach(([art, at], i) => {
-    const k = clamp((a - at) / 2.4), rest = x + back; back += art.w - 4; if (k > 0) onTheRoad(name + i, art, rest + Math.max(0, W + 40 - rest) * (1 - k) ** 2, y, bump, L);
+    const k = clamp((a - at) / 2.4), rest = x + back; back += art.w - 4; if (k > 0) onTheRoad(name + i, art, rest + Math.max(0, (mirror ? mirror + 40 : W + 40) - rest) * (1 - k) ** 2, y, bump, L);
   });
 };
-const STUCK = ORDINARY.slice(1, 4).map((art, i) => [art, 1.8 + i * 1.5]);
+const queueUp = () => someCars(3).map((art, i) => [art, 1.8 + i * 1.5]); let STUCK = queueUp();
 function selfDriving(x, y, bump, L) {
   const a = clock - ROBOTAXI.at, met = a > -.4 && a < 40, n = NIGHT.level; if (met) lineUp(STUCK, 76, a, x, y, bump, L, 'stuck');
   if (met && a < BOARDING + 1) {                     // out of the grass, and then it just sits there
@@ -28,11 +28,12 @@ function selfDriving(x, y, bump, L) {
   if (a > .4 && a < BOARDING) SCANNING(X - 54, Y + 2, 48, 24, {c: SCAN, k: [clock * 12, 0, 0, 0]});
 }
 const SCAN = pack([120, 230, 255]), SCANNING = brush(`int i = 51 - AT.x; if (AT.y != i / 2 - 2) discard; float f = float(i), l = floor(7. * (.5 + .5 * sin(f * .7 - K.x)) * (1. - f / 56.) + bay(i, 0) - .5); if (l < 1.) discard; paint(C, l / 16.);`);   // the beam it looks along, in waves
-drives({wait: 15, speed: 72, draw: selfDriving, long: 330});
+drives({wait: 15, speed: 72, body: 68, draw: selfDriving, long: 330});
 gag('robotaxi', {
+  hello: 'REROUTING...', where: ['road'],
   hint: 'IS ANYBODY DRIVING THAT THING?', hinted: {passing: true}, on: () => clock < ROBOTAXI.at + ROBOTAXI.stay, during: 'STILL THINKING.',
   start({n, z}) {
-    const wait = pullUp(ROBOTAXI, z.x0, beforeVan(76, W * .25), 72);
+    STUCK = queueUp(); const wait = parkAt(ROBOTAXI, z.x0, ONROAD.turned ? W * .55 : beforeVan(76, W * .25), 72)?.wait ?? 0;
     play([[n, 'OBJECT DETECTED.', .8], [n, 'I AM 51% SURE THAT IS A BUNNY.', 3], ['stuck0', 'HONK!', 6.2], ['stuck1', 'HOOOONK!', 7], [n, 'RECALCULATING. NOW 50%.', 8.2], ['stuck0', 'IT HAS EARS! GO AROUND!', 10.6], [n, 'COULD BE A PLASTIC BAG WITH EARS.', 13], ['crossing', 'I WILL JUST GET IN.', BOARDING - 1.8], [n, 'PASSENGER DETECTED. WELCOME, PLASTIC BAG.', BOARDING + 1.4]], wait);
   },
 });

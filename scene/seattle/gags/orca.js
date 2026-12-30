@@ -13,6 +13,6 @@ onto('sea', orca, -1);
 hintAt('orca', 1, `IS THAT A FIN? QUICK, ${TAP} IT!`, {passing: true});
 const breach = ({z, cx}, pod) => { ORCA.at = clock; ORCA.pod = pod; for (const wait of [0, 1.6]) burst(cx - wait * 8, z.y1 - 2, 22, () => ({t0: clock + wait, vx: rnd(-20, 20), vy: rnd(-34, -12), g: 70, life: 1, c: ink(WHITE, 7), s: 2})); };
 gag('orca', {
-  hint: 'THAT ORCA HAS FRIENDS. 3 TIMES!', hinted: {passing: true}, clicks: 3, anytime: true, on: () => clock - ORCA.at <= 2,
+  hint: 'THAT ORCA HAS FRIENDS. 3 TIMES!', hinted: {passing: true}, clicks: 3, where: ['water'], on: () => clock - ORCA.at <= 2,
   before: [e => { breach(e, false); takeTurns(e.n, ['SPLOOOOSH!', 'WAIT TILL YOU MEET MY POD.'], .5); }], start(e) { breach(e, true); say('THE WHOLE POD IS UP!', e.n, .4); },
 });

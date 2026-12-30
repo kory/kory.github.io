@@ -23,20 +23,54 @@ const SCENE = {
   // light. sun: [x, row]. moon: her x. And what the night does besides the usual
   sun: () => [0, 0],
   moon: () => 0,
+  // what their light is like. Both have the same knobs; say only what should be different
+  // colour: [red, green, blue], 0 to 1. strong: how bright an edge gets. gilt: how much an edge takes on that colour. fronts: how much of the colour gets round to the fronts of things, and lights: how much of the light does. shadows: how dark they are, 0 to 1
+  // high: how many degrees it stands above the horizon, if that isn't just where it is painted. Everything else follows from that: how much of it falls on the ground and on slopes, and what is in its way (lights.js)
+  // wide, low: how big the sun is, from the middle to its edge, and how many rows it sinks when night falls
+  // halo: how wide the glow around it is, in dots. reach: how far to the side it has lost half of its strength
+  sunlight: {
+    colour: [1, .74, .44],
+    strong: 1.1,
+    gilt: .45,
+    fronts: .16,
+    lights: 0,
+    reach: 520,
+    wide: 12,
+    low: 26,
+    halo: 110,
+    shadows: 1,
+  },
+  moonlight: {
+    colour: [.6, .76, 1],
+    strong: .75,
+    gilt: .42,
+    fronts: 0,
+    lights: .1,
+    high: 50,
+    reach: 520,
+    halo: 110,
+    shadows: .6,
+  },
   mood: () => ({}), // mood(t): tint, a glow in the sky that colours everything; warp, a function that changes every colour
   nightfallen() {}, // the colours have just changed
   drift: null, // [from, how far]: clouds go round once they have come this far. Otherwise as wide as the world
-  ground: null, // {top, deep, above, takes}: the rows that houses and trees throw shadows on, how high up something still throws one, and which materials show them
+  ground: null, // {top, deep, above, takes, near}: the rows that houses and trees throw shadows on, how high up something still throws one, and which materials show them
   bend: () => .55, // (y): how far leaves at that height move in the wind
   // the street. pavements: [{y, shade}], the far one first: how high up, and from what height its shadows fall. walk: where walkers begin, and after how far they come round again
   pavements: [],
   walk: null,
+  // for people on foot (afoot.js). area: where they can go at all. toll(x, y): how much they like it there, 1 as a rule, less on a pavement, more on the road. solid(): what stands in the way, as [x0, y0, x1, y1] on the ground
+  // floors: from the back to the front, {layer, to, shade, up}: down to which row somebody is drawn together with that layer, where their shadow starts, and how much higher that part of the picture is drawn. slide(y): 0 in the middle ground, 1 in the foreground
+  footing: { area: [0, 0, 8, 8], toll: () => 1, solid: () => [], sheets: () => [], row: (y) => y, floors: [], slide: () => 0 },
   mind: () => '', // mind(t, x, d, ahead): 'wait' or 'hurry', if there is something to look out for
   dress() {}, // (t, x, y): something for everybody's head
   road: null,
-  commuter: 'car', // road: {y, from}: where cars drive, and the x where they appear, out of sight on the right. commuter: the name of an ordinary car
+  commuter: 'car', // road: {y, from, nearer}: where cars drive, how much closer the other lane is, and the x where they appear, out of sight on the right. commuter: the name of an ordinary car
+  // the parts of the picture a gag can take up (where, in gags.js). Those that share none can go on at the same time. The engine itself only knows 'road'
+  places: ['road'],
   // people and words
   greetings: ['HELLO!'],
+  hello: ['ON IT!'], // what somebody says who has just been clicked into a gag that takes a while to begin
   busy: ['NOT NOW.'], // what somebody says who has a gag of their own, while another one is on
   hosts: [],
   shy: /(?!)/, // hosts: who gives the hints, in order of preference. shy: names that don't glint or get mentioned
@@ -45,6 +79,8 @@ const SCENE = {
   thinks() {},
   missed() {}, // (name): somebody has just thought out loud. (x, y): a click on nothing at all
 };
-const setting = (more) => {
+const setting = ({ sunlight, moonlight, ...more }) => {
   Object.assign(SCENE, more);
+  Object.assign(SCENE.sunlight, sunlight);
+  Object.assign(SCENE.moonlight, moonlight);
 };

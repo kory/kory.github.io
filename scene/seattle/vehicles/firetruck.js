@@ -27,7 +27,7 @@ function ladderTruck(x, y, bump, L) {
   if (wet < 0 || wet > SHOW) { dots(X, V, [[3, 1], [4, 0 - wave], [5 - wave, -2 - wave]], folk(K.GOLD, 5)); put(X + 5 - wave, V - 3 - wave, folk(K.SKINA, 6)); }   // hello up there
   dots(X, V, [[-3, 1], [-4, 1], [-5, 0], [-4, 0]], folk(K.GOLD, 5)); dots(X, V, [[-6, 0], [-7, 0], [-8, -1], [-9, -1], [-10, -1], [-8, 0], [-9, 0]], folk(K.INK, 3)); dots(X, V, [[-11, -1], [-11, -2], [-11, 0]], folk(K.RED, 6)); streak(X + 1, V + 5, X - 9, V + 24, folk(K.CREAM, 5));   // the nozzle in both hands, and the hose trailing down the ladder
   if (wet > SHOW + 1.2) return;
-  if (real) { const [u, v] = middleOf(CALLOUT.pane); hose(X - 12, V - 1, X - 12 - u + L, v + oy - V + 1, 12, wet, .55); } else hose(X - 12, V - 1, 128 + Math.sin(clock * .8) * 16, y - 6 - V, 34, wet);
+  if (real) { const [u, v] = middleOf(CALLOUT.pane); hose(X - 12, V - 1, X - 12 - across(u - L), v + oy - V + 1, 12, wet, .55); } else hose(X - 12, V - 1, 128 + Math.sin(clock * .8) * 16, y - 6 - V, 34, wet);
 }
 // K: how far it reaches, how steeply it leaves, how it falls, and how much has run through it. C: from where to where there is water just now
 const WATERJET = brush(`
@@ -43,9 +43,11 @@ function hose(x, y, far, fall, high, wet, much = 1) {                     // one
   puff(u, v - 6, 34 * much, 18, ink(WHITE, 6), 4 * full);
   RAINBOW(u - 44, v - 40, 89, 45, {row: FLUT, l: full * 6});
 }
-const LADDERTRUCK = {wait: 13, speed: 84, draw: ladderTruck, long: 210};
+const LADDERTRUCK = {wait: 13, speed: 84, body: 193, draw: ladderTruck, long: 210};
 drives(LADDERTRUCK);
 gag(['firetruck', 'firefighter'], {
+  hello: 'A REAL ONE! HANG ON!',
+  where: ['road', 'lawn'],
   hint: `QUICK! ${TAP} THE FIRE TRUCK!`, hinted: {passing: true}, on: () => onCall('fire') || playing(ALARM), during: () => say(!onCall('fire') ? 'WEE-OO! WEE-OO!' : CALLOUT.coming ? 'MOVE! MOVE! MOVE!' : 'WE HAVE GOT THIS!', 'firetruck'),
-  start() { if (dispatched('fire', 'firetruck')) say('A REAL ONE! HANG ON!', 'firetruck'); else { hail(ALARM); play([['firetruck', 'GOING UP!'], ['firefighter', 'MAKE IT RAIN!', 2]]); } },
+  start() { if (!dispatched('fire', 'firetruck')) { hail(ALARM); play([['firetruck', 'GOING UP!'], ['firefighter', 'MAKE IT RAIN!', 2]]); } },
 });

@@ -35,6 +35,7 @@ const photoOf = (t, L) => ({PIC: SUNSET.sheet ||= texture('colour', 256, SUNSET.
 /* ---------- painting it ---------- */
 const paintSky = (t, L) => wash(SKYWASH, {...photoOf(t, L), LOOK: look, RISE: SUNSET.rise, GLOWING: SUNSET.glow, N: NIGHT.level}, [0, 0, W, SCENE.horizon + oy + 3]);
 const paintWater = (t, L, wtop) => wash(WATERWASH, {...photoOf(t, L), TOP: wtop}, [0, wtop, W, wtop + SCENE.water]);
+const SUNGOLD = pack([255, 236, 172]), sunOnWater = (t, L, wtop) => lightOnWater(t, SUN[0] - L, wtop, SCENE.water, SUNGOLD, 1 - NIGHT.level, 7);   // it fades as the sun goes down
 const HAZE = brush(`vec2 at = vec2(AT) - vec2(96, 30); float l = (1. - length(at / vec2(94, 28))) * K.x + bay(P.x, P.y) - .5; if (l <= 0.) discard; float a = min(11., floor(l * 1.7)); if (a < 1.) discard; paint(l > 3.6 ? C : C2, a / 16.);`),
   DISC = brush(`vec2 at = vec2(AT) - 12.; if (length(at + .5) > 12.) discard; float q = clamp((at.y + 12.) / 12. + (bay(AT.x, AT.y) - .5) * .3, 0., 1.); solid(floor(mix(vec3(255, 242, 178), vec3(255, 172, 72), floor(q * 5. + .5) / 5.)) / 255., 0);`);
 function theSun(t, L, aside = 0) {                   // half gone behind the ridge

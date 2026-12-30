@@ -1,0 +1,25 @@
+/* ---------- the school bus stops. By day it picks up the children from across the street, after dark it brings them home. The door is on its right. So if it comes from the right, they get in on the far side, where we can't see them; if it comes from the left, they cross in front of it and climb in before our eyes ---------- */
+const PUPILS = [{h: 17, top: K.RED, leg: K.DENIM, skin: K.SKINB, hair: K.INK, bag: K.GOLD}, {h: 15, top: K.TEAL, leg: K.INK, skin: K.SKINA, hair: K.AUBURN, bag: K.PINK, long: 1}, {h: 19, top: K.PLUM, leg: K.TAN, skin: K.SKINC, hair: K.INK, bag: K.TEAL}, {h: 16, top: K.MOSS, leg: K.DENIM, skin: K.SKINA, hair: K.BLOND, bag: K.RED, bun: 1}];
+const SCHOOLRUN = {on: [], home: false}, TROT = 44;
+surprise(() => summon(SCHOOLBUS, x => busStop(x), ['road', 'lawn']));
+const boarding = (bus, i) => ONROAD.turned ? [bus + fromNose(27), 339] : [bus + 30 + i * 9, 324], canBoard = (bus, i) => { const [x, y] = boarding(bus, i); return roomFor(x, y, 8) && (ONROAD.turned || roomFor(x, 317, 8)); };   // no parked car in front of the door
+function busStop(x) {                                // home: it is evening, and they are on their way back. It stops where no tree is in the way
+  const {M} = lookingAt(), home = NIGHT.on, park = parkAt(BUSSTOP, x, clamp(95 - M, 6, W - 110), 46, at => [0, 1, 2, 3].every(i => canBoard(at, i))); if (!park) return false;
+  const {at: bus, wait, still} = park, doors = doorsInView(), many = doors.length ? Math.min(2 + (Math.random() * 3 | 0), [0, 1, 2, 3].filter(i => canBoard(bus, i)).length) : 0;
+  SCHOOLRUN.home = home; SCHOOLRUN.nearDoor = ONROAD.turned; SCHOOLRUN.on = shuffled(PUPILS).slice(0, many).map((o, i) => {
+    const door = doors[i % doors.length], d = DOORS[door], way = wayTo([d.x + 4, d.foot + NARROW], boarding(bus, i), {more: [[bus, 326, bus + 104, 336]]}), takes = way.long / TROT, late = !home && i === many - 1 ? 3.4 : 0;   // nobody steps in front of it before it stands still. And there is always one who is late
+    return {o, i, door, way, sets: home ? still + .8 + i * .9 : Math.max(clock + .3 + i * .8, still + (ONROAD.turned ? 2.4 : .4) + i * .5 - takes) + late, takes};
+  });
+  const last = Math.max(still + 2, ...SCHOOLRUN.on.map(k => home ? k.sets + 1.2 : k.sets + k.takes)); BUSSTOP.stay = last - BUSSTOP.at + 2.6; const [one] = SCHOOLRUN.on, end = SCHOOLRUN.on[many - 1], at = t => t - clock; if (!one) { say('NOBODY AT THIS STOP. EMPTY BATCH.', 'schoolbus'); return; }
+  play(home ? [['schoolbus', 'END OF EPOCH! EVERYBODY OUT!', wait + .4], ['pupil' + one.i, 'I LEARNED SO MUCH TODAY!', at(one.sets) + 1], ['door' + one.door, 'LIKE WHAT?', at(one.sets) + 3.2], ['door' + one.door, 'I FORGOT.', at(one.sets) + 5.2], ['kory', 'CATASTROPHIC FORGETTING.', at(one.sets) + 7.2]]
+    : [['schoolbus', 'ALL ABOARD! BATCH SIZE: ' + many + '.', wait + .4], ['door' + one.door, 'DID YOU PACK YOUR CONTEXT?', at(one.sets) + .8], ['pupil' + end.i, 'WAIT! CLAUDE ATE MY HOMEWORK!', at(end.sets) + .5], ['schoolbus', 'NEXT STOP: SUPERVISED LEARNING.', at(last) + .7]]);
+}
+afoot(t => SCHOOLRUN.on.flatMap(k => {
+  const {home} = SCHOOLRUN, a = t - k.sets, s = (home ? k.takes - a : a) * TROT, front = home ? k.sets + k.takes - .5 : k.sets - .3; if (t > front && k.opened !== k.sets) { k.opened = k.sets; openUp(k.door); } const step = SCHOOLRUN.nearDoor ? .6 : 0, up = a < 0 ? -a / step : (a - k.takes) / step; if (home ? a < -step || a > k.takes : a < 0 || a > k.takes + step) return [];   // the last bit is up the step, or down it
+  const {x, y, d} = strides(k.way, s, home); return [{x, y, d, p: striding(k.o, a * TROT), name: 'pupil' + k.i, tall: k.o.h, hop: up > 0 ? up * 7 : a * 5 & 1}];
+}));
+gag('schoolbus', {
+  hello: 'STOP REQUESTED!', where: ['road', 'lawn'], hint: 'HERE COMES THE SCHOOL BUS!', hinted: {passing: true}, on: () => clock < BUSSTOP.at + BUSSTOP.stay, during: ['HI! HI! HI!', 'HI KORY!', 'WE LEARNED LONG DIVISION!'], always: ({cx, z}) => hearts(cx, z.y0),
+  start: ({z}) => busStop(z.x0),
+});
+clicks({pupil: lines('I TRADED MY LUNCH FOR A LIZARD.', 'THE BUS SMELLS LIKE A SECRET.', 'MY HOMEWORK HALLUCINATED.')});

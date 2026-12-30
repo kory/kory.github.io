@@ -4,7 +4,7 @@ const PINKS = kinds(BLOOM, WHITE), ROSES = kinds(BLOOM), GREENS = kinds(LEAF), M
 // the garden itself
 clicks({
   lamp() { lampOn = !lampOn; },
-  bench: lines('BEST SEAT IN WEST SEATTLE.', 'CREAK...', 'SIT. STAY. ENJOY THE SUNSET.'),
+  bench: lines('I HAVE HEARD EVERY BREAKUP ON THIS STREET.', 'CREAK. THAT WAS ME, NOT YOU.', 'RESERVED FOR SUNSETS.'),
   urn({z, cx}) { spray(cx, z.y0 + 4, 24, [-20, 20], [-46, -22], paints(6, TULIP, DAFF, LILAC, BLOOM), {g: 60, life: 1.5, s: 2}); },
   blossom: shed(BLOOM),
   blossom1: shed(WHITE),

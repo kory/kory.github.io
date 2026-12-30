@@ -76,6 +76,7 @@ onto('houses', (t, L) => { if (playing(GREENERY, t)) SPECIALS[GREENERY.kind].dra
 onto('lawn', (t, L) => { const {glow} = SPECIALS[GREENERY.kind] || {}; if (!glow || !playing(GREENERY, t)) return; for (const T of GREENERY.kind === 'war' ? [GREENERY.tree, rival(GREENERY.tree)] : [GREENERY.tree]) light(T.x - L, 200 + oy, 96, [1, .74, .42], glow(t - GREENERY.at), 268 + oy); });   // and the houses around it glow along
 hintAt('evergreen', 4, 'THOSE EVERGREENS HAVE FOUR SECRETS.');
 gag('evergreen', {
+  hello: 'SOMETHING IS UP HERE...', where: ['lawn'],
   hint: `BORED? ${TAP} A BIG EVERGREEN.`, hinted: {first: 3}, on: () => playing(GREENERY),
   always({x, y}) { burst(x, y, 14, () => ({x: x + rnd(-7, 7), y: y + rnd(-5, 5), vx: rnd(-8, 8), vy: rnd(-4, 6), g: 24, sway: 1, life: rnd(1, 1.9), c: ink(FIR, 3 + (Math.random() * 4 | 0))})); },   // a few needles
   start({i}) { GREENERY.kind = ORDER[turn++ % ORDER.length]; GREENERY.tree = measure(FIRS[i]); GREENERY.at = clock; const {stay, start} = SPECIALS[GREENERY.kind]; GREENERY.stay = stay; hold(stay); start(GREENERY.tree); },

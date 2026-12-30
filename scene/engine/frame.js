@@ -12,8 +12,12 @@ function render(t) {
   ZONES = [];
   DRAWN = [];
   paintingOn(LAYER.now);
+  BEHIND.front = BEHIND.bed = 0;
+  levelGround = oy;
+  makeWay(t);
   wipe();
   SCENE.paint(t, view);
+  whoStands(t);
   lightUp();
   paintingOn(LAYER.after);
   FOOT = deepAt(1900); // from here on, in front of everything

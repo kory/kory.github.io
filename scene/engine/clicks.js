@@ -2,7 +2,8 @@
 // clicking. Every frame notes where things are; a click finds the topmost one
 let ZONES = [], DRAWN = [], sayings = [], bits = [];
 const poked = {},
-  zone = (name, x0, y0, x1, y1, inks) => ZONES.push({ name, x0, y0, x1, y1, inks }),
+  zone = (name, x0, y0, x1, y1, inks) =>
+    ZONES.push(mirror ? { name, x0: mirror - x1, y0, x1: mirror - x0, y1, inks } : { name, x0, y0, x1, y1, inks }),
   ago = (name) => clock - (poked[name] ?? -99);
 const zoneAt = (name, x, y, wide, up, down) => zone(name, x - wide, y - up, x + wide, y + down); // around somebody's feet
 const zoneOf = (name) => ZONES.find((z) => z.name === name), middle = (z) => z.head ?? (z.x0 + z.x1) / 2; // head: where whoever it is has their head, if that isn't in the middle
@@ -40,7 +41,7 @@ const alike = (a, b) => {
   return both / Math.min((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0)) *
     Math.sqrt(both / Math.max((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0)));
 };
-function visibleAt(x, y, deep, fits) {
+function visibleAt(x, y, deep, fits, hidden) {
   x |= 0;
   y |= 0;
   const leaves = ZONES.some((z) => z.inks && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1);
@@ -50,7 +51,7 @@ function visibleAt(x, y, deep, fits) {
     const box = boxOf(DRAWN[i]);
     let best = null, most = .3;
     for (const z of ZONES) {
-      if (z.inks || !fits(z)) continue;
+      if (z.inks || hidden(z)) continue; // the dot is part of this drawing, so it needn't be inside the zone as well: a car may be taller than that
       const k = alike(box, z);
       if (k >= most) {
         most = k;
@@ -61,7 +62,7 @@ function visibleAt(x, y, deep, fits) {
     const inside = best &&
       ZONES.findLast((z, n) =>
         !z.inks && n > ZONES.indexOf(best) && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1 && z.x0 >= box.x0 - 2 &&
-        z.x1 <= box.x1 + 2 && z.y0 >= box.y0 - 4 && fits(z) && !DRAWN.some((o) => alike(boxOf(o), z) > .3)
+        z.x1 <= box.x1 + 2 && z.y0 >= box.y0 - 4 && fits(z) && !DRAWN.some((o) => o !== DRAWN[i] && alike(boxOf(o), z) > .3)
       );
     return inside || best;
   }
@@ -77,7 +78,7 @@ function findZone(x, y, { deep, paints } = whatIsAt(x, y)) { // what is there, i
   const hidden = (z) =>
     z.behind !== undefined &&
     [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => SHEETS[0].at(x + a + z.behind | 0, y + b - oy | 0)); // behind a house or a tree. A wire or a pole is too thin to count
-  return visibleAt(x, y, deep, (z) => over(z, 3) && !hidden(z)) || top((z) => !z.inks && over(z, 0) && !hidden(z)) ||
+  return visibleAt(x, y, deep, (z) => over(z, 3) && !hidden(z), hidden) || top((z) => !z.inks && over(z, 0) && !hidden(z)) ||
     top((z) => z.inks && over(z, 0) && painted(z)) || top((z) => !z.inks && over(z, 3) && !hidden(z));
 }
 // what happens when you click it: by its own name first (car6), then by its kind (car). Each gets n (name), i (its number), z (area), cx, cy (its middle), x, y (the click)

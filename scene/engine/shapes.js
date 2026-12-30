@@ -96,7 +96,7 @@ const WORDS = new Map(),
     }
     return WORDS.get(key);
   },
-  words = (text, x, y, c, l) => stencil(textArt(text), x, y, c, l);
+  words = (text, x, y, c, l) => stencil(readable(textArt(text)), x, y, c, l);
 const boundsOf = (points) => {
   const xs = points.map((p) => p[0]),
     ys = points.map((p) => p[1]),
@@ -109,6 +109,7 @@ const SPUN = brush(`
   vec2 at = vec2(AT) + .5 - vec2(HOW.x & 65535u, HOW.x >> 16); ivec4 art = ivec4(HOW.w & 255u, HOW.w >> 8 & 255u, HOW.w >> 16 & 255u, HOW.w >> 24), p = ivec4(floor(vec2(dot(at, K.xy), dot(at, K.zw))), 0, 0);
   p.xy += art.zw; if (p.x < 0 || p.y < 0 || p.x >= art.x || p.y >= art.y) discard; int v = sprite(p.xy); if (v == 0) discard; solid(ink(v), v);`),
   spun = (art, x, y, angle, sx = 1, sy = 1, inks = FLUT) => {
+    art = readable(art);
     const c = Math.cos(angle),
       s = Math.sin(angle),
       { w, h, ox, oy: up } = art,

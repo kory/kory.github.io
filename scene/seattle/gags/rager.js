@@ -15,19 +15,20 @@ function rager(t, L) {
   DISCO.forEach((c, i) => { const l = on * Math.max(0, Math.sin(t * 2.2 + i / 3 * TURN)); light(318 + i * 34 - L, 230 + oy, 125, c, l, 252 + oy); light(310 + i * 42 - L, 238 + oy, 90, c, l * .8, 268 + oy); for (const w of LIGHTS) if (atTheParty(w)) stencil(w.glass, w[0] - L, w[1] + oy, c, l * 12); });
   if (on > .3) stream(t, 9, .3, (q, i) => { const x = 304 + cell(i, 503) * 92 + Math.sin(q * 7 + i) * 4 - L, y = 224 - q * 46 + oy, c = DISCO[i % 3], l = (1 - q) * 16 | 0; dots(x, y, [[0, 0], [1, 0], [0, 1], [1, 1], [2, -4], [2, -3], [2, -2], [2, -1], [2, 0], [3, -4], [4, -3]], c, l); });
   [...CROWD.entries()].sort(([, p], [, q]) => p.y - q.y).forEach(([i, o]) => {
-    const side = i & 1 ? 1 : -1, gate = side > 0 ? RAGER.edge + W + 16 : RAGER.edge - 16, long = Math.abs(gate - o.x), k = clamp((a - o.late) / (long / 82)), away = over ? clamp((t - over - cell(i, 504) * .9) / (long / 105)) : 0, q = k * (1 - away); if (q <= 0) return;
+    const side = i & 1 ? 1 : -1, gate = streetEnds()[side > 0 ? 1 : 0] + side * 40, long = Math.abs(gate - o.x), k = clamp((a - o.late) / (long / 82)), away = over ? clamp((t - over - cell(i, 504) * .9) / (long / 105)) : 0, q = k * (1 - away); if (q <= 0) return;
     const x = lerp(gate, o.x, q) - L, y = lerp(282, o.y, smooth(.6, 1, q)) + oy, moving = q < 1, d = (away ? side : -side), hop = moving ? 0 : Math.abs(Math.sin(t * 5.2 + i * .7)) * 3.4; place(moving ? striding(o, long * q) : pose(o, 90 + (t * 6 + i & 3), () => resident(o, t * 6 + i & 3)), x, y, moving ? d : 1, 270, L, .35, 5, hop); zoneAt('guest' + i, x, y - hop, 5, o.h, 1);
   });
 }
 function cops(x, y, bump, L) {
   if (COPS.due && !RAGER.over && x < W - 30) { COPS.due = false; if (pullUp(RAID, x, clamp(330 - L, 40, W - 120), 66) !== null) { RAID.stay = 12; const wait = RAID.at - clock; RAGER.over = clock + wait + 2.6;
     play([['police', 'SEATTLE POLICE. WHOSE HOUSE IS THIS?', .5], ['guest1', 'RUN!!!', 2.4], ['teen', 'WHAT PARTY?', 4.6], ['police', 'YOUR HOUSE WAS PURPLE.', 6.6], ['teen', 'IT IS A VERY SMART HOME.', 9]], wait); } }
-  patrolCar(x, y, bump, L, 0, playing(RAID) ? 4 : 0);
+  patrolCar(x, y, bump, L, playing(RAID) ? 4 : 0);
 }
-const COPS = {wait: 16, speed: 66, draw: cops, long: 90, due: false};
+const COPS = {oneWay: true, wait: 16, speed: 66, draw: cops, long: 90, due: false};
 onto('lawn', rager, 1); onto('lawn', teenager, 2);
-function itIsOn() { Object.assign(RAGER, {at: clock, edge: lookingAt().M, over: 0, sent: false}); comesOut(0, 9.6); play([['teen', 'OK. BUT JUST A FEW FRIENDS.'], ['guest3', 'WOOOOO!', 5], ['teen', 'THE GUEST LIST IS UNBOUNDED.', 7.2], ['door0', 'SOME OF US HAVE STANDUP AT 9!', 10.4], ['kory', 'IS THAT MUSIC, OR A FAN FAILING?', 13.2], ['guest5', 'TURN UP THE TEMPERATURE!', 16]]); hold(18); }
+function itIsOn() { Object.assign(RAGER, {at: clock, over: 0, sent: false}); comesOut(0, 9.6); play([['teen', 'OK. BUT JUST A FEW FRIENDS.'], ['guest3', 'WOOOOO!', 5], ['teen', 'THE GUEST LIST IS UNBOUNDED.', 7.2], ['door0', 'SOME OF US HAVE STANDUP AT 9!', 10.4], ['kory', 'IS THAT MUSIC, OR A FAN FAILING?', 13.2], ['guest5', 'TURN UP THE TEMPERATURE!', 16]]); hold(18); }
 gag('teen', {
+  where: ['lawn', 'road'],
   hint: 'THAT TEENAGER IS PLANNING SOMETHING.', clicks: 3, before: ['WHAT.', 'MY PARENTS ARE IN SPOKANE ALL WEEKEND.'], busy: 'NOT YET. TOO MANY WITNESSES.', start: itIsOn,
   on: () => playing(RAGER), during: ({n}) => say(RAGER.over ? 'THEY WERE HERE WHEN I GOT HOME.' : 'WHAT? I CANNOT HEAR YOU!', n),
 });

@@ -54,8 +54,9 @@ const FONT = {
 };
 // who says what next. Most people take their lines in order; vehicles, boats and flags shuffle theirs like a deck of cards: all of them once, in any order, before any comes up again
 const said = {}, decks = {};
-const nextLine = (list, key) => {
-  if (!SCENE.mixed.test(key)) return list[said[key] = ((said[key] ?? -1) + 1) % list.length];
+const nextLine = (list, who) => {
+  const key = who + list; // somebody can have several lists, and each has its own order
+  if (!SCENE.mixed.test(who)) return list[said[key] = ((said[key] ?? -1) + 1) % list.length];
   const deck = decks[key] ||= [];
   if (!deck.length) {
     deck.push(...shuffled(list.map((_, i) => i)));
@@ -64,12 +65,16 @@ const nextLine = (list, key) => {
   return list[said[key] = deck.pop()];
 };
 // spell something out, dot by dot, in the little font: 4 dots across per letter, 5 high
-const letters = (text, x, y, dot) =>
+const letters = (text, x, y, dot) => {
+  spelled = true;
   [...text].forEach((ch, n) =>
     [...(FONT[ch] || FONT['?'])].forEach((row, j) => {
-      for (let i = 0; i < 3; i++) if (row >> 2 - i & 1) dot(x + n * 4 + i, y + j);
+      for (let i = 0; i < 3; i++) {
+        if (row >> 2 - i & 1) dot(backwards ? x + text.length * 4 - 2 - n * 4 - i : x + n * 4 + i, y + j);
+      }
     })
   );
+};
 const wrap = (text) => {
   const out = [''];
   for (const word of text.split(' ')) {
@@ -95,13 +100,16 @@ const signs = (t) => {
     ];
   });
 };
-// a gag has just been clicked into motion (gags.js): the first thing that is said gets the golden box, and nothing after it. What starts by itself is never golden
-let golden = false;
-const opening = (run) => {
-  golden = true;
-  run();
-  golden = false;
+// how much of the box of the next thing that is said is gold (gags.js): [from, to], from 0 to 1. It pours in from the left. Every click on the way to a gag adds its share, and when the gag begins, it is full.
+// Only the first thing that is said gets it, and nothing after that. What starts by itself is never golden
+let golden = null;
+const gilded = (from, to, run) => {
+  golden = to > 0 ? [from, to] : null;
+  const done = run();
+  golden = null;
+  return done;
 };
+const opening = (run) => gilded(1, 1, run);
 // spot: [x, y, under: the words go below it, glass: it is a spot on the screen, not in the world]
 const say = (text, name, wait = 0, dx = 0, dy = 0, spot = null, beside = 0) => { // beside: -1 puts the words to the left of it, 1 to the right
   sayings = sayings.filter((b) => b.name !== name || wait || b.t0 > clock);
@@ -115,8 +123,8 @@ const say = (text, name, wait = 0, dx = 0, dy = 0, spot = null, beside = 0) => {
     dy,
     spot,
     seen: spot && !spot[3] && anchor(spot[1]),
-    golden: golden && !!text,
+    golden: text ? golden : null,
     beside,
   });
-  if (text) golden = false;
+  if (text) golden = null;
 };

@@ -25,8 +25,9 @@ float noise(float x, float y) {
   return mix(mix(cell(i.x, i.y), cell(i.x + 1, i.y), f.x), mix(cell(i.x, i.y + 1), cell(i.x + 1, i.y + 1), f.x), f.y);
 }
 float smoke(float x, float y) { return texelFetch(SMOKES, ivec2(floor(vec2(x, y))) & 255, 0).r; }
-int deepOf(vec4 d) { return int(d.r * 255. + .5) + ((int(d.g * 255. + .5) & 15) << 8); }
-vec2 slideOf(vec4 d) { return vec2(int(d.g * 255. + .5) >> 4, int(d.b * 255. + .5) >> 5) / vec2(16, 8); }
+int paintOf(vec4 d) { return int(d.r * 255. + .5) | int(d.g * 255. + .5) << 8; }   // two bytes (dots)
+int deepOf(vec4 d) { return int(d.r * 1023. + .5) | (int(d.g * 1023. + .5) & 3) << 10; }
+vec2 slideOf(vec4 d) { int g = int(d.g * 1023. + .5); return vec2(g >> 2 & 15, g >> 6 & 7) / vec2(16, 8); }
 float nearest(float v) { return floor(v + .5); }
 `;
 const LAYERS = `
@@ -35,8 +36,8 @@ layout(location = 0) out vec4 COLOUR; layout(location = 1) out vec4 DEPTH; layou
 #define NOGLOW GLOW = COVER = vec4(0, 0, 0, 1)
 void paint(vec3 c, float a) { a = min(a, 1.); COLOUR = vec4(c * a, a); DEPTH = vec4(0); if (a >= 1.) NOGLOW; else SAMEGLOW; }
 void shine(vec3 c, float l) { if (l < .1) discard; float b = floor(min(255., l * 15.94)) / 255.; COLOUR = vec4(0); DEPTH = vec4(0); GLOW = vec4(c * b, b); COVER = vec4(b, 0, 0, b); }
-// how deep it is, how far it really is past this dot (slide), and which kind of paint: 12 bits, 4 and 3, and 5
-vec4 depthOf(int deep, vec2 slide, int what) { ivec2 q = ivec2(slide * vec2(16, 8)); return vec4(float(deep & 255), float(deep >> 8 | q.x << 4), float(max(what - 1, 0) >> 3 | q.y << 5), 255.) / 255.; }
+// how deep it is, how far it really is past this dot (slide), and what it is made of: 12 bits, 4 and 3, and 10, on a layer that has 10 bits for each
+vec4 depthOf(int deep, vec2 slide, int what) { ivec2 q = ivec2(slide * vec2(16, 8)); return vec4(float(deep & 1023), float(deep >> 10 & 3 | q.x << 2 | q.y << 6), float(max(what - 1, 0) >> 3), 1023.) / 1023.; }
 `;
 // everything is upright: row 0 is the top one, on the layers just as in the code. Only the very last step, onto the page, turns it over
 const BOX = `
@@ -138,7 +139,9 @@ function using(it, values) {
 }
 const KINDS = {
   byte: ['R8', 'RED', 'UNSIGNED_BYTE'],
+  dots: ['RG8', 'RG', 'UNSIGNED_BYTE'], // paint: two bytes each
   colour: ['RGBA8', 'RGBA', 'UNSIGNED_BYTE'],
+  depth: ['RGB10_A2', 'RGBA', 'UNSIGNED_INT_2_10_10_10_REV'],
   number: ['R32F', 'RED', 'FLOAT'],
   numbers: ['RGBA32F', 'RGBA', 'FLOAT'],
   light: ['RGBA16F', 'RGBA', 'HALF_FLOAT'],
@@ -150,7 +153,7 @@ const texture = (kind, w, h, data = null, smooth = false) => {
   return it;
 };
 const raw = (data) =>
-  data instanceof Uint32Array
+  data instanceof Uint32Array || data instanceof Uint16Array
     ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
     : data instanceof Uint8ClampedArray
     ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
@@ -230,11 +233,11 @@ function paintOn(it, w = W, h = H) {
 // now: this frame. lit: the same once the light has fallen on it. before: how it looked just before a wash. sum: how much light falls where
 let LAYER = null, EASEL = null;
 function newLayers() {
-  if (LAYER) { for (const it of [LAYER.now, LAYER.lit, LAYER.after, LAYER.sum, LAYER.before]) forget(it); }
-  const sheet = () => texture('colour', W, H), now = easel(sheet(), sheet(), sheet(), sheet());
+  if (LAYER) { for (const it of [LAYER.now, LAYER.lit, LAYER.after, LAYER.sum, LAYER.before, LAYER.seen]) forget(it); }
+  const sheet = (kind = 'colour') => texture(kind, W, H), now = easel(sheet(), sheet('depth'), sheet(), sheet());
   now.models = true;
-  LAYER = { now, sum: easel(texture('light', W, H)), before: easel(sheet()) };
-  LAYER.lit = easel(sheet(), sheet());
+  LAYER = { now, sum: easel(texture('light', W, H)), before: easel(sheet()), seen: easel(sheet('depth')) };
+  LAYER.lit = easel(sheet(), sheet('depth'));
   LAYER.after = { layers: [...LAYER.lit.layers, ...now.layers.slice(2)], on: null };
   MADE.push(LAYER.after);
 }
@@ -242,6 +245,22 @@ function newLayers() {
 const paintingOn = (it) => {
   flush();
   EASEL = it;
+};
+// everything painted in there is hidden, dot by dot, by what has been painted already and stands nearer to us (a bigger FOOT). What lies flat on the ground hides nobody
+let hides = false;
+const lookAgain = () => { // remember how deep everything is that has been painted so far
+  flush();
+  paintOn(EASEL);
+  gl.readBuffer(gl.COLOR_ATTACHMENT1);
+  gl.bindTexture(gl.TEXTURE_2D, textured(LAYER.seen.layers[0]));
+  gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, W, H);
+};
+const behindNearer = (draw) => {
+  lookAgain();
+  hides = true;
+  draw();
+  flush();
+  hides = false;
 };
 const quad = (n = 1) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
 const MIXED = { over: ['ONE', 'ONE_MINUS_SRC_ALPHA'], add: ['ONE', 'ONE'] };
@@ -285,7 +304,7 @@ function workOut(it, on, w, h, values = {}, { n = 1, add = false, wipe = true } 
 
 /* ---------- drawings, side by side on two big textures: one of paints (Sprite), one of finished colours (image) ---------- */
 const shelves = (kind, w, h) => ({ sheet: texture(kind, w, h), era: 1, x: 0, y: 0, tall: 0 });
-const ATLAS = shelves('byte', 2048, 2048), IMAGES = shelves('colour', 2048, 1024);
+const ATLAS = shelves('dots', 2048, 2048), IMAGES = shelves('colour', 2048, 1024);
 // where a drawing is. When the shelves are full they are cleared, and whatever is still in use comes back by itself
 function shelved(on, p, w, h, data) {
   const s = p.slot;
@@ -311,13 +330,13 @@ const spriteAt = (p) => shelved(ATLAS, p, p.w, p.h, p.d);
 const image = (w, h, paint) => ({ w, h, paint, slot: null });
 const imageAt = (p) => shelved(IMAGES, p, p.w, p.h, p.paint);
 // the sets of colours in use, one in each row
-const PALETTE = { rows: new Map(), all: new Uint32Array(256 * 64), sheet: texture('colour', 256, 64) };
+const PALETTE = { rows: new Map(), all: new Uint32Array(INKCOUNT * 64), sheet: texture('colour', INKCOUNT, 64) };
 function inkRow(inks) {
   let row = PALETTE.rows.get(inks);
   if (row !== undefined) return row;
   if (PALETTE.rows.size === 64) flush();
   PALETTE.rows.set(inks, row = PALETTE.rows.size);
-  for (let i = 0, at = row * 256, n = Math.min(256, inks.length); i < n; i++) PALETTE.all[at + i] = inks[i];
+  for (let i = 0, at = row * INKCOUNT, n = Math.min(INKCOUNT, inks.length); i < n; i++) PALETTE.all[at + i] = inks[i];
   return row;
 }
 
@@ -335,17 +354,23 @@ const NOTHING = [0, 0, 0, 0];
 // where something is: on which dot, and how far on towards the next one, to the nearest sixteenth. Everything goes by this, or the scenery and whoever stands in it would hop against each other as the view slides
 const dotAt = (x) => Math.round(x * 16) >> 4, pastDot = (x) => (Math.round(x * 16) & 15) / 16;
 // x and y needn't be whole: the stroke is painted on the dot they fall in, and what is left over goes along with it (slide), for the last step to put right (show)
+// whatever floats about (sparks, foam, the lamp on a mast) knows no foot of its own. If it doesn't move along with the scenery behind it, it still has to say where between two dots it is, or it would hop. front: the nearest thing painted so far. bed: how far the scenery has slid. Whoever moves along is a whole number of dots away from that, exactly; being nearly there is a coincidence, and over again a moment later
+const BEHIND = { front: 0, bed: 0 };
+const inStepWithBed = (x, y, off = x - BEHIND.bed) => Math.abs(off - Math.round(off)) < 1e-6 && y === Math.round(y);
 function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, still) {
   if (!still) y += hop;
   if (mirror && !still) {
     x = mirror - x - w + 1;
     flip = !flip;
   }
-  const x16 = Math.round(x * 16), y16 = Math.round(y * 16), slide = x16 & 15 | (y16 & 15) << 4;
+  const along = inStepWithBed(x, y), x16 = Math.round(x * 16), y16 = Math.round(y * 16), slide = x16 & 15 | (y16 & 15) << 4;
   x = x16 >> 4;
   y = y16 >> 4;
   if (x >= W || y >= H || x + w <= 0 || y + h <= 0) return;
   if (strokes === MOST) flush();
+  if (FOOT !== null) BEHIND.front = Math.max(BEHIND.front, FOOT);
+  const says = !still && (FOOT !== null || !along),
+    deep = says ? FOOT ?? Math.max(BEHIND.front, deepAt(y + h)) : still && FOOT !== null ? FOOT : 0; // still: a shadow. It falls behind whatever stands in front of it
   const i = strokes++ * 12, s = i * 2;
   SHORTS[s] = x;
   SHORTS[s + 1] = y;
@@ -357,8 +382,8 @@ function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, still) {
   SHORTS[s + 7] = cut ? cut[1] : W;
   WHOLES[i + 4] = c;
   WHOLES[i + 5] = kind | (flip ? 256 : 0) | (veil ? veil.side << 9 : 0) | row << 16 | slide << 22 |
-    (FOOT === null || still ? 0 : 1 << 30);
-  WHOLES[i + 6] = (FOOT === null || still ? 0 : FOOT) | l * 256 << 16;
+    (says ? 1 << 30 : 0);
+  WHOLES[i + 6] = deep | l * 256 << 16;
   WHOLES[i + 7] = c2;
   FLOATS[i + 8] = k[0];
   FLOATS[i + 9] = k[1];
@@ -386,19 +411,21 @@ void main() {
 );
 const strokesCode = () => `
 flat in ivec4 PLACE; flat in ivec4 ART; flat in uvec4 HOW; flat in vec4 K;
-uniform sampler2D DRAWINGS, PICTURES, INKS, DIST; uniform vec2 RING;
+uniform sampler2D DRAWINGS, PICTURES, INKS, DIST, SEEN; uniform vec2 RING; uniform int HIDES;
 ivec2 AT, BIG; vec3 C, C2; float L; vec2 SLIDE;
 vec3 rgbOf(uint c) { return vec3(float(c & 255u), float(c >> 8 & 255u), float(c >> 16 & 255u)) / 255.; }
-int sprite(ivec2 at) { return int(texelFetch(DRAWINGS, ART.xy + at, 0).r * 255. + .5); }
+int sprite(ivec2 at) { return paintOf(texelFetch(DRAWINGS, ART.xy + at, 0)); }
 vec4 picture(ivec2 at) { return texelFetch(PICTURES, ART.xy + at, 0); }
 vec4 pictureAt(ivec2 at) { return texelFetch(PICTURES, at, 0); }
 vec3 ink(int i) { return texelFetch(INKS, ivec2(i, int(HOW.y >> 16 & 63u)), 0).rgb; }
 vec3 tone(float s) { return ink(1 + int(HOW.x) * 8 + clamp(int(floor(s + .5)), 0, 7)); }   // for brushes whose colour is a material
-void solid(vec3 c, int what) { paint(c, 1.); if ((HOW.y >> 30 & 1u) == 1u) DEPTH = depthOf(int(HOW.z & 65535u), SLIDE, what); }
+void placed(int what) { if ((HOW.y >> 30 & 1u) == 1u) DEPTH = depthOf(int(HOW.z & 65535u), SLIDE, what); }   // it has a place of its own, and doesn't go by whatever is under it
+void solid(vec3 c, int what) { paint(c, 1.); placed(what); }
 ${BRUSHES.map((b) => b.helpers).join('')}
 ${BRUSHES.map((b, i) => `void brush${i + 2}() {${b.glsl}\n}`).join('\n')}
 void main() {
   if (P.x < ART.z || P.x >= ART.w) discard;
+  bool says = (HOW.y >> 30 & 1u) == 1u; if (says ? HIDES == 1 : (HOW.z & 65535u) > 0u) { int d = deepOf(texelFetch(SEEN, P, 0)); if ((d & 1) == 0 && d > int(HOW.z & 65535u) + 2) discard; }
   uint side = HOW.y >> 9 & 3u;
   if (side > 0u) { float k = clamp((RING.x - texelFetch(DIST, P, 0).r) / ${RING}., 0., 1.); if (RING.y != 1.) k = 1. - k; if ((k > .3 + bay(P.x, P.y) * .4) != (side == 2u)) discard; }
   AT = P - PLACE.xy; BIG = PLACE.zw; if ((HOW.y & 256u) != 0u) AT.x = BIG.x - 1 - AT.x;
@@ -408,6 +435,7 @@ void main() {
     case 1: { int v = sprite(AT); if (v == 0) discard; solid(ink(v), v); break; }
     ${BRUSHES.map((_, i) => `case ${i + 2}: brush${i + 2}(); break;`).join('\n    ')}
   }
+  if (DEPTH.a == 0. && COLOUR.a >= .5) placed(0);   // half solid is solid enough
 }`;
 function flush() {
   if (!strokes) return;
@@ -424,7 +452,9 @@ function flush() {
       gl.vertexAttribDivisor(i, 1);
     }
   }
-  if (PALETTE.rows.size) update(PALETTE.sheet, 0, 0, 256, PALETTE.rows.size, PALETTE.all.subarray(0, PALETTE.rows.size * 256));
+  if (PALETTE.rows.size) {
+    update(PALETTE.sheet, 0, 0, INKCOUNT, PALETTE.rows.size, PALETTE.all.subarray(0, PALETTE.rows.size * INKCOUNT));
+  }
   PALETTE.rows.clear();
   gl.bindVertexArray(list.ways);
   gl.bindBuffer(gl.ARRAY_BUFFER, list.all);
@@ -436,6 +466,8 @@ function flush() {
     INKS: PALETTE.sheet,
     DIST: SPREAD.sheet || RANDOM,
     RING: [SPREAD.r, SPREAD.mode],
+    SEEN: LAYER.seen.layers[0],
+    HIDES: hides,
   });
   mixing('over');
   quad(n);
@@ -483,12 +515,12 @@ function show() {
 
 /* ---------- looking back: how deep, and which paint, is at one spot (and the eight around it)? For clicks ---------- */
 function whatIsAt(x, y) {
-  const dots = new Uint8Array(36);
+  const dots = new Uint32Array(9); // ten bits each: see depthOf
   flush();
   paintOn(LAYER.now);
   gl.readBuffer(gl.COLOR_ATTACHMENT1);
-  gl.readPixels(clamp((x | 0) - 1, 0, W - 3), clamp((y | 0) - 1, 0, H - 3), 3, 3, gl.RGBA, gl.UNSIGNED_BYTE, dots);
-  return { deep: dots[16] | (dots[17] & 15) << 8, paints: Array.from({ length: 9 }, (_, i) => 1 + (dots[i * 4 + 2] & 31) * 8) };
+  gl.readPixels(clamp((x | 0) - 1, 0, W - 3), clamp((y | 0) - 1, 0, H - 3), 3, 3, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, dots);
+  return { deep: dots[4] & 4095, paints: Array.from(dots, (d) => 1 + (d >> 20 & 1023) * 8) };
 }
 // the card can be taken away (a phone asleep, a driver starting over). When it comes back, everything on it is made again
 if (gl) {

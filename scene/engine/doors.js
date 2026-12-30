@@ -65,3 +65,6 @@ const answer = (i, silent) => {
     say(nextLine(SCENE.greetings, 'door'), 'door' + i, 1.4);
   }
 };
+// the doors that can be seen just now and where nobody is calling, in any order
+const doorsInView = (room = 8) =>
+  shuffled(DOORS.map((_, i) => i).filter((i) => onScreen(DOORS[i].x - lookingAt().M, -room) && !(CALL.w && CALL.door === i)));

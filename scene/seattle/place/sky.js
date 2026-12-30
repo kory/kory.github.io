@@ -11,7 +11,7 @@ function farShore(L, wtop) {                         // the wooded far shore, wi
   SHORE ||= drawing(WORLD + 16, 11, 8, 10, p => {
     for (let x = 0; x < p.w; x++) { const wx = x + X0 - 8, k = 4.6 + noise(wx * .03, 2) * 3 + noise(wx * .55, 5) * 1.8 + (cell(wx, 7) > .7 ? 1 : 0); for (let j = 0; j < k; j++) { const spot = j > 0 && j < 4 && cell(wx >> 1, j + 30) > .86 && noise(wx * .04, 11) > .42; p.d[(10 - j) * p.w + x] = 1 + (spot ? (cell(wx >> 1, j + 60) > .55 ? 4 : 3) : j > k - 1.6 ? 2 : noise(wx * .2, j * .5) > .55 ? 1 : 0); } }
   });
-  SHOREWASH(X0 - 8 - L - look, wtop - 9, SHORE.w, SHORE.h, {art: SHORE, row: SHORES});
+  groundedAt(HORIZON + oy, () => SHOREWASH(X0 - 8 - L - look, wtop - 9, SHORE.w, SHORE.h, {art: SHORE, row: SHORES}));   // it stands right on the horizon, and catches the light there
 }
 const starX = () => Math.round(home + W * (W > H ? .36 : .37));
 function firstStar(t, L) {                              // the first star of the evening; click it, and the girls at the picnic have something to say
@@ -24,7 +24,7 @@ const WISHERS = [['picnic', .4], ['patio1', .7], ['kory', 1]];
 hintAt('star', 1, 'MAKE A WISH ON THE STAR.');
 clicks({
   star({n, cx, cy}) {                               // everybody whose face is on the screen says it; the star itself only if nobody is
-    joy = clock; const r = cv.getBoundingClientRect(), row = y => (y - r.top) / r.height * H, more = document.querySelector('.more'), button = more ? row(more.getBoundingClientRect().top) : H, text = 'WE LOVE YOU PAPA!'; let heard = 0;
+    joy = clock; const r = cv.getBoundingClientRect(), row = y => (y - r.top) / r.height * H, more = document.querySelector('.more'), button = more?.offsetHeight ? row(more.getBoundingClientRect().top) : H, text = 'WE LOVE YOU PAPA!'; let heard = 0;
     for (const [who, wait] of WISHERS) {
       const z = zoneOf(who); if (!z || !onScreen(middle(z), -6) || z.y0 + 9 > row(innerHeight)) continue;
       heard++; poked[who] = clock + wait - .3; say(text, who, wait, 0, Math.min(0, button - 3 - z.y0));
@@ -40,6 +40,7 @@ gag('sun', {                                         // short, or nobody could g
 });
 const echo = ({n, x, y}) => { const at = [x, y]; say('HELLO!', n, 0, 0, 0, at); say('HELLO', n, .8, 26, -7, at); say('HELLO', n, 1.5, -28, -13, at); };
 gag('peaks', {
+  hello: 'LIGHTS, PLEASE!', where: ['sky'],
   hint: `PSST. ${TAP} THE MOUNTAINS. TRUST ME.`, hinted: {first: 1, again: true, when: () => NIGHT.level > .9 && AURORA.at < NIGHT.at}, when: () => NIGHT.on && NIGHT.level > .6, otherwise: echo, on: () => clock - AURORA.at <= AURORA.stay, during: echo,
   start() { AURORA.at = clock; play([['picnic', 'THE NORTHERN LIGHTS!', 2.6], ['kory', 'WOW. AND ONLY ONE GPU REQUIRED.', 6]]); },
 });

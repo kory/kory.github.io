@@ -1,20 +1,22 @@
 /* ---------- flags on two porches, blowing the way the clouds go, and the eagle who approves of both ---------- */
-const FLAGS = [{x: 247, y: 233}, {x: 82, y: 234}], TWELVE = drawing(7, 5, 0, 0, p => pattern(['.#..##.', '##....#', '.#...#.', '.#..#..', '###.###']).forEach(([x, y]) => { p.d[y * 7 + x] = 1; }));
+const FLAGS = [{x: 247, y: 233}, {x: 82, y: 234}];
 // both are worked out backwards, from each dot on the screen to its place on the flag, so that no stripe is ever torn. K: the time, and how hard it flaps
-const cloth = (m, q) => `solid(ink(${1 + m * 8} + clamp(int(floor(${q.toFixed(1)} + ripple * .6 + .5)), 0, 7)), 0);`;
+// Every column of the cloth rides up and down with the wave, and not only in whole dots: what is left over goes along with it (SLIDE, engine/gpu.js), so it flows
+const cloth = (m, q) => `solid(ink(${1 + m * 8} + clamp(int(floor(${q.toFixed(1)} + ripple * .7 + .5)), 0, 7)), 0);`;
+const waves_ = (long, fast, hang, high) => `float px = float(AT.x) - 6., ripple = sin(px * ${long} - K.x * ${fast} * K.y), lift = px * ${hang} + ripple * max(0., px) * ${high} * K.y + SLIDE.y; SLIDE.y = fract(lift); int v = AT.y - 2 - int(floor(lift)), u = AT.x - 6 + int(nearest(float(v) * .45));`;
 const STARSANDSTRIPES = brush(`                      // by the book: thirteen stripes, red at the top and red at the bottom; the blue as deep as seven of them and two fifths as long as the flag; stars in staggered rows
-  float px = float(AT.x) - 6., ripple = sin(px * .34 - K.x * 4.2 * K.y); int v = AT.y - 2 - int(nearest(px * .07 + ripple * max(0., px) * .045 * K.y)), u = AT.x - 6 + int(nearest(float(v) * .45)); if (v < 0 || v > 12 || u < 0 || u > 23) discard;
-  if (u < 10 && v < 7) { if (v > 0 && v < 6 && u > 0 && u < 9 && (u + v & 1) == 0) ${cloth(K.SNOW, 7)} else ${cloth(K.DENIM, 1)} } else if ((v & 1) == 1) ${cloth(K.SNOW, 6)} else ${cloth(K.RED, 4)}`),
-  TWELVES = brush(`                                   // navy and green, for the twelves
-  vec2 p = vec2(AT) - vec2(6, 2); float u = p.x, v = p.y, ripple = 0.; for (int i = 0; i < 4; i++) { ripple = sin(u * .55 - K.x * 4.6 * K.y + v * .12); v = (p.y - u * .1 - ripple * u * .045 * K.y) / .92; u = (p.x + v * .45) / .96; }
-  if (v < -.5 || v >= 10. || u < -.5 || u >= 17.) discard; if (v < 1. || v >= 9.) ${cloth(K.MOSS, 7)} else ${cloth(K.DENIM, 1)}`);
+  ${waves_('.34', '4.2', '.07', '.055')} if (v < 0 || v > 12 || u < 0 || u > 23) discard;
+  if (u < 10 && v < 7) { if (v > 0 && v < 6 && u > 0 && u < 9 && (AT.x + v & 1) == 0) ${cloth(K.SNOW, 7)} else ${cloth(K.DENIM, 1)} } else if ((v & 1) == 1) ${cloth(K.SNOW, 6)} else ${cloth(K.RED, 4)}`),
+  TWELVES = brush(`                                   // navy and green, for the twelves. The number is part of the cloth, only upright, so it can always be read
+  const int TWELVE[5] = int[5](38, 67, 34, 36, 119); ${waves_('.38', '4.2', '.08', '.07')} if (v < 0 || v > 9 || u < 0 || u > 17) discard;
+  int c = AT.x - 9, r = v - 2; if (c >= 0 && c < 7 && r >= 0 && r < 5 && (TWELVE[r] >> (6 - c) & 1) == 1) ${cloth(K.SNOW, 7)} else if (v == 0 || v == 9) ${cloth(K.MOSS, 7)} else ${cloth(K.DENIM, 1)}`);
 function flags(t, L) {
   FLAGS.forEach((o, i) => ages(t, () => inBeat(o.x, () => flag(o, i, t, L)), () => { if (!i) flag(o, i, t, L); }));   // the twelves came later
 }
 function flag({x, y}, i, t, L) {
-    const X = x - L, Y = y + oy; if (!onScreen(X + 12, 20)) return; const cheer = ago('flag' + i) < 2 ? 2 : 1, ripple = Math.round(Math.sin(5 - t * 4.6 * cheer) * .45 * cheer);
+    const X = x - L, Y = y + oy; if (!onScreen(X + 12, 20)) return; const cheer = ago('flag' + i) < 2 ? 2 : 1;
     streak(X, Y, X + 9, Y - 18, folk(K.TAN, 3)); put(X + 9, Y - 18, folk(K.TAN, 7));   // the pole, leaning out from the porch
-    (i ? TWELVES : STARSANDSTRIPES)(X + 3, Y - 19, i ? 26 : 30, i ? 16 : 20, {row: FLUT, k: [t, cheer, 0, 0]}); if (i) stencil(TWELVE, X + 11, Y - 14 + ripple, folk(K.SNOW, 7));   // the number rides along, upright, so it can always be read
+    groundedAt(246 + oy, () => (i ? TWELVES : STARSANDSTRIPES)(X + 3, Y - 19, i ? 27 : 31, i ? 17 : 21, {row: FLUT, k: [t, cheer, 0, 0]}));
     zone('flag' + i, X, Y - 19, X + (i ? 25 : 33), Y - 1);
 }
 
@@ -40,9 +42,9 @@ hintAt('eagle', 1, 'IS THAT A BALD EAGLE?');
 clicks({
   eagle({n, cx, z}) { say('GO HAWKS!', n); say('GO HAWKS!', 'picnic', 1.5); glitter(cx, z); if (clock - EAGLE.at > FLIGHT_TIME) EAGLE.next = clock + 1.5; },
 });
-gag('flag', {
-  hint: `FEELING PATRIOTIC? ${TAP} THE FLAG 3 TIMES.`, hinted: {name: 'flag0'}, clicks: 3, anytime: true, when: ({i}) => !+i, always() { SALUTE.at = clock; hush(); },
-  otherwise: ({n, cx, z}) => { takeTurns(n, ['GO HAWKS!', 'I\'M JUST HERE SO I WON\'T GET FINED.', 'YOU KNOW WHY I\'M HERE.', 'BEAST MODE!', 'WHY NOT US?', 'YOU MAD, BRO?', 'THE SEPARATION IS IN THE PREPARATION.', 'LEGION OF BOOM!', 'TAKE CARE OF Y\'ALL CHICKEN.', 'WE SHOULD HAVE RUN THE BALL.']); glitter(cx, z); },
+// the other flag: gags/seahawks.js
+gag('flag0', {
+  hint: `FEELING PATRIOTIC? ${TAP} THE FLAG 3 TIMES.`, hinted: {name: 'flag0'}, clicks: 3, where: ['sky'], always() { SALUTE.at = clock; hush(); },
   before: [['MURICA!!!', 'WHAT THE HECK IS A KILOMETER?', 'CELSIUS? SORRY, I ONLY SPEAK FREEDOM UNITS.', 'THESE COLORS DO NOT RUN. THEY RENDER AT 60 FPS.', 'I MEASURE LATENCY IN BALD EAGLES PER FOOTBALL FIELD.', 'ONE NATION, UNDER 128 KILOBYTES.', 'WE HOLD THESE WEIGHTS TO BE SELF EVIDENT.', 'GIVE ME LIBERTY OR GIVE ME MORE GPUS!', 'LIFE, LIBERTY, AND THE PURSUIT OF LOWER LOSS.', 'WE WENT TO THE MOON WITH 4 KILOBYTES OF RAM.', 'FREE REFILLS ARE A CONSTITUTIONAL RIGHT.']],
   start({n, cx, z}) {
     say('RAAAAAH! FREEDOM!', n); const colours = packed([255, 62, 72], [255, 255, 255], [84, 140, 255]); [[.5, -34, 92], [1.3, 26, 112], [2.1, -8, 78], [2.95, 56, 94], [3.75, -62, 114], [4.55, 4, 104]].forEach(([wait, u, v], n) => {

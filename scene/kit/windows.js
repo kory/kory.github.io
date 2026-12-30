@@ -25,4 +25,5 @@ let WINDOWLIGHTS = null;
   if (!NIGHT.level) return; if (!WINDOWLIGHTS) { WINDOWLIGHTS = []; for (const [x0, y0, x1, y1, p] of LIGHTS.filter(([x0, y0, x1, y1]) => x1 - x0 > 6 && y0 > WINDOWS.front[0] && y1 < WINDOWS.front[1]).sort((a, b) => a[0] - b[0])) { const x = (x0 + x1) / 2, was = WINDOWLIGHTS[WINDOWLIGHTS.length - 1]; if (was && x - was.x1 < 30) { was.x1 = x; was.p += Math.min(1, p) * .2; } else WINDOWLIGHTS.push({x0: x, x1: x, y: (y0 + y1) / 2, p: Math.min(1, p)}); } }
   for (const {x0, x1, y, p} of WINDOWLIGHTS) lamp((x0 + x1) / 2 - L, y + oy, 56, .3 * p, WINDOWS.front[1] + 4 + oy);
 };
-clicks({window({i}) { const l = LIGHTS[i]; l[5] = !l[5]; l.pulled = clock; }});
+const pullShade = ({i}) => { const l = LIGHTS[i]; l[5] = !l[5]; l.pulled = clock; };
+clicks({window: pullShade});

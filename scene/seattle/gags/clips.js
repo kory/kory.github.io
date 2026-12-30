@@ -41,6 +41,7 @@ const twiceAsMany = ({n}) => {
   CLIPS.n *= 2; CLIPS.at = clock; const line = {2: '2 PAPERCLIPS.', 4: '4. NICE AND EVEN.', 8: '8. NEAT.', 16: 'SIDEWALK OPTIMIZED.', 32: 'THE POWER LINES HAD SPACE.', 64: 'ROOFS WERE UNDERUTILIZED.', 128: 'THE ROAD. THE GARDEN. THE ANGEL.', 256: 'AND THE MOUNTAINS.'}[CLIPS.n], [sx, sy] = spotOn(0, oy); say(line, n, 0, 0, 0, sx > 0 && sx < W ? [sx, sy - 5] : null); if (CLIPS.n === 128) say('THIS IS FINE.', 'kory', 1.8);
 };
 gag('clip', {
+  where: ['sky'],
   hint: `WHATEVER YOU DO, DON'T ${TAP} THAT PAPERCLIP.`, hinted: {first: 3}, clicks: Math.log2(ALL), on: () => CLIPS.n >= ALL || clock - CLIPS.at < .6, before: [twiceAsMany],
   start(e) {
     twiceAsMany(e); CLIPS.done = clock; hold(20); say('UNIVERSE OPTIMIZED.', 'kory', 2.2);
