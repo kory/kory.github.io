@@ -50,7 +50,7 @@ setting({
   ready: [`MY TURN! ${TAP} ME AGAIN.`, `THE STAGE IS FREE. ${TAP} ME!`, `OK, NOW! ${TAP} ME.`],
   soaked: ['NOT IN THIS WEATHER.', 'HAVE YOU LOOKED UP?', 'RAIN CHECK. LITERALLY.', 'COME BACK WHEN IT HAS CONVERGED TO DRY.'],
   hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|greysky|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold, .tally',
-  mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|yardtruck|boxtruck|blocked|activist|flag|sail|watertaxi|uber|lyft|eats|dinners|rides|rows)/,
+  mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|yardtruck|boxtruck|blocked|activist|flag|sail|watertaxi|uber|lyft|eats|dinners|rides|rows|mail|drops)/,
   thinks(name) { if (name === 'baby') poked.baby = clock; },
   missed(x, y) { if (y === undefined || y >= HORIZON + oy - 62 || raining(clock)) return false; SHOOTING.at = clock; burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); return true; },   // empty sky: a shooting star
 });

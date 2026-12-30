@@ -3,7 +3,7 @@
 const LANTERNOFF = drawing(6, 9, 0, 0, p => p.box(0, 0, 6, 9, SLATE, (x, y) => 1 + (x + y & 1)));
 function paintFar(t, {L, M, midShift}) {
   const shore = HORIZON + oy - 1; spotAt('peaks', 0, 0, HORIZON - 46, W, HORIZON - 8);
-  paintSky(t, L); dreamSky(t); nightSky(t, L, () => northernLights(t, L)); theSun(t, L); if (playing(dream, t)) theSun(t, L, 74); const star = firstStar(t, L); theRange(L); drawOnto('mountains', t, L);
+  paintSky(t, L); dreamSky(t); nightSky(t, L, () => northernLights(t, L)); theSun(t, L); if (playing(dream, t)) theSun(t, L, 74); const star = firstStar(t, L); drawOnto('behindRange', t, L); theRange(L); drawOnto('mountains', t, L);
   drawClouds(t, L); paintWater(t, L, shore); sunOnWater(t, L, shore); moonOnWater(t, L, shore, starX() - L); auroraOnWater(t, L, shore); farShore(L, shore);
   inBeat(0, () => carrier(t, L, shore)); drawOnto('behindShip', t, L, shore); inBeat(20, () => freighter(t, L, shore)); drawOnto('offshore', t, L, shore); sails(t, L, shore); inBeat(40, () => waterTaxi(t, L, shore)); inBeat(60, () => ferry(t, L, shore)); drawOnto('sea', t, L, shore); mirrored(t, shore, L); star(); const near = planeIsNear(t); if (near) flock(t, L); inBeat(0, () => plane(t, L)); if (!near) flock(t, L);   // the geese are further off than the plane only when it is right overhead
 
