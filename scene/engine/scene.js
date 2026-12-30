@@ -81,6 +81,7 @@ const SCENE = {
   hello: ['ON IT!'], // what somebody says who has just been clicked into a gag that takes a while to begin
   soaked: ['NOT IN THIS RAIN.'], // what they say when it is too wet for what they do (dry, gags.js)
   book: '', // what the book of gags is kept under in the browser. Nothing: it is forgotten when the page is closed
+  ready: ['MY TURN!'], // and what they say when that is over
   busy: ['NOT NOW.'], // what somebody says who has a gag of their own, while another one is on
   hosts: [],
   shy: /(?!)/, // hosts: who gives the hints, in order of preference. shy: names that don't glint or get mentioned

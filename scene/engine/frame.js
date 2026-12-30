@@ -27,6 +27,7 @@ function render(t) {
   drawOnto('light', t, view.N);
   reactions(t);
   keepCount();
+  whoseTurn(t);
   FOOT = null;
   show();
 }

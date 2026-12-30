@@ -127,7 +127,7 @@ function reactions(t) {
     const s = b.beside,
       at = b.spot && [b.spot[3] ? onGlass(b.spot[0]) : b.spot[0] + moved(b, b.spot[1]), ...b.spot.slice(1)] ||
         [s ? s < 0 ? z.x0 + 5 : z.x1 - 5 : middle(z), z.under ? z.y1 + 4 : z.y0 + (s ? 3 : 0)],
-      w = Math.max(...b.lines.map((l) => l.length)) * 4 + 5 + (b.hint ? 8 : 0),
+      w = Math.max(...b.lines.map((l) => l.length)) * 4 + 5 + (b.hint || b.waits ? 8 : 0),
       tall = b.lines.length * 7 + 4,
       pop = a < .12 ? 2 : 0;
     let x = clamp(at[0] - (s ? s < 0 ? w - 4 : 4 : w / 2) + b.dx, onGlass(1), onGlass(W - w - 1)),
@@ -173,7 +173,7 @@ function reactions(t) {
     o.y = Math.round(o.from[1] + o.b.moved[1]);
   }
   for (const { b, x, y, w, tall, at, under, aside, s } of shown) {
-    const z = zoneOf(b.name), faint = b.dx ? 9 : 16, paper = b.hint ? HINTPAPER : plain;
+    const z = zoneOf(b.name), faint = b.dx ? 9 : 16, paper = b.hint ? HINTPAPER : b.waits ? WAITPAPER : plain;
     const gold = b.golden ? still.matches ? b.golden[1] : lerp(...b.golden, smooth(.1, .8, t - b.t0)) : 0;
     if (gold < 1) {
       fill(x + 1, x + w - 1, y, y + 1, paper, faint);
@@ -192,15 +192,22 @@ function reactions(t) {
       }
       fill(...part, gilt ? TICKETPAPER : paper);
     }
-    b.lines.forEach((line, n) => words(line, x + (b.hint ? 11 : 3), y + 3 + n * 7, dark, faint));
-    if (b.hint) bulb(x + 3, y + 2);
+    b.lines.forEach((line, n) =>
+      words(line, x + (b.hint || b.waits ? 11 : 3), y + 3 + n * 7, b.waits && n >= b.plain ? WAITINK : dark, faint)
+    );
+    if (b.hint) picto(BULB, x + 3, y + 2);
+    if (b.waits) picto(HOURGLASS, x + 3, y + 2);
     if (gold >= 1) dots(x + w, y - 1, STAR, STARGLOW);
   }
 }
 // a hint is on blue paper, and has a light bulb on it. In the book, too (kit/gagbook.js)
 const HINTPAPER = pack([205, 229, 255]), BULB = ['.###.', '#####', '#####', '.###.', '.===.', '.===.', '..=..'];
-const bulb = (x, y) =>
-  BULB.forEach((row, j) =>
+// and whoever has to wait for something is on grey paper, with an hourglass
+const WAITPAPER = pack([214, 208, 222]),
+  WAITINK = pack([120, 84, 132]),
+  HOURGLASS = ['=====', '=###=', '.=#=.', '..=..', '.=.=.', '=###=', '====='];
+const picto = (art, x, y) =>
+  art.forEach((row, j) =>
     [...row].forEach((dot, i) => {
       if (dot !== '.') {
         put(x + i, y + j, dot === '=' ? pack([90, 82, 112]) : pack(i === 1 && j === 1 ? [255, 252, 224] : [250, 178, 40]));

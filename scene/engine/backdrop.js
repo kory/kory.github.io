@@ -272,11 +272,15 @@ void main() {
   DEPTH = depthOf(DEEP, vec2(SLIDE, 0), folk ? ${1 + BLOOM * 8} : v);
 }`,
   `${INTHEWIND}
-uniform sampler2D SPARE; uniform int FOOTROW; uniform ivec2 FROM; flat out int PAINT;
+uniform sampler2D SPARE; uniform int FOOTROW, SPAREAT, SPARECELL; uniform ivec2 FROM; flat out int PAINT;
 void main() {
   PAINT = int(DOT.w); vec2 at = vec2(FROM) + inTheWind(); dotAt_(at);
   // a leaf or a twig that hides something worth seeing (inview.js) may have to go for a while. Always the same ones first
-  if (leaf() || texelFetch(JOINTS, ivec2(int(DOT.x), 1), 0).x < 1.) { vec4 spare = texelFetch(SPARE, ivec2(clamp(int(at.x), 0, VIEW.x - 1), 0), 0); if (spare.r > 0. && float(FOOTROW) > spare.a && cell(gl_VertexID & 255, gl_VertexID >> 8) < spare.r * smoothstep(-7., 9., at.y - spare.g) * (1. - smoothstep(-5., 11., at.y - spare.b))) gl_Position = vec4(2, 2, 0, 1); }
+  if (leaf() || texelFetch(JOINTS, ivec2(int(DOT.x), 1), 0).x < 1.) {
+    vec2 q = vec2(at.x + float(SPAREAT), at.y) / float(SPARECELL) - .5, f = fract(q); ivec2 i = ivec2(floor(q)), most = textureSize(SPARE, 0) - 1; vec4 open = vec4(0);
+    for (int n = 0; n < 4; n++) open[n] = texelFetch(SPARE, clamp(i + ivec2(n & 1, n >> 1), ivec2(0), most), 0).r;
+    float gone = mix(mix(open.x, open.y, f.x), mix(open.z, open.w, f.x), f.y), foot = texelFetch(SPARE, clamp(ivec2(q + .5), ivec2(0), most), 0).g * 510.;
+    if (gone > 0. && float(FOOTROW) > foot && cell(gl_VertexID & 255, gl_VertexID >> 8) < gone) gl_Position = vec4(2, 2, 0, 1); }
 }`,
 );
 function drawTree(T, shift, t) {
@@ -304,6 +308,8 @@ function treeAt(T, X, Y, shift, t) {
   using(TREE, {
     JOINTS: T.sheet,
     SPARE: VIEW.sheet,
+    SPAREAT: VIEW.at,
+    SPARECELL: CELL,
     FOOTROW: Y,
     T: airTime(t),
     WIND: wind(T.x, t),

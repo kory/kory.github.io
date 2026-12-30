@@ -44,14 +44,8 @@ gag('greysky', {
 });
 const ARK = ['ANY MORE AND YOU WILL NEED AN ARK.', 'THIS IS THE MAXIMUM. EVEN FOR SEATTLE.', 'RATE LIMIT REACHED.'];
 hintAt('sunbreak', 1, `SEE THAT HOLE IN THE CLOUDS? ${TAP} IT.`, {first: 0, again: true});
-hintAt('cloud', 1, `SEATTLE TIP: ${TAP} A CLOUD.`);
 clicks({
   sailor: lines('FLOATING POINT, AT LAST.', 'I HAVE TRAINED FOR THIS IN A BIRDBATH.', 'QUACK. STREAMING NOW.', 'WHICH WAY TO THE SOUND?'),
-  cloud({n}) {
-    if (raining(clock)) return; if (dryGagOn() || engaged(['sky'])) { takeTurns(n, ['IN A MINUTE. THERE IS A SHOW ON.', 'I DO NOT RAIN ON PARADES.'], 0, 'waits'); return; }
-    DRIZZLE.at = clock;
-    DRIZZLE.began = clock; DRIZZLE.pours = Math.random() < RARELY; DRIZZLE.told = false; DRIZZLE.stay = DRIZZLE.pours ? 80 : 50; say(DRIZZLE.pours ? 'OH, THIS ONE IS A BIG ONE.' : 'DRIP. DROP.', n); if (!showtime()) { const joke = freshPick(FORECASTS); Object.assign(DRIZZLE, {joke: FORECASTS.indexOf(joke), joked: clock}); byThemselves(joke()); }
-  },
 });
 sighting('weather', {title: 'SEATTLE WEATHER', about: 'You made it rain, or it did that all by itself.', clue: `SEATTLE TIP: ${TAP} A CLOUD.`, kinds: {rain: ['DRIP. DROP.', 'Just rain.', `${TAP} A CLOUD.`], flood: ['BUFFER OVERFLOW', 'So much rain that the street is under water.', `NOT ENOUGH RAIN? ${TAP} THE GRAY SKY TWICE.`]}, on: () => raining(clock), kind: () => WEATHER.flood > .5 ? 'flood' : raining(clock) === 1 && WEATHER.rain > .9 ? 'rain' : null});
 gag('sunbreak', {
@@ -61,3 +55,10 @@ gag('sunbreak', {
 sighting('sailor', {minor: true, title: 'RUBBER DUCK DEBUGGING', about: 'A rubber duck floats down the flooded street.', clue: 'WATCH THE STREET WHEN IT IS FLOODED.', on: () => visible(zoneOf('sailor'))});
 sighting('soaked', {minor: true, title: 'FULL BATCH', about: 'A car drives through the flood and soaks somebody on the sidewalk.', clue: 'DO NOT WALK BESIDE A FLOODED STREET.', on: () => DRIZZLE.wet - clock > 10.5});
 sighting('forecast', {minor: true, title: 'I PREDICTED THIS', about: 'Everybody has something to say when it starts to rain.', clue: 'MAKE IT RAIN, AND LISTEN.', kinds: {everyone: ['SAME.', 'Somebody predicted the rain. So did everybody else.'], line: ['RETURN RAIN', "Kory's weather model always says rain. It is usually right."], called: ['LOOK AT MY ACCURACY', 'Somebody predicts rain every single day.'], app: ['TRAINED IN CALIFORNIA', 'The weather app promised sun.']}, on: () => clock - DRIZZLE.joked > 1.5 && clock - DRIZZLE.joked < 4, kind: () => ['everyone', 'line', 'called', 'app'][DRIZZLE.joke]});
+gag('cloud', {
+  where: ['sky'], waits: () => GAGS.find(g => g.dry && g.on?.()), busy: ['IN A MINUTE. THERE IS A SHOW ON.', 'I DO NOT RAIN ON PARADES.'], on: () => !!raining(clock), hint: `SEATTLE TIP: ${TAP} A CLOUD.`,
+  start({n}) {
+    Object.assign(DRIZZLE, {at: clock, began: clock, pours: Math.random() < RARELY, told: false}); DRIZZLE.stay = DRIZZLE.pours ? 80 : 50; say(DRIZZLE.pours ? 'OH, THIS ONE IS A BIG ONE.' : 'DRIP. DROP.', n);
+    if (!showtime()) { const joke = freshPick(FORECASTS); Object.assign(DRIZZLE, {joke: FORECASTS.indexOf(joke), joked: clock}); byThemselves(joke()); }
+  },
+});

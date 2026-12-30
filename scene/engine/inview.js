@@ -1,57 +1,49 @@
 /* ---------- can you see it? What happens on the road happens behind trees and parked cars. So whatever stops there stops where it is open, and where leaves are in the way they thin out for a while ---------- */
 // notice(x0, x1, top, foot): something worth seeing is there just now, from this column of the screen to that one, down from the row top, standing on the row foot.
 // Vehicles and people (place, shadows.js) say so by themselves, but only while a gag is running (staged, stage.js). At any other time a tree is a tree, and whoever is behind it is behind it
-const NOTICED = [], SOFT = 26, THINNEST = .94; // SOFT: how gently it begins to either side, at the most: less for somebody on foot than for a truck. THINNEST: how many of the leaves go, at the most
+const NOTICED = [], CELL = 4, THINNEST = .985; // CELL: how many dots the map below is coarse. THINNEST: how many of the leaves go, at the most
 const notice = (x0, x1, top, foot) => {
   if (x1 > 0 && x0 < W) NOTICED.push([x0, x1, top, foot]);
 };
-// for every column of the street: how thin the leaves are, between which rows, and how far away that is which they make way for. In the world, so that it stays put when the view slides
-const VIEW = { from: 0, wide: 0, all: null, sheet: null, last: 0, busy: false };
+// a coarse map of the street: how thin the leaves are in every spot (open), and how far away that is which they make way for (foot): a tree that stands further away than that isn't in the way. In the world, so that it stays put when the view slides
+const VIEW = { from: 0, cols: 0, rows: 0, sheet: null, last: 0, busy: false, at: 0 };
 function makeWay(t) { // once a frame, from what the last one saw
-  const { M } = lookingAt(), v = VIEW, dt = clamp(t - v.last, 0, .1);
+  const M = Math.round(lookingAt().M), v = VIEW, dt = clamp(t - v.last, 0, .1), tall = Math.ceil(H / CELL) + 1;
   v.last = t;
-  if (!v.all) {
-    Object.assign(v, {
-      from: SCENE.left - 200,
-      wide: SCENE.wide + 400,
-      all: new Float32Array((SCENE.wide + 400) * 4),
-      goal: new Float32Array(SCENE.wide + 400),
-    });
-  }
-  if (!v.sheet || v.sheet.w !== W) {
+  if (v.rows !== tall) {
     if (v.sheet) MADE.splice(MADE.indexOf(v.sheet), 1);
-    v.sheet = texture('numbers', W, 1, new Float32Array(W * 4));
+    const cols = Math.ceil((SCENE.wide + 400) / CELL), all = () => new Float32Array(cols * tall);
+    Object.assign(v, { from: SCENE.left - 200, cols, rows: tall, open: all(), goal: all(), foot: all() });
+    v.sheet = texture('colour', cols, tall, new Uint8Array(cols * tall * 4));
   }
+  v.at = M - v.from;
   if (!NOTICED.length && !v.busy) return;
-  const { all, goal, wide } = v, first = Math.round(M) - v.from;
+  const { open, goal, foot, cols, rows, sheet } = v;
   goal.fill(0);
-  // top, foot: from where to where there is something to see. nearest: a tree that stands further away than that isn't in the way
-  // It is a round hole, not a window: high in the middle, and lower and lower to both sides
-  for (const [x0, x1, top, foot] of NOTICED) {
-    const middle_ = (x0 + x1) / 2,
-      soft = clamp(8 + (x1 - x0) / 4, 13, SOFT),
-      half = (x1 - x0) / 2 + soft,
-      high = (foot - top) / 2 + 5;
-    for (let x = Math.floor(middle_ - half); x < middle_ + half; x++) {
-      const i = x + first, u = Math.abs(x - middle_) / half, much = smooth(0, 1, (1 - u) * half / soft), k = i * 4;
-      if (i < 0 || i >= wide || much <= 0) continue;
-      const round = Math.cbrt(1 - u ** 3) * high, from = (top + foot) / 2 - round, to = (top + foot) / 2 + round;
-      const fresh = all[k] < .05 && !goal[i];
-      goal[i] = Math.max(goal[i], much);
-      all[k + 1] = fresh ? from : Math.min(all[k + 1] + dt * 12, from);
-      all[k + 2] = fresh ? to : Math.max(all[k + 2] - dt * 12, to);
-      all[k + 3] = fresh ? foot : Math.min(all[k + 3] + dt * 12, foot);
+  // round holes, wide enough to see somebody coming, and most of all open over their heads. They fade into the leaves around them
+  for (const [x0, x1, top, row] of NOTICED) {
+    const x = (x0 + x1) / 2 + v.at, y = (top + row) / 2 - 5, wide = (x1 - x0) * .6 + 30, high = (row - top) / 2 + 21;
+    for (let j = Math.max(0, Math.floor((y - high) / CELL)); j < Math.min(rows, (y + high) / CELL); j++) {
+      for (let i = Math.max(0, Math.floor((x - wide) / CELL)); i < Math.min(cols, (x + wide) / CELL); i++) {
+        const u = Math.abs((i + .5) * CELL - x) / wide, w = Math.abs((j + .5) * CELL - y) / high;
+        const much = 1 - smooth(.5, 1, Math.cbrt(u ** 3 + w ** 3)), k = j * cols + i;
+        if (much <= 0) continue;
+        foot[k] = goal[k] || open[k] > .05 ? Math.min(foot[k], row) : row;
+        goal[k] = Math.max(goal[k], much);
+      }
     }
   }
   NOTICED.length = 0;
   v.busy = false;
-  for (let i = 0; i < wide; i++) { // about a second to open, and a little longer to close: nothing ever blinks
-    const was = all[i * 4], to = goal[i] * THINNEST;
-    all[i * 4] = was < to ? Math.min(to, was + dt * .9) : Math.max(to, was - dt * .6);
-    if (all[i * 4] > 0) v.busy = true;
+  for (let k = 0; k < open.length; k++) { // half a second to open, or somebody who walks would be gone again, and longer to close: nothing ever blinks
+    const was = open[k], to = goal[k];
+    if (!was && !to) continue;
+    open[k] = was < to ? Math.min(to, was + dt * 2) : Math.max(to, was - dt * .6);
+    if (open[k] > 0) v.busy = true;
+    sheet.data[k * 4] = open[k] * THINNEST * 255;
+    sheet.data[k * 4 + 1] = foot[k] / 2;
   }
-  v.sheet.data = Float32Array.from({ length: W * 4 }, (_, k) => all[clamp(first + (k >> 2), 0, wide - 1) * 4 + (k & 3)]);
-  v.sheet.fresh = true;
+  sheet.fresh = true;
 }
 // how much of a vehicle this long would be hidden, if it stood there on the road: 0 all of it can be seen, 1 nothing. at: its left end, in the world. Only what is parked in front of it counts: leaves make way
 function hiddenAt(at, long) {

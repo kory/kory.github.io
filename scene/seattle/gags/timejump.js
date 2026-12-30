@@ -83,7 +83,7 @@ onto('light', sepia, -2);
 gag('delorean', { 
   title: 'GREAT SCOTT', about: 'The DeLorean takes off through time, and the whole street spends a while in the 1920s.', kind: () => playing(JUMP) ? '' : null,
   dry: true, soaked: 'NOT WITHOUT LIGHTNING.',
-  hint: `${TAP} THE DELOREAN 3 TIMES. BRING A HAT.`, hinted: {first: 3}, clicks: 3, on: () => JUMP.asked || playing(JUMP), during: ({n}) => say(JUMP.asked ? 'HOLD ON. PEDESTRIANS.' : 'VWOOOP!', n), busy: 'ONE DISASTER AT A TIME. ASK AGAIN SOON.',
+  hint: `${TAP} THE DELOREAN 3 TIMES. BRING A HAT.`, hinted: {first: 3}, clicks: 3, on: () => JUMP.asked || playing(JUMP), during: ({n}) => say(JUMP.asked ? 'HOLD ON. PEDESTRIANS.' : 'VWOOOP!', n), busy: ['ONE DISASTER AT A TIME.', 'I HAVE A TIME MACHINE. I CAN WAIT.', 'NOT YET. OR ALREADY. HARD TO SAY.'],
   before: [({n}) => { if (flip(GULLWING)) takeTurns(n, ["WHERE WE'RE GOING, WE DON'T NEED ROADMAPS.", '1.21 GIGAFLOPS!', 'GREAT SCOTT! IT SHIPPED ON TIME.'], .8); else say('VWOOOP!', n); }],
   start({n}) { if (GULLWING.open) flip(GULLWING); JUMP.asked = clock; JUMP.honked = false; IN_THE_WAY.at = -99; summon(TIMECAR); say('88 MILES PER HOUR. HOLD MY COFFEE.', n); },
 });

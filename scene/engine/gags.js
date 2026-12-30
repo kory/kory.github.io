@@ -7,9 +7,10 @@
      before: ['HM.', 'I SAID HM.'],  what it says until then, click by click; the last one repeats
      on: () => playing(JUMP),        is it on right now?
      during: 'VWOOOP!',              what it says while it is
-     busy: 'NOT NOW.',               what it says while another gag is on in the same place. Such a click counts, but it never is the last one. Otherwise SCENE.busy
+     busy: 'NOT NOW.',               what it says when it would begin now, but another gag is on in the same place. Otherwise SCENE.busy
      where: ['water'],               its places in the picture, out of SCENE.places. It only has to wait for a gag that shares one of them. Everywhere if left out
      anytime: true,                  waits for nobody
+     waits: () => ...,               something else that has to be over first, wherever it is: that gag
      rides: CONVOY,                  it is part of something that was sent for, so that isn't somebody else
      when: (e) => ..., otherwise,    only then is it a gag at all, and what to say if not
      always(e) {...},                goes with every click: feathers, sparks
@@ -85,6 +86,39 @@ const remark = (words, e) => {
 };
 const drawn = (clicks) =>
   typeof clicks === 'function' ? clicks() : Array.isArray(clicks) ? Math.floor(rnd(clicks[0], clicks[1] + 1)) : clicks;
+// It would happen, but something else is on. Whoever was clicked says so on grey paper with an hourglass (sparks.js), and what they are waiting for. As soon as it is over they glint, and say that it is their turn now
+const TOWAIT = new Map();
+const heldUp = (g, e, words, by) => {
+  remark(words, e);
+  const b = sayings.findLast((b) => b.name === e.n && b.text && b.t0 <= clock + .01);
+  if (b) {
+    const plain = b.lines.length;
+    Object.assign(b, {
+      golden: null,
+      waits: true,
+      plain,
+      lines: [...b.lines, ...wrap('WAITING FOR: ' + by)],
+      life: b.life + 1.5,
+    });
+  }
+  TOWAIT.set(e.n, { g, since: clock });
+};
+// which gag is it that is on there? One that has not been seen yet keeps its name to itself
+const onNow = (g) => {
+  const o = GAGS.find((o) => o !== g && o.title && o.start && !o.minor && !o.anytime && o.on() && meets(o.where, g.where));
+  return o && seenIn(o).length ? o.title : 'MY TURN';
+};
+function whoseTurn(t) { // once a frame
+  for (const [n, { g, since }] of TOWAIT) {
+    if (g.on?.() || t - since > 150) TOWAIT.delete(n);
+    if (t - since < 2 || g.dry && HOMETIME.rain || g.waits?.() || !g.anytime && engaged(g.where, g.rides)) continue;
+    TOWAIT.delete(n);
+    const z = zoneOf(n);
+    if (!visible(z)) continue;
+    idly(nextLine(SCENE.ready, 'ready'), n, true);
+    for (const wait of [.1, 1.2, 2.3]) sparkle(middle(z), z.y0 + 3, 9, [8, 18], [.7, 1.2], undefined, wait);
+  }
+}
 // dry: it needs fair weather, so it doesn't begin in the rain (soaked: what is said instead), and as long as it is on, it can't begin to rain (dryGagOn)
 const GAGS = [], dryGagOn = () => GAGS.some((g) => g.dry && g.on?.());
 const gag = (names, how) => {
@@ -100,17 +134,17 @@ const gag = (names, how) => {
     return;
   }
   const click = (e) => {
-    if (g.dry && HOMETIME.rain) return remark(g.soaked ?? SCENE.soaked, e);
+    if (g.dry && HOMETIME.rain) return heldUp(g, e, g.soaked ?? SCENE.soaked, 'BETTER WEATHER');
     if (g.when && !g.when(e)) return remark(g.otherwise, e);
     g.always?.(e);
     if (g.on?.()) return remark(g.during, e);
     if (g.joins?.(e)) return begin(g.joinIn, e);
+    const first = g.waits?.();
+    if (first) return heldUp(g, e, g.busy ?? SCENE.busy, seenIn(first).length ? first.title : 'MY TURN');
     const taken = !g.anytime && engaged(g.where, g.rides), // somebody else is on, in the same place
       count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks) };
-    if (taken) { // no click is lost, but the last one has to wait for its turn
-      count.n = Math.min(count.n + 1, count.of - 1);
-      return closer(count, () => remark(g.busy ?? SCENE.busy, e));
-    }
+    // it builds up as usual, whatever else is on. Only the last click has to wait for its turn
+    if (taken && count.n + 1 >= count.of) return heldUp(g, e, g.busy ?? SCENE.busy, onNow(g));
     if (++count.n >= count.of) {
       if (begin(g.start, e, count.of > 1 ? count.gold || 0 : 1) !== false) {
         delete g.counts[g.apart ? e.n : ''];
