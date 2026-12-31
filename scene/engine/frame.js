@@ -6,7 +6,7 @@ const lookingAt = () => {
 };
 function render(t) {
   if (!gl || gl.isContextLost()) return;
-  const view = lookingAt();
+  const view = { ...lookingAt(), living: livingTime(t) }; // living: the time for whoever is alive (draw.js)
   night(t);
   weather(t);
   lookUp(t, view.L);

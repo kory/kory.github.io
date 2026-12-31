@@ -26,18 +26,22 @@ const partyOn = () => clock - party < 14,
     hop = 0;
     inStep = false;
   };
-// and whoever is alive can bow (deep: how far, 0 to 1; x: before whom, in the world, for the trees). Everybody turns to face that spot (back: this one had to turn round for it), and people bend at the hip. An animal dips its front, and a whole group in one drawing, seen from the front, lowers its heads (low).
+// and whoever is alive can bow (deep: how far, 0 to 1; x: before whom, in the world, for the trees). Everybody turns to face that spot (back: this one had to turn round for it), and people bend at the hip. An animal tips forward over its front feet, and a whole group in one drawing, seen from the front, lowers its heads (low).
 // Trees do it with the joints they have for the wind (wind, weather.js). Alive is whatever is a figure (figures.js) or a creature (sprites.js). together: whatever is drawn in there bows as one, by the first drawing in it that is alive: a man and his phone, say
 const BOW = { deep: 0, x: 0 }, bowing = () => BOW.deep > .01;
 // and nobody moves while they bow: time stands still for whoever is alive (livingTime: what the scene draws them with). Afterwards theirs runs a little faster until it has caught up, or at once when something new begins. held: the show with the bow in it is still on
-const STILL = { lag: 0, seen: 0, held: false };
+const STILL = { lag: 0, seen: 0, held: false, at: null };
 const livingTime = (t) => {
   const s = STILL, dt = clamp(t - s.seen, 0, .2);
   s.seen = t;
   if (bowing()) {
-    s.lag += dt;
+    s.at ??= t - dt - s.lag; // always exactly the same moment, or whoever has just come down would be up in the air again
+    s.lag = t - s.at;
     s.held = true;
-  } else if (s.lag) {
+    return s.at;
+  }
+  s.at = null;
+  if (s.lag) {
     s.held &&= engaged();
     s.lag = !s.held && engaged() ? 0 : Math.max(0, s.lag - dt * .5);
   }
@@ -62,6 +66,12 @@ const together = (draw) => {
     draw();
     bent = null;
   },
+  // from where to where it stands on the ground: the two rows right above its foot
+  standsOn = (p) =>
+    p.stands_ ||= (() => {
+      const us = Array.from({ length: p.w }, (_, u) => u).filter((u) => [1, 2].some((k) => p.d[(p.oy - k) * p.w + u]));
+      return us.length ? [us[0], us[us.length - 1]] : [p.ox, p.ox];
+    })(),
   bowOf = (p, x, y, d) => {
     if (!p.alive) return null;
     const [a, b, top] = inked(p),
@@ -69,7 +79,9 @@ const together = (draw) => {
       tall = p.oy - top,
       hip = tall > wide * 1.2,
       group = wide > 50,
-      front = b - wide * .17;
+      [heel, toe] = standsOn(p),
+      planted = toe - heel < wide * .55, // a bird: its feet stay where they are
+      front = planted ? (heel + toe) / 2 : toe;
     const back = !group && !mirror && (BOW.x - lookingAt().M < x) !== d < 0;
     if (back) d = -d;
     const turn = group ? 0 : d * BOW.deep * (hip ? 1.15 : Math.min(.45, 9 / wide));
@@ -78,12 +90,12 @@ const together = (draw) => {
       d,
       back,
       px: hip ? x : d > 0 ? x - p.ox + front : x + p.ox - front,
-      py: y - (hip ? tall * .46 : group ? tall * .2 : 0),
+      py: y - (hip ? tall * .46 : group ? tall * .2 : planted ? 2 : 0),
       turn,
       c: Math.cos(turn),
       s: Math.sin(turn),
       low: group ? 1 - .42 * BOW.deep : 1,
-      whole: !hip && !group,
+      whole: !hip && !group && !planted,
     };
   };
 // K: how far it turns (cosine, sine), and around which dot of the drawing. Only what is above that turns, unless all of it does (L: 32). Otherwise L says how low it goes, out of 16

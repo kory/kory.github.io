@@ -25,6 +25,11 @@ onto('houses', (t, L) => {
   spotAt('cross', L, STEEPLE.x + 13, STEEPLE.y - ROOFCROSS.high - 3, STEEPLE.x + 30, STEEPLE.y + 2);
   const k = glory(t); if (k) { const [x, y] = spotOfHis(t); light(x, y - 20, 420, HEAVENLY, 1.5 * k, 250 + oy); }
 });
+// once he is out of sight, somebody on the street says what the centurion said
+onto('light', t => {
+  if (SAVIOR.left === SAVIOR.at || !playing(SAVIOR, t) || t - SAVIOR.at < RISES + 4) return; SAVIOR.left = SAVIOR.at;
+  const near = ZONES.filter(z => /^(person\d+|monger|patio0)$/.test(z.name) && onScreen(middle(z), -30) && visible(z)), who = near.find(z => /^person\d+0$/.test(z.name) && onScreen(middle(z), -60)) || near[0]; say('TRULY, HE WAS THE SON OF GOD.', who ? who.name : 'kory');
+});
 onto('light', t => {                                 // after all the other light, so nothing dims him
   const k = glory(t); if (!k) return; const [x, y] = spotOfHis(t), a = t - SAVIOR.at, was = BOW.deep; BOW.deep = 0;
   wash(HEAVENWASH, {AT0: [x, y - 34], T: t, K: k}); const ring = pack([255, 226, 110]);

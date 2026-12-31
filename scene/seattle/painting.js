@@ -1,7 +1,7 @@
 /* ---------- one frame, back to front. L, M and N: the world x of the left edge, for the sky, the street and our garden ---------- */
 // everything far or slow: sky, mountains, water, houses, windows. The places where gags can add something are the ones named in drawOnto
 const LANTERNOFF = drawing(6, 9, 0, 0, p => p.box(0, 0, 6, 9, SLATE, (x, y) => 1 + (x + y & 1)));
-function paintFar(t, {L, M, midShift}) {
+function paintFar(t, {L, M, midShift, living: s}) {
   const shore = HORIZON + oy - 1; spotAt('peaks', 0, 0, HORIZON - 46, W, HORIZON - 8);
   paintSky(t, L); dreamSky(t); nightSky(t, L, () => northernLights(t, L)); theSun(t, L); if (playing(dream, t)) theSun(t, L, 74); const star = firstStar(t, L); drawOnto('behindRange', t, L); theRange(L); drawOnto('mountains', t, L);
   drawClouds(t, L); paintWater(t, L, shore); sunOnWater(t, L, shore); moonOnWater(t, L, shore, starX() - L); auroraOnWater(t, L, shore); farShore(L, shore);
@@ -10,10 +10,10 @@ function paintFar(t, {L, M, midShift}) {
   for (const z of ZONES) z.behind = M;                // so far it has all been behind the houses, and a click on a house is not a click on the boat
   drawOnto('trees', t, M); LIGHTS.forEach(({0: x0, 1: y0, 2: x1, 3: y1, gone}, i) => { if (!gone) spotAt('window' + i, M, x0 - 1, y0 - 1, x1, y1); }); FLEET.forEach(c => spotAt('car' + c.id, M, c.x, c.y - c.h, c.x + c.w, c.y));
   layer(mid, midShift, t); for (const c of FLEET) parkedShade(c, M);
-  lamps(t, M); ages(t, () => indoors(t - STILL.lag, M)); chevyGarage(t, M); drawOnto('houses', t, M); gulls(t - STILL.lag, M);
+  lamps(t, M); ages(t, () => indoors(s, M)); chevyGarage(t, M); drawOnto('houses', t, M); gulls(s, M);
 }
 // and everything that stands on the street and in our garden, or moves about there. In what order it is said here makes no difference: the engine paints it from the furthest to the nearest (inDepth, gpu.js)
-function paintNear(t, view) { const s = livingTime(t); inDepth(() => theStreet(t, s, view)); oy -= NARROW; layer(near, view.nearShift, t); inDepth(() => theGarden(t, s, view)); }   // s: the time for whoever is alive
+function paintNear(t, view) { const s = view.living; inDepth(() => theStreet(t, s, view)); oy -= NARROW; layer(near, view.nearShift, t); inDepth(() => theGarden(t, s, view)); }   // s: the time for whoever is alive
 function theStreet(t, s, {M, N, midShift, nearShift}) {
   // across the street
   paperclips(t, oy, FAR); flags(t, M); eagle(s, M); doors(t, M); drawOnto('lawn', s, M); walkers(0, t, M); const unlit = parkedInks(); drawOnto('farPavement', s, M); drawOnto('verge', s, M);
