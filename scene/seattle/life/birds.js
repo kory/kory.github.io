@@ -1,9 +1,10 @@
 /* ---------- two regulars at the birdbath: a robin and a bluebird ---------- */
 const BIRDS = [{x: -3, y: 1, c: K.BROWN, b: K.RED, d: -1, bath: 1}, {x: 11, y: -1, c: K.DENIM, b: K.TAN, d: -1}];
-const bird = sheet(20, 20, 10, 16, (p, i, f) => {                                // 0 look about, 1 bob down for a drink, 2 and 3 wings up and down
+const birdArt = sheet(20, 20, 10, 16, (p, i, f) => {                                // 0 look about, 1 bob down for a drink, 2 and 3 wings up and down
   const o = BIRDS[i], dip = f === 1 ? 2.4 : 0; p.tube(-2.6, -3.6, -6, -4.6 - dip * .5, 1.2, .8, o.c, 3); p.ell(0, -3.6, 3.4, 2.7, o.c, 5); p.ell(1.4, -2.9, 2.2, 2, o.b, 5.6); p.ell(3, -6.6 + dip * 1.4, 2.2, 2.1, o.c, 5.4);
   p.put(3.6, -7 + dip * 1.4, K.INK, 0); p.box(5, -6.6 + dip * 1.4, 7, -5.6 + dip * 1.4, K.GOLD, 6); if (f === 2) p.tube(-.5, -4.6, -3, -10, 1.5, 1, o.c, 6); else if (f === 3) p.tube(-.5, -4, -4, -1, 1.5, 1, o.c, 3); else p.tube(.6, -4, -3, -3, 1.1, .8, o.c, 3); if (!o.bath) for (const x of [-.5, 1.5]) p.put(x, -1, K.INK, 2);
 });
+const bird = (i, f) => f < 2 ? living(birdArt(i, f)) : birdArt(i, f);
 const TREETOPS = [[314, 328], [355, 332], [240, 287], [304, 286], [381, 346], [368, 351]];     // blossoms, maple, and the birdhouse roof
 BIRDS.forEach(b => { b.home = [410 + b.x, 387 + b.y]; b.from = b.to = b.home; b.at = -99; b.trip = 1; });
 const whereIs = (b, t) => { const k = clamp((t - b.at) / b.trip), e = smooth(0, 1, k); return {k, x: lerp(b.from[0], b.to[0], e), y: lerp(b.from[1], b.to[1], e) - arch(k) * Math.min(34, 8 + Math.abs(b.to[0] - b.from[0]) * .2)}; };
@@ -23,11 +24,12 @@ const drawGull = (p, f, fly) => {
   const hy = call ? -9.4 : -8.4; p.tube(3, -5.4, 3.6, hy + 1, 1.7, 1.5, K.SNOW, 6); p.ell(3.8, hy, 2, 1.9, K.SNOW, 6.4); if (look) { p.put(3, hy, K.INK, 1); p.box(0, hy, 2, hy + 1, K.GOLD, 6); } else { p.put(4, hy - .4, K.INK, 1); p.box(5, hy - (call ? 1 : 0), 8, hy + (call ? 0 : 1), K.GOLD, 6); if (call) p.box(5, hy + 1, 7, hy + 2, K.GOLD, 5); }
 };
 // the crow is the same bird in black, a little heavier in the beak, with the moon along its back
-const gull = sheet(28, 24, 14, 18, (p, f, fly, crow) => {
+const gullArt = sheet(28, 24, 14, 18, (p, f, fly, crow) => {
   drawGull(p, f, fly); if (!crow) return; const eye = [], beak = []; for (let y = -18; y < 6; y++) for (let x = -14; x < 14; x++) { const v = p.at(x, y); if (!v) continue; const m = v - 1 >> 3; if (m === K.GOLD) beak.push([x, y]); else if (m === K.INK && x > 1) eye.push([x, y]); p.put(x, y, K.INK, m === K.GREY ? 1 : 0); }
   if (!fly || f !== 1) for (const [x, y] of beak) if (y < -3) { p.put(x, y, K.GREY, 3); if (!p.at(x, y + 1)) p.put(x, y + 1, K.INK, 0); }
   for (let x = -14; x < 14; x++) for (let y = -18; y < 5; y++) if (p.at(x, y)) { if (y < -2) p.put(x, y, K.GREY, x > 1 ? 6 : 4); break; } for (const [x, y] of eye.slice(0, 1)) p.put(x, y, K.GLOW, 7);
 });
+const gull = (f, fly, crow) => fly ? gullArt(f, fly, crow) : living(gullArt(f, fly, crow));   // up in the air nobody bows
 function gulls(t, L) {
   GULLS.forEach((g, i) => { const leg = g.sit + HOP, u = t + g.skip, n = Math.floor(u / leg), q = u - n * leg, at = k => g.spots[mod(k, g.spots.length)], [x0, y0] = at(n), [x1, y1] = at(n + 1); let X = x0, Y = y0, d = at(n)[0] < at(n - 1)[0] ? -1 : 1, fly = q > g.sit, f = 0;
     if (fly) { const k = (q - g.sit) / HOP, e = smooth(0, 1, k); X = lerp(x0, x1, e); Y = lerp(y0, y1, e) - arch(k) * 26; d = Math.sign(x1 - x0); f = k > .55 && k < .82 ? 3 : Math.floor(t * 8 + i) & 3; } else { const r = (t + i * 3) % 5; f = ago('gull' + i) < 1 || r < .5 ? 2 : r > 3 && r < 3.9 ? 1 : 0; }

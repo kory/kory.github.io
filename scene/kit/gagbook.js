@@ -3,18 +3,18 @@
   const el = (tag, how, ...inside) => { const e = Object.assign(document.createElement(tag), how); e.append(...inside); return e; };
   const all = () => GAGS.filter(g => g.title), secret = '? ? ?';
   const button = el('button', {type: 'button', className: 'tally'}), count = el('p'), lists = [el('ul'), el('ul', {className: 'mini'})], shut = el('button', {type: 'button', textContent: 'Close'}), again = el('button', {type: 'button', className: 'again'});
-  // a name says what it was if you point at it, or tap it. A row of question marks has a light bulb: click it for a hint. The bulb stays on for as long as the book remembers that
+  // a name says what it was if you point at it, or tap it. A row of question marks has a light bulb: click it for a hint. The bulb stays on for as long as the book remembers that, also once it has been found
   const about = el('p', {className: 'about', id: 'gagabout', hidden: true}), hinted = new Set(), used = el('span', {className: 'used'}), parts = ['Large', 'Mini'].map(name => [name, el('small')]);
   const lamp_ = () => { const s = 'http://www.w3.org/2000/svg', v = document.createElementNS(s, 'svg'); v.setAttribute('viewBox', '0 0 5 7'); v.setAttribute('aria-hidden', 'true'); for (const [dot, c] of [['#', '#fab228'], ['=', '#5a5270']]) { const p = document.createElementNS(s, 'path'); p.setAttribute('fill', c); p.setAttribute('d', BULB.flatMap((row, y) => [...row].map((d, x) => d === dot ? `M${x} ${y}h1v1h-1z` : '')).join('')); v.append(p); } return v; };
-  const known = (text, what) => { const b = el('button', {type: 'button', className: 'known', textContent: text}); b.dataset.about = what; b.setAttribute('aria-describedby', 'gagabout'); return b; };
+  const known = (text, what, key) => { const helped = hintsUsed().includes(key), b = el('button', {type: 'button', className: 'known'}, el('u', {textContent: text}), ...helped ? [lamp_()] : []); b.dataset.about = what + (helped ? ' Found with a hint.' : ''); b.setAttribute('aria-describedby', 'gagabout'); return b; };
   const entry = g => {
     const kinds = kindsOf(g), seen = seenIn(g), li = el('li', {className: seen.length === kinds.length ? 'all' : seen.length ? 'some' : 'none'}), slips = [];
     const unknown = kind => {
       const key = g.name + ' ' + kind, b = el('button', {type: 'button', className: 'ask' + (hintsUsed().includes(key) ? ' lit' : ''), title: 'Hint'}, secret, lamp_()), slip = el('p', {className: 'slip', hidden: !hinted.has(key)}, lamp_(), clueFor(g, kind)); slips.push(slip); b.setAttribute('aria-label', 'Not found yet. Hint'); b.setAttribute('aria-expanded', !slip.hidden);
       b.onclick = () => { slip.hidden = !slip.hidden; hinted[slip.hidden ? 'delete' : 'add'](key); b.classList.add('lit'); if (!hintsUsed().includes(key)) { jotDown('hint', key); tally(); } b.setAttribute('aria-expanded', !slip.hidden); }; return b;
     };
-    li.append(el('strong', {}, seen.length ? known(g.title, g.about) : unknown('')));
-    if (kinds.length > 1) li.append(seen.length ? el('span', {}, ...kinds.flatMap((k, i) => [i ? ' / ' : '', seen.includes(k) ? known(g.kinds[k][0], g.kinds[k][1]) : unknown(k)])) : el('span', {textContent: kinds.length + ' variations'}));
+    li.append(el('strong', {}, seen.length ? known(g.title, g.about, g.name + ' ') : unknown('')));
+    if (kinds.length > 1) li.append(seen.length ? el('span', {}, ...kinds.flatMap((k, i) => [i ? ' / ' : '', seen.includes(k) ? known(g.kinds[k][0], g.kinds[k][1], g.name + ' ' + k) : unknown(k)])) : el('span', {textContent: kinds.length + ' variations'}));
     li.append(...slips); return li;
   };
   const point = e => {                               // the words go right above the name, so that they don't cover its variations. Below it if there is no room

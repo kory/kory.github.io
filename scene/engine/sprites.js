@@ -98,6 +98,12 @@ const sheet = (w, h, ox, oy, draw) => {
   const kept = {};
   return (...how) => kept[how] ||= drawing(w, h, ox, oy, (p) => draw(p, ...how));
 };
+// the same, for somebody who is alive (BOW, draw.js)
+const living = (p) => Object.assign(p, { alive: true }),
+  creature = (...how) => {
+    const art = sheet(...how);
+    return (...pose) => living(art(...pose));
+  };
 const portrait = (w, h, draw) => drawing(w + 10, h, 4, h - 3, draw);
 // two dots for eyes; shut: a blink
 const eyes = (p, xs, y, shut) => {

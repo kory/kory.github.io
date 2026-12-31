@@ -18,9 +18,10 @@ const SHEETS = [],
       draw(q);
       const foot = Math.floor(q.d.findLastIndex((v) => v) / p.w);
       p.upright ||= new Uint16Array(p.d.length);
+      p.stood ||= new Uint16Array(p.d.length);
       q.d.forEach((v, i) => {
         if (v) {
-          p.d[i] = v;
+          p.d[i] = p.stood[i] = v;
           p.upright[i] = foot;
         }
       });
@@ -131,7 +132,7 @@ const removable = (p, box, paint) => {
 };
 // how deep the painted backdrop is, dot by dot, worked out once from the bottom up: the ground lies flat, and whatever is on it stands where the ground below it ends
 function depths(p) {
-  const { w, h, d, lies, stands, bare, ox, upright, open = 0 } = p, out = new Uint16Array(w * h);
+  const { w, h, d, lies, stands, bare, ox, upright, stood, open = 0 } = p, out = new Uint16Array(w * h);
   for (let x = 0; x < w; x++) {
     for (let y = h - 1, foot = 0, hill = 0; y >= 0; y--) { // hill: where the bare land behind everything stands. A house in front of it is another matter
       const i = y * w + x, v = d[i];
@@ -140,7 +141,7 @@ function depths(p) {
         foot = 0;
         continue;
       }
-      if (upright?.[i]) { // painted as something that stands (standing)
+      if (upright?.[i] && stood[i] === v) { // painted as something that stands (standing), and nothing else has been painted over it since
         foot = y; // what shows above it is further back
         out[i] = upright[i] * 2;
         continue;

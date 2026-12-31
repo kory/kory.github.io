@@ -57,7 +57,7 @@ SPECIALS.timber = {stay: 17, start(T) {
 }};
 
 // 4. a random forest: five owls, one vote each
-let OWLISH = null; const PERCHES = [[-.5, .5], [.45, .36], [-.2, .24], [.6, .66], [-.05, .74]], BALLOT = ['SHRUB.', 'BROCCOLI.', 'TALL CAT.', 'BROCCOLI.', 'WHO?'], owl = sheet(16, 18, 7, 15, (p, f) => {   // f: 0 looks at you, 1 head tilted, 2 a blink
+let OWLISH = null; const PERCHES = [[-.5, .5], [.45, .36], [-.2, .24], [.6, .66], [-.05, .74]], BALLOT = ['SHRUB.', 'BROCCOLI.', 'TALL CAT.', 'BROCCOLI.', 'WHO?'], owl = creature(16, 18, 7, 15, (p, f) => {   // f: 0 looks at you, 1 head tilted, 2 a blink
   p.ell(0, -4.6, 4, 4.8, K.BROWN, 5); p.ell(0, -3.6, 2.4, 3.4, K.TAN, 6); for (const [x, y] of [[-1, -5], [1, -4], [0, -2], [-1, -1]]) p.put(x, y, K.BROWN, 3); for (const k of [-1, 1]) { p.ell(k * 3.6, -4.4, 1.2, 3.4, K.BROWN, 3); p.put(k * 2 - (k < 0 ? 1 : 0), 0, K.GOLD, 5); }
   const h = -10, s = f === 1 ? 1 : 0; p.ell(0, h, 4.4, 3.6, K.BROWN, 5.4); p.put(-4, h - 4 + s, K.BROWN, 4); p.put(3, h - 4 - s, K.BROWN, 4); p.put(-4, h - 3, K.BROWN, 4); p.put(3, h - 3, K.BROWN, 4);
   for (const k of [-1, 1]) { const x = k < 0 ? -2 : 2, y = h + (k < 0 ? s : -s); p.ell(x, y, 1.9, 1.9, f === 2 ? K.BROWN : K.GOLD, f === 2 ? 4 : 7); if (f !== 2) p.put(x, y, K.INK, 0); } p.put(0, h + 2, K.GOLD, 4);

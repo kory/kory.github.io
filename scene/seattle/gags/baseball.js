@@ -3,7 +3,7 @@ const TEAM = [{top: K.RED, cap: K.DENIM, x: 472, y: 264}, {top: K.TEAL, cap: K.R
 const ARMS = {ready: [[3, -9, 4, -11], [2, -9, 4, -10]], swing: [[-4, -8, -6, -8], [-3, -8, -6, -7]], through: [[-3, -10, -2, -12], [2, -10, -1, -12]], glove: [[-3, -7, -4, -6], [3, -7, 4, -5]], windup: [[3, -11, 4, -15], [-3, -7, -4, -6]], thrown: [[-4, -9, -7, -9], [3, -7, 4, -5]], reach: [[-3, -12, -4, -16], [3, -7, 4, -5]], oops: [[-4, -11, -3, -14], [4, -11, 3, -14]]};
 const BATS = {ready: [4, -11, 7, -19], swing: [-6, -8, -14, -8], through: [-1, -12, 6, -17], oops: [6, -1, 13, -1]};
 const field = (p, i, X, Y, d, L) => { place(p, X, Y, d, L); zoneAt('baseball' + i, X, Y, 6, 17, 2); };   // one of them, shadow and all
-const player = sheet(32, 26, 16, 23, (p, i, pose, f) => {   // drawn facing left; f moves the feet
+const player = creature(32, 26, 16, 23, (p, i, pose, f) => {   // drawn facing left; f moves the feet
   const {top, cap} = TEAM[i], bat = !i && BATS[pose]; for (const s of [-1, 1]) { const up = f && (f === 1) === (s > 0) ? 1.6 : 0; p.tube(s * 1.4, -5, s * 1.8 - up * .6, -1 - up, 1.2, 1, K.SNOW, 4.6); p.box(s * 1.8 - 2, -1 - up, s * 1.8 + 1, -up, K.INK, 3); }
   p.tube(0, -5.4, 0, -8.6, 2.1, 2.3, top, 5); if (bat) { p.line(...bat, K.TAN, 6); p.line(lerp(bat[0], bat[2], .5), lerp(bat[1], bat[3], .5) - 1, bat[2], bat[3] - 1, K.TAN, 7); }
   p.ell(0, -12.4, 2.9, 2.8, K.SKINA, 5.8, 0, .5); p.ell(.2, -14.6, 3, 1.6, cap, 5); p.box(-5, -14, 0, -13, cap, 3.4); eyes(p, [-2, 1], -12); if (pose === 'oops') p.box(-1, -11, 1, -9, K.RED, 4); else p.box(-1, -10, 1, -9, K.RED, 5);

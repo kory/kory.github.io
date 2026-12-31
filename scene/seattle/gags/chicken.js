@@ -1,5 +1,5 @@
 /* ---------- one chicken, minding her own business on the planting strip across the street. She is patient, up to a point; five pokes, and the whole flock turns up ---------- */
-const HEN = act(11, {x: 378, y: 292}), FLOCK = 64, henArt = sheet(26, 26, 12, 21, (p, f) => {   // facing right, round as an egg, all chest and no neck: 0 standing, 1 pecking, 2 wings up, 3 wings down
+const HEN = act(11, {x: 378, y: 292}), FLOCK = 64, henArt = creature(26, 26, 12, 21, (p, f) => {   // facing right, round as an egg, all chest and no neck: 0 standing, 1 pecking, 2 wings up, 3 wings down
   const air = f > 1, tip = f === 1 ? 3 : 0, ell = (x, y, a, b, q, m = K.SNOW) => p.ell(x, y, a, b, m, q); for (const x of [-2, 1]) if (air) p.line(x, -2, x - 3, 1, K.TAN, 6); else { p.line(x, -2, x, 0, K.TAN, 6); p.box(x, -1, x + 3, 0, K.TAN, 6); }
   for (const [x, y] of [[-8, -11], [-9, -9], [-8, -7]]) p.tube(-4, -6, x, y, 1.8, 1, K.SNOW, 5.6);                                                     // a fan of a tail
   ell(-.6, -6, 5.8, 4.9, 6.2); ell(2.6, -8.6 + tip, 3.9, 4.6, 6.8); ell(3, -11 + tip * 1.6, 3, 2.7, 7);                                              // one round shape from tail to crown
@@ -8,7 +8,7 @@ const HEN = act(11, {x: 378, y: 292}), FLOCK = 64, henArt = sheet(26, 26, 12, 21
   if (f === 2) { p.poly([[-4, -6], [2, -6], [-1, -16], [-4, -15], [-7, -12]], K.SNOW, 5); for (const x of [-5, -2]) p.line(x, -13, x + 2, -8, K.GREY, 4); } else if (f === 3) { p.poly([[-4, -7], [2, -7], [-1, 2], [-4, 2], [-7, -1]], K.SNOW, 4.6); for (const x of [-5, -2]) p.line(x, 0, x + 2, -4, K.GREY, 3); } else { ell(-2, -6, 3.4, 2.6, 4.8); p.line(-5, -5, -2, -4, K.GREY, 4); }
   for (let v = -20; v < 4; v++) for (let u = -11; u < 13; u++) if (!p.at(u, v) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const c = p.at(u + a, v + b); return c && c - 1 >> 3 !== K.INK; })) p.put(u, v, K.INK, 2);   // a dark outline, as is traditional
 });
-const littleHen = sheet(16, 16, 7, 12, (p, f) => {   // the same bird at the size she really is over there: an egg with a comb
+const littleHen = creature(16, 16, 7, 12, (p, f) => {   // the same bird at the size she really is over there: an egg with a comb
   const d = f === 1 ? 2 : 0, row = (y, a, b, q) => p.box(a, y, b, y + 1, K.SNOW, q); for (const u of [-1, 1]) p.put(u, 0, K.TAN, 6);
   row(-1, -2, 2, 4); row(-2, -3, 3, 5); row(-3, -4, 4, 6); row(-4, -4, 4, 6.4); row(-5, -3, 4, 7); p.put(-5, -5, K.SNOW, 6); p.put(-5, -6, K.SNOW, 6.6); p.put(-4, -5, K.SNOW, 5); p.box(0, -8 + d, 4, -4, K.SNOW, 7);
   p.box(0, -9 + d, 3, -8 + d, K.RED, 5); p.put(1, -10 + d, K.RED, 6); p.put(2, -7 + d, K.INK, 0); p.put(4, -7 + d, K.GOLD, 6); p.put(4, -6 + d, K.GOLD, 5); p.put(3, -5 + d, K.RED, 5);

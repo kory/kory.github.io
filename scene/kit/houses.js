@@ -77,3 +77,29 @@ function whiteHouse(p, x, y) {                        // the one behind the gara
 const WISP = brush(`vec2 q = vec2(AT) - ceil(K.x) - vec2(K.w, float(HOW.w) / 256.); if (dot(q, q) >= K.x * K.x || bay(P.x + int(K.z), P.y) >= K.y) discard; paint(C, 6. / 16.); placed(0);`);   // K.z: so that its dots stay put in the world. K.w and the second colour: where between two dots the middle is, across and down
 // speed: how much of its way up it gets in a second. since, until: only what left the chimney between these two moments
 function smokeFrom(x, y, t, L, {c = pack([186, 160, 172]), speed = .07, since = -Infinity, until = Infinity, row = y + 60} = {}) { const grain = mod(-dotAt(-L), 4); behindNearer(() => groundedAt(row + oy, () => stream(t, 13, speed, (q, i) => { const left = t - q / speed; if (left < since || left > until) return; const r = 1 + q * 6, a = Math.ceil(r); const u = x + q * q * 34 * (.7 + wind(x, t) * .6) + Math.sin(q * 7 + i) * 2, v = y + oy - q * 34; WISP(Math.floor(u) - L - a, Math.floor(v) - a, a * 2 + 2, a * 2 + 2, {c, c2: (v - Math.floor(v)) * 256 | 0, k: [r, (1 - q) * .62, grain, u - Math.floor(u)]}); }))); }
+// a brick church from the 1920s, from a photo: a flat front that steps up to a crown in the middle, all of its edges capped with white stone, three stone ornaments, and a big arched window. On its roof stands a cross of neon tubes, red after dark. x, y: the left end, and the top of the crown
+const CHURCHWIDE = 43, ROOFCROSS = {high: 12};
+function church(p, x, y) {
+  const top = u => { const d = Math.abs(u - 21); return y + (d < 3 ? 0 : d < 6 ? 1 : d < 9 ? 2 : d < 14 ? 5 : 8); };
+  for (let u = 0; u < CHURCHWIDE; u++) for (let v = top(u); v < y + 50; v++) { const r = cell(x + u >> 1, v + 40); p.put(x + u, v, r > .8 ? WOOD : r < .1 ? CLAY : BRICK, bricks(x + u, v) + (r > .8 ? 1.4 : 0) + .3); }   // brown brick, with ochre ones here and there
+  for (let u = 0; u < CHURCHWIDE; u++) { const v = top(u); p.put(x + u, v, TRIM, 6.6); p.put(x + u, v + 1, BRICK, 1.2); for (let w = v; w < Math.max(top(u - 1), top(u + 1)) && u > 0 && u < CHURCHWIDE - 1; w++) p.put(x + u, w, TRIM, 5.4); }                                       // white stone on every edge
+  for (const u of [4, 36]) { p.box(x + u, y + 7, x + u + 3, y + 13, TRIM, 5.4); p.put(x + u + 1, y + 6, TRIM, 6.6); p.box(x + u + 1, y + 8, x + u + 2, y + 12, TRIM, 3.4); }
+  p.box(x + 18, y + 3, x + 25, y + 5, TRIM, 6); p.box(x + 20, y + 5, x + 23, y + 9, TRIM, 5.4); p.box(x + 21, y + 5, x + 22, y + 8, TRIM, 3.4);
+  const arch = (half, from, m, q) => { for (let v = from; v < y + 34; v++) { const k = clamp((from + half - v) / half), w = Math.round(half * Math.sqrt(1 - k * k)); p.box(x + 21 - w, v, x + 22 + w, v + 1, m, q); } };
+  arch(8, y + 11, TRIM, 6.4); arch(7, y + 12, TRIM, 3.4); pane(p, x + 15, y + 13, x + 28, y + 33, 2.6); LIGHTS.push([x + 15, y + 13, x + 28, y + 28, .8]); for (let v = y + 13; v < y + 20; v++) { const k = (y + 19 - v) / 6, w = Math.round(6 * Math.sqrt(Math.max(0, 1 - k * k))); for (const d of [-1, 1]) for (let u = w + 1; u < 7; u++) p.put(x + 21 + d * u, v, TRIM, u === w + 1 ? 5.4 : 3.4); }
+  for (const u of [18, 24]) p.box(x + u, y + 14, x + u + 1, y + 33, TRIM, 5); p.box(x + 15, y + 18, x + 28, y + 19, TRIM, 5);   // stone between the panes
+  for (const u of [4, 36]) { p.box(x + u - 1, y + 18, x + u + 3, y + 24, TRIM, 6); p.box(x + u, y + 19, x + u + 2, y + 23, DARK, 3); }
+  p.box(x + 20, y - ROOFCROSS.high, x + 23, y, SLATE, 2.6); p.box(x + 17, y - 9, x + 26, y - 6, SLATE, 2.6); p.box(x + 21, y - ROOFCROSS.high + 1, x + 22, y - 1, TRIM, 5.6); p.box(x + 18, y - 8, x + 25, y - 7, TRIM, 5.6); p.box(x + 20, y - 1, x + 23, y, DARK, 2);   // by day the tubes are only pale glass in a grey frame
+}
+// in the rain it lights up the mist around it, and that is in front of the clouds: draw this once the fog is there
+const neonTubes = (x, y, a) => { fill(x + 20, x + 23, y - ROOFCROSS.high, y - 1, NEONRED, a); fill(x + 17, x + 26, y - 9, y - 6, NEONRED, a); fill(x + 21, x + 22, y - ROOFCROSS.high + 1, y - 1, NEONCORE, a); fill(x + 18, x + 25, y - 8, y - 7, NEONCORE, a); };
+const neonMist = (x, y, on) => { neonTubes(x, y, 9 * on * WEATHER.rain); sheen(x + 21.5, y - 7, 19, 18, NEONRED, 5 * on * WEATHER.rain); };
+// the tubes, once they are on: a steady light, at any hour of the night. foot: the row the church stands in
+const NEONRED = pack([255, 44, 40]), NEONCORE = pack([255, 168, 150]);
+function neonCross(x, y, on, foot) {
+  if (on < .05) return; const a = 16 * on;
+  groundedAt(foot, () => {
+    neonTubes(x, y, a);
+    halo(x + 21.5, y - 7, 17, 16, NEONRED, 7 * on * (1 - WEATHER.rain), foot);
+  });
+}

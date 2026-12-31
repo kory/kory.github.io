@@ -26,6 +26,96 @@ const partyOn = () => clock - party < 14,
     hop = 0;
     inStep = false;
   };
+// and whoever is alive can bow (deep: how far, 0 to 1; x: before whom, in the world, for the trees). Everybody turns to face that spot (back: this one had to turn round for it), and people bend at the hip. An animal dips its front, and a whole group in one drawing, seen from the front, lowers its heads (low).
+// Trees do it with the joints they have for the wind (wind, weather.js). Alive is whatever is a figure (figures.js) or a creature (sprites.js). together: whatever is drawn in there bows as one, by the first drawing in it that is alive: a man and his phone, say
+const BOW = { deep: 0, x: 0 }, bowing = () => BOW.deep > .01;
+// and nobody moves while they bow: time stands still for whoever is alive (livingTime: what the scene draws them with). Afterwards theirs runs a little faster until it has caught up, or at once when something new begins. held: the show with the bow in it is still on
+const STILL = { lag: 0, seen: 0, held: false };
+const livingTime = (t) => {
+  const s = STILL, dt = clamp(t - s.seen, 0, .2);
+  s.seen = t;
+  if (bowing()) {
+    s.lag += dt;
+    s.held = true;
+  } else if (s.lag) {
+    s.held &&= engaged();
+    s.lag = !s.held && engaged() ? 0 : Math.max(0, s.lag - dt * .5);
+  }
+  return t - s.lag;
+};
+let bent = null; // {px, py, turn, c, s}: around which spot on the screen, and how far
+const together = (draw) => {
+    if (bent || !bowing()) {
+      draw();
+      return;
+    }
+    bent = {};
+    draw();
+    bent = null;
+  },
+  bowOf = (p, x, y, d) => {
+    if (!p.alive) return null;
+    const [a, b, top] = inked(p),
+      wide = b - a,
+      tall = p.oy - top,
+      hip = tall > wide * 1.2,
+      group = wide > 50,
+      front = b - wide * .17;
+    const back = !group && !mirror && (BOW.x - lookingAt().M < x) !== d < 0;
+    if (back) d = -d;
+    const turn = group ? 0 : d * BOW.deep * (hip ? 1.15 : Math.min(.28, 11 / wide));
+    return {
+      x,
+      d,
+      back,
+      px: hip ? x : d > 0 ? x - p.ox + front : x + p.ox - front,
+      py: y - (hip ? tall * .46 : group ? tall * .2 : 0),
+      turn,
+      c: Math.cos(turn),
+      s: Math.sin(turn),
+      low: group ? 1 - .42 * BOW.deep : 1,
+      whole: !hip && !group,
+    };
+  };
+// K: how far it turns (cosine, sine), and around which dot of the drawing. Only what is above that turns, unless all of it does (L: 32). Otherwise L says how low it goes, out of 16
+const BENT = brush(`
+  vec2 at = vec2(AT) + .5 - vec2(HOW.x & 65535u, HOW.x >> 16), q = (at - K.zw) * vec2(1., L > 16. ? 1. : 16. / L); ivec2 big = ivec2(HOW.w & 65535u, HOW.w >> 16); vec2 from = vec2(q.x * K.x + q.y * K.y, q.y * K.x - q.x * K.y) + K.zw; ivec2 p = ivec2(floor(from)); int v = 0;
+  if ((L > 16. || from.y <= K.w + .5) && p.x >= 0 && p.y >= 0 && p.x < big.x && p.y < big.y) v = sprite(p);
+  if (v == 0 && L <= 16.) { p = ivec2(floor(at)); if (at.y > K.w && p.x >= 0 && p.y >= 0 && p.x < big.x && p.y < big.y) v = sprite(p); }
+  if (v == 0) discard; solid(ink(v), v);`);
+const bend = (p, x, left, top, d, inks, b) => {
+  const { w, h } = p,
+    px = d > 0 ? b.px - left : left + w - 1 - b.px,
+    py = b.py - top,
+    s = b.s * d,
+    [u, v, wide, tall] = boundsOf(
+      [[0, 0], [w, 0], [0, h], [w, h]].map(([u, v]) => [
+        (u - px) * b.c - (v - py) * s + px,
+        (u - px) * s + (v - py) * b.c + py,
+      ]).concat([[0, 0], [w, h]]),
+    );
+  const from = d > 0 ? left + u : left + w - u - wide, was = bent;
+  bent = null; // this one has done its turning already
+  BENT(from, top + v, wide, tall, {
+    art: p,
+    row: inks,
+    c: (-u | -v << 16) >>> 0,
+    c2: (w | h << 16) >>> 0,
+    k: [b.c, s, px, py],
+    l: b.whole ? 32 : 16 * b.low,
+    flip: d < 0,
+  });
+  bent = was;
+};
+// where a dot of somebody is while they bow: a hand, say, at (u, v) from where they stand, in the drawing
+const bowed = (p, x, y, d, [u, v]) => {
+  const b = bowing() && bowOf(p, x, y, d);
+  if (!b) return [x + d * u, y + v];
+  const dx = x + b.d * u - b.px, dy = (y + v - b.py) * b.low;
+  return dy < 0 || b.whole
+    ? [Math.round(b.px + dx * b.c - dy * b.s), Math.round(b.py + dx * b.s + dy * b.c)]
+    : [x + b.d * u, y + v];
+};
 const put = (x, y, c, l = 16) => {
   l |= 0;
   if (l > 0) stroke(0, x, y, 1, 1, c, l > 16 ? 16 : l, NOTHING, 0, 0, 0, 0, false, false);
@@ -63,7 +153,11 @@ const blit = (p, x, y, inks, d = 1) => { // d = -1 lays it down mirrored
     flip: d < 0 !== mirror > 0,
     deep: FOOT,
   });
-  stroke(1, left, top, w, h, 0, 16, NOTHING, 0, at.u, at.v, row, d < 0, false);
+  const b = !bowing() ? null : bent ? bent.c ? bent : Object.assign(bent, bowOf(p, x, y, d)) : bowOf(p, x, y, d);
+  if (b?.c) {
+    const way = b.back ? -d : d;
+    bend(p, x, way > 0 ? x - ox : x + ox - w + 1, top, way, inks, b);
+  } else stroke(1, left, top, w, h, 0, 16, NOTHING, 0, at.u, at.v, row, d < 0, false);
   FOOT = was;
 };
 // people and animals; things

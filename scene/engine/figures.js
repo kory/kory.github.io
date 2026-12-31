@@ -2,7 +2,7 @@
 const CYCLE = 16, stride = (H) => H * .74, joint = (x, y, a, l) => [x + Math.sin(a) * l, y + Math.cos(a) * l];
 function person(o, f) { // drawn walking to the right
   const H = o.h,
-    p = new Sprite(Math.ceil(H * 1.7), Math.ceil(H * 1.15) + 3, Math.ceil(H * .7), Math.ceil(H * 1.12)),
+    p = living(new Sprite(Math.ceil(H * 1.7), Math.ceil(H * 1.15) + 3, Math.ceil(H * .7), Math.ceil(H * 1.12))),
     idle = f < 0,
     a = idle ? 0 : f / CYCLE * TURN,
     run = o.run ? 1.45 : 1,
@@ -127,7 +127,7 @@ function person(o, f) { // drawn walking to the right
 function dog(o, f) { // a trot: opposite corners move together
   const L = o.l,
     H = L * o.tall,
-    p = new Sprite(Math.ceil(L * 2.1) + 4, Math.ceil(L * 1.5) + 6, Math.ceil(L * 1.05) + 2, Math.ceil(L * 1.4) + 2),
+    p = living(new Sprite(Math.ceil(L * 2.1) + 4, Math.ceil(L * 1.5) + 6, Math.ceil(L * 1.05) + 2, Math.ceil(L * 1.4) + 2)),
     a = f / CYCLE * TURN,
     by = -H * 1.02 - Math.abs(Math.sin(a)) * .5,
     r = Math.max(.6, L * .055),
@@ -178,7 +178,11 @@ const pose = (o, f, make) => {
   return once(wears.poses ||= [], f, () => make(wears, f));
 };
 function dogAhead(o, f, back) { // the same dogs, facing us or going away
-  const p = new Sprite(18, 20, 9, 17), H = o.l * o.tall, wide = o.l * .17 + (o.fluff ? .5 : 0), low = -H * .55, top = -H * 1.05;
+  const p = living(new Sprite(18, 20, 9, 17)),
+    H = o.l * o.tall,
+    wide = o.l * .17 + (o.fluff ? .5 : 0),
+    low = -H * .55,
+    top = -H * 1.05;
   for (const s of [-1, 1]) {
     const lift = (f & 1) === (s > 0 ? 1 : 0) ? 1 : 0;
     p.tube(s * wide * .6, low, s * wide * .65, -.6 - lift, .9, .8, o.sock ?? o.c, 3.6);
@@ -204,7 +208,10 @@ function dogAhead(o, f, back) { // the same dogs, facing us or going away
   return p;
 }
 function resident(o, f, walk, back, knock) { // facing us, or seen from behind: f steps the feet, or waves when not walking; knock raises a hand
-  const p = new Sprite(24, 28, 12, 25), k = (o.h || 21) / 21, up = walk ? [0, 1, 0, -1][f] : 0, wave = walk ? 0 : [0, 1, 2, 1][f];
+  const p = living(new Sprite(24, 28, 12, 25)),
+    k = (o.h || 21) / 21,
+    up = walk ? [0, 1, 0, -1][f] : 0,
+    wave = walk ? 0 : [0, 1, 2, 1][f];
   const tube = (a, b, c, d, r, s, m, q) => p.tube(a * k, b * k, c * k, d * k, r * k, s * k, m, q),
     ell = (x, y, a, b, ...m) => p.ell(x * k, y * k, a * k, b * k, ...m),
     box = (a, b, c, d, m, q) => p.box(a * k, b * k, c * k, d * k, m, q),

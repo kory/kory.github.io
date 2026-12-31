@@ -103,10 +103,12 @@ nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d
 .book li button { position: relative; min-height: 0; padding: 0; font: inherit; color: inherit; text-align: left; background: none; box-shadow: none; }
 .book li button::after { content: ''; position: absolute; inset: -7px -5px; }   /* easier to hit with a finger */
 .book li button:hover { color: #fff1e2; background: none; box-shadow: none; }
-.book .known { cursor: help; text-decoration: underline dotted 1px; text-underline-offset: 4px; }
-.book .ask svg, .book .used svg { width: 10px; height: 14px; vertical-align: -2px; }
-.book .ask svg { margin-left: 9px; filter: grayscale(1); opacity: .5; }
-.book span .ask svg { width: 8px; height: 11px; margin-left: 5px; vertical-align: -1px; }
+.book .known { cursor: help; }
+.book .known u { text-decoration: underline dotted 1px; text-underline-offset: 4px; }
+.book :is(.ask, .known, .used) svg { width: 10px; height: 14px; vertical-align: -2px; }
+.book :is(.ask, .known) svg { margin-left: 9px; }
+.book .ask svg { filter: grayscale(1); opacity: .5; }
+.book span :is(.ask, .known) svg { width: 8px; height: 11px; margin-left: 5px; vertical-align: -1px; }
 .book .ask:is(.lit, :hover, :focus-visible) svg { filter: none; opacity: 1; }
 .book .used { display: inline; font-size: 16px; }
 .book .used svg { margin-right: 4px; }

@@ -224,8 +224,10 @@ function passBy(layer, t) {
       const hop = (o.hop || 0) + (o.slope || o.carried ? 0 : heightAt(o.x, o.y)) - (ours ? 0 : 14 * inside),
         at = X - (ours ? 13 * inside : 0);
       const draw = () => {
-        if (p) place(p, at, Y, d, L, hop);
-        if (o.then) groundedAt(Y, () => o.then(at, Y - hop, d, L));
+        together(() => {
+          if (p) place(p, at, Y, d, L, hop);
+          if (o.then) groundedAt(Y, () => o.then(at, Y - hop, d, L));
+        });
       };
       if (ours) {
         const wide = Math.round(13 * Math.min(1, 4 * inside, 4 - 4 * inside));

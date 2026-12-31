@@ -1,7 +1,7 @@
 /* ---------- coffee on the patio ---------- */
 const jitters = act(12), buzz = t => playing(jitters, t) ? t * 26 & 1 : 0;                       // too much coffee
 const PATIO = [{x: 136, y: 402, d: 1, top: K.RED, shade: 3.4, leg: K.MOSS, hair: K.BROWN, tail: 1, rims: K.GREY, mug: K.TEAL, sip: 0}, {x: 178, y: 404, d: -1, top: K.CREAM, shade: 5.4, leg: K.INK, hair: K.AUBURN, curls: 1, rims: K.TAN, mug: K.PLUM, sip: 5.5}];
-const sitter = sheet(30, 40, 14, 26, (p, i, f) => {                            // 0 listening, 1 blink, 2 a sip, 3 laughing, 4 a wave
+const sitter = creature(30, 40, 14, 26, (p, i, f) => {                            // 0 listening, 1 blink, 2 a sip, 3 laughing, 4 a wave
   const o = PATIO[i], bob = f === 3 ? -.7 : 0, hx = .8, hy = -15.4 + bob; if (o.tail) { p.tube(-2, hy - 2, -5, hy, 1.6, 1.6, o.hair, 2); p.tube(-5, hy, -5.6, hy + 5.6, 1.6, .9, o.hair, 2.4); }
   p.tube(-.5, -1, 5, -.4, 2.4, 2.2, o.leg, 3.4); p.tube(5, -.4, 5.6, 7, 1.9, 1.5, o.leg, 3); p.tube(5.6, 8.2, 8, 8.4, 1.2, 1, K.INK, 3); p.tube(0, -3, .2, -10 + bob, 4, 3.9, o.top, o.shade); p.tube(.6, -12, .8, -13, 1.4, 1.4, K.SKINA, 4);
   if (o.curls) for (let i = 0; i < 11; i++) { const a = 2.4 + i * .5; p.ell(hx + Math.cos(a) * 3.7, hy + Math.sin(a) * 3.6, 1.9, 1.9, o.hair, 3.4 + (i & 1) * 1.8); } else p.ell(hx - .4, hy - .8, 4, 3.8, o.hair, 2.4);

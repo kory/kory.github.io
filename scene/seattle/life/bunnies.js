@@ -4,7 +4,7 @@ function cat(t, L) {
 }
 /* ---------- bunnies, munching: two on the grass by the street, two on the lawn on the right ---------- */
 const BUNNIES = [{side: 0, x: 142, y: 354, go: 17, coat: K.HONEY}, {side: 0, x: 188, y: 352, go: -13, coat: K.BLOND}, {side: 1, x: 566, y: 409, go: 15, coat: K.TAN}, {side: 1, x: 592, y: 401, go: -10, coat: K.SNOW}];
-const bunny = sheet(22, 22, 10, 18, (p, i, f) => {   // round all over, with big upright ears. 0 and 1 munching, 2 sitting up to look, 3 in mid hop
+const bunny = creature(22, 22, 10, 18, (p, i, f) => {   // round all over, with big upright ears. 0 and 1 munching, 2 sitting up to look, 3 in mid hop
   const c = BUNNIES[i].coat, up = f === 2, hop = f === 3, x = up ? 1 : 2, y = up ? -8 : hop ? -5 : -4;               // x, y: the head
   p.ell(-4.4, -2.6, 1.7, 1.7, K.SNOW, 7); p.ell(-1.2, up ? -3.6 : -3, hop ? 3.8 : 3.2, up ? 3.7 : 3, c, 5); p.box(-3, -1, 1, 0, c, 6.4); p.box(2, -1, 4, 0, c, 6.4); p.ell(up ? 1.2 : .6, up ? -2.6 : -1.8, 1.3, 1.5, K.CREAM, 6);
   for (const [k, q] of [[-2, 4], [1, 6]]) if (hop) p.box(x - 5, y - 3 + (k > 0 ? 1 : -1), x, y - 1 + (k > 0 ? 1 : -1), c, q); else { p.box(x + k, y - 7, x + k + 2, y - 1, c, q); p.box(x + k + (k > 0 ? 0 : 1), y - 6, x + k + (k > 0 ? 1 : 2), y - 2, K.PINK, 5.4); }

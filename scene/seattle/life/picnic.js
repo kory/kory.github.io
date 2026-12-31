@@ -1,7 +1,7 @@
 /* ---------- someone is having a picnic in the garden ---------- */
 const PICNIC = [262, 397];
  let joy = -99, spot = null;
-const family = sheet(88, 48, 44, 40, (p, glad, f, gone, cool, quiet, dad, first = true, second = true, mom = true) => {   // first, second: is she here, or off to the ice cream truck? quiet: the children are in bed. dad: and he sits next to her. mom: is she here herself?
+const family = creature(88, 48, 44, 40, (p, glad, f, gone, cool, quiet, dad, first = true, second = true, mom = true) => {   // first, second: is she here, or off to the ice cream truck? quiet: the children are in bed. dad: and he sits next to her. mom: is she here herself?
   const wave = glad ? [0, 1, 2, 1][f] : 0, blink = !glad && f === 3;
   p.poly([[-31, -7], [27, -8], [35, 4], [-36, 5]], K.CREAM, 5.4); grid(-36, 35, -7, 5, (x, y) => { if (p.at(x, y)) { const u = Math.floor((x + y * .5 + 80) / 5), v = Math.floor((y + 9) / 3); if ((u + v) % 2 === 0) p.put(x, y, [K.RED, K.MOSS, K.PINK][(u + v * 2) % 3], 4.4); } });   // the quilt
   // the grown-up, everybody leaning in

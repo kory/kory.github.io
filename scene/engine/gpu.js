@@ -443,6 +443,17 @@ const dotAt = (x) => Math.round(x * 16) >> 4, pastDot = (x) => (Math.round(x * 1
 const BEHIND = { front: 0, bed: 0 };
 const inStepWithBed = (x, y, off = x - BEHIND.bed) => Math.abs(off - Math.round(off)) < 1e-6 && y === Math.round(y);
 function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, still) {
+  if (bent?.c && !still) { // a detail of somebody who bows goes along with them (together, draw.js)
+    if (bent.back) {
+      x = 2 * bent.x - x - w + 1;
+      flip = !flip;
+    }
+    const dx = x + w / 2 - bent.px, dy = (y + h / 2 - bent.py) * bent.low;
+    if (dy < 0 || bent.whole) {
+      x += Math.round(dx * bent.c - dy * bent.s - dx);
+      y += Math.round(dx * bent.s + dy * bent.c - dy / bent.low);
+    }
+  }
   if (!still) y += hop;
   if (mirror && !still) {
     x = mirror - x - w + 1;

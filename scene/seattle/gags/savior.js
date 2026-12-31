@@ -1,0 +1,49 @@
+/* ---------- click the neon cross on the church. The sky fills with golden light, he comes down, and everybody who is alive bows (BOW, engine/draw.js): the people, the animals, and the trees ---------- */
+// SETSOFF: he sets off. HOVERS: he is there. RISES: he is on his way up again
+const SAVIOR = act(24), SETSOFF = 1.6, HOVERS = 6.6, RISES = 18.6, HISSTOP = stops(17), HEAVENLY = pack([255, 214, 120]);
+const saviorArt = sheet(52, 60, 26, 56, (p, f, blesses) => {    // from the front, his arms open. f: how the hem of his robe floats
+  const sway = [0, .8, 0, -.8][f], fold = (x, y) => 7.2 - ((x + (y + 40) * x * .004 | 0) % 4 === 0 ? 1.7 : 0) - Math.max(0, x) * .1;
+  p.ell(0, -41, 6, 6.4, K.BROWN, 3.6); for (const d of [-1, 1]) p.tube(d * 4.4, -41, d * 5.4, -31, 2, 1.6, K.BROWN, 3.6 - d * .4);                        // long hair, behind everything
+  for (const d of [-1, 1]) { p.tube(d * 2.6 + sway, -2, d * 2.8 + sway, 1, 1.4, 1.2, K.SKINB, 5); p.box(Math.round(d * 2.8 + sway) - 1, 1, Math.round(d * 2.8 + sway) + 2, 2, K.BROWN, 3); }
+  p.poly([[-6.5, -34], [6.5, -34], [6, -20], [9.5 + sway, -3], [7 + sway, -1], [-7 + sway, -1], [-9.5 + sway, -3], [-6, -20]], K.SNOW, fold);
+  const arm = (d, up) => { const e = up ? [d * 11, -29] : [d * 12, -28], h = up ? [d * 12, -39] : [d * 20, -31]; p.tube(d * 5.5, -32, ...e, 2.6, 3, K.SNOW, 5.6 - d * .4); p.tube(...e, h[0] - (up ? 0 : d * 2), h[1] + (up ? 3 : 0), 3, 3.4, K.SNOW, 5.8 - d * .4); p.ell(h[0], h[1], 1.8, up ? 2.2 : 1.7, K.SKINB, 5.6); if (up) for (const u of [0, 1]) p.box(Math.round(h[0]) + u, h[1] - 4, Math.round(h[0]) + u + 1, h[1] - 1, K.SKINB, 6); };
+  arm(-1, false); arm(1, blesses); p.tube(-5, -33, 5, -19, 2.3, 2.6, K.RED, 4.2); p.tube(5, -19, 7.5 + sway, -7, 2.4, 1.6, K.RED, 3.6);                       // the red sash over his shoulder
+  p.ell(0, -35, 2, 2, K.SKINB, 4.4); p.ell(0, -41, 3.7, 4.6, K.SKINB, 6.4); p.ell(0, -45.4, 4, 1.8, K.BROWN, 4.4); p.box(-4, -45, -2, -41, K.BROWN, 4); p.box(3, -45, 5, -41, K.BROWN, 3.6);
+  p.ell(0, -37.2, 3, 2.2, K.BROWN, 4); p.box(-1, -39, 2, -38, K.SKINB, 3); for (const x of [-2, 2]) p.put(x, -42, K.INK, 1);
+});
+// the light he brings: brightest around him, in slow broad rays, and golden into the last corner of the picture. AT0: where he is. K: how strong
+const HEAVENWASH = shader(`uniform sampler2D PICTURE; uniform vec2 AT0; uniform float T, K; void main() {
+  vec2 q = (vec2(P) - AT0) * vec2(1., 1.15); float r = length(q), a = atan(q.y, q.x), rays = .5 + .28 * sin(a * 9. + T * .21) + .22 * sin(a * 17. - T * .16 + 2.);
+  float near = exp(-r / 58.), l = .62 + .38 * exp(-r / 240.); vec3 c = texelFetch(PICTURE, P, 0).rgb; c = mix(c, dot(c, vec3(.3, .59, .11)) * vec3(1.22, 1.02, .66), .5 * l * K);   // everything turns golden,
+  c *= 1. + K * l * vec3(.85, .6, .16); float more = K * (.1 * l + rays * .5 * exp(-r / 230.) + near * 1.15); more = floor(more * 40. + bay(P.x, P.y)) / 40.;                                             // and brighter, but what is dark stays dark; and the light itself comes on top
+  paint(clamp(c + mix(vec3(1., .72, .24), vec3(1., .96, .8), smoothstep(.2, .9, more)) * more, 0., 1.), 1.); SAMEGLOW;
+}`);
+const glory = t => { const a = t - SAVIOR.at; return a < 0 || a > SAVIOR.stay ? 0 : smooth(0, 5, a) * (1 - smooth(RISES + .6, SAVIOR.stay, a)); };   // slowly up, slowly down: light must never flash
+const spotOfHis = t => { const a = t - SAVIOR.at, up = 1 - smooth(SETSOFF, HOVERS, a) + smooth(RISES, RISES + 4, a); return [Math.round(clamp(SUN[0] - lookingAt().L, 34, W - 34)), 178 + oy + Math.sin(t * 1.1) * 1.6 - up * (178 + oy + 20)]; };
+onto('behindRange', t => { const a = t - SAVIOR.at, on = playing(SAVIOR, t); BOW.deep = on ? smooth(HOVERS + .6, HOVERS + 2.2, a) * (1 - smooth(RISES - 2, RISES - .6, a)) : 0; if (on) BOW.x = spotOfHis(t)[0] + lookingAt().M; });   // the very first thing in the picture, so all of it knows
+onto('houses', (t, L) => {
+  spotAt('cross', L, STEEPLE.x + 13, STEEPLE.y - ROOFCROSS.high - 3, STEEPLE.x + 30, STEEPLE.y + 2);
+  const k = glory(t); if (k) { const [x, y] = spotOfHis(t); light(x, y - 20, 420, HEAVENLY, 1.5 * k, 250 + oy); }
+});
+onto('light', t => {                                 // after all the other light, so nothing dims him
+  const k = glory(t); if (!k) return; const [x, y] = spotOfHis(t), a = t - SAVIOR.at, was = BOW.deep; BOW.deep = 0;
+  wash(HEAVENWASH, {AT0: [x, y - 34], T: t, K: k}); const ring = pack([255, 226, 110]);
+  sheen(x, y - 26, 34, 46, pack([255, 250, 226]), 13 * k);
+  for (let i = 0; i < 40; i++) { const u = i * TURN / 40; fill(Math.round(x + Math.cos(u) * 10), Math.round(x + Math.cos(u) * 10) + 1, Math.round(y - 41 + Math.sin(u) * 10), Math.round(y - 41 + Math.sin(u) * 10) + 1, ring); }
+  blit(saviorArt(t * 2.4 & 3, a > HOVERS && a < RISES - 1), x, Math.round(y), DAY.folk, 1);  zoneAt('christ', x, Math.round(y), 10, 48, 0); BOW.deep = was;
+});
+const SERMONS = [
+  [['christ', 'I AM THE WAY, THE TRUTH, AND THE LIFE.'], ['kory', 'SO YOU ARE THE GROUND TRUTH.'], ['christ', 'NO ONE COMES TO THE FATHER EXCEPT THROUGH ME!']],
+  [['christ', 'REPENT! THE KINGDOM OF HEAVEN IS AT HAND!'], ['kory', 'CAN MY TRAINING RUN FINISH FIRST?'], ['christ', 'GET BEHIND ME, SATAN!']],
+  [['christ', 'I DIED FOR YOUR SINS!'], ['kory', 'EVEN THE ONES IN PRODUCTION?'], ['christ', 'ALL OF THEM. NOW GO, AND SIN NO MORE!']],
+  [['christ', 'THOU SHALT HAVE NO OTHER GODS BEFORE ME!'], ['kory', 'I SAID THANK YOU TO A CHATBOT ONCE.'], ['christ', 'REPENT! AND READ YOUR BIBLE!']],
+];
+gag('cross', {
+  title: 'CHRIST IS KING', about: 'Jesus comes down from the sky in golden light, and everybody who is alive bows. Even the trees.', clue: 'THERE IS A CHURCH BEHIND THE GREEN HOUSE. LOOK AT ITS ROOF.',
+  dry: true, soaked: 'HE WALKS ON WATER. HE DOES NOT DO DRIZZLE.', on: () => playing(SAVIOR), during: 'HALLELUJAH!',
+  start() {
+    SAVIOR.at = clock; hail(HISSTOP); const s = nextLine(SERMONS, 'sermons');
+    play([['kory', 'UH. WHAT DID YOU JUST CLICK?', .3], ['christ', 'BEHOLD! I AM THE ALPHA AND THE OMEGA!', HOVERS - .2], ['kory', 'EVERYBODY BOWS. EVEN THE CHICKEN.', HOVERS + 2.4], ...s.map(([who, what], i) => [who, what, HOVERS + 5 + i * 3])]);
+  },
+});
+clicks({christ: lines('REPENT!', 'I SAW THAT. ALL OF IT.', 'JOHN 3:16. LOOK IT UP.', 'I WILL SEE YOU ON SUNDAY. THE CHURCH IS RIGHT THERE.')});

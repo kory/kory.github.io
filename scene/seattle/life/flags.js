@@ -27,7 +27,7 @@ function flag(o, i, t, L) {
 }
 
 const saluting = t => t - SALUTE.at >= .5 && t - SALUTE.at < 5.5, SALUTE = {at: -99};   // everybody who hears the flag
-const EAGLE = {side: 0, at: -99, next: 11, tops: null}, FLIGHT_TIME = 8, eagleArt = sheet(40, 34, 20, 24, (p, f) => {   // facing right. 0 to 3 the wings going round, 4 perched, 5 perched and shouting, 6 saluting
+const EAGLE = {side: 0, at: -99, next: 11, tops: null}, FLIGHT_TIME = 8, eagleDrawn = sheet(40, 34, 20, 24, (p, f) => {   // facing right. 0 to 3 the wings going round, 4 perched, 5 perched and shouting, 6 saluting
   if (f < 4) {
     const w = [-11, -5, 7, -4][f]; p.tube(-1, -5, -6, -5 + w * .7, 2.2, 1.7, K.BROWN, 2.6); p.tube(-6, -5 + w * .7, -9, -5 + w * 1.05, 1.6, .8, K.INK, 4);                 // the far wing
     p.poly([[-7, -6], [-13, -7], [-13, -3], [-7, -4]], K.SNOW, 6); p.ell(-1, -5, 7, 2.9, K.BROWN, 4); p.ell(6.4, -6.2, 2.8, 2.3, K.SNOW, 6.6); p.box(9, -7, 12, -5, K.GOLD, 6); p.put(11, -5, K.GOLD, 5); p.put(7, -7, K.INK, 0); p.box(-1, -3, 2, -2, K.GOLD, 5);
@@ -37,6 +37,7 @@ const EAGLE = {side: 0, at: -99, next: 11, tops: null}, FLIGHT_TIME = 8, eagleAr
   p.ell(2.2, -13.6 - up, 2.9, 2.7, K.SNOW, 6.6); p.ell(1.4, -11.4, 2.8, 1.6, K.SNOW, 5.6); p.put(3, -14 - up, K.INK, 0); p.put(2, -15 - up, K.SNOW, 4); p.put(3, -15 - up, K.SNOW, 4); p.box(5, -14 - up, 8, -13 - up, K.GOLD, 6); p.put(7, -13 - up, K.GOLD, 5); if (up) { p.box(5, -12, 7, -11, K.GOLD, 5); p.put(5, -13, K.RED, 4); }
   if (f === 6) { p.tube(-1, -9, 7, -9.4, 2, 1.7, K.BROWN, 5.4); p.tube(7, -9.4, 4.6, -15.4, 1.6, 1, K.BROWN, 6); p.tube(4.6, -15.4, 3, -16.2, .9, .7, K.BROWN, 3); }   // one wing to the brow
 });
+const eagleArt = f => f > 3 ? living(eagleDrawn(f)) : eagleDrawn(f);
 function eagle(t, L) {                               // from the top of one big evergreen to the top of the other, and back
   const treetop = x => { let best = TALL, at = x; for (let u = x - 14; u < x + 15; u++) for (let y = 90; y < 220; y++) if (mid.is(u, y, FIR)) { if (y < best) { best = y; at = u; } break; } return [at, best + 2]; };
   const e = EAGLE; e.tops ||= [treetop(139), treetop(499)]; if (t < e.at) { e.at = -99; e.next = t + 11; } if (t > e.next) { e.at = t; e.next = t + FLIGHT_TIME + 15; e.side ^= 1; }

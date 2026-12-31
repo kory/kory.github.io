@@ -23,6 +23,12 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
     first = middling(w);
   w.lag ||= 0;
   if (c.w === w) {
+    if (bowing()) { // at the door, too, nobody moves meanwhile
+      const dt = clamp(t - (w.seen ?? t), 0, .2);
+      c.at += dt;
+      w.lag += dt;
+    }
+    w.seen = t;
     const a = t - c.at, whole = (c.up + GATHER) * 2 + c.chat;
     if (a < 0 || a > whole) {
       w.lag += clamp(a, 0, whole);
@@ -47,7 +53,7 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
     }
   }
   if (c.w !== w) {
-    const waits = SCENE.footing && pushedAt(at(t - w.lag), SCENE.footing.row(street + oy), d, 30);
+    const waits = bowing() || SCENE.footing && pushedAt(at(t - w.lag), SCENE.footing.row(street + oy), d, 30);
     if (waits) w.lag += clamp(t - (w.seen ?? t), 0, .2);
     w.seen = t;
     return { x: at(t - w.lag), y: street, go: Math.abs(w.v) * (t - w.lag), d, stand: waits };
@@ -91,7 +97,7 @@ function strolling(w, t, span) { // along our own pavement. lost: how many secon
   const dt = clamp(t - (w.seen ?? t), 0, .2),
     d = Math.sign(w.v),
     where = () => walkOf()[0] + mod(w.at * span + w.v * (t - (w.lost || 0)), span),
-    how = SCENE.mind(t, where(), d, 34);
+    how = bowing() ? 'wait' : SCENE.mind(t, where(), d, 34); // nobody walks on while they bow
   w.seen = t;
   if (how) w.lost = (w.lost || 0) + (how === 'wait' ? dt : -dt * 2);
   return { x: where(), y: laneOf(w.side, w.v), go: Math.abs(w.v) * (t - (w.lost || 0)), d, stand: how === 'wait' };
@@ -147,17 +153,19 @@ function walkers(side, t, L) {
           walked = spot.go ?? go,
           q = dd
             ? pose(pet, footing(walked / (pet.l * 1.35)), dog)
-            : ahead(pet, dogAhead, (far.stand ? t * 5 : walked / 2) & 3, up),
+            : ahead(pet, dogAhead, (far.stand ? (t - (w.lag || 0)) * 5 : walked / 2) & 3, up),
           dw = dd || 1;
         throwShade(q, dx, y, dw, L);
         zone('dog' + id, dx - pet.l * .8, y - pet.l * 1.1, dx + pet.l * .9, y + 1);
         cast(q, dx, y, dw);
-        const hx = x + way * p.hand[0], hy = y + p.hand[1], nx = dx + dw * q.neck[0], ny = y + q.neck[1], slack = folk(K.INK, 3);
+        const [hx, hy] = bowed(p, x, y, way, p.hand), [nx, ny] = bowed(q, dx, y, dw, q.neck), slack = folk(K.INK, 3);
         streak(hx, hy, nx, ny, slack, 16, 16, 1, d ? 2 : 1);
       }
       if (brings) brings({ x, y, d, o, go, L, t });
-      cast(p, x, y, way);
-      SCENE.dress(t, x, y - o.h + 1);
+      together(() => {
+        cast(p, x, y, way);
+        SCENE.dress(t, x, y - o.h + 1);
+      });
     }
   }
 }

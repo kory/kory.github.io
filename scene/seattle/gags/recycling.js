@@ -1,5 +1,5 @@
 /* ---------- a blue recycling bin, occupied ---------- */
-const BIN = hinge(4.6), binArt = drawing(14, 16, 7, 14, p => { p.poly([[-4, -10], [4, -10], [3, 0], [-3, 0]], K.DENIM, x => 5.4 - x * .3); for (const x of [-1, 1]) p.line(x, -8, x, -5, K.SNOW, 6); p.box(-4, -1, -2, 1, K.INK, 1); }), raccoonArt = sheet(18, 16, 9, 14, (p, blink) => {
+const BIN = hinge(4.6), binArt = drawing(14, 16, 7, 14, p => { p.poly([[-4, -10], [4, -10], [3, 0], [-3, 0]], K.DENIM, x => 5.4 - x * .3); for (const x of [-1, 1]) p.line(x, -8, x, -5, K.SNOW, 6); p.box(-4, -1, -2, 1, K.INK, 1); }), raccoonArt = creature(18, 16, 9, 14, (p, blink) => {
   p.tube(0, 0, 0, -4, 3, 2.8, K.GREY, 3); p.ell(0, -7, 3.6, 2.9, K.GREY, 4.4); for (const k of [-1, 1]) { p.ell(k * 2.8, -9.6, 1.2, 1.2, K.GREY, 3); p.box(k * 2 - 1, -8, k * 2 + 1, -6, K.INK, .6); if (!blink) p.put(k < 0 ? -2 : 1, -7, K.SNOW, 7); p.ell(k * 2.6, -2, 1, .9, K.INK, 2); } p.box(-1, -6, 1, -4, K.SNOW, 6); p.put(0, -5, K.INK, 0); p.put(-1, -5, K.INK, 0);
 });
 function recycling(t, L) {

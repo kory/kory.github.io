@@ -2,6 +2,8 @@
 // the street and the houses; and our own garden, in front of it. The houses all stand on one line, whatever grows in front of them
 const ROOFS = kinds(ROOF), GARDENFLOOR = kinds(FIR, HEDGE, LEAF, SAGE, BUTTER, WHITE, STONE, SIDE, TRIM, LILAC, BLOOM, TULIP, DAFF).map((v, i) => i && !v);
 const mid = paintedSheet({open: 244, stands: (v, x, y, foot) => y > 250 ? foot : LEAFY[v] ? y > 214 ? Math.min(foot, 262) : 214 : y < 206 && x > 140 && !ROOFS[v] ? 240 : 246}), near = paintedSheet({lies: GARDENFLOOR});
+const STEEPLE = {x: 21, y: 169, foot: 212, lit: t => Math.min(NIGHT.level, NIGHT.lamps) * (1 - WINDOWS.dim(t))};   // only at night, not on a grey day, and not when the power is out
+onto('houses', (t, L) => neonCross(STEEPLE.x - L, STEEPLE.y + oy, STEEPLE.lit(t), STEEPLE.foot + oy)); onto('light', t => neonMist(STEEPLE.x - lookingAt().M, STEEPLE.y + oy, STEEPLE.lit(t)));
 const strip = (y0, y1, m, shade) => grid(X0, X0 + WORLD, y0, y1, (x, y) => mid.put(x, y, m, shade(x, y)));   // right across the picture: lawns, pavements, the street
 
 // the brick patio is a rounded pool of old bricks that narrows into a path and bends away toward the house
@@ -18,6 +20,7 @@ function rock(p, R, x, y, a, b, m) {                 // rough and angular: a dar
   grid(SOW, SOW + SOWN, 226, 250, (x, y) => mid.put(x, y, WOOD, y < 228 ? 6 : 4.2 + cell(x >> 2, 77) * 1.4 - (mod(x, 4) === 0 ? 1.8 : 0) - (y - 228) * .05 - (y === 232 ? .8 : 0)));
   mid.bare = mid.d.slice();
   for (const [x, y, w, s] of [[560, 199, 42, 3.6], [640, 202, 38, 2.8]]) farHouse(mid, x, y, w, s);
+  mid.standing(p => church(p, STEEPLE.x, STEEPLE.y));   // up on the next street, behind the first house
   // the next street's houses, their roofs just showing over the first row
   const beyond = (cx, peak, half, eave, long, m, lit) => {
     mid.poly([[cx, peak], [cx + long, peak], [cx + long + half * .8, eave], [cx, eave]], STREET, shingle(2.6)); mid.box(cx, peak - 1, cx + long, peak, STREET, 4.6); { const board = siding(m === WHITE ? 3.8 : 4.6); mid.box(cx - half + 3, eave - 1, cx + long + half * .8 - 2, eave + 22, m, (x, y) => board(x, y) - ((y - eave) % 3 === 0 ? 1.3 : 0)); for (const x of [cx - half + 2, cx + half - 3]) mid.box(x, eave, x + 1, eave + 22, TRIM, 5); }   // clapboards with a shadow under every third, and white corner boards
@@ -26,9 +29,10 @@ function rock(p, R, x, y, a, b, m) {                 // rough and angular: a dar
   };
   for (const h of [[416, 194, 10, 203, 12, BUTTER, .7], [690, 190, 14, 202, 30, BLUE, .8]]) beyond(...h);
   for (const [x0, x1, y] of [[184, 224, 185], [84, 118, 186], [612, 650, 184]]) { mid.poly([[x0 + 5, y], [x1 - 5, y], [x1 + 4, y + 12], [x0 - 4, y + 12]], STREET, shingle(2.2)); mid.box(x0 + 5, y - 1, x1 - 5, y, STREET, 4.2); flue(mid, x1 - 12, x1 - 8, y - 4, y + 4); }   // only the tops of these
-  for (let i = 0; i < 64; i++) { const x = SOW + R() * SOWN, h = 8 + R() * 13; if (x > 306 && x < 436) continue; const fir = R() < .6; if (x > 142 && x < 188) continue; fir ? conifer(mid, x, 203, h * 1.2, i, FIR, .5) : blob(mid, x, 199, h * .55, h * .42, i, HEDGE, 1.6); }
+  for (let i = 0; i < 64; i++) { const x = SOW + R() * SOWN, h = 8 + R() * 13; if (x > 306 && x < 436) continue; const fir = R() < .6; if (x > 142 && x < 188 || x > 18 && x < 68) continue; fir ? conifer(mid, x, 203, h * 1.2, i, FIR, .5) : blob(mid, x, 199, h * .55, h * .42, i, HEDGE, 1.6); }
   for (const [x, h] of [[193, 22], [221, 28], [245, 34], [261, 36], [-60, 34], [588, 30], [606, 38], [690, 30]]) conifer(mid, x, 205, h, x + 400, FIR, .5);
   whiteHouse(mid, 267, 185);
+  blobs(mid, [[40, 199, 6, 5, HEDGE], [34, 202, 7, 9, HEDGE], [32, 206, 7, 7, HEDGE], [23, 193, 4, 7, LEAF], [23, 201, 6, 8, LEAF], [23, 209, 7, 7, LEAF], [30, 211, 7, 5, HEDGE]], 2300, 3.4);   // at the corner of the church, as in the photo: a golden cedar, and round shrubs up to the big window
   flue(mid, -25, -20, 174, 188); mid.box(-26, 178, -19, 179, BRICK, 5); mid.box(-24, 171, -21, 173, CLAY, 5);
   { const cx = -32, peak = 184, eave = 200, half = 15, at = slope(cx, half, peak, eave);                                                    // at the far left, half behind the big evergreen: cedar shingles from top to bottom, white trim, down to the ground
     behind(mid, cx, 30, 14, peak, eave); front(mid, cx, half - 2, peak, eave, 246, CEDAR, shake(4.6)); mid.box(cx + half - 2, eave, cx + 20, 230, CEDAR, shake(3.4));

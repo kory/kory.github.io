@@ -16,7 +16,7 @@ const WEATHER = { rain: 0, wet: 0, flood: 0, hid: 0, seen: 0 }, // rain, wet and
 const WIND = { speed: 0, ahead: 0 }, airTime = (t) => t + WIND.ahead;
 const wind = (x, t) => {
   const a = airTime(t), gust = Math.max(0, Math.sin(a * .37 - x * .006) + Math.sin(a * .23 - x * .004 + 2) * .6);
-  return .5 + .5 * Math.sin(a * .6 - x * .012) + WIND.speed * (.55 + .9 * gust);
+  return .5 + .5 * Math.sin(a * .6 - x * .012) + WIND.speed * (.55 + .9 * gust) + 2.6 * BOW.deep * clamp((BOW.x - x) / 70, -1, 1); // trees bow with their joints
 };
 const flagInWind = (
     x,

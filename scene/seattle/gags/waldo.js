@@ -5,7 +5,7 @@ const HIDINGS = {
 };
 // at: since when he has been there. found: when somebody clicked him. BOXED: how long the detector looks at him
 const WALDO = {spot: null, at: -99, last: '', found: -99}, BOXED = 5, STAYS = 80, POPS = .5;
-const striped = sheet(24, 30, 11, 27, (p, size, wave) => {   // from the waist up. wave: his hand, 0 to 2
+const striped = creature(24, 30, 11, 27, (p, size, wave) => {   // from the waist up. wave: his hand, 0 to 2
   const box = (a, b, c, d, ...how) => p.box(Math.round(a * size), Math.round(b * size), Math.round(c * size), Math.round(d * size), ...how), stripes = (a, b, c, d) => { const x0 = Math.round(a * size), x1 = Math.round(c * size); for (let v = Math.round(b * size); v < Math.round(d * size); v++) p.box(x0, v, x1, v + 1, Math.floor(v / (size > 1.4 ? 2 : 1.01)) & 1 ? K.RED : K.SNOW, Math.floor(v / (size > 1.4 ? 2 : 1.01)) & 1 ? 4.6 : 6.6); };
   stripes(-3, -6, 4, 0); if (wave) { stripes(4, -7 - wave, 5.4, -3); box(4, -9 - wave, 6, -7 - wave, K.SKINA, 6); }
   box(-3, -11, 3.4, -6, K.BROWN, 4); box(-2, -11, 3.6, -6, K.SKINA, 5.8); box(-2, -11, 3.6, -10, K.BROWN, 4.6);
