@@ -41,7 +41,7 @@ gag('peaks', {
 });
 CHEERS.push(...WISHERS);
 gag('star', {
-  minor: true, title: 'FIRST STAR OF THE EVENING', about: 'You clicked the first star, and everybody told papa that they love him.', on: () => ago('star') < 2,
+  minor: true, title: 'PAPA STAR', about: 'You clicked the first star, and everybody told papa that they love him.', on: () => ago('star') < 2,
   start({n, cx, cy}) {                               // everybody whose face is on the screen says it; the star itself only if nobody is
     joy = clock; const r = cv.getBoundingClientRect(), row = y => (y - r.top) / r.height * H, more = document.querySelector('.more'), button = more?.offsetHeight ? row(more.getBoundingClientRect().top) : H, text = 'WE LOVE YOU PAPA!'; let heard = 0;
     for (const [who, wait] of WISHERS) {
