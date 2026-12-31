@@ -87,9 +87,9 @@ nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d
 .book::backdrop { background: #1a0c1e99; }
 .book header { position: sticky; z-index: 2; top: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; padding: 20px 0 14px; background: var(--page); border-bottom: 2px solid var(--line); }
 .book header p { color: var(--soft); }
-.book .again { margin-left: auto; }
+.book .hints { margin-left: auto; }
+.book .hints[aria-checked=false] { color: #c9a9bb; background: #3b2138; }
 .book .again[hidden] { display: none; }
-.book .again[hidden] + button { margin-left: auto; }
 .book button { min-height: 40px; padding: 0 14px 3px; border: 0; font: 400 19px/.83 var(--pixel); color: #fff1e2; background: #5a2c4c; box-shadow: inset 0 -3px 0 #3a1a34; cursor: pointer; }
 .book ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 0 28px; }
 .book h3 { margin-top: 22px; font: 400 24px/1 var(--pixel); color: var(--leaf); }
@@ -107,6 +107,7 @@ nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d
 .book .known u { text-decoration: underline dotted 1px; text-underline-offset: 4px; }
 .book :is(.ask, .known, .used) svg { width: 10px; height: 14px; vertical-align: -2px; }
 .book :is(.ask, .known) svg { margin-left: 9px; }
+.book i { font-style: normal; }
 .book .ask svg { filter: grayscale(1); opacity: .5; }
 .book span :is(.ask, .known) svg { width: 8px; height: 11px; margin-left: 5px; vertical-align: -1px; }
 .book .ask:is(.lit, :hover, :focus-visible) svg { filter: none; opacity: 1; }
@@ -149,7 +150,10 @@ footer { max-width: 1040px; margin: 0 auto; padding: 8px 24px 56px; color: var(-
   .fold ~ .tally { margin: 52px 0 0; }   /* below it, or it would cover the name */
   nav { margin-right: 66px; }
   .book { padding: 0 18px 18px; }
-  .book header p { order: 1; width: 100%; }
+  .book header p, .book .hints { order: 1; }
+  .book header p { flex: 1; align-self: center; }
+  .book .again { margin-left: auto; }
+  .book .again[hidden] + button { margin-left: auto; }
   .more { left: 20px; transform: none; min-height: 46px; padding: 0 16px; font-size: 25px; }
   main { padding-top: 36px; }
   section { grid-template-columns: minmax(0, 1fr); padding: 32px 0; }

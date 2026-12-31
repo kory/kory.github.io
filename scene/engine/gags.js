@@ -25,7 +25,7 @@
    });
    Wherever words are asked for: a line, a list to go through by turns, or a function. e: see clicks ---------- */
 // the book: which gags have been seen, and in which variations. The engine watches what is on, so it doesn't matter who set it off, or whether it began all by itself. It is kept for the next visit, if the scene has a name for it (SCENE.book)
-const GAGBOOK = { seen: {}, news: [] }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
+const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
   kindsOf = (g) => Object.keys(g.kinds || { '': '' }),
   seenIn = (g) => kindsOf(g).filter((k) => GAGBOOK.seen[g.name]?.includes(k)),
   // the hints somebody has asked the book for: they are in there as well, each of them once
@@ -39,6 +39,14 @@ const GAGBOOK = { seen: {}, news: [] }, // seen: {gag: [kinds]}. news: whoever w
     if (DEV && what.title && !what.on) throw new Error(name + ' has a title, but nobody can tell when it is on');
     GAGS.push(Object.assign(what, { name }));
   };
+// whoever wants no hints gets none, neither from the book nor from anybody on the street (clicks.js). That is kept as well, on its own, so that forgetting all gags doesn't change it
+function wantHints(on) {
+  GAGBOOK.hints = on;
+  if (!on) sayings = sayings.filter((b) => !(b.idle && b.hint));
+  try {
+    if (!DEV && SCENE.book) localStorage.setItem(SCENE.book + ' hints', on ? 'on' : 'off');
+  } catch { /* then it is only for today */ }
+}
 function jotDown(name, kind) {
   (GAGBOOK.seen[name] ||= []).push(kind);
   try {
@@ -67,6 +75,7 @@ function keepCount() {
 function recallGags() { // what was seen on earlier visits. Once everything is in, because only then the scene has said what the book is called (loop.js)
   try {
     if (!DEV && SCENE.book) Object.assign(GAGBOOK.seen, JSON.parse(localStorage.getItem(SCENE.book)));
+    if (!DEV && SCENE.book) GAGBOOK.hints = localStorage.getItem(SCENE.book + ' hints') !== 'off';
   } catch { /* nothing yet */ }
   for (const g of GAGS) g.found = seenIn(g).length > 0;
   showTried();

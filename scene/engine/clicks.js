@@ -107,7 +107,7 @@ let tellAt = .3, glintAt = .5, touched = false;
 const invite = () => {
   const near = ZONES.filter((z) => !z.inks && z.x0 > 12 && z.x1 < W - 12 && z.y1 < H - 4 && !SCENE.shy.test(z.name)),
     who = somebody();
-  if (!triedIt() && clock > tellAt && who) {
+  if (GAGBOOK.hints && !triedIt() && clock > tellAt && who) {
     idly(`PSST! ${TAP} ON ANYTHING!`, who, true);
     sayings[sayings.length - 1].life = 9;
     tellAt = clock + 28;
@@ -126,7 +126,7 @@ const presses = {},
   zoneLike = (name) => ZONES.find((z) => (z.name === name || z.name.replace(/\d+$/, '') === name) && visible(z));
 let nudgeAt = 9, told = [];
 const nudge = () => {
-  if (clock < nudgeAt) return;
+  if (clock < nudgeAt || !GAGBOOK.hints) return;
   const open = HINTS.filter((h) =>
       (!h.when || h.when()) && !(h.gag?.dry && HOMETIME.rain) &&
       (h.gag ? h.again || !h.gag.found : (presses[h.name] || 0) < h.times) && zoneLike(h.name)
