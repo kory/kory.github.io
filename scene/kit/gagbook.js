@@ -23,7 +23,7 @@
     const box = book.getBoundingClientRect(), low = book.firstChild.getBoundingClientRect().bottom;   // never beyond the edge of the book: Safari cuts it off there
     about.style.left = clamp(r.left, box.left + 12, box.right - w - 24) + 'px'; about.style.top = (r.top - h - 8 < low ? r.bottom + 8 : r.top - h - 8) + 'px';
   };
-  const book = el('dialog', {className: 'book'}, el('header', {}, el('h2', {id: 'gagbook', textContent: 'Gags'}), count, used, hints, again, shut), ...parts.flatMap(([name, many], i) => [el('h3', {}, name, many), lists[i]]), about); book.setAttribute('aria-labelledby', 'gagbook');
+  const book = el('dialog', {className: 'book'}, el('header', {}, el('h2', {id: 'gagbook', textContent: 'Gags'}), count, used, hints, again, shut), ...parts.flatMap(([name, many], i) => [el('h3', {}, name, many), lists[i]]), about); book.setAttribute('aria-labelledby', 'gagbook'); book.tabIndex = -1;   // so that none of its buttons is highlighted when it opens
   for (const what of ['pointerover', 'focusin', 'click']) book.addEventListener(what, point); book.addEventListener('scroll', () => { about.hidden = true; });
   let sure = false;                                  // it takes two clicks to forget everything
   const tally = () => {                              // the numbers, on the button and at the top of the book
@@ -36,7 +36,7 @@
   const tell = () => { tally(); hints.setAttribute('aria-checked', GAGBOOK.hints); hints.replaceChildren('Hints: ' + (GAGBOOK.hints ? 'on' : 'off')); if (book.open) lists.forEach((list, i) => list.replaceChildren(...all().filter(g => !g.minor === !i).map(entry))); };
   again.onclick = () => { if (sure) { forgetGags(); hinted.clear(); shut.focus(); } sure = !sure; tell(); }; again.onblur = () => { if (sure) { sure = false; tell(); } };
   hints.onclick = () => { wantHints(!GAGBOOK.hints); about.hidden = true; tell(); };
-  button.onclick = () => { sure = false; book.showModal(); tell(); book.scrollTop = 0; };
+  button.onclick = () => { sure = false; book.showModal(); book.focus(); tell(); book.scrollTop = 0; };
   shut.onclick = () => book.close(); book.onclick = e => { if (e.target === book) book.close(); };   // or anywhere beside it
   GAGBOOK.news.push(() => { tell(); button.classList.remove('new'); void button.offsetWidth; button.classList.add('new'); });
   cv.parentNode.append(button, book); setTimeout(tell);   // by then every gag is in
