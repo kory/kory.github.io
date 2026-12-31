@@ -177,6 +177,7 @@ function reactions(t) {
     o.y = Math.round(o.from[1] + o.b.moved[1]);
   }
   for (const { b, x, y, w, tall, at, under, aside, s } of shown) {
+    b.box = [x, y, x + w, y + tall];
     const z = zoneOf(b.name), faint = b.dx ? 9 : 16, paper = b.hint ? HINTPAPER : b.waits ? WAITPAPER : plain;
     const gold = b.golden ? still.matches ? b.golden[1] : lerp(...b.golden, smooth(.1, .8, t - b.t0)) : 0;
     if (gold < 1) {

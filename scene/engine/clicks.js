@@ -68,6 +68,13 @@ function visibleAt(x, y, deep, fits, hidden) {
   }
   return null;
 }
+// whoever says that it is their turn (whoseTurn, gags.js): a click on their words is a click on them
+const askedAt = (x, y) => {
+  const b = sayings.find(({ drains, box }) =>
+    drains && box && x >= box[0] - 2 && x <= box[2] + 2 && y >= box[1] - 2 && y <= box[3] + 4
+  );
+  return b && zoneOf(b.name);
+};
 function findZone(x, y, { deep, paints } = whatIsAt(x, y)) { // what is there, if somebody has already looked
   const over = (z, miss) => x >= z.x0 - miss && x <= z.x1 + miss && y >= z.y0 - miss && y <= z.y1 + miss,
     top = (test) => {
@@ -175,7 +182,8 @@ const chatter = () => {
 };
 function poke(x, y) {
   touched = true;
-  const z = findZone(x, y);
+  const asked = askedAt(x, y), z = asked || findZone(x, y);
+  if (asked) [x, y] = [middle(z), (z.y0 + z.y1) / 2];
   if (!z) {
     if (SCENE.missed(x, y)) hasTried();
     return;

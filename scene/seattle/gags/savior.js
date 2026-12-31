@@ -40,10 +40,11 @@ const SERMONS = [
 ];
 gag('cross', {
   title: 'CHRIST IS KING', about: 'Jesus comes down from the sky in golden light, and everybody who is alive bows. Even the trees.', clue: 'THERE IS A CHURCH BEHIND THE GREEN HOUSE. LOOK AT ITS ROOF.',
-  dry: true, soaked: 'HE WALKS ON WATER. HE DOES NOT DO DRIZZLE.', on: () => playing(SAVIOR), during: 'HALLELUJAH!',
+  on: () => playing(SAVIOR), during: 'HALLELUJAH!',
   start() {
-    SAVIOR.at = clock; hail(HISSTOP); const s = nextLine(SERMONS, 'sermons');
-    play([['kory', 'UH. WHAT DID YOU JUST CLICK?', .3], ['christ', 'BEHOLD! I AM THE ALPHA AND THE OMEGA!', HOVERS - .2], ['kory', 'EVERYBODY BOWS. EVEN THE CHICKEN.', HOVERS + 2.4], ...s.map(([who, what], i) => [who, what, HOVERS + 5 + i * 3])]);
+    const storm = raining(clock) || WEATHER.rain > .3 || WEATHER.flood > .3; SAVIOR.at = clock; hail(HISSTOP); if (storm) { if (raining(clock)) DRIZZLE.at = clock - DRIZZLE.stay; WEATHER.calms = 2.6; }   // and there was a great calm
+    const s = nextLine(SERMONS, 'sermons');
+    play([...storm ? [['christ', 'PEACE! BE STILL!', .15], ['kory', 'MY WEATHER MODEL DID NOT SEE THAT COMING.', 3]] : [['kory', 'UH. WHAT DID YOU JUST CLICK?', .3]], ['christ', 'BEHOLD! I AM THE ALPHA AND THE OMEGA!', HOVERS - .2], ['kory', 'EVERYBODY BOWS. EVEN THE CHICKEN.', HOVERS + 2.4], ...s.map(([who, what], i) => [who, what, HOVERS + 5 + i * 3])]);
   },
 });
 clicks({christ: lines('REPENT!', 'I SAW THAT. ALL OF IT.', 'JOHN 3:16. LOOK IT UP.', 'I WILL SEE YOU ON SUNDAY. THE CHURCH IS RIGHT THERE.')});

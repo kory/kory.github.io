@@ -154,7 +154,7 @@ cv.addEventListener('click', (e) => {
   }
 });
 cv.addEventListener('pointermove', (e) => {
-  if (ready) cv.style.cursor = findZone(...spotOf(e), {}) ? 'pointer' : ''; // a good guess: looking at the picture itself makes everything wait, so only a click does that
+  if (ready) cv.style.cursor = askedAt(...spotOf(e)) || findZone(...spotOf(e), {}) ? 'pointer' : ''; // a good guess: looking at the picture itself makes everything wait, so only a click does that
 });
 addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse') return;

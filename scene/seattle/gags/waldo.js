@@ -22,11 +22,15 @@ afoot(t => {
     const top = Y + h.rim - h.y, art = striped(h.size, wave); blit(art, X + sway, top + down, FLUT); if (up === 1) zone('waldo', X - 5 * h.size, top - 16 * h.size, X + 6 * h.size, top + 1);
   }}];
 });
-// the detector: its box is much too big at first, and closes in on him
+// the detector: its box is much too big at first, and closes in on him. [x0, y0, x1, y1] on the screen, with the label on top of it
+const DETECTS = t => {
+  const w = WALDO, a = t - w.found, h = w.spot && HIDINGS[w.spot]; if (!h || a < 0 || a > BOXED - .3) return null; const X = h.x - lerp(lookingAt().M, lookingAt().N, SCENE.footing.slide(h.y)), Y = h.rim - NARROW + oy, k = 1 - smooth(0, .9, a);
+  return [Math.round(X - 7 * h.size - k * 34), Math.round(Y - 18 * h.size - k * 22) - 8, Math.round(X + 8 * h.size + k * 26), Math.round(Y + 2 + k * 18)];
+};
 onto('light', t => {
-  const w = WALDO, a = t - w.found, h = w.spot && HIDINGS[w.spot]; if (!h || a < 0 || a > BOXED - .3) return; const L = lerp(lookingAt().M, lookingAt().N, SCENE.footing.slide(h.y)), X = h.x - L, Y = h.rim - NARROW + oy, k = 1 - smooth(0, .9, a), green = pack([70, 255, 120]);
-  const x0 = Math.round(X - 7 * h.size - k * 34), x1 = Math.round(X + 8 * h.size + k * 26), y0 = Math.round(Y - 18 * h.size - k * 22), y1 = Math.round(Y + 2 + k * 18); fill(x0, x1, y0, y0 + 1, green); fill(x0, x1, y1, y1 + 1, green); fill(x0, x0 + 1, y0, y1, green); fill(x1 - 1, x1, y0, y1 + 1, green);
-  const sure = Math.min(98, Math.round(31 + 67 * smooth(0, 1, a))), says = 'WALDO 0.' + sure; fill(x0, x0 + says.length * 4 + 3, y0 - 8, y0, green); words(says, x0 + 2, y0 - 7, pack([10, 40, 20]), 16);
+  const box = DETECTS(t); if (!box) return; const [x0, top, x1, y1] = box, y0 = top + 8, green = pack([70, 255, 120]); fill(x0, x1, y0, y0 + 1, green); fill(x0, x1, y1, y1 + 1, green); fill(x0, x0 + 1, y0, y1, green); fill(x1 - 1, x1, y0, y1 + 1, green);
+  const says = 'WALDO 0.' + Math.min(98, Math.round(31 + 67 * smooth(0, 1, t - WALDO.found))); fill(x0, x0 + says.length * 4 + 3, top, y0, green); words(says, x0 + 2, top + 1, pack([10, 40, 20]), 16);
+  const z = zoneOf('waldo'); if (z) z.y0 = Math.min(z.y0, top);   // whatever he says goes above all of it
 });
 gag('waldo', {
   title: 'OBJECT DETECTION', about: 'You found Waldo. He hides somewhere else every time.', clue: 'RED AND WHITE STRIPES. HE IS OUT THERE SOMEWHERE.',
