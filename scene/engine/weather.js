@@ -1,5 +1,5 @@
 /* ---------- rain, and all that comes with it. The scene only says whether it is raining (SCENE.raining). The sun goes away and its shadows with it, everything turns grey, fog swallows whatever is far off, and the ground gets wet and takes its time to dry ---------- */
-const WEATHER = { rain: 0, wet: 0, flood: 0, hid: 0, seen: 0, calms: 1 }, // calms: how many times faster than usual it clears up this time. rain, wet and flood go from 0 to 1. flood: how far the street is under water, in a downpour. hid: how many seconds small creatures have had to hide, or, once it is dry, still have before they come out
+const WEATHER = { rain: 0, wet: 0, flood: 0, hid: 0, seen: 0, calms: 1 }, // calms: how many times faster than usual it clears up this time. The animals hurry only a little. rain, wet and flood go from 0 to 1. flood: how far the street is under water, in a downpour. hid: how many seconds small creatures have had to hide, or, once it is dry, still have before they come out
   HIDES = 9,
   // how far somebody has got on their way to shelter: 0 is out and about, 1 is not to be seen. lag: how long until they notice, takes: how long it takes them. When it clears up they come back the same way, whoever left last being the first
   hiding = (lag = 0, takes = 2) => clamp((WEATHER.hid - lag) / takes),
@@ -36,7 +36,7 @@ function weather(t) {
   o.rain = clamp(o.rain + (on ? dt / 6 : -dt / 9 * o.calms));
   o.wet = clamp(o.wet + (on ? dt / 7 : -dt / 24));
   o.flood = clamp(o.flood + (hard > 1 ? dt / 14 : -dt / 16 * o.calms));
-  if (!bowing()) o.hid = clamp(o.hid + (on ? dt : -dt * o.calms), 0, HIDES);
+  if (!bowing()) o.hid = clamp(o.hid + (on ? dt : -dt * Math.min(o.calms, 1.35)), 0, HIDES);
   WIND.speed += clamp(SCENE.windy(t) - WIND.speed, -dt / 8 * o.calms, dt / 4);
   WIND.ahead += dt * WIND.speed * 1.3;
   if (on || !o.rain && !o.flood && !o.hid) o.calms = 1;
