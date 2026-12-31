@@ -1,7 +1,7 @@
 /* ---------- the neighbourhood, in the photo's own coordinates (halved) ---------- */
 // the street and the houses; and our own garden, in front of it. The houses all stand on one line, whatever grows in front of them
 const ROOFS = kinds(ROOF), GARDENFLOOR = kinds(FIR, HEDGE, LEAF, SAGE, BUTTER, WHITE, STONE, SIDE, TRIM, LILAC, BLOOM, TULIP, DAFF).map((v, i) => i && !v);
-const mid = paintedSheet({stands: (v, x, y, foot) => y > 250 ? foot : LEAFY[v] ? y > 214 ? Math.min(foot, 262) : 214 : y < 206 && x > 140 && !ROOFS[v] ? 240 : 246}), near = paintedSheet({lies: GARDENFLOOR});
+const mid = paintedSheet({open: 244, stands: (v, x, y, foot) => y > 250 ? foot : LEAFY[v] ? y > 214 ? Math.min(foot, 262) : 214 : y < 206 && x > 140 && !ROOFS[v] ? 240 : 246}), near = paintedSheet({lies: GARDENFLOOR});
 const strip = (y0, y1, m, shade) => grid(X0, X0 + WORLD, y0, y1, (x, y) => mid.put(x, y, m, shade(x, y)));   // right across the picture: lawns, pavements, the street
 
 // the brick patio is a rounded pool of old bricks that narrows into a path and bends away toward the house

@@ -73,8 +73,8 @@ nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d
 .fold:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d8688c; }
 .fold:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
 .folded .fold svg { transform: scaleY(-1); }
-.folded .fold:not(:hover, :focus-visible) { opacity: .5; }
-.folded :is(.title, .more, .hint, .tally) { display: none; }
+.folded :is(.fold, .tally):not(:hover, :focus-visible) { opacity: .5; }
+.folded :is(.title, .more, .hint) { display: none; }   /* the book of gags stays */
 
 /* next to it: how many gags have been seen. And the book with all of them */
 .tally { position: absolute; z-index: 2; top: clamp(16px, 2.4vh, 32px); right: calc(var(--side, 0px) + clamp(16px, 3vw, 40px)); height: 44px; padding: 0 12px 3px; border: 0; font: 400 22px/.83 var(--pixel); color: #fff1e2; background: #5a2c4ce8; box-shadow: inset 0 -3px 0 #3a1a34; cursor: pointer; }

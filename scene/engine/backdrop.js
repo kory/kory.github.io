@@ -7,7 +7,7 @@ const CLUMP = (() => {
 const kinds = (...list) => new Uint8Array(INKCOUNT).map((_, v) => v && list.includes(v - 1 >> 3)),
   LEAFY = kinds(FIR, HEDGE, LEAF),
   FLAT = kinds(GRASS, WALK, STREET);
-// the big sheets, from back to front, and the trees that stand in front of them. Make a sheet with paintedSheet() and paint on it while loading. lies: which paints lie flat on the ground. stands(v, x, y, foot): the row where something upright stands, if that isn't simply where the ground below it ends
+// the big sheets, from back to front, and the trees that stand in front of them. Make a sheet with paintedSheet() and paint on it while loading. lies: which paints lie flat on the ground. open: the row where open ground begins: whatever is painted like that further up is a roof. stands(v, x, y, foot): the row where something upright stands, if that isn't simply where the ground below it ends
 const SHEETS = [],
   TREES = [],
   paintedSheet = (more) => {
@@ -131,7 +131,7 @@ const removable = (p, box, paint) => {
 };
 // how deep the painted backdrop is, dot by dot, worked out once from the bottom up: the ground lies flat, and whatever is on it stands where the ground below it ends
 function depths(p) {
-  const { w, h, d, lies, stands, bare, ox, upright } = p, out = new Uint16Array(w * h);
+  const { w, h, d, lies, stands, bare, ox, upright, open = 0 } = p, out = new Uint16Array(w * h);
   for (let x = 0; x < w; x++) {
     for (let y = h - 1, foot = 0, hill = 0; y >= 0; y--) { // hill: where the bare land behind everything stands. A house in front of it is another matter
       const i = y * w + x, v = d[i];
@@ -145,8 +145,9 @@ function depths(p) {
         out[i] = upright[i] * 2;
         continue;
       }
-      if (lies[v] || !foot) foot = y;
-      out[i] = lies[v] ? y * 2 + 1 : (stands ? stands(v, x - ox, y, foot) : bare && v === bare[i] ? hill : foot) * 2;
+      const flat = lies[v] && y >= open;
+      if (flat || !foot) foot = y;
+      out[i] = flat ? y * 2 + 1 : (stands ? stands(v, x - ox, y, foot) : bare && v === bare[i] ? hill : foot) * 2;
     }
   }
   return out;
