@@ -38,9 +38,9 @@ const EAGLE = {side: 0, at: -99, next: 11, tops: null}, FLIGHT_TIME = 8, eagleDr
   if (f === 6) { p.tube(-1, -9, 7, -9.4, 2, 1.7, K.BROWN, 5.4); p.tube(7, -9.4, 4.6, -15.4, 1.6, 1, K.BROWN, 6); p.tube(4.6, -15.4, 3, -16.2, .9, .7, K.BROWN, 3); }   // one wing to the brow
 });
 const eagleArt = f => f > 3 ? living(eagleDrawn(f)) : eagleDrawn(f);
-function eagle(t, L) {                               // from the top of one big evergreen to the top of the other, and back
+function eagle(now, L) {                               // from the top of one big evergreen to the top of the other, and back
   const treetop = x => { let best = TALL, at = x; for (let u = x - 14; u < x + 15; u++) for (let y = 90; y < 220; y++) if (mid.is(u, y, FIR)) { if (y < best) { best = y; at = u; } break; } return [at, best + 2]; };
-  const e = EAGLE; e.tops ||= [treetop(139), treetop(499)]; if (t < e.at) { e.at = -99; e.next = t + 11; } if (t > e.next) { e.at = t; e.next = t + FLIGHT_TIME + 15; e.side ^= 1; }
+  const e = EAGLE, t = landed('eagle', now, t => t >= e.at && t - e.at < FLIGHT_TIME); e.tops ||= [treetop(139), treetop(499)]; if (t < e.at) { e.at = -99; e.next = t + 11; } if (t > e.next) { e.at = t; e.next = t + FLIGHT_TIME + 15; e.side ^= 1; }
   const k = clamp((t - e.at) / FLIGHT_TIME), q = smooth(0, 1, k), [x0, y0] = e.tops[e.side ^ 1], [x1, y1] = e.tops[e.side], d = (e.side ? 1 : -1) * (k < 1 ? 1 : -1), shout = ago('eagle') < 1.6;
   const off = hiding(1.2, 4), dir = off ? HOMETIME.rain ? 1 : -1 : d, X = lerp(x0, x1, q) - L + off * off * W + (k === 1 && !off ? bentBy(x1 - X0, y1, t) : 0), Y = lerp(y0, y1, q) - arch(k) * 12 + oy + (k < 1 ? Math.sin(t * 2) : 0) - Math.sin(off * TURN / 4) * 60; if (off === 1 || !onScreen(X, 20)) return;
   const flapping = k < .3 || k > .82 || t % 3 < 1; groundedAt(210 + oy, () => cast(eagleArt(off ? t * 6 & 3 : k < 1 ? flapping ? t * 7 & 3 : 3 : saluting(t) && !(shout && t * 3 & 1) ? 6 : shout ? 5 : 4), X, Y, dir)); zoneAt('eagle', X, Y, k < 1 ? 13 : 8, 17, 3);

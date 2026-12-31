@@ -13,6 +13,6 @@ const catArt = creature(28, 18, 13, 13, (p, awake, f) => {
   const y = awake ? -4 : 0; if (awake) p.tube(-4, -1, -5, y, 2, 2, m, 5); p.ell(-5, y - .4, 3.2, 2.7, m, 6.2); for (const x of [-8, -3]) { p.put(x, y - 4, m, 5); p.put(x, y - 3, m, 6); }
   for (const x of [-7, -4]) p.put(x, y - (awake ? 1 : 0), awake ? DAFF : DARK, awake ? 7 : 1); p.put(-5, y + 1, BLOOM, 6); p.ell(-1, 2, 1.6, .9, WHITE, 6); });
 /* ---------- geese heading home, the birdhouse on its string, and butterflies ---------- */
-const goose = creature(26, 26, 13, 13, (p, f) => { // geese heading home: long neck, two-part wings that fold on the way up
+const goose = sheet(26, 26, 13, 13, (p, f) => { // geese heading home: long neck, two-part wings that fold on the way up
   const a = f / 16 * TURN, up = Math.sin(a), tip = Math.sin(a - .9), wing = (dx, s) => { const ex = dx - .5, ey = -up * 4.2, tx = ex + 3.4, ty = ey - tip * 4.6; p.tube(dx, 0, ex, ey, 1.7, 1.4, K.PLUM, s); p.tube(ex, ey, tx, ty, 1.3, .6, K.PLUM, s - .6); }; wing(-.5, 1.6); p.tube(-4, .2, 3, 0, 1, 1.6, K.GREY, 1.6); p.tube(-3, 0, -8.5, -1, .9, .7, K.INK, 2.6); p.put(-10, -1, K.INK, 3); p.tube(3, 0, 5.5, -.2, 1, .7, K.INK, 3); wing(.8, 3); });
 const aGoose = (i, x, y, t) => { if (x > -20 && x < W + 20) { zone('goose' + i, x - 11, y - 8, x + 8, y + 8); cast(goose(Math.floor(t * 15 + i * 5) & 15), x, y, 1); } };

@@ -43,6 +43,15 @@ const livingTime = (t) => {
   }
   return t - s.lag;
 };
+// but whoever is up in the air just then, or in the middle of a hop, comes down first, and only then holds still and bows. who: their name, t: the time from livingTime, aloft(t): are they in the air? Gives them a time of their own
+const LANDINGS = {},
+  landed = (who, t, aloft) => {
+    const own = LANDINGS[who] ||= { ahead: 0, seen: 0 }, dt = clamp(clock - own.seen, 0, .2);
+    own.seen = clock;
+    if (!STILL.lag) own.ahead = 0;
+    else if (bowing() && aloft(t + Math.min(own.ahead, STILL.lag))) own.ahead += dt;
+    return t + Math.min(own.ahead, STILL.lag);
+  };
 let bent = null; // {px, py, turn, c, s}: around which spot on the screen, and how far
 const together = (draw) => {
     if (bent || !bowing()) {
@@ -63,7 +72,7 @@ const together = (draw) => {
       front = b - wide * .17;
     const back = !group && !mirror && (BOW.x - lookingAt().M < x) !== d < 0;
     if (back) d = -d;
-    const turn = group ? 0 : d * BOW.deep * (hip ? 1.15 : Math.min(.28, 11 / wide));
+    const turn = group ? 0 : d * BOW.deep * (hip ? 1.15 : Math.min(.45, 9 / wide));
     return {
       x,
       d,
