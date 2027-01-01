@@ -14,9 +14,9 @@ const saviorArt = sheet(52, 60, 26, 56, (p, f, blesses) => {    // from the fron
 // the light he brings: brightest around him, in slow broad rays, and golden into the last corner of the picture. AT0: where he is. K: how strong
 const HEAVENWASH = shader(`uniform sampler2D PICTURE; uniform vec2 AT0; uniform float T, K; void main() {
   vec2 q = (vec2(P) - AT0) * vec2(1., 1.15); float r = length(q), a = atan(q.y, q.x), rays = .5 + .28 * sin(a * 9. + T * .21) + .22 * sin(a * 17. - T * .16 + 2.);
-  float near = exp(-r / 58.), l = .62 + .38 * exp(-r / 240.); vec3 c = texelFetch(PICTURE, P, 0).rgb; c = mix(c, dot(c, vec3(.3, .59, .11)) * vec3(1.22, 1.02, .66), .5 * l * K);   // everything turns golden,
+  float near = exp(-r / 58.), l = .62 + .38 * exp(-r / 240.); vec3 was = texelFetch(PICTURE, P, 0).rgb, c = was; c = mix(c, dot(c, vec3(.3, .59, .11)) * vec3(1.22, 1.02, .66), .5 * l * K);   // everything turns golden,
   c *= 1. + K * l * vec3(.85, .6, .16); float more = K * (.1 * l + rays * .5 * exp(-r / 230.) + near * 1.15); more = floor(more * 40. + bay(P.x, P.y)) / 40.;                                             // and brighter, but what is dark stays dark; and the light itself comes on top
-  paint(clamp(c + mix(vec3(1., .72, .24), vec3(1., .96, .8), smoothstep(.2, .9, more)) * more, 0., 1.), 1.); SAMEGLOW;
+  outshine(was, clamp(c + mix(vec3(1., .72, .24), vec3(1., .96, .8), smoothstep(.2, .9, more)) * more, 0., 1.));
 }`);
 const glory = t => { const a = t - SAVIOR.at; return a < 0 || a > SAVIOR.stay ? 0 : smooth(0, 5, a) * (1 - smooth(RISES + .6, SAVIOR.stay, a)); };   // slowly up, slowly down: light must never flash
 const spotOfHis = t => { const a = t - SAVIOR.at, up = 1 - smooth(SETSOFF, HOVERS, a) + smooth(RISES, RISES + 4, a); return [Math.round(clamp(SUN[0] - lookingAt().L, 34, W - 34)), 178 + oy + Math.sin(t * 1.1) * 1.6 - up * (178 + oy + 20)]; };

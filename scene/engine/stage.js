@@ -70,6 +70,7 @@ const play = (script, wait = 0) => {
   for (const [who, what, at = 0, ...where] of script) {
     say(what, who, wait + at, ...where);
     const b = sayings[sayings.length - 1];
+    b.scripted = script.length > 1; // part of a scene: a remark doesn't get in its way (onStage)
     if (first && at === opens) {
       b.golden = gold;
       first = false;
@@ -94,7 +95,9 @@ const onCue = (a, t) => {
   STAGE.softly = Math.max(STAGE.softly, t + a.stay);
   return true;
 };
-const takeTurns = (n, list, wait, deck = n) => say(nextLine(list, deck), n, wait); // deck: whose turn it is, if one character has several sets of lines
+// in the middle of a line of a scene, or about to say one. However often they are clicked then, they don't talk over it
+const onStage = (n) => sayings.some((b) => b.scripted && b.name === n && clock > b.t0 - 1.6 && clock < b.t0 + b.life);
+const takeTurns = (n, list, wait, deck = n) => wait || !onStage(n) ? say(nextLine(list, deck), n, wait) : undefined; // deck: whose turn it is, if one character has several sets of lines
 // and nobody interrupts for a while
 const speak = ({ n }) => {
     if (sayings.some((b) => b.name === n && b.t0 > clock && b.t0 - clock < 3)) return;

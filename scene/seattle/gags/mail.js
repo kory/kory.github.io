@@ -37,7 +37,7 @@ afoot(t => {
     if (mailTruckIsOut()) m.next = Math.max(m.next, t + 15); if (t < m.next || isOlden() || playing(r, t)) return [];
     Object.assign(m, {on: true, side: Math.random() < .5 ? 0 : 1, d: Math.random() < .5 ? -1 : 1, drops: -99, told: false}); m.todo = m.side ? [] : DOORS.map((_, i) => i).sort((a, b) => (DOORS[a].x - DOORS[b].x) * m.d); mailOn(m.d > 0 ? lo - 24 : hi + 24);
   }
-  const stands = t - m.talks < 3, drops = t - m.drops < 1.8, o = POSTIES[m.side]; let step = 0;
+  const stands = t - m.talks < 3 || inLine('mailman'), drops = t - m.drops < 1.8, o = POSTIES[m.side]; let step = 0;
   if (!stands && !drops) {
     const {x, y} = mailSpot(), busy = m.todo.length && mailBusy(m.todo[0]); if (busy && !m.leg) { m.todo.shift(); mailOn(x); } else if (busy && m.leg === 'up') m.leg = 'down';   // somebody else is there: another time
     const how = m.leg ? '' : m.side ? SCENE.mind(t, x, m.d, 20) : pushedAt(x, y, m.d, 30) ? 'wait' : ''; step = how === 'wait' ? 0 : dt * (how ? 36 : 15); m.s += m.leg === 'down' ? -step : step;

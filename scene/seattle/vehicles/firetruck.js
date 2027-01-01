@@ -41,7 +41,7 @@ function hose(x, y, far, fall, high, wet, much = 1) {                     // one
   if (front < 1) return; const [u, v] = path(1), full = Math.min(1, front - 1, Math.max(0, 1.12 - back) * 3); if (full <= 0) return;
   stream(clock, 150, 1.7, (q, i) => { const a = -.35 - cell(i, 93) * 2.45, r = (8 + cell(i, 94) * 26) * much; if (cell(i, 95) < full * much) put(u + Math.cos(a) * r * q * 1.3, v + Math.sin(a) * r * q + 20 * q * q, ink(i % 3 ? WHITE : SLATE, 7), 15 - q * 9 | 0); }, 92);
   puff(u, v - 6, 34 * much, 18, ink(WHITE, 6), 4 * full);
-  RAINBOW(u - 44, v - 40, 89, 45, {row: FLUT, l: full * 6});
+  RAINBOW(u - 44, v - 40, 89, 45, {row: FLUT, l: full * 6 * (1 - NIGHT.level) * clearSky()});   // it takes the sun
 }
 const LADDERTRUCK = {wait: 13, speed: 84, body: 193, draw: ladderTruck, long: 210};
 drives(LADDERTRUCK);

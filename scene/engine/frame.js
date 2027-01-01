@@ -19,6 +19,7 @@ function render(t) {
   wipe();
   SCENE.paint(t, view);
   whoStands(t);
+  lookAtIt(t);
   if (WEATHER.rain > .5) ZONES = ZONES.filter((z) => !SCENE.lost.test(z.name));
   lightUp();
   paintingOn(LAYER.after);

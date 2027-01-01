@@ -3,7 +3,7 @@
      brush(glsl, helpers)   a new kind of stroke, a few lines of shader that decide about one dot (and functions of its own, if it needs any). Gives a function: (x, y, w, h, {c, l, k, c2, art, row, flat}) => paints with it
      shader(glsl) and wash  a whole shader of its own, laid over part of the picture. For skies, water, and whatever has to look at the picture as it is so far (PICTURE)
    There are four layers, painted together: colour, depth (and which paint it was), glow, and how much that glow covers. The last number of each only says how solid the stroke is there, so that it can cover one layer and leave another alone.
-   In a shader: P is the dot on the screen; paint(colour, how solid) and shine(colour, how strong) do the work; cell, bay, noise and smoke are the same as in maths.js ---------- */
+   In a shader: P is the dot on the screen; paint(colour, how solid), shine(colour, how strong) and outshine(colour before, colour after) do the work; cell, bay, noise and smoke are the same as in maths.js ---------- */
 const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false });
 // adding up light takes finer numbers than colours do. Nearly every card can paint with them, but it has to be asked first
 // and asking whether a shader is done, without waiting for it, only works for those that are built after this
@@ -32,9 +32,11 @@ float nearest(float v) { return floor(v + .5); }
 `;
 const LAYERS = `
 layout(location = 0) out vec4 COLOUR; layout(location = 1) out vec4 DEPTH; layout(location = 2) out vec4 GLOW; layout(location = 3) out vec4 COVER;
-#define SAMEGLOW GLOW = COVER = vec4(0)
-#define NOGLOW GLOW = COVER = vec4(0, 0, 0, 1)
+#define DIMGLOW(much) GLOW = COVER = vec4(0, 0, 0, much)
+#define SAMEGLOW DIMGLOW(0.)
+#define NOGLOW DIMGLOW(1.)
 void paint(vec3 c, float a) { a = min(a, 1.); COLOUR = vec4(c * a, a); DEPTH = vec4(0); if (a >= 1.) NOGLOW; else SAMEGLOW; }
+void outshine(vec3 was, vec3 now) { paint(now, 1.); DIMGLOW(clamp(dot(now - was, vec3(.3, .59, .11)) * 2., 0., 1.)); }   // for light over the whole picture: the brighter a dot gets, the less is left of the glow of any lamp on it
 void shine(vec3 c, float l) { if (l < .1) discard; float b = floor(min(255., l * 15.94)) / 255.; COLOUR = vec4(0); DEPTH = vec4(0); GLOW = vec4(c * b, b); COVER = vec4(b, 0, 0, b); }
 // how deep it is, how far it really is past this dot (slide), and what it is made of: 12 bits, 4 and 3, and 10, on a layer that has 10 bits for each
 vec4 depthOf(int deep, vec2 slide, int what) { ivec2 q = ivec2(slide * vec2(16, 8)); return vec4(float(deep & 1023), float(deep >> 10 & 3 | q.x << 2 | q.y << 6), float(max(what - 1, 0) >> 3), 1023.) / 1023.; }
@@ -442,6 +444,14 @@ const dotAt = (x) => Math.round(x * 16) >> 4, pastDot = (x) => (Math.round(x * 1
 // whatever floats about (sparks, foam, the lamp on a mast) knows no foot of its own. If it doesn't move along with the scenery behind it, it still has to say where between two dots it is, or it would hop. front: the nearest thing painted so far. bed: how far the scenery has slid. Whoever moves along is a whole number of dots away from that, exactly; being nearly there is a coincidence, and over again a moment later
 const BEHIND = { front: 0, bed: 0 };
 const inStepWithBed = (x, y, off = x - BEHIND.bed) => Math.abs(off - Math.round(off)) < 1e-6 && y === Math.round(y);
+// how much room something takes up on the screen, with everything that belongs to it: a ladder, a sign, a hat. Light, smoke and water don't count, only what is solid
+let extent = null;
+const measured = (draw) => {
+  const was = extent, mine = extent = [Infinity, Infinity, -Infinity, -Infinity];
+  draw();
+  extent = was;
+  return mine[0] < mine[2] ? mine : null;
+};
 function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, still) {
   if (bent?.c && !still) { // a detail of somebody who bows goes along with them (together, draw.js)
     if (bent.back) {
@@ -449,7 +459,8 @@ function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, still) {
       flip = !flip;
     }
     const dx = x + w / 2 - bent.px, dy = (y + h / 2 - bent.py) * bent.low;
-    if (dy < 0 || bent.whole) {
+    if (bent.dips) y += Math.round(dipAt(bent, x + w / 2, bent.py - y - h / 2));
+    else if (dy < 0) {
       x += Math.round(dx * bent.c - dy * bent.s - dx);
       y += Math.round(dx * bent.s + dy * bent.c - dy / bent.low);
     }
@@ -463,6 +474,12 @@ function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, still) {
   x = x16 >> 4;
   y = y16 >> 4;
   if (x >= W || y >= H || x + w <= 0 || y + h <= 0) return;
+  if (extent && !still && l >= 16 && (kind < 2 || BRUSHES[kind - 2].solid)) {
+    extent[0] = Math.min(extent[0], x);
+    extent[1] = Math.min(extent[1], y);
+    extent[2] = Math.max(extent[2], x + w);
+    extent[3] = Math.max(extent[3], y + h);
+  }
   if (strokes === MOST) flush();
   if (FOOT !== null) BEHIND.front = Math.max(BEHIND.front, FOOT);
   const says = !still && (FOOT !== null || !along),
@@ -495,7 +512,7 @@ function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, still) {
 // In a brush: AT is the dot within the stroke, BIG how big that is, C and C2 its colours, L how solid, K the four numbers; sprite(at) and picture(at) look into art, ink(i) into row
 
 const brush = (glsl, helpers = '') => {
-  const kind = BRUSHES.push({ glsl, helpers }) + 1;
+  const kind = BRUSHES.push({ glsl, helpers, solid: glsl.includes('solid(') }) + 1;
   return (x, y, w, h, { c = 0, l = 16, k = NOTHING, c2 = 0, art, row, flip = false, flat = false } = {}) => {
     const slot = !art ? null : art.paint ? imageAt(art) : spriteAt(art), inks = row ? inkRow(row) : 0;
     stroke(kind, x, y, w, h, c, l, k, c2, slot ? slot.u : 0, slot ? slot.v : 0, inks, flip, flat);

@@ -18,7 +18,7 @@ setting({
     if (narrow) return Math.round(h / 440); const whole = Math.max(1, Math.floor(h / FITS));
     return sharp < 1.5 ? Math.max(Math.round(h / 372), Math.floor(Math.min(w / 500, h / 304))) : h / whole < FITS + 20 ? whole : h / (FITS + 3);   // whole dots if they fit, or else exactly as big as it takes: the same picture in every window
   }, least: 304,
-  sit: narrow => narrow ? {home: 206, reach: [14, 616], oy: H - 426} : {home: 316, reach: [X0 + 10, X0 + WORLD - 10], oy: Math.max(H - 398, Math.round((H - 382) * .84) - 24, -70)},   // -70: from there on a low window loses a little of the garden rather than more sky, or the mountains would come up to the moon and the sun under the title
+  sit: narrow => narrow ? {home: 206, reach: [X0 + 10, X0 + WORLD - 10], oy: H - 426} : {home: 316, reach: [X0 + 10, X0 + WORLD - 10], oy: Math.max(H - 398, Math.round((H - 382) * .84) - 24, -70)},   // -70: from there on a low window loses a little of the garden rather than more sky, or the mountains would come up to the moon and the sun under the title
   beside: (...how) => livingRoom(...how),
   resized() { placeSun(); paintHills(); },
   shaders: () => [SKYWASH, WATERWASH, MODEL],

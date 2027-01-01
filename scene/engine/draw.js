@@ -26,7 +26,7 @@ const partyOn = () => clock - party < 14,
     hop = 0;
     inStep = false;
   };
-// and whoever is alive can bow (deep: how far, 0 to 1; x: before whom, in the world, for the trees). Everybody turns to face that spot (back: this one had to turn round for it), and people bend at the hip. An animal tips forward over its front feet, and a whole group in one drawing, seen from the front, lowers its heads (low).
+// and whoever is alive can bow (deep: how far, 0 to 1; x: before whom, in the world, for the trees). Everybody turns to face that spot (back: this one had to turn round for it), and people bend at the hip. An animal on four legs goes down in front (dips): its front legs fold, and everything above them comes down. A bird tips forward over its feet, and a whole group in one drawing, seen from the front, lowers its heads (low).
 // Trees do it with the joints they have for the wind (wind, weather.js). Alive is whatever is a figure (figures.js) or a creature (sprites.js). together: whatever is drawn in there bows as one, by the first drawing in it that is alive: a man and his phone, say
 const BOW = { deep: 0, x: 0 }, bowing = () => BOW.deep > .01;
 // and nobody moves while they bow: time stands still for whoever is alive (livingTime: what the scene draws them with). Afterwards theirs runs a little faster until it has caught up, or at once when something new begins. held: the show with the bow in it is still on
@@ -84,7 +84,7 @@ const together = (draw) => {
       front = planted ? (heel + toe) / 2 : toe;
     const back = !group && !mirror && (BOW.x - lookingAt().M < x) !== d < 0;
     if (back) d = -d;
-    const turn = group ? 0 : d * BOW.deep * (hip ? 1.15 : Math.min(.45, 9 / wide));
+    const dips = !hip && !group && !planted, turn = group || dips ? 0 : d * BOW.deep * (hip ? 1.15 : Math.min(.45, 9 / wide));
     return {
       x,
       d,
@@ -95,18 +95,35 @@ const together = (draw) => {
       c: Math.cos(turn),
       s: Math.sin(turn),
       low: group ? 1 - .42 * BOW.deep : 1,
-      whole: !hip && !group && !planted,
+      dips,
+      legs: tall * .42,
+      goes: tall * .34 * BOW.deep,
+      rear: d > 0 ? x - p.ox + a : x + p.ox - a,
+      long: d * wide,
     };
-  };
-// K: how far it turns (cosine, sine), and around which dot of the drawing. Only what is above that turns, unless all of it does (L: 32). Otherwise L says how low it goes, out of 16
+  },
+  // how far down somebody on four legs has gone at x, v above the ground: all the way in front, not at all behind, and the legs themselves only fold
+  dipAt = (b, x, v) => b.goes * smooth(.3, .8, (x - b.rear) / b.long) * clamp(v / b.legs);
+// K: how far it turns (cosine, sine), and around which dot of the drawing. Only what is above that turns. L says how low it goes, out of 16
 const BENT = brush(`
-  vec2 at = vec2(AT) + .5 - vec2(HOW.x & 65535u, HOW.x >> 16), q = (at - K.zw) * vec2(1., L > 16. ? 1. : 16. / L); ivec2 big = ivec2(HOW.w & 65535u, HOW.w >> 16); vec2 from = vec2(q.x * K.x + q.y * K.y, q.y * K.x - q.x * K.y) + K.zw; ivec2 p = ivec2(floor(from)); int v = 0;
-  if ((L > 16. || from.y <= K.w + .5) && p.x >= 0 && p.y >= 0 && p.x < big.x && p.y < big.y) v = sprite(p);
-  if (v == 0 && L <= 16.) { p = ivec2(floor(at)); if (at.y > K.w && p.x >= 0 && p.y >= 0 && p.x < big.x && p.y < big.y) v = sprite(p); }
+  if (L > 30.) {   // four legs. K: how far down it goes, how long the legs are, from where to where the animal reaches, and the row of its feet
+    float back = mod(K.z, 256.), front = floor(K.z / 256.), up = K.w - float(AT.y), down = K.x * smoothstep(.3, .8, (float(AT.x) - back) / (front - back)), low = K.y - down, v_ = up <= 0. ? up : up < low ? up * K.y / low : up + down;
+    int y = int(floor(K.w - v_ + .5)); if (y < 0 || y >= BIG.y) discard; int c = sprite(ivec2(AT.x, y)); if (c == 0) discard; solid(ink(c), c); return;
+  }
+  vec2 at = vec2(AT) + .5 - vec2(HOW.x & 65535u, HOW.x >> 16), q = (at - K.zw) * vec2(1., 16. / L); ivec2 big = ivec2(HOW.w & 65535u, HOW.w >> 16); vec2 from = vec2(q.x * K.x + q.y * K.y, q.y * K.x - q.x * K.y) + K.zw; ivec2 p = ivec2(floor(from)); int v = 0;
+  if (from.y <= K.w + .5 && p.x >= 0 && p.y >= 0 && p.x < big.x && p.y < big.y) v = sprite(p);
+  if (v == 0) { p = ivec2(floor(at)); if (at.y > K.w && p.x >= 0 && p.y >= 0 && p.x < big.x && p.y < big.y) v = sprite(p); }
   if (v == 0) discard; solid(ink(v), v);`);
 const bend = (p, x, left, top, d, inks, b) => {
-  const { w, h } = p,
-    px = d > 0 ? b.px - left : left + w - 1 - b.px,
+  const { w, h } = p;
+  if (b.dips) {
+    const [a, c] = inked(p), was = bent;
+    bent = null;
+    BENT(left, top, w, h, { art: p, row: inks, k: [b.goes, b.legs, a + c * 256, p.oy], l: 32, flip: d < 0 });
+    bent = was;
+    return;
+  }
+  const px = d > 0 ? b.px - left : left + w - 1 - b.px,
     py = b.py - top,
     s = b.s * d,
     [u, v, wide, tall] = boundsOf(
@@ -123,7 +140,7 @@ const bend = (p, x, left, top, d, inks, b) => {
     c: (-u | -v << 16) >>> 0,
     c2: (w | h << 16) >>> 0,
     k: [b.c, s, px, py],
-    l: b.whole ? 32 : 16 * b.low,
+    l: 16 * b.low,
     flip: d < 0,
   });
   bent = was;
@@ -132,10 +149,9 @@ const bend = (p, x, left, top, d, inks, b) => {
 const bowed = (p, x, y, d, [u, v]) => {
   const b = bowing() && bowOf(p, x, y, d);
   if (!b) return [x + d * u, y + v];
+  if (b.dips) return [x + b.d * u, y + v + Math.round(dipAt(b, x + b.d * u, -v))];
   const dx = x + b.d * u - b.px, dy = (y + v - b.py) * b.low;
-  return dy < 0 || b.whole
-    ? [Math.round(b.px + dx * b.c - dy * b.s), Math.round(b.py + dx * b.s + dy * b.c)]
-    : [x + b.d * u, y + v];
+  return dy < 0 ? [Math.round(b.px + dx * b.c - dy * b.s), Math.round(b.py + dx * b.s + dy * b.c)] : [x + b.d * u, y + v];
 };
 const put = (x, y, c, l = 16) => {
   l |= 0;
@@ -163,6 +179,7 @@ const blit = (p, x, y, inks, d = 1) => { // d = -1 lays it down mirrored
     inBeat(x, () => blit(p, x, y, inks, d));
     return;
   }
+  const signs_ = !!p.redraw; // whatever has words on it wants to be read: as long as a gag is on, no leaves in front of it
   p = readable(p, d);
   const { w, h, ox, oy: foot } = p, was = FOOT;
   FOOT ??= deepAt(y);
@@ -174,6 +191,7 @@ const blit = (p, x, y, inks, d = 1) => { // d = -1 lays it down mirrored
     flip: d < 0 !== mirror > 0,
     deep: FOOT,
   });
+  if (signs_ && !(FOOT & 1) && staged()) notice(left, left + w, top, (FOOT >> 1) - 64);
   const b = !bowing() ? null : bent ? bent.c ? bent : Object.assign(bent, bowOf(p, x, y, d)) : bowOf(p, x, y, d);
   if (b?.c) {
     const way = b.back ? -d : d;

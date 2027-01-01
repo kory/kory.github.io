@@ -19,7 +19,7 @@ const jetSpot = t => {                               // where it is, and how ste
 function airliner(t) {
   const j = AIRLINER, S = farShift(), quiet = raining(t) || olden(t), over = j.at + (j.wide + 40) / CRUISE;
   if (t > j.next && !quiet && !playing(CRASH, t)) { Object.assign(j, {d: Math.random() < .5 ? -1 : 1, row: Math.round(rnd(96, 110)), at: t, wide: W, seen: false, fell: null, next: t + (W + 40) / CRUISE + rnd(25, 60)}); j.from = S + (j.d > 0 ? -12 : W + 12); }
-  const a = t - j.at, dims = (1 - clamp(WEATHER.rain * 1.6)) * (olden(t) ? 0 : 1); if (a < 0 || t > (j.fell ?? over) + TRAILS + 8 || dims <= 0) return;
+  const a = t - j.at, dims = (1 - clamp(WEATHER.rain * 1.6)) * (timeNow(t) === 2 ? 0 : 1); if (a < 0 || t > (j.fell ?? over) + TRAILS + 8 || dims <= 0) return;
   const flown = jetSpot(j.fell ?? t), tail = Math.round(flown.x - S - j.d * 4), c = ink(WHITE, 7), l = 13 * dims, long = Math.min(W + 40, Math.ceil(Math.min(j.fell ?? t, t) - j.at) * CRUISE + 8), x0 = j.d > 0 ? Math.max(-2, tail - long) : Math.max(-2, tail), x1 = j.d > 0 ? Math.min(W + 2, tail + 1) : Math.min(W + 2, tail + long);
   if (x1 > x0) CHEMTRAIL(x0, j.row + oy - 9, x1 - x0, 19, {c, l, c2: Math.round(S) + 4096, k: [tail - x0, j.d, CRUISE, Math.max(0, t - (j.fell ?? t))]});
   if (j.fell !== null) for (let q = 0; q < Math.min(SINKING, t - j.fell) - .3; q += .07) { const s = jetSpot(j.fell + q), old = t - j.fell - q, fade = (1 - old / 15) * dims; if (fade > 0) put(Math.round(s.x - S - j.d * 3 + (cell(q * 14 | 0, 841) - .5) * old * .5), Math.round(s.y + oy - 1 + (cell(q * 14 | 0, 842) - .5) * old * .5), c, 13 * fade); }
@@ -27,7 +27,7 @@ function airliner(t) {
 }
 // what comes up from behind them: it swells for a second, and takes its time to go. Once, and it never flashes
 const glowNow = t => playing(GLOW, t) ? smooth(0, 1.1, t - GLOW.at) * (1 - smooth(1.3, 7, t - GLOW.at)) * (still.matches ? .4 : 1) : 0;
-onto('behindRange', t => { const n = glowNow(t); if (n > 0) { const x = AIRLINER.down.x - farShift(), y = AIRLINER.down.top + 9 + oy; sheen(x, y, 120, 66, pack([255, 96, 40]), 15 * n); sheen(x, y, 74, 44, pack([255, 190, 80]), 16 * n); sheen(x, y, 38, 26, pack([255, 250, 224]), 16 * n); } airliner(t); });
+onto('behindRange', t => { const n = glowNow(t); if (n > 0) { const x = AIRLINER.down.x - farShift(), y = AIRLINER.down.top + 9 + oy; sheen(x, y, 120, 66, pack([255, 96, 40]), 15 * n); sheen(x, y, 74, 44, pack([255, 190, 80]), 16 * n); sheen(x, y, 38, 26, pack([255, 250, 224]), 16 * n); } ages(t, () => airliner(t)); });
 casts(t => { const n = glowNow(t); return n > 0 ? [[AIRLINER.down.x - farShift(), [1, .6, .3], n * .8, .3, 8]] : []; });
 onto('air', t => { const j = AIRLINER, s = jetSpot(t), X = s.x - farShift(); if (t >= j.at && s.steep < .8 && !raining(t) && !olden(t) && onScreen(X, 0)) zoneAt('airliner', X, s.y + oy, 9, 7, 7); });
 

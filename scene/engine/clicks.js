@@ -190,6 +190,7 @@ function poke(x, y) {
   }
   const n = z.name, [, kind, i] = n.match(/^(\D+)(\d*)$/), does = CLICK[n] || CLICK[kind];
   poked[n] = clock;
+  Object.assign(LOOKED, { name: n, at: clock });
   presses[n] = (presses[n] || 0) + 1;
   if (kind !== n) presses[kind] = (presses[kind] || 0) + 1;
   nudgeAt = Math.max(nudgeAt, clock + 7);

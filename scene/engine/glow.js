@@ -70,9 +70,9 @@ void main() {
     // something stands here, and this is its waterline. Now the ripples, and what is really mirrored
     float below = float(P.y - foot); int x = P.x + int(nearest(sin(below * 1.7 + T * 1.6 + float(P.x + FROM) * .05) * min(1.6, .3 + below * .14))), up = foot - int(below / ${SQUASHED}); if (x < 0 || x >= VIEW.x || up < 0) discard;
     int m = deepOf(texelFetch(SEEN, ivec2(x, up), 0)); if (m != d) discard;
-    float strong = .82 * (1. - below / ${
-    (TALLEST * SQUASHED).toFixed(1)
-  }) * (cell(P.x + FROM + int(T * 2.) >> 2, P.y * 3 + int(T * 2.5)) > .22 ? 1. : .45); if (strong < .04) discard;
+    // broken up by the waves, in patches that turn into each other slowly. Far out they must never jump from bright to dark, or the whole horizon flickers
+    float swell = T * .45 + cell(P.x + FROM >> 2, P.y) * 7.; int now = int(floor(swell)), at_ = P.x + FROM >> 2; float broken = mix(cell(at_, P.y * 3 + now * 7) > .22 ? 1. : .45, cell(at_, P.y * 3 + now * 7 + 7) > .22 ? 1. : .45, smoothstep(0., 1., fract(swell)));
+    float strong = .82 * (1. - below / ${(TALLEST * SQUASHED).toFixed(1)}) * broken; if (strong < .04) discard;
     // after dark every ship brings the light of its own lamps, broken up by the ripples (kit/boats.js). That stays on top, and so does the moon's: only the dark hull is mirrored below it
     vec3 c = texelFetch(PICTURE, ivec2(x, up), 0).rgb, here = texelFetch(PICTURE, P, 0).rgb; strong *= 1. - N * smoothstep(.34, .5, max(here.r, here.g)); c = mix(c, min(c, vec3(.3, .36, .56)), N);
     if (strong < .04) discard; paint(c * vec3(.58, .55, .66), strong); SAMEGLOW; return;

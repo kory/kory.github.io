@@ -120,12 +120,16 @@ const removable = (p, box, paint) => {
   const [x0, y0, x1, y1] = box,
     now = () =>
       Uint16Array.from({ length: (x1 - x0) * (y1 - y0) }, (_, k) => p.at(x0 + k % (x1 - x0), y0 + Math.floor(k / (x1 - x0))));
-  const under = now();
+  // painted on an empty spot, so that it is known for every dot whether it belongs to this. By its colour alone nobody could tell its roof from the one behind it
+  const under = now(),
+    put_ = (all) => all.forEach((v, k) => p.d[(y0 + Math.floor(k / (x1 - x0))) * p.w + x0 + p.ox + k % (x1 - x0)] = v);
+  put_(new Uint16Array(under.length));
   paint();
-  const with_ = now();
+  const mine = now(), with_ = mine.map((v, k) => v || under[k]);
+  put_(with_);
   const lift = (x, y) => {
-    const piece = liftOut(p, box, (i, k) => with_[k] !== under[k] && p.d[i] === with_[k], x, y, under);
-    with_.forEach((v, k) => piece.art.d[k] = v !== under[k] ? v : 0); // all of it, also what a bush in front of it was hiding
+    const piece = liftOut(p, box, (i, k) => mine[k] && p.d[i] === mine[k], x, y, under);
+    mine.forEach((v, k) => piece.art.d[k] = v); // all of it, also what a bush in front of it was hiding
     return piece;
   };
   return { lift };

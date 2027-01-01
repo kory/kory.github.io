@@ -100,6 +100,8 @@ const drawn = (clicks) =>
 const HELDBACK = 60, DRAINS = 10, MYTURN = { n: '', g: null, until: -99 };
 const keptFree = () => clock < MYTURN.until || [...TOWAIT.values()].some((o) => clock - o.since < HELDBACK);
 const TOWAIT = new Map();
+// is that one in line for their turn? Then they stay where they are
+const inLine = (name) => TOWAIT.has(name) || MYTURN.n === name && clock < MYTURN.until;
 const heldUp = (g, e, words, by) => {
   remark(words, e);
   const b = sayings.findLast((b) => b.name === e.n && b.text && b.t0 <= clock + .01);
@@ -159,7 +161,7 @@ const gag = (names, how) => {
     if (g.dry && HOMETIME.rain) return heldUp(g, e, g.soaked ?? SCENE.soaked, 'BETTER WEATHER');
     if (g.when && !g.when(e)) return remark(g.otherwise, e);
     g.always?.(e);
-    if (g.on?.()) return remark(g.during, e);
+    if (g.on?.()) return onStage(e.n) ? undefined : remark(g.during, e);
     if (g.joins?.(e)) return begin(g.joinIn, e);
     const first = g.waits?.();
     if (first) return heldUp(g, e, g.busy ?? SCENE.busy, seenIn(first).length ? first.title : 'MY TURN');

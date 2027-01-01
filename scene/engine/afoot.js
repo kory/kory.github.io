@@ -40,6 +40,11 @@ const feetOf = (p) =>
     }
     return [a, b];
   })();
+// how long it takes somebody to walk off the street, all of it, so that nobody has to vanish: a gag lasts until the last one is gone. d: which way, speed: in dots a second
+const tillOff = (x, d, speed, room = 40) => {
+  const [lo, hi] = streetEnds();
+  return Math.max(0, d > 0 ? hi + room - x : x - lo + room) / speed;
+};
 const inTheWay = () => {
   const { solid, sheets, area: [, y0, , y1] } = SCENE.footing;
   painted ||= sheets().flatMap(([p, up]) =>
@@ -193,12 +198,22 @@ const heightAt = (x, y) =>
 const STEPS_OUT = .5, aboard = (a, takes = Infinity) => Math.max(0, -a, a - takes) / STEPS_OUT;
 // everybody who is out and about: afoot((t) => [{x, y, p, d, name, tall, hop, then}, ...]). p: the drawing, d: which way it faces, name and tall: for clicks, then(X, Y, d, L): whatever else there is to draw, once they stand there. inside: 1 while they sit in the car beside them, 0 once they are out (aboard). carried: it isn't on the ground, and finds out for itself how high it is (heightAt)
 // Each is drawn together with whatever is just as far away (footing.floors), in front of what is behind them and behind what is in front. Nobody has to think about that any more
+// today: they belong to the present, and dissolve along with it when the past comes (eras.js)
 // pushes: how far something sticks out in front of them, a mower for instance. Whoever is out for a walk stops for it (passers.js)
 const PEDESTRIANS = [], afoot = (who) => PEDESTRIANS.push(who);
 let outNow = { t: NaN, all: [], slopes: [] };
 // is something being pushed along right in front of somebody who walks at x, in that row?
+// a machine that drives along where people walk, from a to b in the world, in that row (say it again on every frame): whoever it is in front of stops and lets it pass
+let ROLLING = [];
+const rollsBy = (a, b, y) => {
+  ROLLING = ROLLING.filter((o) => clock - o.t < .15 && o.t < clock);
+  ROLLING.push({ a, b, y, t: clock });
+};
 const pushedAt = (x, y, d, ahead) =>
-  outNow.all.some((o) => {
+  ROLLING.some((o) => {
+    const gap = d > 0 ? o.a - x : x - o.b;
+    return clock - o.t < .15 && Math.abs(o.y - y) < 12 && gap > -4 && gap < ahead + 10;
+  }) || outNow.all.some((o) => {
     if (!o.pushes || Math.abs(o.y - y) > 7) return false;
     const [a, b] = [o.x, o.x + (o.d || 1) * o.pushes].sort((p, q) => p - q), gap = d > 0 ? a - 6 - x : x - b - 6;
     return gap > -6 && gap < ahead;
@@ -206,11 +221,47 @@ const pushedAt = (x, y, d, ahead) =>
 // and the other way round: is there anybody out for a walk between a and b, in that row? For whoever pushes it, who waits then
 const somebodyAt = (a, b, y) =>
   WALKERS.some(({ here }) => here && Math.abs(clock - here.t) < .3 && here.a < b && here.b > a && Math.abs(here.y - y) < 6);
+// everybody from one list (afoot), at their own time: it stands still for them while one of them would step in front of something that is passing. Once one of them is on the road, the rest don't stop any more: then it is up to the traffic to wait
+const KERBS = new Map(), KERBTIME = 8;
+function waitsAtKerb(who, t) {
+  if (!KERBS.has(who)) KERBS.set(who, { lag: 0, seen: t, held: 0, last: [] });
+  const o = KERBS.get(who), { car } = CROSSING, dt = clamp(t - o.seen, 0, .2), now = who(t - o.lag) || [];
+  o.seen = t;
+  if (!now.length) {
+    o.lag = o.held = 0;
+    o.last = now;
+    return now;
+  }
+  const near = SCENE.road && car && t < car.t + .3 ? car : null, row = near?.row, on = (y) => y > row - 11 && y < row + 4;
+  let steps = false, out = false;
+  if (near) {
+    now.forEach((p, i) => {
+      if (!p.p || p.inside > .3) return;
+      const was = o.last[i], dy = was && was.name === p.name ? p.y - was.y : 0;
+      if (on(p.y)) {
+        out = true;
+        if (Math.abs(dy) > .01) CROSSING.people.push(p.x);
+      } else if (dy && Math.sign(row - 3 - p.y) === Math.sign(dy) && on(p.y + Math.sign(dy) * 6)) {
+        const far = near.speed * 1.5 * near.d; // where it will be a moment from now
+        if (near.speed > 3 && p.x > Math.min(near.a, near.a + far) - 9 && p.x < Math.max(near.b, near.b + far) + 9) steps = true;
+      }
+    });
+  }
+  if (steps && !out && o.held < KERBTIME && o.last.length === now.length) {
+    o.lag += dt;
+    o.held += dt;
+    return o.last;
+  }
+  o.held = Math.max(0, o.held - dt);
+  o.last = now;
+  return now;
+}
 function passBy(layer, t) {
   const { floors, slide } = SCENE.footing, i = floors.findIndex((f) => f.layer === layer);
   if (i < 0) return;
   if (outNow.t !== t) {
-    const all = PEDESTRIANS.flatMap((who) => unlessBroken(who, who, [t]) || []);
+    CROSSING.people = [];
+    const all = PEDESTRIANS.flatMap((who) => unlessBroken(who, waitsAtKerb, [who, t]) || []);
     outNow = { t, all, slopes: all.filter((o) => o.slope).map((o) => o.slope) };
   }
   const { to, shade: base, up = 0 } = floors[i], from = i ? floors[i - 1].to : -Infinity, { M, N } = lookingAt();
@@ -224,17 +275,20 @@ function passBy(layer, t) {
       const hop = (o.hop || 0) + (o.slope || o.carried ? 0 : heightAt(o.x, o.y)) - (ours ? 0 : 14 * inside),
         at = X - (ours ? 13 * inside : 0);
       const draw = () => {
-        together(() => {
-          if (p) place(p, at, Y, d, L, hop);
-          if (o.then) groundedAt(Y, () => o.then(at, Y - hop, d, L));
-        });
+        const all = () =>
+          together(() => {
+            if (p) place(p, at, Y, d, L, hop);
+            if (o.then) groundedAt(Y, () => o.then(at, Y - hop, d, L));
+          });
+        staged() ? noticed(Y, all) : all();
       };
       if (ours) {
         const wide = Math.round(13 * Math.min(1, 4 * inside, 4 - 4 * inside));
         fill(X - 6, X - 6 + wide, Y - 22, Y - 8, folk(K.INK, 1));
         within(X - 6, X + 8, draw);
         fill(X - 6 + wide, X - 4 + wide, Y - 23, Y - 6, folk(K.GREY, 3));
-      } else draw();
+      } else if (o.today) ages(t, draw);
+      else draw();
       if (name) zoneAt(name, X, Y - hop, 6, tall, 1);
     }
   });

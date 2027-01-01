@@ -5,6 +5,18 @@ const NOTICED = [], CELL = 4, THINNEST = .985; // CELL: how many dots the map be
 const notice = (x0, x1, top, foot) => {
   if (x1 > 0 && x0 < W) NOTICED.push([x0, x1, top, foot]);
 };
+// the same for a whole drawing, as large as it turns out to be: notice it while it is being drawn. foot: the row it stands on
+const noticed = (foot, draw) => {
+  const it = measured(draw);
+  if (it) notice(it[0], it[2], it[1], foot);
+};
+// and whoever has just been clicked: the leaves in front of them go as well, whether there is a gag in it or not
+const LOOKSAT = 4, LOOKED = { name: '', at: -99 };
+function lookAtIt(t) { // once a frame, when it is known where everybody is
+  if (t - LOOKED.at > LOOKSAT) return;
+  const z = zoneOf(LOOKED.name);
+  if (z && !z.inks && z.x1 - z.x0 < 220 && z.y1 > SCENE.horizon + oy) notice(z.x0, z.x1, z.y0, z.y1);
+}
 // a coarse map of the street: how thin the leaves are in every spot (open), and how far away that is which they make way for (foot): a tree that stands further away than that isn't in the way. In the world, so that it stays put when the view slides
 const VIEW = { from: 0, cols: 0, rows: 0, sheet: null, last: 0, busy: false, at: 0 };
 function makeWay(t) { // once a frame, from what the last one saw

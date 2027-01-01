@@ -49,7 +49,7 @@ afoot(t => {
   const h = HER, p = PROTEST, on = playing(p, t), a = t - p.at, dt = clamp(t - h.last, 0, .2), [lo, hi] = streetEnds(), all = []; h.last = t; if (!on && h.s < 0 && t > h.next && !olden(t)) Object.assign(h, {s: 0, d: Math.random() < .5 ? -1 : 1});
   const latte = (X, Y, d) => { const chats = t - h.talks < 4.5, [hx, hy] = herPose(-1).hand, sip = chats && (t - h.talks) % 3 > 2.2 ? 1 : 0; blit(LATTE, X + d * (hx + 1 - sip * 3), Y + hy + 1 - sip * 6, FLUT); stream(t, 3, .7, (q, i) => put(X + d * hx + Math.sin(q * 6 + i) * 1.4, Y + hy - 5 - q * 7, folk(K.SNOW, 7), 7 * (1 - q) | 0)); };
   if (!on) {                                          // just out for a walk
-    if (h.s < 0) return []; const chats = t - h.talks < 4.5 || sentFor(MARCHROUTE); if (!chats) h.s += dt * 12; const x = h.d > 0 ? lo - 24 + h.s : hi + 24 - h.s; if (x < lo - 30 || x > hi + 30) { h.s = -1; h.next = t + rnd(50, 140); return []; }
+    if (h.s < 0) return []; const chats = t - h.talks < 4.5 || sentFor(MARCHROUTE) || inLine('activist'); if (!chats) h.s += dt * 12; const x = h.d > 0 ? lo - 24 + h.s : hi + 24 - h.s; if (x < lo - 30 || x > hi + 30) { h.s = -1; h.next = t + rnd(50, 140); return []; }
     return [{x, y: 366, d: h.d, p: herPose(chats ? -1 : footing(h.s / stride(27))), name: 'activist', tall: 27, then: latte}];
   }
   h.s = -1; h.next = t + rnd(80, 170); const gone = crowdAt(t), going = a > p.sets, there = a > p.comes, q = clamp(a / (p.comes - .5)), at = strides(p.way, q * p.way.long);   // she goes ahead, right up to the bumper

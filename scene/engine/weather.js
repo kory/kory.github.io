@@ -97,7 +97,7 @@ void main() {
     float tall = i == 0 ? 5. : 3.; int lane = int(floor(float(P.x) - float(P.y) * (.3 + FLOOD * .25))) + i * 97, at_ = int(floor(float(P.y) - T * (i == 0 ? 230. : 160.) + cell(lane, 31 + i) * 512.)), n = at_ >> 6;
     if (cell(lane + n * 7, n + i * 60) < .13 * RAIN * (1. + FLOOD * 1.5) && float(at_ & 63) < tall + FLOOD * 2.) c = mix(c, mix(vec3(.82, .87, .92), vec3(.5, .58, .7), N), i == 0 ? .42 : .26);
   }
-  COLOUR = vec4(clamp(c, 0., 1.), 1); DEPTH = vec4(0); GLOW = COVER = vec4(0, 0, 0, sky ? RAIN * (1. - open) : f * .4);   // lamps shine through, but not far
+  COLOUR = vec4(clamp(c, 0., 1.), 1); DEPTH = vec4(0); DIMGLOW(sky ? RAIN * (1. - open) : f * .4);   // lamps shine through, but not far
 }`,
 );
 // how deep the puddle is there, 0 to 1: the same ones as the shader paints. x: in the world, row: on the screen

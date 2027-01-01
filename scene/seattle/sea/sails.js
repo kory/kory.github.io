@@ -14,10 +14,10 @@ function sails(t, L, wtop) {
   SAILS.forEach((o, i) => {
     const X = mod(o.x + t * o.v + 290, 1030) - 290 - L, y = wtop + o.y + (Math.sin(t * .9 + i * 2) > .5 ? 1 : 0); if (!onScreen(X, 40)) return; const gust = ago('sail' + i) < 2.6 ? 2 : 0, lean = Math.round(.4 + Math.sin(t * .8 + i) * .5 + gust * .7);
     blit(sailArt(i, lean), X, y, FAINT); wake(X - 4, y + 1, 5 + gust * 3, t, i * 30); shipLights(t, X, y, 1, [[0, -10, MASTHEAD, 1]]); zoneAt('sail' + i, X, y, 5, 10, 3);
-    if (!o.surf || NIGHT.level > .5 || olden(t)) return; const a = t - WIPEOUT.at, down = playing(WIPEOUT, t), sx = X - 14 + Math.sin(t * .7), sy = y + 1;                  // out behind, by day only
+    if (!o.surf || NIGHT.level > .5) return; ages(t, () => { const a = t - WIPEOUT.at, down = playing(WIPEOUT, t), sx = X - 14 + Math.sin(t * .7), sy = y + 1;                  // out behind, by day only
     if (!down || a > 4) { streak(X - 4, y - 1, sx + 3, sy - 3, ink(SLATE, 5), 9); cast(surferArt(t * 2.4 & 1), sx, sy, 1); wake(sx - 3, sy + 1, 5, t, 200); }
     else if (a < .8) cast(surferArt(a * 8 & 1 ? 3 : 2), sx - a * 4, sy - arch(a / .8) * 6, 1); else { cast(surferArt(4), sx - 3, sy + (Math.sin(t * 4) > 0 ? 1 : 0), 1); fill(sx - 9, sx - 5, sy, sy + 1, folk(K.GOLD, 6)); }
-    zoneAt('surfer', sx, sy, 4, 6, 5);
+    zoneAt('surfer', sx, sy, 4, 6, 5); });
   });
 }
 // the King County water taxi, from photos: a bare metal catamaran, white above with long dark windows and a sky blue roof, and an open deck at the back for whoever likes the wind

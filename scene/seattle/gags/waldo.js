@@ -14,12 +14,12 @@ const striped = creature(24, 30, 11, 27, (p, size, wave) => {   // from the wais
 });
 const whereCanHe = () => Object.keys(HIDINGS).filter(k => { const h = HIDINGS[k], L = lerp(lookingAt().M, lookingAt().N, SCENE.footing.slide(h.y)); return k !== WALDO.last && onScreen(h.x - L, -8); });
 afoot(t => {
-  const w = WALDO, boxed = t - w.found; if (olden(t)) { w.spot = null; return []; }
+  const w = WALDO, boxed = t - w.found; if (timeNow(t) === 2) { w.spot = null; return []; }
   if (!w.spot || t - w.at > (w.found > w.at ? w.found - w.at + BOXED + 14 : STAYS)) { const all = whereCanHe(); if (all.length) Object.assign(w, {spot: w.last = all[Math.random() * all.length | 0], at: t}); if (!all.length || !w.spot) return []; }
-  const h = HIDINGS[w.spot], till = w.found > w.at ? w.found + BOXED : w.at + STAYS - POPS, up = smooth(0, POPS, t - w.at) * (1 - smooth(0, POPS, t - till)); if (up <= 0) return [];
+  const h = HIDINGS[w.spot], till = w.found > w.at ? w.found + BOXED : w.at + STAYS - POPS, up = smooth(0, POPS, t - w.at) * (1 - smooth(0, POPS * 2, t - till)); if (up <= 0) return [];
   const wave = w.found > w.at && boxed < BOXED - 1 ? 1 + (t * 5 & 1) : 0, down = Math.round((1 - up) * 17 * h.size), sway = Math.sin(t * .5) > .93 ? 1 : 0;   // now and then he looks round the corner
-  return [{x: h.x, y: h.y, then(X, Y) {
-    const top = Y + h.rim - h.y, art = striped(h.size, wave); blit(art, X + sway, top + down, FLUT); if (up === 1) zone('waldo', X - 5 * h.size, top - 16 * h.size, X + 6 * h.size, top + 1);
+  return [{x: h.x, y: h.y, today: true, then(X, Y) {
+    const top = Y + h.rim - h.y, art = striped(h.size, wave); tucked(art, X + sway, top + down, top + 1, FLUT); if (up === 1) zone('waldo', X - 5 * h.size, top - 16 * h.size, X + 6 * h.size, top + 1);
   }}];
 });
 // the detector: its box is much too big at first, and closes in on him. [x0, y0, x1, y1] on the screen, with the label on top of it

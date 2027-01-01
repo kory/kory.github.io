@@ -57,7 +57,7 @@ const wheelsOf = (art) => {
   WHEELS.set(art, at);
   return at;
 };
-const trafficSpeed = () => clamp((roadTime(clock) - roadTime(clock - .1)) / .1); // how fast the traffic goes just now, 0 to 1: it may be braking, or standing
+const trafficSpeed = () => clamp((roadTime(clock) - roadTime(clock - .1)) / .1) * CROSSING.go; // how fast the traffic goes just now, 0 to 1: it may be braking, or standing
 function splashes(art, x, y, L) {
   const { wet, flood } = WEATHER;
   if (wet < .15) return;
@@ -250,8 +250,24 @@ const pulledIn = (t) => {
   const { at, stay, aside = 0 } = road.stop, a = t - at;
   return aside ? aside * smooth(.1, BRAKE, a) * (1 - smooth(stay - BRAKE, stay - .1, a)) : 0;
 };
+// people and traffic look out for each other. A way across the street is worked out before anybody knows what will come along. So whoever is about to step onto the road waits at the kerb while something is passing (waitsAtKerb, afoot.js), and whatever drives brakes for everybody who is on the road already
+// car: where it was on the last frame, from a to b in the world, which way (d), how fast, in which row, and when. people: where somebody is crossing just now. go: how much of its speed it has, 0 to 1. stands: for how long it has been held up
+const CROSSING = { car: null, people: [], go: 1, stands: 0, seen: 0 }, PATIENT = 10;
+function brakes(t) {
+  const o = CROSSING, { car } = o, dt = clamp(t - o.seen, 0, .2);
+  o.seen = t;
+  const inFront = car && t < car.t + .3 && o.people.some((x) => {
+    const gap = (x - (car.d > 0 ? car.b : car.a)) * car.d;
+    return gap > -6 && gap < 16 + car.full * .42;
+  });
+  const waits = inFront && o.stands < PATIENT && t >= road.stop.at; // on its way to a stop it has been told where to be, and when
+  o.stands = inFront ? o.stands + dt : Math.max(0, o.stands - dt);
+  o.go = clamp(o.go + (waits ? -dt / .55 : dt / .8));
+  road.lost += dt * (1 - o.go);
+}
 function passing(t, L) {
   if (!SCENE.road || !DRIVERS.length && !ORDINARY.length) return;
+  brakes(t);
   const now = roadTime(t), on = ONROAD;
   if (!on.c) nextUp(now - 4.55); // the first one is there already
   while (now - on.since >= on.stay) nextUp(on.since + on.stay);
@@ -267,6 +283,15 @@ function passing(t, L) {
     y = SCENE.road.y + oy + (turned ? SCENE.road.nearer || 0 : 0) - Math.round(pulledIn(t)),
     bump = Math.sin(t * 11) > .8 ? 1 : 0;
   on.shown = turned ? x + body : W - x;
+  CROSSING.car = {
+    a: x + L,
+    b: x + L + body,
+    d: turned ? 1 : -1,
+    full: c.speed || 0,
+    speed: (c.speed || 0) * trafficSpeed(),
+    row: SCENE.footing?.row(y),
+    t,
+  };
   if (!c.everywhere && (on.shown < -90 || on.shown > W + (c.long || 120))) return;
   acting(GUEST.now ? c.where : ROAD, () => {
     if (c.arrives && (c.everywhere || on.shown > 40)) {
@@ -280,7 +305,7 @@ function passing(t, L) {
         inBeat(x, () =>
           groundedAt(y, () => {
             REARS = [];
-            c.draw(x, y, bump, L);
+            staged(true) ? noticed(y, () => c.draw(x, y, bump, L)) : c.draw(x, y, bump, L);
           })))); // it does its own driving, and whatever is said on the way is said on the road
   });
 }
