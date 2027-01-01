@@ -27,7 +27,7 @@ void main() {
   }
 }`), WATERWASH = shader(PHOTO + `uniform float TOP;
 void main() {
-  float wx = float(P.x) + L, q = (float(P.y) - TOP) / 32.; vec3 c = photo(wx * .5, 76. - q * 22.); float n = noise(wx * .16 + T * .35, (float(P.y) - OY) * 1.3 - T * .5), sun = exp(-pow((wx - SUN.x) / 60., 2.));
+  float wx = float(P.x) + L, q = (float(P.y) - TOP) / 32.; vec3 c = photo(wx * .5, 76. - q * 22.); float n = noise(wx * .16 + T * .35, (float(P.y) - OY) * 1.3 - T * .5), sun = exp(-sq((wx - SUN.x) / 60.));
   c = mix(c, vec3(96, 94, 132), .42 - sun * .2 + (n > .6 ? -.24 : n < .36 ? .2 : 0.)); if (n > .74 - sun * .1) c = mix(c, vec3(255, 224, 160), .5); nearestOf(c);
 }`);
 const photoOf = (t, L) => ({PIC: SUNSET.sheet ||= texture('colour', 256, SUNSET.picture.length / 1024, SUNSET.picture), CUBE: SUNSET.cube ||= texture('byte', 256, 128, CUBE), INKS: liveInks(PACKED), T: t, L, OY: oy, SUN});
@@ -39,6 +39,6 @@ const HAZE = brush(`vec2 at = vec2(AT) - vec2(96, 30); float l = (1. - length(at
   DISC = brush(`vec2 at = vec2(AT) - 12.; if (length(at + .5) > 12.) discard; float q = clamp((at.y + 12.) / 12. + (bay(AT.x, AT.y) - .5) * .3, 0., 1.); solid(floor(mix(vec3(255, 242, 178), vec3(255, 172, 72), floor(q * 5. + .5) / 5.)) / 255., 0);`);
 function theSun(t, L, aside = 0) {                   // half gone behind the ridge
   const n = NIGHT.level; if (n > .9) return; const sx = SUN[0] + aside - L, sy = SUN[1] + oy + Math.round(n * 26), r = 12, c1 = pack([255, 222, 120]), c2 = pack([255, 160, 66]), lift = ago('sun') < 2 ? 1 + Math.sin(ago('sun') * 1.57) * .5 : 1;
-    HAZE(sx - 96, sy - 30, 193, 50, {c: c1, c2, k: [(6 + Math.sin(t * .7) * .6) * lift * (1 - n), 0, 0, 0], flat: true}); DISC(sx - r, sy - r, r * 2, r * 2, {flat: true});
+    HAZE(sx - 96, sy - 30, 193, 50, {c: c1, c2, k: [(6 + Math.sin(t * .7) * .6) * lift * (1 - n), 0, 0, 0], overlay: true}); DISC(sx - r, sy - r, r * 2, r * 2, {overlay: true});
     if (n < .3) zoneAt('sun', sx, sy, r, r, 7);
 }

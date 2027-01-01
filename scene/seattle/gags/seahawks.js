@@ -41,12 +41,12 @@ const EXIT = .85, PLAYS = {
 };
 function gameday(t, L) {
   const g = GAMEDAY; if (!playing(g, t)) return; const a = t - g.at, now = PLAYS[g.kind], at = u => g.left + u * g.wide - L, ends = during(a, g.stay, 1.2, 1.6), G = at(now.goal);
-  notice(at(-.42), at(.42), 270 + oy, 326 + oy);     // the whole field, from the start: they are faster than the leaves
+  reveal(at(-.42), at(.42), 270 + oy, 326 + oy);     // the whole field, from the start: they are faster than the leaves
   streak(G + 6, 304 + oy, G - 8, 330 + oy, folk(K.SNOW, 7), 15 * ends, 15 * ends, 2); for (const [x, y] of [[G + 7, 305], [G - 8, 331]]) fill(x - 1, x + 1, y - 6 * ends + oy, y + oy, pack([255, 128, 40]));   // the goal line, in chalk, and its pylons
   for (const o of [...now.who].sort((p, q) => p.y - q.y)) {
     const {u, how, d, k} = onPath(o.path, a), X = at(u), Y = o.y - 7 + oy; if (!onScreen(X, 26)) continue; const flung = o.fling && a > o.fling && a < o.fling + .7, running = how === 'run' || how === 'carry' || how === 'stiff', f = running ? Math.floor(mod(Math.abs(u) * g.wide / 24, 1) * 8) : how === 'dance' ? t * 5 & 1 : how === 'down' ? t * 2 & 1 : 0;
     const lift = how === 'dive' ? arch(k) * 8 : flung ? arch((a - o.fling) / .7) * 26 : how === 'glory' ? Math.abs(Math.sin(t * 6)) * 3 : 0, faces = o.foe && !running && how !== 'down' ? -1 : running || how === 'dive' ? d : 1;
-    place(footballer(!o.foe, how === 'dance' ? 'dance' + f : how, f, !!o.back, !!o.ball?.(a)), X, Y, how === 'down' ? 1 : faces, L, lift); zoneAt(o.n, X, Y - lift, 7, how === 'down' ? 9 : 27, 1);
+    named(o.n, () => place(footballer(!o.foe, how === 'dance' ? 'dance' + f : how, f, !!o.back, !!o.ball?.(a)), X, Y, how === 'down' ? 1 : faces, L, lift));
   }
   for (const [from, u0, to, u1, high] of now.ball) if (a >= from && a < to) { const k = (a - from) / (to - from); shade(at(lerp(u0, u1, k)), 316 + oy, 3, 1); groundedAt(330 + oy, () => blit(PIGSKIN, at(lerp(u0, u1, k)), 289 - arch(k) * high + oy, FLUT)); }
   for (const [i, [when, u]] of (now.hits || []).entries()) if (a >= when && g.hit === i) { g.hit++; spray(at(u), 308 + oy, 14, [-40, 40], [-30, -8], SKITTLES(), {g: 80, s: 2}); }

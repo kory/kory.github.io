@@ -5,8 +5,10 @@ const armful = drawing(12, 14, 6, 7, p => { p.ell(0, 2, 3.4, 3.2, K.CREAM, 6); p
 const homeward = () => { const b = BED; if (b.tall !== H) { b.tall = H; b.legs = [wayTo([304, 404], [470, 391]), wayTo([470, 391], [454, H - oy + 62])]; b.post = b.legs[0].long; b.end = b.post + b.legs[1].long; } return b; };
 const onTheWay = (s, back) => { const {legs: [out, down], post} = homeward(); return s < post ? strides(out, s, back) : strides(down, s - post, back); };
 const kidsOut = () => BED.kids <= 0, atPost = () => BED.dad === null || BED.dad === BED.post, seated = () => BED.dad === 0 && BED.asleep, kidsVoice = () => kidsOut() ? 'picnic' : 'indoors';
+const nobodyMoves = () => BED.dad === null && !HOMETIME.on && !BED.kids && !BED.mom;   // as most evenings begin. The way is only worked out once somebody has to go
 function bedtime(t) {
-  const b = homeward(), {post, end} = b, dt = clamp(t - b.last, 0, .2); b.last = t; b.dad ??= post; const walk = (goal, speed) => { if (goal !== b.dad) b.ahead = Math.sign(goal - b.dad); b.dad += clamp(goal - b.dad, -speed * dt, speed * dt); };
+  if (nobodyMoves() && !(sentFor(CONVOY) || DELIVERY.at > 0 || playing(ESCAPE, t))) return;
+  const b = homeward(), {post, end} = b, dt = tick(b, t); b.dad ??= post; const walk = (goal, speed) => { if (goal !== b.dad) b.ahead = Math.sign(goal - b.dad); b.dad += clamp(goal - b.dad, -speed * dt, speed * dt); };
   b.mom = HOMETIME.rain ? b.mom || b.kids > 30 || b.asleep ? Math.min(end, b.mom + 44 * dt) : 0 : Math.max(0, b.mom - 50 * dt);   // she comes along right behind them
   const needed = sentFor(CONVOY) || DELIVERY.at > 0 && t < DELIVERY.at + PLUGGED + 6 || playing(ESCAPE, t);   // somebody has to sign for it
   if (!HOMETIME.on) { b.led = b.asleep = false; walk(post, 46); if (b.kids > 0 && t - HOMETIME.at > 1.4) { b.kids = Math.min(end, b.kids) - 62 * dt; if (b.kids < 1) b.kids = 0; } return; }

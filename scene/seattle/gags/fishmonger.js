@@ -6,7 +6,7 @@ function fishmonger(t, L) {
   const gone = packing(t), X = 203 - gone - L, Y = 293 + oy + Math.round(smooth(0, 14, gone) * 6), a = t - FISH.at;   // he wheels it home along the gutter: the sidewalk belongs to whoever is out for a walk
   if (gone > 700) return;
   if (HOMETIME.on && FISH.shut !== HOMETIME.at) { FISH.shut = HOMETIME.at; if (t - HOMETIME.at < 1) say(HOMETIME.rain ? 'THE FISH LOVE THIS. I DO NOT.' : 'SOLD OUT! GOODNIGHT!', 'monger', .8); } if (!onScreen(X, 24)) return;
-  const away = cooking(t) > 0; if (gone && !away) { const f = t * 7 & 3; place(once(MONGER.poses, 'walk' + f, () => resident(MONGER, f, true)), X + 13, Y, 1, L); } else if (!away) place(once(MONGER.poses, a < 1.4 ? 1 : 0, () => resident(MONGER, 0, a >= 1.4)), X + 9, Y - 2, 1, L);
+  const away = cooking(timeOf(COOK, t)) > 0; if (gone && !away) { const f = t * 7 & 3; place(once(MONGER.poses, 'walk' + f, () => resident(MONGER, f, true)), X + 13, Y, 1, L); } else if (!away) place(once(MONGER.poses, a < 1.4 ? 1 : 0, () => resident(MONGER, 0, a >= 1.4)), X + 9, Y - 2, 1, L);
   const bump = gone && t * 9 & 1 ? 1 : 0; place(ICE, X, Y, 1, L, (gone ? 1 : 0) + bump); if (gone) for (const u of [-6, 5]) fill(X + u, X + u + 2, Y - 1, Y + 1, folk(K.INK, 2)); if (!away) zoneAt('monger', X + 3, Y, 13, 23, 0);   // the ice chest has wheels, luckily
 }
 function flyingFish(t, L) {                          // over the traffic
@@ -16,6 +16,6 @@ onto('farPavement', fishmonger, -2); onto('road', flyingFish, 1);
 hintAt('monger', 1, 'I HEAR THE FISH ARE FLYING TODAY.');
 gag('monger', {
   minor: true, title: 'CATCH OF THE DAY', about: 'The fishmonger throws a salmon, and a gull gets it first.', on: () => clock - FISH.at < 2,
-  start({n}) { if (cooking(clock) > 0) { takeTurns(n, ['DO YOU MIND? I AM SEARING.', 'MEDIUM RARE IS 83 DEGREES. JUNCTION TEMPERATURE.', 'BEST GRILL I EVER HAD. IT ALSO WRITES EMAILS.'], 0, 'chef'); return; } if (packing(clock)) { say(HOMETIME.on ? HOMETIME.rain ? 'CLOSED! BACK WHEN IT DRIES UP. SO, JULY.' : 'CLOSED! EVEN THE FISH ARE ASLEEP.' : 'FRESH FISH IN A MINUTE!', n); return; } if (clock - FISH.at < 3) return; const i = Math.random() * 2 | 0; FISH.at = clock; FISH.to = GULLS[i].now; takeTurns(n, ['ONE KING SALMON, FLYING AWAY!', 'FRESH DATA, STRAIGHT FROM THE SOUND!', 'CATCH OF THE EPOCH!']); say('MINE!', 'gull' + i, 1.7); },
+  start({n}) { if (cooking(timeOf(COOK)) > 0) { takeTurns(n, ['DO YOU MIND? I AM SEARING.', 'MEDIUM RARE IS 83 DEGREES. JUNCTION TEMPERATURE.', 'BEST GRILL I EVER HAD. IT ALSO WRITES EMAILS.'], 0, 'chef'); return; } if (packing(clock)) { say(HOMETIME.on ? HOMETIME.rain ? 'CLOSED! BACK WHEN IT DRIES UP. SO, JULY.' : 'CLOSED! EVEN THE FISH ARE ASLEEP.' : 'FRESH FISH IN A MINUTE!', n); return; } if (clock - FISH.at < 3) return; const i = Math.random() * 2 | 0; FISH.at = clock; FISH.to = GULLS[i].now; takeTurns(n, ['ONE KING SALMON, FLYING AWAY!', 'FRESH DATA, STRAIGHT FROM THE SOUND!', 'CATCH OF THE EPOCH!']); say('MINE!', 'gull' + i, 1.7); },
 });
 sighting('packing', {minor: true, title: 'OUT OF STOCK', about: 'The fishmonger packs up and wheels his stall home.', clue: 'WATCH THE FISH STALL WHEN IT GETS DARK. OR WET.', on: () => HOMETIME.on && packing(clock) > 20 && packing(clock) < 300 && visible(zoneOf('monger'))});

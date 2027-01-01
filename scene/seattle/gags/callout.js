@@ -22,11 +22,13 @@ const parksAt = {fire: (h, pane, L, turned) => { const x = middleOf(pane)[0] - L
     return x > 24 && x + 24 < W && spots.length ? openest(spots.map(s => s + L), near + L, 80) - L : null;
   }};
 function emergencyCall(kind, x, L, turned = ONROAD.turned) {                 // x: where the truck is now. It can't turn round, so the house has to be further on
-  const all = HOUSECALLS.filter(h => !(CALL.w && CALL.door === h.door)).flatMap(home => (kind === 'fire' ? home.panes : [null]).map(pane => ({home, pane, spot: parksAt[kind](home, pane, L, turned)}))).filter(o => o.spot !== null && (turned ? o.spot - x : x - o.spot) > 62); if (!all.length || CALLOUT.kind || olden(clock)) return false;
-  const {home, pane, spot} = all[Math.random() * all.length | 0]; Object.assign(CALLOUT, {kind, home, pane, spot: spot + L, at: clock, there: Infinity, over: Infinity, coming: true, shut: false, asked: false, script: nextLine(CASEBOOK[kind], 'cases' + kind)}); openUp(home.door); say(CALLOUT.script[0], 'caller', 1.9); hold(7, ['road', 'lawn']); return true;
+  const all = HOUSECALLS.filter(h => !visited(h.door)).flatMap(home => (kind === 'fire' ? home.panes : [null]).map(pane => ({home, pane, spot: parksAt[kind](home, pane, L, turned)}))).filter(o => o.spot !== null && (turned ? o.spot - x : x - o.spot) > 62); if (!all.length || CALLOUT.kind || olden(clock)) return false;
+  const {home, pane, spot} = all[Math.random() * all.length | 0]; Object.assign(CALLOUT, {kind, home, pane, spot: spot + L, at: clock, there: Infinity, over: Infinity, coming: true, again: false, shut: false, asked: false, script: nextLine(CASEBOOK[kind], 'cases' + kind)}); openUp(home.door); say(CALLOUT.script[0], 'caller', 1.9); hold(7, ['road', 'lawn']); return true;
 }
 function answers(x, stop, L) {                       // the truck is coming, and pulls up in front of the house
-  const o = CALLOUT; if (!o.coming || ONROAD.shown < 16) return; const spot = o.spot - L, wait = pullUp(stop, x, spot, 84); if (wait === null) return; o.coming = false; o.there = stop.at; const [, ask, reply] = o.script, soon = Math.max(wait, o.at + 3.2 - clock);
+  const o = CALLOUT; if (!o.coming || ONROAD.shown < 16) return; const spot = o.spot - L, c = BRINGS[o.kind]();
+  if ((ONROAD.turned ? spot - x : x - spot) < brakingWay(84) - 12) { if (!o.again && !GUEST.next.includes(c)) { o.again = true; summon(c, null, ['road', 'lawn'], ONROAD.turned); } return; }   // past the house already: once round the block
+  const wait = pullUp(stop, x, spot, 84); if (wait === null) return; o.coming = false; o.there = stop.at; const [, ask, reply] = o.script, soon = Math.max(wait, o.at + 3.2 - clock);
   if (o.kind === 'fire') { o.over = o.there + 13; play([['firefighter', ask, soon + 1.4], ['caller', reply, soon + 4.2], ['firefighter', 'LOSS IS DOWN TO ZERO.', soon + 8], ['caller', 'THANK YOU! AND SORRY!', soon + 10.6]]); return; }
   if (o.kind === 'arrest') { arrested(o, stop, wait, ask, reply); return; }
   o.way = wayTo([o.spot + fromNose(116), 336], [o.home.lies[0] + 3, 276 + NARROW], {more: [[o.spot, 326, o.spot + 97, 337]], wide: 15});   // the stretcher needs some room
@@ -54,7 +56,7 @@ const CALLERPOSES = {};
 function outside(t, L) {
   const o = CALLOUT, a = t - o.at, {door, calls} = o.home, [x1, y1] = o.kind === 'fire' ? [calls[0], 281] : calls, d = DOORS[door], x0 = d.x + 4, long = Math.hypot(x1 - x0, y1 - d.foot) / 30, home = clamp((t - o.over) / long), k = clamp((a - .5) / long) * (1 - home); if (a < .4 || home === 1) return; if (o.coming && a > 9 && !o.asked) { o.asked = true; say(IMPATIENT[o.kind], 'caller'); }
   if (home > .3 && !o.shut) { o.shut = true; openUp(door); } const moving = k < 1, f = Math.floor(t * (moving ? 9 : 7)) & 3, i = (door + 3) % HOMES.length, p = once(CALLERPOSES, i + (moving ? 'w' : 's') + f, () => resident(HOMES[i], f, moving));
-  const x = lerp(x0, x1, k) - L, y = lerp(d.foot, y1, k) + oy, hop = !moving && t < o.there + 3 ? Math.abs(Math.sin(t * 6)) * 2 : 0; place(p, x, y, 1, L, hop); zoneAt('caller', x, y - hop, 6, 21, 1);
+  const x = lerp(x0, x1, k) - L, y = lerp(d.foot, y1, k) + oy, hop = !moving && t < o.there + 3 ? Math.abs(Math.sin(t * 6)) * 2 : 0; named('caller', () => place(p, x, y, 1, L, hop));
 }
 /* whoever keeled over */
 const wobbly = {};
@@ -62,7 +64,7 @@ function keeledOver(t, L) {
   const o = CALLOUT, a = t - o.at, {door, lies: [x1, y1]} = o.home, d = DOORS[door], b = t - o.there - UNLOADED - (o.trip || 0) - CARE + 1.3, i = casualtyOf(o), x0 = d.x + 4; if (b > .7) return;   // from here on the stretcher has them
   if (a < 2.6) { if (a < .2) return; const k = clamp((a - .2) / 1.6), f = Math.floor(t * 7) & 3, reel = k === 1 ? Math.sin((a - 1.8) * 9) * 2 : 0; place(once(wobbly, i + '' + f, () => resident(HOMES[i], k < 1 ? f : 0, true)), lerp(x0, x1, k) - L + reel, lerp(d.foot, y1, k) + oy, 1, L); return; }
   const down = clamp((a - 2.6) / .3), up = clamp(b / .7), x = x1 - L, y = y1 + oy; if (down < 1) { cast(fallen(i, 1), x, y - 4 * (1 - down), 1); return; }
-  const X = x + up * 3, Y = y + up * 5 - arch(up) * 7; cast(fallen(i, 0), X, Y, 1); zoneAt('patient', X - 4, Y, 12, 9, 1);
+  const X = x + up * 3, Y = y + up * 5 - arch(up) * 7; named('patient', () => worthSeeing(Y, () => cast(fallen(i, 0), X, Y, 1)));
   if (!up) for (let n = 0; n < 3; n++) { const w = t * 3.4 + n / 3 * TURN; dots(X - 11 + Math.cos(w) * 6, Y - 11 + Math.sin(w) * 2, CROSS, ink(LAMP, 7), 13); }   // seeing stars
 }
 const casualtyOf = o => (o.home.door + 1) % HOMES.length;

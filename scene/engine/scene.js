@@ -1,4 +1,5 @@
 /* ---------- the scene: all that the engine ever hears about the place it is showing. Fill in what you need with setting({...}); everything has a default ---------- */
+let underway = false; // true from the first frame on. Until then the scene is still being put together
 const SCENE = {
   // the world, in dots. x runs from left to left + wide, heights are the scene's own, and further away is higher up
   left: 0,
@@ -20,9 +21,9 @@ const SCENE = {
   // painting. view: {L, M, N, midShift, nearShift}, the world x of the left edge of the screen, for the sky, the middle ground and the foreground
   paint() {}, // (t, view): everything, on every frame, from back to front
   eachFrame() {}, // anything on the page around the view
-  // light. sun: [x, row]. moon: her x. And what the night does besides the usual
+  // light. sun, moon: [x, row], where they stand, the moon when it is night. And what the night does besides the usual
   sun: () => [0, 0],
-  moon: () => 0,
+  moon: () => [0, 50],
   // what their light is like. Both have the same knobs; say only what should be different
   // colour: [red, green, blue], 0 to 1. strong: how bright an edge gets. gilt: how much an edge takes on that colour. fronts: how much of the colour gets round to the fronts of things, and lights: how much of the light does. shadows: how dark they are, 0 to 1
   // high: how many degrees it stands above the horizon, if that isn't just where it is painted. Everything else follows from that: how much of it falls on the ground and on slopes, and what is in its way (lights.js)
@@ -67,10 +68,18 @@ const SCENE = {
   // the street. pavements: [{y, shade}], the far one first: how high up, and from what height its shadows fall. walk: where walkers begin, and after how far they come round again
   pavements: [],
   walk: null,
-  // for people on foot (afoot.js). area: where they can go at all. toll(x, y): how much they like it there, 1 as a rule, less on a pavement, more on the road. solid(): what stands in the way, as [x0, y0, x1, y1] on the ground
-  // floors: from the back to the front, {layer, to, shade, up}: down to which row somebody is drawn together with that layer, where their shadow starts, and how much higher that part of the picture is drawn. slide(y): 0 in the middle ground, 1 in the foreground
-  footing: { area: [0, 0, 8, 8], toll: () => 1, solid: () => [], sheets: () => [], row: (y) => y, floors: [], slide: () => 0 },
-  mind: () => '', // mind(t, x, d, ahead): 'wait' or 'hurry', if there is something to look out for
+  // where people on foot can go, and how they are drawn (afoot.js). Rows here are those on our side of the street. If the far side is drawn higher up than it lies, row and up say by how much
+  walkable: {
+    area: [0, 0, 8, 8], // [x0, y0, x1, y1]: where they can go at all
+    toll: () => 1, // toll(x, y): how much they like it there, 1 as a rule, less on a pavement, more on the road, but never less than .6
+    sheets: () => [], // the painted sheets they have to walk round things on: [[sheet, how many rows to add], ...]
+    solid: () => [], // what stands in the way and can't be found there, as [x0, y0, x1, y1] on the ground
+    row: (y) => y - oy, // from a row of the screen to one of these
+    floors: [], // from the back to the front, [{layer, to, up}]: down to which row somebody is drawn together with that layer (drawOnto), and how much higher that part of the picture is drawn. Without any, nobody is drawn
+    slide: () => 0, // slide(y): 0 if it moves like the middle ground there, 1 like the foreground
+    places: null, // in which places (below) a gag makes the leaves in front of it thin out
+  },
+  mind: () => '', // mind(t, x, d, ahead, y): 'wait' or 'hurry', if there is something of the scene's own to look out for, a driveway say. Asked by heeds (afoot.js)
   dress() {}, // (t, x, y): something for everybody's head
   road: null,
   commuter: 'car', // road: {y, from, nearer}: where cars drive, how much closer the other lane is, and the x where they appear, out of sight on the right. commuter: the name of an ordinary car
@@ -82,6 +91,7 @@ const SCENE = {
   soaked: ['NOT IN THIS RAIN.'], // what they say when it is too wet for what they do (dry, gags.js)
   book: '', // what the book of gags is kept under in the browser. Nothing: it is forgotten when the page is closed
   ready: ['MY TURN!'], // and what they say when that is over
+  cannot: ['NO ROOM FOR THAT JUST NOW.'], // what somebody says whose gag can't start from where they are (start gave false)
   busy: ['NOT NOW.'], // what somebody says who has a gag of their own, while another one is on
   hosts: [],
   shy: /(?!)/, // hosts: who gives the hints, in order of preference. shy: names that don't glint or get mentioned
@@ -90,8 +100,16 @@ const SCENE = {
   thinks() {},
   missed() {}, // (name): somebody has just thought out loud. (x, y): a click on nothing at all; true if something came of it all the same
 };
-const setting = ({ sunlight, moonlight, ...more }) => {
-  Object.assign(SCENE, more);
-  Object.assign(SCENE.sunlight, sunlight);
-  Object.assign(SCENE.moonlight, moonlight);
+// whatever is a group of settings is filled in one by one, so you need to say only what is different. A word it doesn't know is a mistake, and while building it says so
+const setting = (more) => {
+  for (const [name, value] of Object.entries(more)) {
+    const was = SCENE[name], group = was?.constructor === Object && value?.constructor === Object;
+    if (DEV) {
+      const unknown = !(name in SCENE)
+        ? name
+        : group && name !== 'pictures' && Object.keys(value).find((k) => !(k in was) && k !== 'high');
+      if (unknown) throw new Error(`setting: nothing is called '${unknown}'. See engine/scene.js`);
+    }
+    SCENE[name] = group ? Object.assign(was, value) : value;
+  }
 };

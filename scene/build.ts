@@ -4,24 +4,35 @@
 //   "out": "seattle.js",                       where the published script goes
 //   "pages": ["../../index.html"],             pages that load it, and "style": what else in them to stamp
 //   "kit": ["houses", "vehicles"],             what it uses from kit/, in this order
-//   "files": ["sky", "street"],                its own files, in this order. Whatever isn't listed comes after them, by name, folders last: gags/ needs no list
+//   "files": ["sky", "street"],                its own files, in this order. Without it, scene.js comes first. Whatever isn't listed comes after them, by name, folders last: gags/ needs no list
 //   "leave": ["big-clouds"],                   not in the build
 //   "text": {"__PAL__": "art/palette.txt"},    put into the script in place of the word, as text
 //   "pictures": {"__SKY__": "art/sky.jpg"} }   and as a picture
 // All files share one scope, the engine's first, then the kit's. So a name can only be used once
 import { minify } from "npm:terser@5.36.0";
-const ENGINE = ["maths", "scene", "colours", "sprites", "motion", "screen", "gpu", "draw", "glow", "shapes", "lights", "stage", "speech", "sparks", "clicks", "gags", "shadows", "backdrop", "night", "weather", "eras", "figures", "doors", "passers", "afoot", "inview", "road", "frame"], LAST = ["loop"];
+const ENGINE = ["maths", "scene", "colours", "sprites", "motion", "screen", "gpu", "draw", "bow", "glow", "shapes", "lights", "stage", "speech", "sparks", "clicks", "gags", "shadows", "backdrop", "night", "weather", "eras", "figures", "doors", "passers", "afoot", "inview", "road", "frame"], LAST = ["loop"];
 
 const here = new URL(".", import.meta.url).pathname, dev = Deno.args.includes("--dev"), name = Deno.args.find((a) => !a.startsWith("--")) ?? "seattle", home = `${here}${name}/`;
 const read = (f: string) => Deno.readTextFileSync(f), scene = JSON.parse(read(home + "scene.json"));
 const find = (dir = ""): string[] => { const all = [...Deno.readDirSync(home + dir)], js = all.filter((e) => e.isFile && e.name.endsWith(".js") && e.name !== "preview.js" && home + dir + e.name !== home + scene.out).map((e) => dir + e.name.slice(0, -3)).sort(); return [...js, ...all.filter((e) => e.isDirectory && e.name !== "art").map((e) => e.name).sort().flatMap((d) => find(`${dir}${d}/`))]; };
-const listed: string[] = scene.files ?? [], kit: string[] = scene.kit ?? [], own = [...listed, ...find().filter((f) => !listed.includes(f) && !(scene.leave ?? []).includes(f))];
+const found = find(), listed: string[] = scene.files ?? (found.includes("scene") ? ["scene"] : []),   // scene.js comes first: it says what the place is like
+  kit: string[] = scene.kit ?? [], own = [...listed, ...found.filter((f) => !listed.includes(f) && !(scene.leave ?? []).includes(f))];
 const engine = (list: string[]) => list.map((f) => `${here}engine/${f}.js`), files = [...engine(ENGINE), ...kit.map((f) => `${here}kit/${f}.js`), ...own.map((f) => `${home}${f}.js`), ...engine(dev ? ["dev", ...LAST] : LAST)];
 
-let code = `(() => {\nconst DEV = ${dev};\n${files.map(read).join("\n")}})();\n`;
+for (const f of own) if (read(`${home}${f}.js`).startsWith("(()=>{")) throw new Error(`${name}/${f}.js is a script that has been built already. Delete it, or it ends up inside the new one`);
+// FILE: which one it is in just now. So the engine knows what belongs together: a gag, and whoever is in it (inGag, stage.js)
+let code = `(() => {\nconst DEV = ${dev};\nlet FILE = '';\n${files.map((f) => `FILE = '${f.replace(here, "").replace(/\.js$/, "")}';\n${read(f)}`).join("\n")}})();\n`;
 const put = (word: string, what: string) => { if (!code.includes(`'${word}'`)) throw new Error(`${word} is in scene.json, but nowhere in the code`); code = code.replaceAll(`'${word}'`, `'${what}'`); };   // only where it stands in quotes, not in a comment
 for (const [word, f] of Object.entries<string>(scene.text ?? {})) put(word, read(home + f).trim());
 for (const [word, f] of Object.entries<string>(scene.pictures ?? {})) put(word, `data:image/${f.split(".").pop()!.replace("jpg", "jpeg")};base64,` + Deno.readFileSync(home + f).toBase64());
+
+// all files share one scope. If a name is used twice, say where
+try { new Function(code); } catch (e) {
+  const twice = String(e).match(/Identifier '(\w+)' has already/)?.[1]; if (!twice) throw e;
+  const code_ = (f: string) => read(f).replace(/\/\/.*$/gm, ""), plain = files.filter((f) => new RegExp(`^(const|let|function|class) ${twice}\\b`, "m").test(code_(f)));
+  const listed_ = files.filter((f) => !plain.includes(f) && new RegExp(`(^|[,}\\])'"\\w]) *, *${twice} = |^  ${twice} = `, "m").test(code_(f))), where = [...plain, ...listed_].map((f) => f.replace(here, ""));   // on its own, or further on in a list
+  console.error(`The name ${twice} is used twice, and all files share one scope: ${where.join(", ")}`); Deno.exit(1);
+}
 
 if (dev) Deno.writeTextFileSync(home + "preview.js", code);
 else {

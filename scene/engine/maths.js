@@ -81,3 +81,9 @@ const scatter = (R, n, x, y, a, b, f) => {
   }
 };
 const swung = (a) => (r, w) => [Math.sin(a) * r + Math.cos(a) * w, Math.cos(a) * r - Math.sin(a) * w]; // for something that hangs and swings: r along it, w across, at an angle a
+// how many seconds since the last time it was asked about the same thing (any object), and never more than most: the page may have been asleep meanwhile. For whatever adds up its own time
+const tick = (it, t, most = .2) => {
+  const dt = clamp(t - (it.ticked ?? t), 0, most);
+  it.ticked = t;
+  return dt;
+};

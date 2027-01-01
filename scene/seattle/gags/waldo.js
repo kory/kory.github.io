@@ -12,7 +12,7 @@ const striped = creature(24, 30, 11, 27, (p, size, wave) => {   // from the wais
   const y = Math.round(-9 * size); for (const x of size > 1.2 ? [-1, 3] : [-1, 2]) { if (size > 1.2) { p.box(x - 1, y - 1, x + 2, y + 2, K.INK, 1); p.put(x, y, K.SNOW, 7); } else p.put(x, y, K.INK, 1); } if (size > 1.2) p.line(-2, y, 4, y, K.INK, 1), p.put(-1, y, K.SNOW, 7), p.put(3, y, K.SNOW, 7); p.put(Math.round(1.4 * size), Math.round(-6.8 * size), K.RED, 3);   // glasses, and a smile
   box(-3, -13, 4, -11, K.RED, 5); box(-2.6, -14, 3.4, -13, K.SNOW, 6.6); box(-1.6, -15, 2.4, -14, K.RED, 5); box(-.6, -16.4, 1.4, -15, K.RED, 6);
 });
-const whereCanHe = () => Object.keys(HIDINGS).filter(k => { const h = HIDINGS[k], L = lerp(lookingAt().M, lookingAt().N, SCENE.footing.slide(h.y)); return k !== WALDO.last && onScreen(h.x - L, -8); });
+const whereCanHe = () => Object.keys(HIDINGS).filter(k => { const h = HIDINGS[k], L = lerp(lookingAt().M, lookingAt().N, SCENE.walkable.slide(h.y)); return k !== WALDO.last && onScreen(h.x - L, -8); });
 afoot(t => {
   const w = WALDO, boxed = t - w.found; if (timeNow(t) === 2) { w.spot = null; return []; }
   if (!w.spot || t - w.at > (w.found > w.at ? w.found - w.at + BOXED + 14 : STAYS)) { const all = whereCanHe(); if (all.length) Object.assign(w, {spot: w.last = all[Math.random() * all.length | 0], at: t}); if (!all.length || !w.spot) return []; }
@@ -24,7 +24,7 @@ afoot(t => {
 });
 // the detector: its box is much too big at first, and closes in on him. [x0, y0, x1, y1] on the screen, with the label on top of it
 const DETECTS = t => {
-  const w = WALDO, a = t - w.found, h = w.spot && HIDINGS[w.spot]; if (!h || a < 0 || a > BOXED - .3) return null; const X = h.x - lerp(lookingAt().M, lookingAt().N, SCENE.footing.slide(h.y)), Y = h.rim - NARROW + oy, k = 1 - smooth(0, .9, a);
+  const w = WALDO, a = t - w.found, h = w.spot && HIDINGS[w.spot]; if (!h || a < 0 || a > BOXED - .3) return null; const X = h.x - lerp(lookingAt().M, lookingAt().N, SCENE.walkable.slide(h.y)), Y = h.rim - NARROW + oy, k = 1 - smooth(0, .9, a);
   return [Math.round(X - 7 * h.size - k * 34), Math.round(Y - 18 * h.size - k * 22) - 8, Math.round(X + 8 * h.size + k * 26), Math.round(Y + 2 + k * 18)];
 };
 onto('light', t => {

@@ -1,51 +1,52 @@
 /* ---------- long evening shadows, fanning out from the spot where the sun is going down, and after dark from under the moon ---------- */
 const DUSK = pack([34, 20, 52]), WARM = pack([255, 150, 84]);
-const source = () => NIGHT.level > .5 ? SCENE.moon() : SCENE.sun()[0],
+const source = () => NIGHT.level > .5 ? SCENE.moon()[0] : SCENE.sun()[0],
   gloom = () =>
     clearSky() *
     (NIGHT.level > .5 ? (2 * NIGHT.level - 1) * SCENE.moonlight.shadows : (1 - 2 * NIGHT.level) * SCENE.sunlight.shadows); // where the light comes from. The moon's are softer than the sun's, and between the two there are none at all. Those of all other lights: lights.js
 // the same two that throw the shadows shine on whatever stands in their way (lights.js), and one takes over from the other as the night falls. What each is like: sunlight and moonlight, scene.js.
 // The sun is low, and behind everything: it only catches edges. The moon is high, and shines on the ground and on every slope
-// where the moon is on the screen: she comes up as the night falls
-const moonRow = () => Math.round(lerp(SCENE.horizon + oy + 14, W > H ? 52 : 118, NIGHT.level));
+// where the moon is on the screen just now: she comes up from behind the horizon as the night falls, to where the scene has her
+const moonRow = () => Math.round(lerp(SCENE.horizon + 14, SCENE.moon()[1], NIGHT.level) + oy);
 // where in the scene the light is, [x, row]: the sun, and after dark the moon. For whatever shades itself, like a cloud
 const lightSpot = () => {
   const [x, row] = SCENE.sun();
-  return [lerp(x, SCENE.moon(), NIGHT.level), lerp(row, moonRow() - oy, NIGHT.level)];
+  return [lerp(x, SCENE.moon()[0], NIGHT.level), lerp(row, moonRow() - oy, NIGHT.level)];
 };
-const shines = (
-    x,
-    seen,
-    { colour, strong, lights, high, reach },
-    much,
-    against = 0,
-  ) => [x, colour, strong * much, lights, high, reach, true, against, seen],
-  skylight = (what) => lerp(SCENE.sunlight[what], SCENE.moonlight[what], NIGHT.level),
+const skylight = (what) => lerp(SCENE.sunlight[what], SCENE.moonlight[what], NIGHT.level),
   highUp = (row) => Math.atan((SCENE.horizon - row) / LENS) / TURN * 360; // for whatever stands where it is painted: how many degrees that is
 // As the night falls the sun goes down behind whatever there is, and its light with it. The moon only shines once she is up. In between it is dusk: nothing shines, but the sky still glows, and whatever stands in front of that is dark. low: how many rows the sun has sunk. What still shows of it is its upper edge
 casts((t, L) => {
-  const n = NIGHT.level, clear = clearSky(), [x, row] = SCENE.sun(), { low, wide } = SCENE.sunlight;
+  const n = NIGHT.level,
+    clear = clearSky(),
+    [x, row] = SCENE.sun(),
+    { sunlight, moonlight } = SCENE,
+    edge = row - sunlight.wide + sunlight.low * n;
   return [
-    shines(
-      x - L,
-      row - wide + low * n + oy,
-      { ...SCENE.sunlight, high: SCENE.sunlight.high ?? highUp(row - wide + low * n) },
-      (1 - smooth(.1, .6, n)) * clear,
-      (1 - smooth(.6, 1, n)) * clear,
-    ),
-    shines(
-      SCENE.moon() - L,
-      moonRow(),
-      { ...SCENE.moonlight, high: SCENE.moonlight.high * smooth(.4, 1, n) },
-      smooth(.55, 1, n) * clear,
-    ),
+    {
+      ...sunlight,
+      x: x - L,
+      row: edge + oy,
+      high: sunlight.high ?? highUp(edge),
+      strong: sunlight.strong * (1 - smooth(.1, .6, n)) * clear,
+      against: (1 - smooth(.6, 1, n)) * clear,
+      shadowed: true,
+    },
+    {
+      ...moonlight,
+      x: SCENE.moon()[0] - L,
+      row: moonRow(),
+      high: moonlight.high * smooth(.4, 1, n),
+      strong: moonlight.strong * smooth(.55, 1, n) * clear,
+      shadowed: true,
+    },
   ];
 });
 const fan = (x, base) => clamp((x - source()) / (base - SCENE.horizon), -2.2, 2.2);
 // everything that is painted on a sheet and stands on the ground (depths, backdrop.js) throws a shadow by itself: a house, a tree, a hedge, a lamp post. It falls towards us, and away from the light. Only the bare hills throw none
 const SHORT = .42; // how long a shadow is, for each dot of height
 // and how far down the picture it comes for that. Right in front of us (SCENE.ground.near) it lies flatter, more to the side: as flat as it takes, or it would fall below the edge of the picture
-const falls = (row, k = SHORT, tall = 30) =>
+const shadowFalls = (row, k = SHORT, tall = 30) =>
   row >= (SCENE.ground?.near ?? Infinity) ? Math.min(k * .7, Math.max(.08, (H - oy - 1 - row) / tall)) : k;
 let levelGround = 0; // oy at the start of the frame. Our side of a street may be drawn a little higher
 function shadeSheet(p, X) {
@@ -90,7 +91,7 @@ function shadeSheet(p, X) {
           foot = standers[i + 1],
           up = standers[i + 2],
           lands = (x) => Math.round(x + clamp((x - ox - sx) / (foot + lower - SCENE.horizon), -2.2, 2.2) * SHORT * up),
-          v = foot + Math.floor(up * falls(foot)),
+          v = foot + Math.floor(up * shadowFalls(foot)),
           much = (up > 16 ? 5 : 6) + (foot >= (SCENE.ground?.near ?? Infinity) ? 3 : 0); // bark is dark already
         if (v >= h) continue;
         if (onThings) {
@@ -121,18 +122,17 @@ function shadeSheet(p, X) {
 }
 // a drawing used as a stain: the higher its paint, the more solid, times k
 const STAIN = brush(`float l = floor(float(sprite(AT)) * K.x); if (l < 1.) discard; paint(C, l / 16.);`),
-  stain = (art, x, y, c, k = 1, flat = true) => STAIN(x - art.ox, y - art.oy, art.w, art.h, { art, c, k: [k, 0, 0, 0], flat });
-// one dot of shade, for shapes that are easier to spell out. Each dot only once, or it gets darker still
-const darken = (x, y, l) => l >= 1 && stroke(0, Math.trunc(x), y, 1, 1, DUSK, l, NOTHING, 0, 0, 0, 0, false, true);
+  stain = (art, x, y, c, k = 1, overlay = true) =>
+    STAIN(x - art.ox, y - art.oy, art.w, art.h, { art, c, k: [k, 0, 0, 0], overlay });
 // somebody or something, and its shadow. lift: how high off the ground
 const place = (p, x, y, d, L, lift = 0) => {
   throwShade(p, x, y, d, L);
-  groundedAt(y, () => cast(p, x, y - lift, d));
-  if (staged()) notice(x - p.w / 4, x + p.w / 4, y - lift - p.oy + inked(p)[2] - 2, y); // leaves make way for whoever is out there while something is going on
+  worthSeeing(y, () => groundedAt(y, () => cast(p, x, y - lift, d)));
 };
 // any drawing, tipped over onto the ground away from the sun. For every dot on the ground: which dot of the drawing, from the top down, is the first to land here?
 const TIPPED = brush(`
-  float k = K.z, lean = K.w, whole = floor(K.x), part = K.x - whole; ivec4 size = ivec4(HOW.w & 255u, HOW.w >> 8 & 255u, HOW.w >> 16 & 255u, HOW.w >> 24); bool back = (HOW.y & 256u) != 0u;
+  float k = K.z, lean = K.w, whole = floor(K.x), part = K.x - whole; ivec4 size = ivec4(K2); bool back = FLIPPED;   // K2: the size of the drawing, and where in it somebody stands
+ 
   int row = P.y - PLACE.y; float dark = 0.;   // K.y: where the feet are, within the box. Between two dots, each gets its share
   for (int side = 0; side < 2; side++) {
     int dot = P.x - PLACE.x - side; bool found = false;
@@ -148,21 +148,21 @@ const TIPPED = brush(`
 // the scene says what stands where. How long its shadow is, which way it falls and how dark it is, is the same for everybody. L: how far the view has moved
 function throwShade(p, X, Y, d, L) {
   if (mirror) { // the sun stays where it is
-    const was = mirror;
-    mirror = 0;
-    throwShade(readable(p), was - X, Y, -d, L);
-    mirror = was;
+    const x = mirror - X;
+    forNow(() => {
+      mirror = 0;
+      throwShade(readable(p), x, Y, -d, L);
+    });
     return;
   }
   if (DEV) SHADES.add(p);
   const l = Math.round(6 * gloom());
   if (l < 1) return;
-  if (DEV && Math.max(p.w, p.h, p.ox, p.oy) > 255) throw new Error('too big a drawing for a shadow');
   // it lies on the ground, so it goes by the ground's own dots: which one, and only whoever is walking gets a share of the next
   const ground = Math.floor(X + L + 1e-6), part = clamp(X + L - ground);
   X = dotAt(ground - L);
   const lean = fan(ground + part, Y - levelGround) * SHORT,
-    down = falls(Y - oy),
+    down = shadowFalls(Y - oy),
     far = lean * p.oy,
     x0 = Math.floor(X + Math.min(0, far) - Math.max(p.ox, p.w - p.ox)) - 1,
     x1 = Math.ceil(X + Math.max(0, far) + Math.max(p.ox, p.w - p.ox)) + 2,
@@ -173,9 +173,9 @@ function throwShade(p, X, Y, d, L) {
       c: DUSK,
       l,
       k: [X + part - x0, Y - y0, down, lean],
-      c2: (p.w | p.h << 8 | p.ox << 16 | p.oy << 24) >>> 0,
+      k2: [p.w, p.h, p.ox, p.oy],
       flip: d < 0,
-      flat: true,
+      overlay: true,
     }));
 }
 const parkedShade = (c, L) => throwShade(c.art, c.x - L + (c.turned ? c.w - 1 : 0), c.y - 1 + oy, c.turned ? -1 : 1, L);

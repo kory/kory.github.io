@@ -6,6 +6,7 @@ const lookingAt = () => {
 };
 function render(t) {
   if (!gl || gl.isContextLost()) return;
+  underway = true;
   const view = { ...lookingAt(), living: livingTime(t) }; // living: the time for whoever is alive (draw.js)
   night(t);
   weather(t);
@@ -19,7 +20,7 @@ function render(t) {
   wipe();
   SCENE.paint(t, view);
   whoStands(t);
-  lookAtIt(t);
+  lookCloser(t);
   if (WEATHER.rain > .5) ZONES = ZONES.filter((z) => !SCENE.lost.test(z.name));
   lightUp();
   paintingOn(LAYER.after);

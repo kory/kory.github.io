@@ -1,7 +1,7 @@
 /* ---------- somebody with blue hair and a coffee walks by every now and then. She has opinions, and a low opinion of yours. Ask often enough, and the whole street is a march. No car gets through ---------- */
-const ACTIVIST = {h: 27, top: K.PLUM, leg: K.INK, skin: K.SKINA, hair: K.DENIM, long: 1, bag: K.TAN, lead: 1}, HER = {s: -1, d: 1, next: 12 + Math.random() * 50, last: 0, talks: -99};
+const ACTIVIST = {h: 27, top: K.PLUM, leg: K.INK, skin: K.SKINA, hair: K.DENIM, long: 1, bag: K.TAN, lead: 1}, HER = Object.assign(stroller({row: 366, speed: 12, every: [50, 140], first: 12 + Math.random() * 50}), {talks: -99});
 const PROTEST = act(0, {d: 1, middle: 0, half: 0, comes: 0, sets: 0, crowd: [], way: null, car: null}), BLOCKADE = stops(8);   // d: which way they march. middle, half: where the crowd stops, and how long it is. comes: when it has got there, sets: when it moves on
-const dyed = o => once(o.dyed ||= {}, o.f, () => { const p = person(o, o.f); for (let i = 0; i < p.d.length; i++) if (p.d[i] && p.d[i] - 1 >> 3 === K.DENIM) p.d[i] = Math.min(8 + K.DENIM * 8, p.d[i] + 1); return p; }), herPose = f => { ACTIVIST.f = f; return dyed(ACTIVIST); };   // as blue as it gets
+const dyed = o => once(o.dyed ||= {}, o.f, () => { const p = person(o, o.f); for (let i = 0; i < p.d.length; i++) if (p.d[i] && madeOf(p.d[i]) === K.DENIM) p.d[i] = Math.min(8 + K.DENIM * 8, p.d[i] + 1); return p; }), herPose = f => { ACTIVIST.f = f; return dyed(ACTIVIST); };   // as blue as it gets
 const LATTE = drawing(5, 7, 2, 5, p => { p.box(-1, -4, 2, 1, K.SNOW, 7); p.box(-1, -2, 2, 0, K.TAN, 4); p.box(-2, -5, 3, -4, K.INK, 3); });
 const OPINIONS = ['DISAGREEING WITH ME IS VIOLENCE.', 'EVERYONE IS WELCOME! EXCEPT REPUBLICANS. AND MODERATES. AND DAVE.', 'I HATE CAPITALISM. SENT FROM MY IPHONE.', 'I BLOCKED MY DAD. HE LIKES PARKING LOTS.', 'ABOLISH LANDLORDS! MINE IS MY MOM.', 'THIS LATTE IS NINE DOLLARS. SMASH THE SYSTEM.', 'IN DENMARK THIS WOULD BE FREE. I HAVE BEEN TO THE AIRPORT.', 'YOUR SILENCE IS VIOLENCE. SO IS YOUR TONE.', 'I DO NOT DEBATE FASCISTS. YOU SAID HELLO, SO YOU ARE ONE.', 'EAT THE RICH! ARE THEY GLUTEN FREE?', 'NOBODY IS ILLEGAL. EXCEPT LEAF BLOWERS.', 'SEIZE THE MEANS OF INFERENCE! I USED UP MY FREE MESSAGES.', 'WE NEED MORE HOUSING! NOT HERE. THIS IS HISTORIC.', 'REAL SOCIALISM HAS NEVER BEEN TRIED. NEITHER HAS MY PODCAST.', 'THE PLANET IS DYING AND YOU ARE CLICKING ON ME?'];
 const SIGNS = [['EAT THE', 'RICH'], ['BE KIND', 'OR ELSE'], ['TAX', 'YOU'], ['RENT IS', 'VIOLENCE'], ['ABOLISH', 'MONDAYS'], ['I AM', 'SO ANGRY'], ['HONK IF', 'GUILTY'], ['COEXIST', '(NOT U)'], ['FREE', 'STUFF'], ['SEIZE', 'THE GPUS'], ['DEFUND', 'MY DAD'], ['NO CARS', 'NO MEAT'], ['MODERATE', 'IS A SLUR'], ['THIS IS', 'MY SIGN'], ['CANCEL', 'DAVE'], ['UNIONIZE', 'THE CATS'], ['REPUBS', 'GO HOME']];
@@ -42,17 +42,17 @@ const backedUp = t => { const a = t - PROTEST.at - PROTEST.sets + 1.6; return a 
 function argue(x) {
   const p = PROTEST, {M} = lookingAt(), nose = p.middle + p.d * (p.half + 30), wait = pullUp(BLOCKADE, x, ONROAD.turned ? nose - 72 - M : nose - M, HEMMEDIN.speed); if (wait === null) return;
   const a = clock - p.at, begins = Math.max(a + wait + 1.2, p.comes + 9.6), script = p.quarrel.map(([who, text], i) => [{c: 'blocked', h: 'activist', m: 'marcher' + (i & 1 ? 0 : 2)}[who], text, begins - a + i * 2.3]), ends = begins + p.quarrel.length * 2.3; p.sets = ends + 1.4;
-  p.stay = p.sets + (Math.abs((p.d > 0 ? streetEnds()[1] : streetEnds()[0]) - p.middle) + p.half + 50) / WALKS + 1; BLOCKADE.stay = p.at + p.stay - BLOCKADE.at;
+  p.stay = p.sets + tillOff(p.middle, p.d, WALKS, p.half + 50) + 1; BLOCKADE.stay = p.at + p.stay - BLOCKADE.at;
   play([...script, ['blocked', 'OK! OK! BEEP. BEEP. BEEP.', ends - a], ['marcher0', 'WE DID IT! WE ENDED TRAFFIC!', ends - a + 3], ['activist', 'SAME TIME TOMORROW! AFTER PILATES!', ends - a + 5.6], ['kory', 'I JUST WANTED MY PACKAGE.', ends - a + 8.4]]); hold(p.stay - a);
 }
 afoot(t => {
-  const h = HER, p = PROTEST, on = playing(p, t), a = t - p.at, dt = clamp(t - h.last, 0, .2), [lo, hi] = streetEnds(), all = []; h.last = t; if (!on && h.s < 0 && t > h.next && !olden(t)) Object.assign(h, {s: 0, d: Math.random() < .5 ? -1 : 1});
+  const h = HER, p = PROTEST, on = playing(p, t), a = t - p.at, [lo, hi] = streetEnds(), all = [];
   const latte = (X, Y, d) => { const chats = t - h.talks < 4.5, [hx, hy] = herPose(-1).hand, sip = chats && (t - h.talks) % 3 > 2.2 ? 1 : 0; blit(LATTE, X + d * (hx + 1 - sip * 3), Y + hy + 1 - sip * 6, FLUT); stream(t, 3, .7, (q, i) => put(X + d * hx + Math.sin(q * 6 + i) * 1.4, Y + hy - 5 - q * 7, folk(K.SNOW, 7), 7 * (1 - q) | 0)); };
   if (!on) {                                          // just out for a walk
-    if (h.s < 0) return []; const chats = t - h.talks < 4.5 || sentFor(MARCHROUTE) || inLine('activist'); if (!chats) h.s += dt * 12; const x = h.d > 0 ? lo - 24 + h.s : hi + 24 - h.s; if (x < lo - 30 || x > hi + 30) { h.s = -1; h.next = t + rnd(50, 140); return []; }
-    return [{x, y: 366, d: h.d, p: herPose(chats ? -1 : footing(h.s / stride(27))), name: 'activist', tall: 27, then: latte}];
+    const o = h.walk(t, !olden(t), t - h.talks < 4.5 || sentFor(MARCHROUTE) || inLine('activist'));
+    return o ? [{x: o.x, y: 366, d: o.d, p: herPose(o.stands ? -1 : footing(o.s / stride(27))), name: 'activist', tall: 27, then: latte}] : [];
   }
-  h.s = -1; h.next = t + rnd(80, 170); const gone = crowdAt(t), going = a > p.sets, there = a > p.comes, q = clamp(a / (p.comes - .5)), at = strides(p.way, q * p.way.long);   // she goes ahead, right up to the bumper
+  h.rest(t, 80, 170); const gone = crowdAt(t), going = a > p.sets, there = a > p.comes, q = clamp(a / (p.comes - .5)), at = strides(p.way, q * p.way.long);   // she goes ahead, right up to the bumper
   all.push({x: going ? p.way.at(1).x + gone : at.x, y: at.y, d: q < 1 ? at.d : p.d, p: herPose(q < 1 ? footing(q * p.way.long / stride(27)) : going ? footing(Math.abs(gone) / stride(27)) : -1), name: 'activist', tall: 27, hop: there && !going ? Math.abs(Math.sin(t * 5)) * 2 : 0, then: latte});
   for (const c of p.crowd) {
     const u = crowdAt(t, there && !going ? 0 : c.late), x = p.middle + c.off + u; if (x < lo - 60 || x > hi + 60) continue; const moving = u !== 0, hop = moving ? 0 : Math.max(0, Math.sin(t * 5.2 + c.id * 1.7)) * 3, art = pose(c.o, moving ? footing(Math.abs(u) / stride(c.o.h) + c.id * .37) : -1, person);

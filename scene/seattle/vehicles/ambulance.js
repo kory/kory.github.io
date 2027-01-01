@@ -47,7 +47,7 @@ function ambulance(x, y, bump, L) {
   // up onto the grass, where everybody can see; if there is a car in the way, they stay on the road
   const out = smooth(UNLOADED, 3.5, a) * (1 - smooth(10.6, 11.4, a)), up = kerbFree(x + L) ? out : 0, zap = a > 6.2 && a < 6.7, stance = a < 6.2 ? 0 : zap ? 1 : 2; if (e < UNLOADED) { comingOut(x, y, u, patient(stance, u.legs, -1), true); return; }
   const px = u.cx, rolling = up > 0 && up < 1, py = y + 1 - up * 17 - (up > .3 && up < .45 ? 1 : 0), hop = zap ? 5 : stance === 2 ? Math.max(0, Math.sin((a - 6.7) * 5) * 3 * Math.exp((6.7 - a) * 2)) : 0, bx = px + 32;
-  cast(patient(stance, 2, -1), px, py - hop, 1); zoneAt('patient', px - 4, py, 13, 30, 0); cast(medbot(zap || a > 5.5 && a < 6.2 ? PADDLES : rolling ? Math.floor(clock * 9) & 3 : stance === 2 ? PLEASED : a % 2.4 < .14 ? 9 : 8), bx, py, 1); zoneAt('medbot', bx, py, 11, 28, 0);
+  named('patient', () => cast(patient(stance, 2, -1), px, py - hop, 1)); named('medbot', () => cast(medbot(zap || a > 5.5 && a < 6.2 ? PADDLES : rolling ? Math.floor(clock * 9) & 3 : stance === 2 ? PLEASED : a % 2.4 < .14 ? 9 : 8), bx, py, 1));
   // the heart monitor: flat, until it isn't
   if (out === 1) { fill(px - 27, px - 10, py - 43, py - 34, folk(K.GREY, 6)); fill(px - 26, px - 11, py - 42, py - 35, folk(K.INK, 0)); HEARTBEAT(px - 26, py - 42, 15, 7, {c: ink(stance === 2 ? LEAF : TAIL, 7), k: [Math.floor(clock * 14) % 9, stance === 2, 0, 0]}); }
   if (zap) { sheen(px - 6, py - 14, 30, 22, pack([255, 250, 190]), 15); for (let k = 0; k < 4; k++) { let u = px + 18, v = py - 14; for (let i = 0; i < 7; i++) { const U = u - 5, V = py - 14 + (cell(i + k * 9, clock * 24 | 0) - .5) * 16; streak(u, v, U, V, ink(LAMP, 7)); u = U; v = V; } } }
@@ -65,14 +65,14 @@ gag(['ambulance', 'medbot', 'patient'], {
   title: 'IS THERE A DOCTOR IN THE CLUSTER', about: 'The ambulance, and the robot medic who comes with it.', kinds: {drill: ['WALK IT OFF', 'The robot medic treats a patient right beside the ambulance.', `${TAP} THE AMBULANCE. IT IS NOT ALWAYS A HOUSE CALL.`], call: ['HOUSE CALL', 'Somebody has collapsed on a lawn, and the robot medic comes to the rescue.', 'NOW AND THEN SOMEBODY REALLY FAINTS. KEEP TRYING THE AMBULANCE.']}, kind: () => onCall('medic') || CALLOUT.there === MEDIC.at ? 'call' : 'drill',
   hello: 'NEE-NAW! A REAL ONE!',
   where: ['road', 'lawn'],
-  hint: `QUICK! ${TAP} THE AMBULANCE!`, hinted: {passing: true}, on: () => onCall('medic') || clock < MEDIC.at + MEDIC.stay,
+  hint: `QUICK! ${TAP} THE AMBULANCE!`, hinted: {passing: true}, cast: ['caller', 'patient', 'medbot'], on: () => onCall('medic') || clock < MEDIC.at + MEDIC.stay,
   during() {
     if (onCall('medic')) { say('NEE-NAW! REAL PATIENT!', 'ambulance'); return; } const a = clock - MEDIC.at; if (a < 0 || MEDIC.more > a / EPISODE) return;
     treat(++MEDIC.more * EPISODE - a);
   },
   start() {
     if (dispatched('medic', 'ambulance')) return;
-    const x = zoneOf('ambulance').x0, {M} = lookingAt(), drive = MEDICONE.speed * BRAKE / 2 * (ONROAD.turned ? -1 : 1); MEDIC.more = 0; treat(pullUp(MEDIC, x, freeKerb(x + M - drive, M) - M, MEDICONE.speed));
+    const x = zoneOf('ambulance').x0, {M} = lookingAt(), drive = brakingWay(MEDICONE.speed) * (ONROAD.turned ? -1 : 1); MEDIC.more = 0; treat(pullUp(MEDIC, x, freeKerb(x + M - drive, M) - M, MEDICONE.speed));
   },
 });
 drives(MEDICONE);

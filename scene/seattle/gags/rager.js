@@ -4,7 +4,7 @@ const CROWD = Array.from({length: 13}, (_, i) => ({h: 19 + cell(i, 500) * 4, top
 function teenager(t, L) {
   const i = partyHouse(), on = NIGHT.on && !raining(t), at = Math.max(NIGHT.at, on ? DRIZZLE.at + DRIZZLE.stay : DRIZZLE.began), a = t - at, out = on ? clamp((a - 10) / 1.8) : TEEN.out ? 1 - clamp(a / 1.8) : 0; if (on && out === 1) TEEN.out = true; if (!on && out === 0) TEEN.out = false; if (!out) return;
   if (out < 1 && TEEN.door !== at) { TEEN.door = at; openUp(i); } if (out < .2) { throughDoor(i, pose(TEEN, footing(t * .9), person), 1 - out / .2, -1, L); return; }
-  const x = lerp(347, 360, (out - .2) / .8) - L, y = 251 + oy, moving = out < 1, d = moving ? on ? 1 : -1 : (t * .13 % 1 < .7 ? 1 : -1); place(pose(TEEN, moving ? footing(t * .9) : -1, person), x, y, d, L); zoneAt('teen', x, y, 6, 22, 1); if (moving) return;
+  const x = lerp(347, 360, (out - .2) / .8) - L, y = 251 + oy, moving = out < 1, d = moving ? on ? 1 : -1 : (t * .13 % 1 < .7 ? 1 : -1); named('teen', () => place(pose(TEEN, moving ? footing(t * .9) : -1, person), x, y, d, L)); if (moving) return;
   const X = x + d * 4, Y = y - 12; dots(X, Y, [[0, 0], [0, 1]], PHONE); halo(X, Y, 5, 5, PHONE, 6, y + 1);
 }
 // as long as the teenager is out there, nobody else is home: no answer at the door, and nobody at the windows
@@ -19,7 +19,7 @@ function rager(t, L) {
   if (on > .3) stream(t, 9, .3, (q, i) => { const x = 304 + cell(i, 503) * 92 + Math.sin(q * 7 + i) * 4 - L, y = 224 - q * 46 + oy, c = DISCO[i % 3], l = (1 - q) * 16 | 0; dots(x, y, [[0, 0], [1, 0], [0, 1], [1, 1], [2, -4], [2, -3], [2, -2], [2, -1], [2, 0], [3, -4], [4, -3]], c, l); });
   [...CROWD.entries()].sort(([, p], [, q]) => p.y - q.y).forEach(([i, o]) => {
     const side = i & 1 ? 1 : -1, gate = streetEnds()[side > 0 ? 1 : 0] + side * 40, long = Math.abs(gate - o.x), k = clamp((a - o.late) / (long / 82)), away = over ? clamp((t - over - cell(i, 504) * .9) / (long / 105)) : 0, q = k * (1 - away); if (q <= 0) return;
-    const x = lerp(gate, o.x, q) - L, y = lerp(282, o.y, smooth(.6, 1, q)) + oy, moving = q < 1, d = (away ? side : -side), hop = moving ? 0 : Math.abs(Math.sin(t * 5.2 + i * .7)) * 3.4; place(moving ? striding(o, long * q) : pose(o, 90 + (t * 6 + i & 3), () => resident(o, t * 6 + i & 3)), x, y, moving ? d : 1, L, hop); zoneAt('guest' + i, x, y - hop, 5, o.h, 1);
+    const x = lerp(gate, o.x, q) - L, y = lerp(282, o.y, smooth(.6, 1, q)) + oy, moving = q < 1, d = (away ? side : -side), hop = moving ? 0 : Math.abs(Math.sin(t * 5.2 + i * .7)) * 3.4; named('guest' + i, () => place(moving ? striding(o, long * q) : pose(o, 90 + (t * 6 + i & 3), () => resident(o, t * 6 + i & 3)), x, y, moving ? d : 1, L, hop));
   });
 }
 function cops(x, y, bump, L) {

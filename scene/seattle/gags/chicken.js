@@ -6,7 +6,7 @@ const HEN = act(11, {x: 378, y: 292}), FLOCK = 64, henArt = creature(26, 26, 12,
   for (const [x, y, r] of [[1.2, -14.4, 1.2], [3, -15.2, 1.5], [4.8, -14.2, 1.2]]) ell(x, y + tip * 1.6, r, r + .3, 5, K.RED); const y = -11 + tip * 1.6;                            // the comb, in three
   p.poly([[5.6, y - .8], [9.4, y + .8], [5.6, y + 2]], K.GOLD, 5.6); ell(5.4, y + 3.4, 1.1, 1.6, 4.6, K.RED); p.box(3, y - 1, 5, y + 1, K.INK, 0); p.put(4, y - 1, K.SNOW, 7); if (air) p.line(2, y - 3, 5, y - 2, K.INK, 1);   // beak, wattle, a black button of an eye; cross when flying
   if (f === 2) { p.poly([[-4, -6], [2, -6], [-1, -16], [-4, -15], [-7, -12]], K.SNOW, 5); for (const x of [-5, -2]) p.line(x, -13, x + 2, -8, K.GREY, 4); } else if (f === 3) { p.poly([[-4, -7], [2, -7], [-1, 2], [-4, 2], [-7, -1]], K.SNOW, 4.6); for (const x of [-5, -2]) p.line(x, 0, x + 2, -4, K.GREY, 3); } else { ell(-2, -6, 3.4, 2.6, 4.8); p.line(-5, -5, -2, -4, K.GREY, 4); }
-  for (let v = -20; v < 4; v++) for (let u = -11; u < 13; u++) if (!p.at(u, v) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const c = p.at(u + a, v + b); return c && c - 1 >> 3 !== K.INK; })) p.put(u, v, K.INK, 2);   // a dark outline, as is traditional
+  for (let v = -20; v < 4; v++) for (let u = -11; u < 13; u++) if (!p.at(u, v) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const c = p.at(u + a, v + b); return c && madeOf(c) !== K.INK; })) p.put(u, v, K.INK, 2);   // a dark outline, as is traditional
 });
 const littleHen = creature(16, 16, 7, 12, (p, f) => {   // the same bird at the size she really is over there: an egg with a comb
   const d = f === 1 ? 2 : 0, row = (y, a, b, q) => p.box(a, y, b, y + 1, K.SNOW, q); for (const u of [-1, 1]) p.put(u, 0, K.TAN, 6);
@@ -17,12 +17,12 @@ const littleHen = creature(16, 16, 7, 12, (p, f) => {   // the same bird at the 
 // she can't fly off with the others. She runs, across the lawn and into the brick house, where they say they can't keep her
 function runsHome(t, L, off, X) {
   const i = DOORS.findIndex(d => d.x === 343), door = DOORS[i], k = clamp(off / .88), p = littleHen(t * 12 & 1 ? 2 : 0); if (off > .6) openUp(i);
-  if (off > .88) { throughDoor(i, p, (off - .88) / .12, -1, L); return; } const x = lerp(X, door.x + 4 - L, k), y = Math.round(lerp(HEN.y, door.foot + 2, k)) + oy; place(p, x, y, HOMETIME.rain ? -1 : 1, L, t * 10 & 1); zoneAt('chicken', x, y, 6, 10, 4);
+  if (off > .88) { throughDoor(i, p, (off - .88) / .12, -1, L); return; } const x = lerp(X, door.x + 4 - L, k), y = Math.round(lerp(HEN.y, door.foot + 2, k)) + oy; named('chicken', () => place(p, x, y, HOMETIME.rain ? -1 : 1, L, t * 10 & 1));
 }
 function chicken(t, L) {
   const step = t * .22, leg = Math.floor(step), k = smooth(.55, 1, step % 1), from = (cell(leg, 220) - .5) * 26, to = (cell(leg + 1, 220) - .5) * 26, walking = k > 0 && k < 1, X = HEN.x + lerp(from, to, k) - L, a = ago('chicken'), cross = a < .8, d = to > from ? 1 : -1, off = hiding(1.4, 3.6); if (off === 1 || !onScreen(X, 12)) return;
   if (off) { runsHome(t, L, off, X); return; }
-  const hop = cross ? arch(a / .8) * 5 : walking ? t * 9 & 1 : 0, f = cross || playing(HEN, t) ? 2 + (t * 14 & 1) : !walking && t % 1.9 < .9 && t * 5 & 1 ? 1 : 0, p = littleHen(f); place(p, X, HEN.y + oy, d, L, hop); zoneAt('chicken', X, HEN.y + oy - hop, 6, 10, 4);
+  const hop = cross ? arch(a / .8) * 5 : walking ? t * 9 & 1 : 0, f = cross || playing(HEN, t) ? 2 + (t * 14 & 1) : !walking && t % 1.9 < .9 && t * 5 & 1 ? 1 : 0, p = littleHen(f); named('chicken', () => place(p, X, HEN.y + oy, d, L, hop));
 }
 function revenge(t, L) {                             // out of nowhere, from both sides, straight at whoever is nearest
   if (!playing(HEN, t)) return; const prey = zoneOf('kory') || zoneOf('picnic'), tx = prey && onScreen(middle(prey), -8) ? middle(prey) : W / 2, ty = prey ? prey.y0 + 8 : H * .7, inks = FLUT;

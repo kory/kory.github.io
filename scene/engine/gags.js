@@ -2,7 +2,7 @@
    gag('delorean', {                 what to click, or a list: any of them will do
      clicks: 3,                      how many it takes; [2, 5]: anything from 2 to 5, drawn anew every time; or a function. 1 if left out
      apart: true,                    everybody by that name counts for themselves (one bunny, three times)
-     start(e) {...},                 the gag itself. Whatever is said first gets the golden box (on the way there, every click fills it a little further). If it can't start after all, it says nothing and returns false
+     start(e) {...},                 the gag itself. Whatever is said first gets the golden box (on the way there, every click fills it a little further). If it can't start after all, it says nothing and returns false (cannot)
      hello: 'STOP REQUESTED!',       if the first line of it comes later than in a second: what it answers at once, in the golden box. Otherwise SCENE.hello
      before: ['HM.', 'I SAID HM.'],  what it says until then, click by click; the last one repeats
      on: () => playing(JUMP),        is it on right now?
@@ -13,9 +13,12 @@
      waits: () => ...,               something else that has to be over first, wherever it is: that gag
      rides: CONVOY,                  it is part of something that was sent for, so that isn't somebody else
      when: (e) => ..., otherwise,    only then is it a gag at all, and what to say if not
+     cast: ['caller'],               who is in it besides, if they come from another file and have no line in the scene (inGag, stage.js)
+     cannot: 'NOT FROM HERE.',       what it says if it can't start just now. Otherwise SCENE.cannot
      always(e) {...},                goes with every click: feathers, sparks
      joins: (e) => ..., joinIn,      it has a part in somebody else's gag: when, and what
      hint: 'WHAT IS THAT?', hinted   what somebody lets slip about it, and how (see hintAt)
+     dry: true, soaked: 'RAIN!',     it needs fair weather, and what it says if it is raining. Otherwise SCENE.soaked
      minor: true,                    only a small one: it just happens (start), at any time and at the first click, without the golden box. It keeps nobody waiting, so it can't take the stage either
      title: 'GREAT SCOTT',           what it is called in the book of gags, once it has been seen. It needs on for that. Without a title it isn't counted
      about: 'The car travels ...',   what it was, in plain words, for whoever can't make sense of the title
@@ -25,6 +28,10 @@
    });
    Wherever words are asked for: a line, a list to go through by turns, or a function. e: see clicks ---------- */
 // the book: which gags have been seen, and in which variations. The engine watches what is on, so it doesn't matter who set it off, or whether it began all by itself. It is kept for the next visit, if the scene has a name for it (SCENE.book)
+const GAGWORDS = new Set(
+  'clicks apart start hello before on during busy where anytime waits rides when otherwise cannot cast always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts'
+    .split(' '),
+);
 const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
   kindsOf = (g) => Object.keys(g.kinds || { '': '' }),
   seenIn = (g) => kindsOf(g).filter((k) => GAGBOOK.seen[g.name]?.includes(k)),
@@ -36,8 +43,10 @@ const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. ne
       'DO IT AGAIN. IT CAN GO ANOTHER WAY.',
   // something that is worth counting, though it isn't clicked into motion here: {title, on, minor, kinds, kind}
   sighting = (name, what) => {
+    const odd = DEV && Object.keys(what).find((k) => !GAGWORDS.has(k));
+    if (odd) throw new Error(`${name}: a gag knows no '${odd}'. What it knows is at the top of engine/gags.js`);
     if (DEV && what.title && !what.on) throw new Error(name + ' has a title, but nobody can tell when it is on');
-    GAGS.push(Object.assign(what, { name }));
+    GAGS.push(Object.assign(what, { name, file: FILE }));
   };
 // whoever wants no hints gets none, neither from the book nor from anybody on the street (clicks.js). That is kept as well, on its own, so that forgetting all gags doesn't change it
 function wantHints(on) {
@@ -182,7 +191,8 @@ const gag = (names, how) => {
         }
         return;
       }
-      count.n = count.of - 1; // it can't be done just now: no golden box, and the next click tries again
+      count.n = count.of - 1; // it can't be done just now. It says so, without a golden box, and the next click tries again
+      return remark(g.cannot ?? SCENE.cannot, e);
     }
     closer(count, () => remark(g.before[Math.min(count.n || 1, g.before.length) - 1] ?? g.busy ?? SCENE.busy, e));
   };

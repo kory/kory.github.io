@@ -17,7 +17,7 @@ const TOP = 1.8, ROUNDED = 30.8, UNDER_TREE = 8.2, onRound = q => { const {n, k,
 const fromDoor = g => { if (g >= TOP) return onRound(g); const down = (1 - g / TOP) * Math.max(40, H - oy - 395 + 30); return {x: 41 - down * .4, y: 395 + down}; }, wayOut = q => { const {n, k} = onRound(q); return lerp(ROUND[16 - n][0], ROUND[15 - n][0], k); };   // wayOut: the same spot on the way back, counted from the door
 const MOM = {h: 26, top: K.PLUM, leg: K.DENIM, skin: K.SKIND, hair: K.INK, long: 1, coat: 1}, CALLER = {g: 0, goal: 0, mode: 'in', at: 0, walked: 0, d: 1};
 function climberNow(t) {                             // moves the two of them along, and says where the girl is
-  const c = CLIMBER, m = CALLER, dt = clamp(t - c.last, 0, .2); c.last = t; const night = HOMETIME.on, was = m.g;
+  const c = CLIMBER, m = CALLER, dt = tick(c, t); const night = HOMETIME.on, was = m.g;
   // at nightfall, or when it rains: one last climb, wherever she was, and out comes her mother
   if (night && !c.called) { c.called = true; if (c.q >= 20.2) c.q = Math.max(TOP, wayOut(c.q)); else if (c.q < TOP) c.q = TOP; Object.assign(m, {mode: 'out', goal: UNDER_TREE, at: 0}); }
   if (!night && c.called) { c.called = false; if (m.mode !== 'in') m.mode = 'back'; }

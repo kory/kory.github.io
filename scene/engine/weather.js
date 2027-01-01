@@ -47,11 +47,12 @@ function weather(t) {
 const RAINED = shader(
   EDGES + AWAY + `
 uniform sampler2D PICTURE, SUM; uniform float T, N, RAIN, WET; uniform vec2 HAZE; uniform vec4 GAP; uniform ivec4 FROM; uniform float FLOOD; uniform int FLOODS;
+bool among(int set, int m) { return m < 32 && (set >> m & 1) == 1; }   // is it one of these materials? One bit for each
 vec3 sky_(float drift) {   // the same grey all over, a little darker higher up, with something slowly moving in it
   float up = clamp((HORIZON * .5 - 64. - float(P.y)) / 150., 0., 1.); return mix(vec3(.6, .635, .67), vec3(.15, .175, .225), N) * (floor((1.04 - up * .2 + (drift - .75) * .16) * 26. + bay(P.x, P.y)) / 26.);
 }
 void main() {
-  int d = at(P.x, P.y); vec3 c = texelFetch(PICTURE, P, 0).rgb; bool sky = isSky(d), lies = !sky && (d & 1) == 1; float z = away(d), f = 1.;
+  int d = at(P.x, P.y); vec3 c = texelFetch(PICTURE, P, 0).rgb; bool sky = isSky(d), lies = !sky && isFlat(d); float z = away(d), f = 1.;
   int X = P.x + (P.y < FROM.z ? FROM.x : FROM.y); vec3 lamp_ = texelFetch(SUM, P, 0).rgb; float lit = min(1., max(lamp_.r, max(lamp_.g, lamp_.b)));
   // the fog twice, the puddles twice, the wisps between the ships, the edge of the sun break twice and its rays, and the waves of a flood twice, all in one go: that is quicker to build
   float x_ = float(P.x + FROM.x), y_ = float(P.y), all_[10]; vec2 gap_ = vec2(P) - GAP.xy, spots[10] = vec2[10](vec2(x_ * .018 + T * .1, y_ * .05 + T * .03), vec2(x_ * .05 + T * .16, y_ * .11 + 40.), vec2(float(X) * .045, y_ * .19 + 9.), vec2(float(X) * .14, y_ * .5), vec2(x_ * .022 - T * .09, y_ * .07 + T * .02),
@@ -59,21 +60,22 @@ void main() {
   for (int i = 0; i < 10; i++) all_[i] = noise(spots[i].x, spots[i].y);
   vec3 mist = sky_(all_[0] + all_[1] * .5);
   if (!sky && z < 1000.) {
-    int m = made(P.x, P.y), foot_ = (d >> 1) - 64; float wave = all_[8] * .65 + all_[9] * .35;
+    bool flooded = false; int m = made(P.x, P.y), foot_ = rowOf(d); float wave = all_[8] * .65 + all_[9] * .35;
     vec3 brown = mist * mix(vec3(.6, .63, .64), vec3(.8, .85, .95), N) * (.9 + .2 * wave) + (wave > .6 ? .2 : wave > .54 ? .09 : wave < .36 ? -.05 : 0.) * (1. - N * .55);   // the flood: grey as the sky, with crests that run along the street
     // whoever stands in it stands in it up to the ankles, and a car up to the rims
-    if (!lies && FLOOD > 0. && z < 140. && P.y < FROM.z) { int deep_ = int(3.6 * FLOOD + (wave - .5) * 2.), under = foot_ + 2; int q = at(P.x, under); if (P.y > foot_ - deep_ && (q & 1) == 1 && (FLOODS >> made(P.x, under) & 1) == 1) { lies = true; m = 31; c = brown + (P.y == foot_ - deep_ + 1 ? .16 : 0.); } }
-    if (lies && m < 31 && (FROM.w >> m & 1) == 1) {   // asphalt and stone: dark, with puddles, and whatever stands behind them is mirrored in it
-      float sea = (FLOODS >> m & 1) == 1 && P.y < FROM.z && z < 140. ? FLOOD : 0.;   // the puddles grow until they meet
+    if (!lies && FLOOD > 0. && z < 140. && P.y < FROM.z) { int deep_ = int(3.6 * FLOOD + (wave - .5) * 2.), under = foot_ + 2; int q = at(P.x, under); if (P.y > foot_ - deep_ && isFlat(q) && among(FLOODS, made(P.x, under))) { flooded = true; c = brown + (P.y == foot_ - deep_ + 1 ? .16 : 0.); } }
+    if (lies && among(FROM.w, m)) {   // asphalt and stone: dark, with puddles, and whatever stands behind them is mirrored in it
+      float sea = among(FLOODS, m) && P.y < FROM.z && z < 140. ? FLOOD : 0.;   // the puddles grow until they meet
       float pool = smoothstep(.52 - sea * .34, .64 - sea * .3, all_[2] * .7 + all_[3] * .3), shiny = WET * (.2 + .5 * pool); c *= 1. - WET * (.3 + .1 * pool);
       c = mix(c, brown, pool * min(1., sea * 1.6)); shiny = mix(shiny, .62, pool * sea);
       vec3 back = mist * .92; float much = shiny * .55; int x = P.x + int(nearest(sin(float(P.y) * 1.7 + T * 1.4 + float(X) * .06) * (1.3 - pool)));
       for (int k = 1; k < 44; k++) {
-        int q = at(x, P.y - k), foot = (q >> 1) - 64; if (isSky(q)) break; if ((q & 1) == 1 || foot >= P.y) continue;
+        int q = at(x, P.y - k), foot = rowOf(q); if (isSky(q)) break; if (isFlat(q) || foot >= P.y) continue;
         int below = P.y - foot, up = foot - below; if (below > 26 || at(x, up) != q) break; back = texelFetch(PICTURE, ivec2(clamp(x, 0, VIEW.x - 1), max(up, 0)), 0).rgb * .9; much = shiny * 1.25 * (1. - float(below) / 30.); break;
       }
       c = mix(c, back, much); c += lamp_ * shiny * .22;
-    } else if (m != 31) c *= 1. - WET * (lies ? .2 : .1);   // grass, bark, shingles: just darker
+    } else if (!flooded) c *= 1. - WET * (lies ? .2 : .1);   // grass, bark, shingles: just darker
+    if (flooded) lies = true;   // from here on it is water
     if (!lies && at(P.x, P.y - 1) < beyond(d)) c += WET * .1 * (1. - N * .6);   // and a wet edge gleams
   }
   float grey = RAIN * (1. - .6 * lit), l = dot(c, vec3(.3, .59, .11)); c = mix(c, l * vec3(.93, .99, 1.07), grey * mix(.6, .95, smoothstep(HAZE.x * .8, HAZE.x * 2., z))) * (1. - grey * (mix(.26, .16, N) + FLOOD * .08));
@@ -122,8 +124,8 @@ function rainOver(t, { midShift, nearShift }) {
   const [gx, gy, wide] = SCENE.gap() || [0, 0, 0], clears = SCENE.raining(t) ? 0 : 1 - rain;
   wash(RAINED, {
     GAP: [gx, gy, wide * (1 + smooth(0, 1, clears) * 24), wide ? smooth(.5, 1, rain + clears * 2) : 0],
-    DEEP: LAYER.now.layers[1],
-    SUM: LAYER.sum.layers[0],
+    DEEP: LAYER.now.depth,
+    SUM: LAYER.sum.light,
     HORIZON: deepAt(SCENE.horizon + oy),
     T: t % 4096,
     N: NIGHT.level,

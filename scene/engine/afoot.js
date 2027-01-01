@@ -8,12 +8,12 @@ const roomFor = (x, y, wide = 6) => !inTheWay().some(([a, b, c, d]) => x > a - w
 const STOOD = new Map(), PATIENCE = 1.2;
 let stoodAt = -9, painted = null;
 function whoStands(t) { // called once a frame, looks twice a second
-  if (!SCENE.footing || t - stoodAt < .5 && t >= stoodAt) return;
+  if (t - stoodAt < .5 && t >= stoodAt) return;
   stoodAt = t;
-  const { area: [x0, y0, x1, y1], slide, row } = SCENE.footing, { M, N } = lookingAt();
+  const { area: [x0, y0, x1, y1], slide, row } = SCENE.walkable, { M, N } = lookingAt();
   for (const { p, left, flip, deep } of DRAWN) {
-    const y = Math.round(row((deep >> 1) - 64));
-    if (deep & 1 || y < y0 || y > y1) continue;
+    const y = Math.round(row(rowOf(deep)));
+    if (isFlat(deep) || y < y0 || y > y1) continue;
     const [a, b] = feetOf(p), L = lerp(M, N, slide(y)), x = Math.round(left + L + (flip ? p.w - b : a)), wide = b - a;
     if (wide < 3 || x + wide < x0 || x > x1) continue;
     const key = (x >> 1) + ',' + (y >> 1), was = STOOD.get(key);
@@ -46,7 +46,12 @@ const tillOff = (x, d, speed, room = 40) => {
   return Math.max(0, d > 0 ? hi + room - x : x - lo + room) / speed;
 };
 const inTheWay = () => {
-  const { solid, sheets, area: [, y0, , y1] } = SCENE.footing;
+  if (DEV && !underway) {
+    throw new Error(
+      'wayTo, roomFor: nobody knows yet what stands where. Ask once the picture is there: in afoot, or when something begins',
+    );
+  }
+  const { solid, sheets, area: [, y0, , y1] } = SCENE.walkable;
   painted ||= sheets().flatMap(([p, up]) =>
     (p.sheet || bake(p), p.feet).filter(([a, y, c]) => c - a > 1 && y + up > y0 && y + up < y1).map((
       [a, y, c],
@@ -58,26 +63,53 @@ const inTheWay = () => {
 // Nothing is altogether impossible, only very expensive. So somebody who starts out in the middle of a flower bed still gets out of it, and by the shortest way
 // out, into: they come from in there first, or go in there at last, straight through whatever it is: the back of a truck, which hides them until they are out of it. high: how high its floor is, if there is a ramp to walk down (rampDown). clear: how far they go straight on beyond the foot of it, before they turn: until the last of them is off it
 function wayTo(from, to, { more = [], wide = 6, out = null, into = null, high = 0, clear = 0 } = {}) {
-  const { area: [x0, y0, x1, y1], toll } = SCENE.footing, [w, h] = STEP;
-  const cols = Math.ceil((x1 - x0) / w), rows = Math.ceil((y1 - y0) / h), size = cols * rows;
-  const cellAt = (x, y) => clamp((y - y0) / h | 0, 0, rows - 1) * cols + clamp((x - x0) / w | 0, 0, cols - 1);
-  const middleAt = (i) => [x0 + (i % cols + .5) * w, y0 + ((i / cols | 0) + .5) * h];
-  const price = Float32Array.from({ length: size }, (_, i) => toll(...middleAt(i)));
-  for (const [a, b, c, d] of [...inTheWay(), ...more]) {
+  const grid = groundGrid(), price = prices(grid, [...inTheWay(), ...more], wide), cells = cheapest(grid, price, from, to);
+  const corners = pulledTight(grid, price, [from, ...cells.slice(1, -1).map(grid.middle), to]);
+  const way = route([...(out ? [out] : []), ...corners, ...(into ? [into] : [])]);
+  if (out && high) {
+    const ahead = Math.sign(from[0] - out[0]) || 1;
+    way.ramp = { x: from[0] - ahead * clear, y: from[1], ahead, high, deep: Math.abs(from[0] - out[0]) + 30 };
+  }
+  return way;
+}
+// the ground as a grid of cells (STEP), numbered row by row: cell(x, y) is the number of one, middle(i) the spot in the middle of it
+const groundGrid = () => {
+  const { area: [x0, y0, x1, y1] } = SCENE.walkable,
+    [w, h] = STEP,
+    cols = Math.ceil((x1 - x0) / w),
+    rows = Math.ceil((y1 - y0) / h);
+  return {
+    cols,
+    rows,
+    size: cols * rows,
+    cell: (x, y) => clamp((y - y0) / h | 0, 0, rows - 1) * cols + clamp((x - x0) / w | 0, 0, cols - 1),
+    middle: (i) => [x0 + (i % cols + .5) * w, y0 + ((i / cols | 0) + .5) * h],
+  };
+};
+// what a step costs in every cell: what the scene says (toll), and BLOCKED wherever one of the boxes is
+const prices = ({ size, cell, middle }, boxes, wide) => {
+  const { area: [x0, y0, x1, y1], toll } = SCENE.walkable,
+    [w, h] = STEP,
+    price = Float32Array.from({ length: size }, (_, i) => toll(...middle(i)));
+  for (const [a, b, c, d] of boxes) {
     for (let y = Math.max(y0, b - 2); y < Math.min(y1, d + 2 + h); y += h) {
       for (let x = Math.max(x0, a - wide); x < Math.min(x1, c + wide + w); x += w) {
-        const i = cellAt(x, y), [u, v] = middleAt(i);
+        const i = cell(x, y), [u, v] = middle(i);
         if (u > a - wide && u < c + wide && v > b - 2 && v < d + 2) price[i] = BLOCKED;
       }
     }
   }
-  // the cheapest way, cell by cell (A*). What lies equally far is kept together, so nothing has to be sorted
-  const goal = cellAt(...to), start = cellAt(...from), [gx, gy] = middleAt(goal);
+  return price;
+};
+// the cheapest way, cell by cell (A*). What lies equally far is kept together on a shelf, so nothing has to be sorted
+const CHEAPEST = .6; // no ground costs less than this, or it would not be the cheapest way any more that it finds
+function cheapest({ cols, rows, size, cell, middle }, price, from, to) {
+  const goal = cell(...to), start = cell(...from), [gx, gy] = middle(goal), [w, h] = STEP;
   const cost = new Float32Array(size).fill(Infinity),
     came = new Int32Array(size).fill(-1),
     done = new Uint8Array(size),
     shelves = [];
-  const far = (i) => Math.hypot(middleAt(i)[0] - gx, middleAt(i)[1] - gy) * .6;
+  const far = (i) => Math.hypot(middle(i)[0] - gx, middle(i)[1] - gy) * CHEAPEST;
   const shelve = (i) => (shelves[cost[i] + far(i) | 0] ||= []).push(i);
   cost[start] = 0;
   shelve(start);
@@ -101,15 +133,18 @@ function wayTo(from, to, { more = [], wide = 6, out = null, into = null, high = 
     }
   }
   const cells = [];
-  for (let i = goal; i >= 0; i = came[i]) cells.unshift(middleAt(i));
-  // and then pulled tight: straight on for as long as that costs no more than the steps did
-  const spots = [from, ...cells.slice(1, -1), to], corners = [from];
+  for (let i = goal; i >= 0; i = came[i]) cells.unshift(i);
+  return cells;
+}
+// and then pulled tight: straight on for as long as that costs no more than the steps did. Gives the corners that are left
+function pulledTight({ cell }, price, spots) {
   const straight = ([a, b], [c, d]) => {
     const long = Math.hypot(c - a, d - b), n = Math.max(1, Math.ceil(long / 3));
     let sum = 0;
-    for (let k = 0; k < n; k++) sum += price[cellAt(lerp(a, c, (k + .5) / n), lerp(b, d, (k + .5) / n))];
+    for (let k = 0; k < n; k++) sum += price[cell(lerp(a, c, (k + .5) / n), lerp(b, d, (k + .5) / n))];
     return sum * long / n;
   };
+  const corners = [spots[0]];
   for (let last = 0, j = 1, steps = 0; j < spots.length; j++) {
     steps += straight(spots[j - 1], spots[j]);
     if (j - last > 1 && straight(spots[last], spots[j]) > steps * 1.01 + .5) {
@@ -118,16 +153,13 @@ function wayTo(from, to, { more = [], wide = 6, out = null, into = null, high = 
       steps = straight(spots[last], spots[j]);
     }
   }
-  const way = route([...(out ? [out] : []), ...corners, to, ...(into ? [into] : [])]);
-  if (out && high) {
-    const ahead = Math.sign(from[0] - out[0]) || 1;
-    way.ramp = { x: from[0] - ahead * clear, y: from[1], ahead, high, deep: Math.abs(from[0] - out[0]) + 30 };
-  }
-  return way;
+  return [...corners, spots[spots.length - 1]];
 }
 // where somebody is after s dots of the way, and which way they face. home: they are on their way back
 const strides = (way, s, home) => {
-  const here = way.at(clamp(s / way.long)), next = way.at(clamp((s + (home ? -4 : 4)) / way.long)), dx = next.x - here.x;
+  const here = way.at(clamp(s / (way.long || 1))),
+    next = way.at(clamp((s + (home ? -4 : 4)) / (way.long || 1))),
+    dx = next.x - here.x;
   return {
     x: here.x,
     y: here.y,
@@ -200,13 +232,20 @@ const STEPS_OUT = .5, aboard = (a, takes = Infinity) => Math.max(0, -a, a - take
 // Each is drawn together with whatever is just as far away (footing.floors), in front of what is behind them and behind what is in front. Nobody has to think about that any more
 // today: they belong to the present, and dissolve along with it when the past comes (eras.js)
 // pushes: how far something sticks out in front of them, a mower for instance. Whoever is out for a walk stops for it (passers.js)
-const PEDESTRIANS = [], afoot = (who) => PEDESTRIANS.push(who);
+const PEDESTRIANS = [],
+  afoot = (who) => {
+    who.file = FILE;
+    PEDESTRIANS.push(who);
+    return who;
+  },
+  // what time it is for them: while they wait at the kerb, theirs stands still (waitsAtKerb). For anything else that has to know how far they have got: const COOK = afoot(...), and then timeOf(COOK, t)
+  timeOf = (who, t = clock) => t - (KERBS.get(who)?.lag || 0);
 let outNow = { t: NaN, all: [], slopes: [] };
 // is something being pushed along right in front of somebody who walks at x, in that row?
 // a machine that drives along where people walk, from a to b in the world, in that row (say it again on every frame): whoever it is in front of stops and lets it pass
 let ROLLING = [];
 const rollsBy = (a, b, y) => {
-  ROLLING = ROLLING.filter((o) => clock - o.t < .15 && o.t < clock);
+  ROLLING = ROLLING.filter((o) => clock - o.t < .15 && o.t <= clock);
   ROLLING.push({ a, b, y, t: clock });
 };
 const pushedAt = (x, y, d, ahead) =>
@@ -218,15 +257,18 @@ const pushedAt = (x, y, d, ahead) =>
     const [a, b] = [o.x, o.x + (o.d || 1) * o.pushes].sort((p, q) => p - q), gap = d > 0 ? a - 6 - x : x - b - 6;
     return gap > -6 && gap < ahead;
   });
+// for everybody who walks along a pavement, at x in that row, facing d: 'wait' or 'hurry', if there is something to look out for up to `ahead` dots in front of them. Nothing else has to be asked
+const heeds = (t, x, y, d, ahead) =>
+  bowing() ? 'wait' : SCENE.mind(t, x, d, ahead, y) || (pushedAt(x, y, d, ahead) ? 'wait' : '');
 // and the other way round: is there anybody out for a walk between a and b, in that row? For whoever pushes it, who waits then
 const somebodyAt = (a, b, y) =>
   WALKERS.some(({ here }) => here && Math.abs(clock - here.t) < .3 && here.a < b && here.b > a && Math.abs(here.y - y) < 6);
 // everybody from one list (afoot), at their own time: it stands still for them while one of them would step in front of something that is passing. Once one of them is on the road, the rest don't stop any more: then it is up to the traffic to wait
 const KERBS = new Map(), KERBTIME = 8;
 function waitsAtKerb(who, t) {
-  if (!KERBS.has(who)) KERBS.set(who, { lag: 0, seen: t, held: 0, last: [] });
-  const o = KERBS.get(who), { car } = CROSSING, dt = clamp(t - o.seen, 0, .2), now = who(t - o.lag) || [];
-  o.seen = t;
+  if (!KERBS.has(who)) KERBS.set(who, { lag: 0, held: 0, last: [] });
+  const o = KERBS.get(who), { car } = CROSSING, dt = tick(o, t), now = who(t - o.lag) || [];
+
   if (!now.length) {
     o.lag = o.held = 0;
     o.last = now;
@@ -234,10 +276,11 @@ function waitsAtKerb(who, t) {
   }
   const near = SCENE.road && car && t < car.t + .3 ? car : null, row = near?.row, on = (y) => y > row - 11 && y < row + 4;
   let steps = false, out = false;
+  const same = o.last.length === now.length; // or nobody knows who is who
   if (near) {
     now.forEach((p, i) => {
       if (!p.p || p.inside > .3) return;
-      const was = o.last[i], dy = was && was.name === p.name ? p.y - was.y : 0;
+      const was = o.last[i], dy = same && was.name === p.name ? p.y - was.y : 0;
       if (on(p.y)) {
         out = true;
         if (Math.abs(dy) > .01) CROSSING.people.push(p.x);
@@ -247,7 +290,7 @@ function waitsAtKerb(who, t) {
       }
     });
   }
-  if (steps && !out && o.held < KERBTIME && o.last.length === now.length) {
+  if (steps && !out && o.held < KERBTIME && same) {
     o.lag += dt;
     o.held += dt;
     return o.last;
@@ -256,40 +299,49 @@ function waitsAtKerb(who, t) {
   o.last = now;
   return now;
 }
+// called by drawOnto, for every layer of the picture: whoever is on foot in the rows that belong to it (walkable.floors)
 function passBy(layer, t) {
-  const { floors, slide } = SCENE.footing, i = floors.findIndex((f) => f.layer === layer);
+  const { floors } = SCENE.walkable, i = floors.findIndex((f) => f.layer === layer);
   if (i < 0) return;
-  if (outNow.t !== t) {
-    CROSSING.people = [];
-    const all = PEDESTRIANS.flatMap((who) => unlessBroken(who, waitsAtKerb, [who, t]) || []);
-    outNow = { t, all, slopes: all.filter((o) => o.slope).map((o) => o.slope) };
-  }
-  const { to, shade: base, up = 0 } = floors[i], from = i ? floors[i - 1].to : -Infinity, { M, N } = lookingAt();
+  if (outNow.t !== t) whoIsOut(t);
+  const { to, up = 0 } = floors[i], from = i ? floors[i - 1].to : -Infinity;
   const here = outNow.all.filter(({ y }) => y >= from && y < to).sort((a, b) => a.y - b.y);
-  if (!here.length) return;
-  behindNearer(() => {
-    for (const o of here) {
-      const { p, d = 1, name, tall = 21, inside = 0 } = o, L = lerp(M, N, slide(o.y)), X = o.x - L, Y = o.y - up + oy;
-      if (!onScreen(X, 40) || inside >= 1) continue;
-      const ours = inside > 0 && SCENE.road && o.y > SCENE.footing.row(SCENE.road.y + oy); // on our side of the car we see the door. On the other they rise from behind it
-      const hop = (o.hop || 0) + (o.slope || o.carried ? 0 : heightAt(o.x, o.y)) - (ours ? 0 : 14 * inside),
-        at = X - (ours ? 13 * inside : 0);
-      const draw = () => {
-        const all = () =>
-          together(() => {
-            if (p) place(p, at, Y, d, L, hop);
-            if (o.then) groundedAt(Y, () => o.then(at, Y - hop, d, L));
-          });
-        staged() ? noticed(Y, all) : all();
-      };
-      if (ours) {
-        const wide = Math.round(13 * Math.min(1, 4 * inside, 4 - 4 * inside));
-        fill(X - 6, X - 6 + wide, Y - 22, Y - 8, folk(K.INK, 1));
-        within(X - 6, X + 8, draw);
-        fill(X - 6 + wide, X - 4 + wide, Y - 23, Y - 6, folk(K.GREY, 3));
-      } else if (o.today) ages(t, draw);
-      else draw();
-      if (name) zoneAt(name, X, Y - hop, 6, tall, 1);
-    }
-  });
+  if (here.length) behindNearer(() => apart(...here.map((o) => () => drawAfoot(o, up, t))));
 }
+// once a frame: asks every list where its people are
+function whoIsOut(t) {
+  CROSSING.people = [];
+  const all = PEDESTRIANS.flatMap((who) =>
+    (unlessBroken(who, waitsAtKerb, [who, t]) || []).map((o) => ({ ...o, file: who.file }))
+  );
+  outNow = { t, all, slopes: all.filter((o) => o.slope).map((o) => o.slope) };
+}
+function drawAfoot(o, up, t) { // up: how much higher that part of the picture is drawn
+  const { p, d = 1, name, tall = 21, inside = 0 } = o,
+    { M, N } = lookingAt(),
+    L = lerp(M, N, SCENE.walkable.slide(o.y)),
+    X = o.x - L,
+    Y = o.y - up + oy;
+  if (!onScreen(X, 40) || inside >= 1) return;
+  // somebody who gets out of a car (inside: 1 to 0). On our side of it we see them step out of the door. On the other they rise from behind it
+  const door = inside > 0 && SCENE.road && o.y > SCENE.walkable.row(SCENE.road.y + oy);
+  const lift = (o.hop || 0) + (o.slope || o.carried ? 0 : heightAt(o.x, o.y)) - (door ? 0 : 14 * inside),
+    at = X - (door ? 13 * inside : 0);
+  const all = () =>
+    together(() => {
+      if (p) place(p, at, Y, d, L, lift);
+      if (o.then) groundedAt(Y, () => o.then(at, Y - lift, d, L));
+    });
+  const draw = () => playsPart(o.file, name, () => worthSeeing(Y, all));
+  if (door) throughCarDoor(X, Y, inside, draw);
+  else if (o.today) ages(t, draw);
+  else draw();
+  if (name) zoneAt(name, X, Y - lift, 6, tall, 1);
+}
+// the door swings open and shut again, and whoever comes out of it can only be seen in the opening
+const throughCarDoor = (X, Y, inside, draw) => {
+  const wide = Math.round(13 * Math.min(1, 4 * inside, 4 - 4 * inside));
+  fill(X - 6, X - 6 + wide, Y - 22, Y - 8, folk(K.INK, 1));
+  within(X - 6, X + 8, draw);
+  fill(X - 6 + wide, X - 4 + wide, Y - 23, Y - 6, folk(K.GREY, 3));
+};

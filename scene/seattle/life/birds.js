@@ -25,7 +25,7 @@ const drawGull = (p, f, fly) => {
 };
 // the crow is the same bird in black, a little heavier in the beak, with the moon along its back
 const gullArt = sheet(28, 24, 14, 18, (p, f, fly, crow) => {
-  drawGull(p, f, fly); if (!crow) return; const eye = [], beak = []; for (let y = -18; y < 6; y++) for (let x = -14; x < 14; x++) { const v = p.at(x, y); if (!v) continue; const m = v - 1 >> 3; if (m === K.GOLD) beak.push([x, y]); else if (m === K.INK && x > 1) eye.push([x, y]); p.put(x, y, K.INK, m === K.GREY ? 1 : 0); }
+  drawGull(p, f, fly); if (!crow) return; const eye = [], beak = []; for (let y = -18; y < 6; y++) for (let x = -14; x < 14; x++) { const v = p.at(x, y); if (!v) continue; const m = madeOf(v); if (m === K.GOLD) beak.push([x, y]); else if (m === K.INK && x > 1) eye.push([x, y]); p.put(x, y, K.INK, m === K.GREY ? 1 : 0); }
   if (!fly || f !== 1) for (const [x, y] of beak) if (y < -3) { p.put(x, y, K.GREY, 3); if (!p.at(x, y + 1)) p.put(x, y + 1, K.INK, 0); }
   for (let x = -14; x < 14; x++) for (let y = -18; y < 5; y++) if (p.at(x, y)) { if (y < -2) p.put(x, y, K.GREY, x > 1 ? 6 : 4); break; } for (const [x, y] of eye.slice(0, 1)) p.put(x, y, K.GLOW, 7);
 });

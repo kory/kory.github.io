@@ -6,8 +6,8 @@ const shadeAt = (l, t) => { const a = t - (l.pulled ?? -99); return l[5] ? smoot
 // K: how bright, how far down the shade is, and where the dither starts
 const GLOWING = brush(`
   if (sprite(AT) == 0) discard; float y = float(AT.y), l = K.x, b = bay(AT.x + (int(K.z) & 3), AT.y + (int(K.z) >> 2));
-  if (y < K.y) { solid(y >= K.y - 1. ? ink(${1 + WOOD * 8 + 4}) : ink(${1 + TRIM * 8} + clamp(int(floor(5.7 + l * 1.4 - y * .06 + b * .5)), 0, 7)), 0); return; }
-  float a = floor(clamp(l * 15., 0., 16.)); if (a < 1.) discard; paint(ink(${1 + LAMP * 8} + clamp(int(floor(2.9 + l * 3.6 - y * .16 + b)), 0, 7)), a / 16.);`);
+  if (y < K.y) { solid(y >= K.y - 1. ? ink(${dye(WOOD, 4)}) : ink(${dye(TRIM)} + clamp(int(floor(5.7 + l * 1.4 - y * .06 + b * .5)), 0, 7)), 0); return; }
+  float a = floor(clamp(l * 15., 0., 16.)); if (a < 1.) discard; paint(ink(${dye(LAMP)} + clamp(int(floor(2.9 + l * 3.6 - y * .16 + b)), 0, 7)), a / 16.);`);
 function lamps(t, L) {                               // windows warm up one by one, and flicker like people live there
   windowLight(L);
   for (const l0 of LIGHTS) { if (l0.gone) continue;   // the whole house is

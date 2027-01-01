@@ -49,7 +49,7 @@ afoot(t => {
 // it comes in from behind him, lets go, and never looks back
 onto('road', (t, L) => {
   const j = JERK, a = jerkAt(t); if (a < DROPS - 3 || a > DROPS + 4) return; const q = a - DROPS, X = j.x - L - j.d * q * -46, Y = 262 + oy - Math.abs(q) ** 1.6 * 4;
-  groundedAt(336 - NARROW + oy, () => { if (q > 0 && a < LANDS) { const k = q / (LANDS - DROPS); fill(j.x - L - 1, j.x - L + 1, lerp(Y + 4, 301 + oy, k * k), lerp(Y + 4, 301 + oy, k * k) + 3, folk(K.SNOW, 7)); } cast(gull(Math.floor(t * 8) & 3, true, NIGHT.level > .5), X, Y, j.d); zoneAt('jerkgull', X, Y, 8, 10, 2); });
+  groundedAt(336 - NARROW + oy, () => { if (q > 0 && a < LANDS) { const k = q / (LANDS - DROPS); fill(j.x - L - 1, j.x - L + 1, lerp(Y + 4, 301 + oy, k * k), lerp(Y + 4, 301 + oy, k * k) + 3, folk(K.SNOW, 7)); } named('jerkgull', () => cast(gull(Math.floor(t * 8) & 3, true, NIGHT.level > .5), X, Y, j.d)); });
 }, 2);
 gag('bimmer', {
   title: 'ALL NOISE, NO SIGNAL', about: 'A typical BMW owner stops in the middle of the street, without a turn signal, and explains who he is, until a seagull disagrees.', dry: true, soaked: ['I AM NOT GETTING OUT IN THIS. LEATHER SEATS.', 'THE CAR GOES IN THE GARAGE WHEN IT RAINS. SO DO I.'],

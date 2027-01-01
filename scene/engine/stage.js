@@ -3,13 +3,13 @@
 const act = (stay, more) => ({ at: -99, stay, ...more }), playing = (a, t = clock) => t >= a.at && t - a.at < a.stay;
 // whatever pulls over when you click it, as often as you like. The road's own clock waits meanwhile, so whoever comes next is never early
 const BRAKE = 1.3, stops = act, road = { lost: 0, stop: stops(BRAKE) };
-// false while somebody is still standing there
-const hail = (stop) => {
+// stay: for how long, if that is different every time. Say it here: changed beforehand, the stop it has just made would count as longer than it was, and the traffic would jump. False while somebody is still standing there
+const hail = (stop, stay = stop.stay) => {
   const was = road.stop;
   if (clock >= was.at && clock - was.at < was.stay) return false;
   if (clock >= was.at) road.lost += was.stay - BRAKE;
   road.stop = stop;
-  stop.at = clock;
+  Object.assign(stop, { at: clock, stay });
   stop.where = onRoad();
   stop.staged = STAGE.acts; // for a gag, and not just to say hello
   return true;
@@ -50,14 +50,39 @@ const STAGE = { held: [], softly: -99, where: null, acts: false, reacting: null 
     STAGE.held.some(([until, place]) => clock < until && meets(place, where)) ||
     clock < road.stop.at + road.stop.stay && ![mine].flat().includes(road.stop) && meets(road.stop.where, where) ||
     [hasPassed() ? null : GUEST.now, ...GUEST.next].some((c) => c && ![mine].flat().includes(c) && meets(c.where, where)),
-  // a gag is running down here (SCENE.footing.places) right now, and not just waiting for its turn. onlyRoad: and it is about whatever is driving there
+  // a gag is running down here (SCENE.walkable.places) right now, and not just waiting for its turn. onlyRoad: and it is about whatever is driving there
   staged = (onlyRoad = false) => {
-    const { at, stay, staged: meant } = road.stop, { places = null } = SCENE.footing || {};
+    const { at, stay, staged: meant } = road.stop, { places } = SCENE.walkable;
     return meant && clock >= at && clock < at + stay || !!GUEST.now && meets(GUEST.now.where, places) ||
       !onlyRoad && STAGE.held.some(([until, place]) => clock < until && meets(place, places));
   },
   // for whatever starts by itself: is something on? Or is somebody waiting for their turn (gags.js), who comes first?
   showtime = () => clock < STAGE.softly || engaged() || keptFree();
+// who is in a gag that is running, and who only happens to walk by? Nobody has to say so. In it is whatever comes from the same file as the gag (FILE, build.ts), and whoever has a line in the scene that is being played, until that is over (CAST)
+// PART: what is being drawn just now: the file it comes from, and its name if it has one
+const CAST = new Map(), RUNNING = { t: NaN, files: new Set(), names: new Set() };
+let PART = { file: '', name: '' };
+const playsPart = (file, name, draw) => {
+    const was = PART;
+    PART = { file: file ?? was.file, name: name || was.name };
+    try {
+      return draw();
+    } finally {
+      PART = was;
+    }
+  },
+  inGag = ({ file, name } = PART) => {
+    if (!staged()) return false;
+    if (RUNNING.t !== clock) {
+      const on = GAGS.filter((g) => g.start && !g.minor && g.on?.());
+      Object.assign(RUNNING, {
+        t: clock,
+        files: new Set(on.map((g) => g.file)),
+        names: new Set(on.flatMap((g) => g.cast || [])),
+      });
+    }
+    return RUNNING.files.has(file) || RUNNING.names.has(name) || clock < CAST.get(name);
+  };
 // a scene is a list of lines: [who, what, how many seconds in].
 const play = (script, wait = 0) => {
   if (script.length > 1 && clock < STAGE.softly) {
@@ -66,6 +91,7 @@ const play = (script, wait = 0) => {
   }
   const gold = golden, opens = Math.min(...script.map(([, , at = 0]) => at));
   let first = true;
+  const names = new Set();
   golden = null;
   for (const [who, what, at = 0, ...where] of script) {
     say(what, who, wait + at, ...where);
@@ -75,8 +101,12 @@ const play = (script, wait = 0) => {
       b.golden = gold;
       first = false;
     }
+    names.add(who);
     if (script.length > 1) hold(b.t0 + b.life - clock);
   }
+  if (script.length < 2) return;
+  const over = Math.max(...sayings.filter((b) => b.scripted && names.has(b.name)).map((b) => b.t0 + b.life));
+  for (const n of names) CAST.set(n, over);
 };
 const byThemselves = (script) => {
   for (const [who, what, at = 0] of script) {
@@ -122,22 +152,24 @@ const lines = (...list) => ({ n }) => takeTurns(n, list),
 const BROKENDOWN = new Set();
 function unlessBroken(it, run, at) {
   if (BROKENDOWN.has(it)) return;
-  const was = [mirror, FOOT, hides];
   try {
-    return run(...at);
+    let all;
+    playsPart(it.file, '', () => apart(() => all = forNow(() => run(...at))));
+    return all;
   } catch (e) {
     if (DEV) throw e;
     console.error(e);
     BROKENDOWN.add(it);
-    [mirror, FOOT, hides] = was;
   }
 }
 const PLACES = {},
   onto = (where, draw, depth = 0) => {
-    (PLACES[where] ||= []).push({ draw, depth });
+    (PLACES[where] ||= []).push({ draw, depth, file: FILE });
     PLACES[where].sort((a, b) => a.depth - b.depth);
   },
+  DRAWNON = new Set(), // only while building: the layers that the scene does draw (dev.js)
   drawOnto = (where, ...at) => {
+    if (DEV) DRAWNON.add(where);
     for (const it of PLACES[where] || []) unlessBroken(it, it.draw, at);
     passBy(where, at[0]); // and then whoever is on foot, hidden only by what is nearer than they are (afoot.js)
   };

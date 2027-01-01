@@ -14,14 +14,14 @@ class Sprite { // a sheet of paint; coordinates may be shifted so that a drawing
   }
   put(x, y, m, s) {
     const i = this.index(x, y);
-    if (i >= 0) this.d[i] = 1 + m * 8 + clamp(Math.round(s), 0, 7);
+    if (i >= 0) this.d[i] = dye(m, clamp(Math.round(s), 0, 7));
   }
   at(x, y) {
     const i = this.index(x, y);
     return i < 0 ? 0 : this.d[i];
   }
   is(x, y, m) {
-    return this.at(x, y) - 1 >> 3 === m;
+    return madeOf(this.at(x, y)) === m;
   }
   ell(cx, cy, rx, ry, m, s = 3.5, rough = 0, k = 1) {
     for (let y = Math.floor(cy - ry); y <= cy + ry; y++) {

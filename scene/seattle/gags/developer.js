@@ -1,5 +1,5 @@
 /* ---------- somebody with a clipboard walks by and buys houses. Ask him, and he talks the old lady out of the yellow one, has it knocked down, and stacks a box of three stories on the lot, as soon as the city has finished discussing it. The neighbours have opinions about the character of the neighbourhood, and in the end everything is put back ---------- */
-const BUYER = {s: -1, d: 1, next: 15 + Math.random() * 45, last: 0, talks: -99}, SUIT = {h: 25, top: K.INK, leg: K.INK, skin: K.SKINA, hair: K.HONEY, lead: 1}, HELMET = {...SUIT, hat: K.GOLD, poses: null}, SENIOR = {h: 21, top: K.PLUM, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, slim: 1.1};
+const BUYER = Object.assign(stroller({row: 301, speed: 13, every: [40, 110], first: 15 + Math.random() * 45, ahead: 30}), {talks: -99}), SUIT = {h: 25, top: K.INK, leg: K.INK, skin: K.SKINA, hair: K.HONEY, lead: 1}, HELMET = {...SUIT, hat: K.GOLD, poses: null}, SENIOR = {h: 21, top: K.PLUM, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, slim: 1.1};
 const SITE = closure(), DEAL = act(0, {}), LOT = {x: 211, y: 246}, PITCH = {x: 126, y: 288}, HOOK = 120;   // LOT: the middle of the house, and the ground it stands on. PITCH: where the machines stand, on the neighbour's lawn. HOOK: how high up the crane's is
 const SPIELS = ['I BUY HOUSES. ANY CONDITION.', 'CASH. NO INSPECTION. NO QUESTIONS.', 'ANYBODY OLD LIVE AROUND HERE?', 'THIS STREET HAS SO MUCH UNUSED SKY.'];
 const clipboard = drawing(7, 9, 3, 6, p => { p.box(-2, -5, 3, 2, K.BROWN, 4); p.box(-1, -4, 2, 1, K.SNOW, 7); p.box(0, -6, 1, -4, K.GREY, 6); }), suitcase = drawing(11, 10, 5, 8, p => { p.box(-4, -6, 5, 1, K.BROWN, 4.6); p.box(-4, -3, 5, -2, K.TAN, 5); p.box(-1, -8, 2, -7, K.INK, 3); });
@@ -64,7 +64,7 @@ const STORIES = [[0, 28], [28, 62], [62, 122]], boxy = sheet(104, 128, 50, 124, 
 const HOMEWARD = 60;
 const setOff = x => { const d = DOORS[OLDHOUSE.door], way = wayTo([x, 301], [d.x + 18, d.foot + NARROW + 12]); Object.assign(DEAL, {walk: {way, at: clock, waits: false}, T: null}); };
 function strikeDeal() {                              // he is at the door, and nobody else is busy over there
-  const {M} = lookingAt(), i = OLDHOUSE.door, d = DOORS[i], s = DEAL, from = Math.min(M - 60, 50), right = Math.min(M + W + 30, streetEnds()[1] + 30), T = {};
+  const {M} = lookingAt(), i = OLDHOUSE.door, d = DOORS[i], s = DEAL, from = Math.min(M - 60, 50), right = streetEnds()[1] + 30, T = {};
   T.leaves = wayTo([d.x + 6, d.foot + NARROW + 7], [right, 301]); T.drive = (PITCH.x - from) / 46;
   T.knock = .3; T.sold = T.knock + 12; T.dig = T.sold + 2.6; T.hits = [0, 1.3, 2.6].map(k => T.dig + T.drive + 1.2 + k); T.flat = T.hits[2] + 1; T.permit = T.flat + 3.4; T.years = T.permit + 9; T.build = T.permit + 15.6; T.floors = [0, 2.3, 4.6].map(k => T.build + T.drive + 2.6 + k); T.done = T.floors[2] + .6;
   T.march = T.done + 8; T.fine = T.march + 15; T.again = T.fine + 1.2; T.hits2 = T.hits.map(h => h - T.dig + T.again); T.gone = T.hits2[2] + 1; T.home = T.gone + 1.6; T.back = T.home + T.drive + 3; T.end = T.back + 14; T.packs = T.back + 3.4 - T.leaves.long / 48;
@@ -122,15 +122,14 @@ onto('road', (t, L) => {                             // the concrete comes by ro
   const s = DEAL; if (GUEST.now === SITE && s.T && !s.walk && t > s.at + s.T.end) nextUp(roadTime(clock)); if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; const y = 332 + oy, X = Math.round(x - 46 - L), p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 42, 40, 0);
 });
 afoot(t => {
-  const b = BUYER, s = DEAL, dt = clamp(t - b.last, 0, .2), on = playing(s, t) || !!s.walk, all = [], [lo, hi] = streetEnds(), board = (X, Y, d) => blit(clipboard, X + d * 6, Y - 11, FLUT); b.last = t;
+  const b = BUYER, s = DEAL, on = playing(s, t) || !!s.walk, all = [], [lo, hi] = streetEnds(), board = (X, Y, d) => blit(clipboard, X + d * 6, Y - 11, FLUT);
   if (!on) {                                          // just having a look at the street
-    if (timeNow(t) === 2) b.s = -1; if (b.s < 0) { if (t > b.next && !HOMETIME.rain && !olden(t)) Object.assign(b, {s: 0, d: Math.random() < .5 ? -1 : 1}); return []; }
-    const stops_ = t - b.talks < 3 || inLine('developer'); if (!stops_) b.s += dt * 13; const x = b.d > 0 ? lo - 24 + b.s : hi + 24 - b.s; if (x < lo - 30 || x > hi + 30) { b.s = -1; b.next = t + rnd(40, 110); return []; }
-    return [{x, y: 301, d: b.d, p: stops_ ? pose(SUIT, -1, person) : striding(SUIT, b.s), name: 'developer', tall: 25, today: true, then: board}];
+    if (timeNow(t) === 2) b.s = -1; const o = b.walk(t, !HOMETIME.rain && !olden(t), t - b.talks < 3 || inLine('developer'));
+    return o ? [{x: o.x, y: 301, d: o.d, p: o.stands ? pose(SUIT, -1, person) : striding(SUIT, o.s), name: 'developer', tall: 25, today: true, then: board}] : [];
   }
-  b.s = -1; b.next = t + rnd(80, 160); if (s.walk) {   // off he goes. If something else is still going on over there, he waits at the door until it is over
+  b.rest(t, 80, 160); if (s.walk) {   // off he goes. If something else is still going on over there, he waits at the door until it is over
     const {way, at, waits} = s.walk, q = (t - at) * 36; if (q < way.long) return [{...strides(way, q), p: striding(SUIT, q), name: 'developer', tall: 25, then: board}];
-    if (!engaged(['lawn'], SITE) && !(CALL.w && CALL.door === OLDHOUSE.door)) strikeDeal(); else { if (!waits && q > way.long + 60) { s.walk.waits = true; say('I WILL WAIT. LAND ONLY GOES UP.', 'developer'); } const {x, y} = way.at(1); return [{x, y, d: -1, p: pose(SUIT, -1, person), name: 'developer', tall: 25, then: board}]; }
+    if (!engaged(['lawn'], SITE) && !visited(OLDHOUSE.door)) strikeDeal(); else { if (!waits && q > way.long + 60) { s.walk.waits = true; say('I WILL WAIT. LAND ONLY GOES UP.', 'developer'); } const {x, y} = way.at(1); return [{x, y, d: -1, p: pose(SUIT, -1, person), name: 'developer', tall: 25, then: board}]; }
   }
   const {T} = s, a = t - s.at, i = OLDHOUSE.door, d = DOORS[i], opens = (n, when) => { if (s.opened < n && a > when) { s.opened = n; openUp(i); } };
   // he: to the door, over to the side as soon as the machines come, and off at a run

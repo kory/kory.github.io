@@ -6,7 +6,7 @@ const SHAPES = {
   bunny: ['IS THAT A BUNNY?', 'IT CONVERGED ON A BUNNY.'], llama: ['IS THAT A LLAMA?', 'OPEN WEIGHTS. OPEN HEDGES.'], cube: ['IS THAT A CUBE?', 'TECHNICALLY IT IS A TENSOR.'], duck: ['WHY IS IT A DUCK?', 'I DUCK TYPED IT.'],
 };
 // the lawn once he has been there: only what is grass, or a flower in the middle of it. He goes round the shrubs. Every other stripe lies the other way, and so it looks lighter
-const grassy = (x, y) => { const v = mid.at(x, y) - 1 >> 3; if (v === GRASS) return true; if (v === HEDGE || v < 0) return false; let n = 0; for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) n += mid.at(x + a, y + b) - 1 >> 3 === GRASS; return n > 13; };
+const grassy = (x, y) => { const v = madeOf(mid.at(x, y)); if (v === GRASS) return true; if (v === HEDGE || v < 0) return false; let n = 0; for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) n += madeOf(mid.at(x + a, y + b)) === GRASS; return n > 13; };
 const mown = o => once(o, 'mown', () => drawing(o.mow[1] - o.mow[0], o.rows.length * 4, 0, 0, p => { for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (grassy(x + o.mow[0], y + o.rows[0] - NARROW - 3)) p.put(x, y, GRASS, ((y >> 2) + 1 & 1 ? 3.8 : 2.9) + (cell(x, y * 3 + 646) - .5) * .7 - ((y & 3) === 3 ? .5 : 0)); }));
 const MOWN = brush(`int v = sprite(AT); float x = float(AT.x) + cell(AT.y, 647) * 5.; if (v == 0 || AT.y / 4 != int(K.w) || x < K.x || x > K.z || cell(AT.x * 7, AT.y * 5) > K.y) discard; solid(ink(v), v);`);   // one stripe of it, as far as he has got; later it grows back blade by blade
 const topiary = sheet(34, 44, 17, 40, (p, shape) => {   // big enough to cover the bush it used to be
@@ -17,7 +17,7 @@ const topiary = sheet(34, 44, 17, 40, (p, shape) => {   // big enough to cover t
 const mower = sheet(20, 18, 6, 15, (p, f) => { p.line(-5, -11, 1, -4, K.GREY, 4); p.box(-1, -6, 9, -2, K.RED, 5); p.box(1, -9, 6, -6, K.INK, 3); p.put(3, -10, K.GREY, 6); for (const x of [0, 8]) { p.ell(x, -1.4, 1.9, 1.9, K.INK, 2); p.put(x, -2 + (f & 1), K.GREY, 6); } });
 const trimmer = drawing(16, 8, 1, 5, p => { p.box(0, -3, 4, 1, K.GOLD, 5); p.box(4, -2, 14, 0, K.GREY, 6); for (let x = 5; x < 14; x += 2) p.put(x, -3, K.SNOW, 7); });
 function yardWork(x) {
-  const {M} = lookingAt(), near = LAWNS.filter(({door, mow, bush}) => [...mow, bush[0]].every(x => onScreen(x - M, -10)) && !(CALL.w && CALL.door === door)), o = near.length > 1 ? freshPick(LAWNS, l => near.includes(l) ? 1 : 0) : near[0]; if (!o) return false;
+  const {M} = lookingAt(), near = LAWNS.filter(({door, mow, bush}) => [...mow, bush[0]].every(x => onScreen(x - M, -10)) && !visited(door)), o = near.length > 1 ? freshPick(LAWNS, l => near.includes(l) ? 1 : 0) : near[0]; if (!o) return false;
   const [x0, x1] = o.mow, park = parkAt(YARDSTOP, x, clamp(((x0 + x1) / 2 - 84) - M, 6, W - 94), 70); if (!park) return false; const {at: truck, still} = park, back = [truck + fromNose(88 + INCLINE + 15), 326 - park.aside], more = [park.box], [bx, by] = o.bush, side = bx > (x0 + x1) / 2 ? -1 : 1, spot = [bx + side * 17, by + 3];
   const bed = {more, wide: 9, high: 12, clear: 15}, inside = [truck + fromNose(58), 326 - park.aside];
   const steps = [{way: wayTo(back, [x0, o.rows[0]], {...bed, out: inside}), doing: 'push'}]; o.rows.forEach((y, i) => {   // the mower stays between the ends of the row, and he goes round it to turn. If something stands in the way, he mows round that
@@ -33,7 +33,7 @@ afoot(() => rampDown(YARD.way, YARD.plan ? unloads({at: YARD.at, stay: YARD.plan
 afoot(t => {
   const y = YARD, pushes_ = a => { const o = y.plan?.now(a); return o && ['push', 'mow', 'turn'].includes(o.doing) ? o : null; }, taken = o => o && somebodyAt(Math.min(o.x, o.x + o.d * MOWER) - 4, Math.max(o.x, o.x + o.d * MOWER) + 4, o.y);
   // somebody is about to walk by: he lets them, unless he is in the middle of it already
-  const dt = clamp(t - y.seen, 0, .2); y.seen = t; if (y.waited < 14 && taken(pushes_(t - y.at + .7)) && !taken(pushes_(t - y.at))) { y.at += dt; y.waited += dt; YARDSTOP.stay += dt; }
+  const dt = tick(y, t); if (y.waited < 14 && taken(pushes_(t - y.at + .7)) && !taken(pushes_(t - y.at))) { y.at += dt; y.waited += dt; YARDSTOP.stay += dt; }
   const o = y.plan?.now(t - y.at); if (!o || t - y.at > y.plan.secs) return []; const pushing = ['push', 'mow', 'turn'].includes(o.doing), a = t - y.at, all = [], shakes = o.doing === 'trim' ? t * 14 & 1 : 0;
   if (!pushing) all.push({x: y.left[0] + y.faces * 13, y: y.left[1] - .5, d: y.faces, p: mower(0)});
   all.push({x: o.x, y: o.y, d: o.d, p: pose(KEN, o.moving || o.doing === 'mow' ? footing(o.s / stride(KEN.h)) : -1, person), name: 'ken', tall: 25, pushes: pushing ? MOWER : 0, then(X, Y, d) {

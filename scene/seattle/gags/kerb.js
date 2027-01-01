@@ -11,7 +11,7 @@ function pullingIn(s, far) {                         // past the gap, a look ove
   const {speed, gains} = PULLSOUT, cruise = (far + PASTIT - RUNUP) / speed, a = s - cruise; if (a < gains) return [a < 0 ? -far + speed * s : PASTIT - speed * (gains - a) ** 2 / gains / 2, 1];
   const k = clamp((a - gains - BACKSIN[0]) / BACKSIN[1]); return [PASTIT * (1 - smooth(0, 1, k)), 1 - smooth(.2, .85, k)];
 }
-const tillGone = ({turned, x, w}) => { const [lo, hi] = streetEnds(); return turned ? hi - x + 30 : x + w - lo + 30; }, fromAfar = ({turned, x, w}) => { const [lo, hi] = streetEnds(); return turned ? x + w - lo + 30 : hi - x + 30; };
+const tillGone = ({turned, x, w}) => tillOff(turned ? x : x + w, turned ? 1 : -1, 1, 30), fromAfar = ({turned, x, w}) => { const [lo, hi] = streetEnds(); return turned ? x + w - lo + 30 : hi - x + 30; };
 const OPENROAD = Object.assign(closure(), {draw(x, y, bump, L) {
   const m = MOVER, c = m.car, s = clock - m.at; if (!c || s < 0) return; const [u, out] = m.coming ? pullingIn(s, m.from) : pullingOut(s), X = Math.round(c.x + u * (c.turned ? 1 : -1)) - L, kerb = c.y - (m.spot.ours ? NARROW : 0), lane = SCENE.road.y + (c.turned ? SCENE.road.nearer : 0);
   if (onScreen(X, c.w + 20, c.w + 20)) facing(c.turned, X, c.w, () => driveBy('car' + c.id, 22)(c.art, X, Math.round(lerp(kerb, lane, out)) + oy, u > 20 && out === 1 ? bump : 0, L));

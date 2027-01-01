@@ -18,7 +18,8 @@ const newcomer = spot => { const all = MODELS.filter(m => m.w <= spot.x1 - spot.
   const gap = KERB[Math.random() * KERB.length | 0]; for (const spot of shuffled([...KERB])) if (spot !== gap) sideOf(spot).push(parkedIn(spot, newcomer(spot)));
 }
 const beforeVan = (room, otherwise) => { const van = VAN.x - lookingAt().M; return onScreen(van, 20, -30) ? van - room : otherwise; };
-const carZone = (id, x, y, w, h) => { const n = 'car' + id, a = ago(n); zone(n, x, y - h, x + w, y); if (a < 1.1 && (a * 6 | 0) % 2 === 0) { sheen(x, y - h * .5, 7, 5, BEAM, 13); torch(x, y - h * .5, 110, HEADLIGHT, 1.2, y + 1); put(x + w - 2, y - h * .55, ink(TAIL, 7)); put(x + w - 2, y - h * .55 + 1, ink(TAIL, 7)); } };
+const carZone = (id, x, y, w, h) => { const n = 'car' + id, a = ago(n); zone(n, x, y - h, x + w, y); if (a < 1.25) torch(x, y - h * .5, 110, HEADLIGHT, 1.2 * during(a, 1.25, .35, .5), y + 1); if (a < 1.25 && (a * 4 | 0) % 2 === 0) { sheen(x, y - h * .5, 7, 5, BEAM, 13);   // twice a second, no faster, and what it lights up never blinks at all
+  put(x + w - 2, y - h * .55, ink(TAIL, 7)); put(x + w - 2, y - h * .55 + 1, ink(TAIL, 7)); } };
 const HONKS = new Map([[beetle, 'MEEP MEEP!'], [wagon, 'HONK HONK!'], [bus, 'AROOOGA!'], [mini, 'BEEP BEEP!'], [prius, '...'], [classicFord, 'HOOONK!']]), CARTALK = ['BEEP!', 'I HAVE NOT MOVED SINCE MARCH.', 'MY ALARM IS JUST LONELY.'], DRIVETALK = ['BEEP BEEP!', 'CIRCLING THE BLOCK. IT IS CALLED A TRAINING LOOP.', 'MY GPS IS HALLUCINATING A BRIDGE.', 'NO PARKING ANYWHERE. OUT OF MEMORY.'];
 clicks({
   car({n, i}) {                                      // whoever is on the road doesn't talk like somebody who has been parked for months

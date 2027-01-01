@@ -3,7 +3,7 @@
 const HEADLIGHT = [1, .88, .6];
 const parkedInks = (inks = LUT) => {
   const out = inks.slice();
-  for (let s = 0; s < 8; s++) out[1 + LAMP * 8 + s] = LUT[1 + SLATE * 8 + Math.max(0, s - 1)];
+  for (let s = 0; s < 8; s++) out[dye(LAMP, s)] = LUT[dye(SLATE, Math.max(0, s - 1))];
   return out;
 };
 // headlights are for the dark: by day the lamps are plain glass, on whatever is driving too
@@ -11,7 +11,7 @@ let DAYLAMPS = null;
 const lampless = (lay) => {
     DAYLAMPS ||= {
       things: parkedInks(DAY.things),
-      folk: DAY.folk.map((c, i) => i - 1 >> 3 === K.GLOW ? DAY.folk[1 + K.SNOW * 8 + 5] : c),
+      folk: DAY.folk.map((c, i) => madeOf(i) === K.GLOW ? DAY.folk[dye(K.SNOW, 5)] : c),
     };
     return lay === stamp ? DAYLAMPS.things : DAYLAMPS.folk;
   },
@@ -73,9 +73,8 @@ function splashes(art, x, y, L) {
 }
 let REARS = []; // where the cars in the same row end, those that have been drawn so far
 const driveBy = (name, tall, lay = stamp, tail) => (art, x, y, bump, L) => {
-    const top = y - Math.max(tall, art.oy - inked(art)[2]), left = mirror ? mirror - x - art.w + 12 : x;
+    const top = y - Math.max(tall, art.oy - inked(art)[2]);
     zone(name, x, top, x + art.w - 12, y);
-    if (staged(true)) notice(left, left + art.w - 12, top, y); // something is going on out there
     throwShade(art, x, y - 2, 1, L);
     inBeat(x, () => {
       layCar(lay, art, x, y + bump);
@@ -133,7 +132,7 @@ const heads = new Map(),
     let front = w;
     for (let i = 0; i < d.length; i++) if (d[i] && (i / w | 0) < oy - 4) front = Math.min(front, i % w);
     for (let i = 0; i < d.length; i++) {
-      if (d[i] && d[i] - 1 >> 3 === paint && i % w < front + 9 && (i / w | 0) > oy - 26) dots.push([i % w, i / w | 0]);
+      if (d[i] && madeOf(d[i]) === paint && i % w < front + 9 && (i / w | 0) > oy - 26) dots.push([i % w, i / w | 0]);
     }
     const at = dots.length
       ? [Math.min(...dots.map(([x]) => x)) - ox, Math.round(dots.reduce((a, [, y]) => a + y, 0) / dots.length) - oy]
@@ -149,7 +148,7 @@ const tails = new Map(),
     let back = 0, n = 0, sum = 0;
     for (let i = 0; i < d.length; i++) if (d[i] && i % w > back && (i / w | 0) < oy - 6) back = i % w;
     for (let i = 0; i < d.length; i++) {
-      if (d[i] && d[i] - 1 >> 3 === TAIL && i % w > back - 5) {
+      if (d[i] && madeOf(d[i]) === TAIL && i % w > back - 5) {
         n++;
         sum += i / w | 0;
       }
@@ -205,16 +204,23 @@ const onTheRoad = (name, art, x, y, bump, L) => {
   if (!onScreen(across(x), 110, 110)) return;
   driveBy(name, 22)(art, x, y, bump, L);
 };
+// how far something still rolls once it starts to brake
+const brakingWay = (speed) => speed * BRAKE / 2;
+// what a vehicle takes up on the ground while it stands on the road with its left end at `at`, for wayTo({more}). aside: how many rows further up, at the kerb
+const groundOf = (at, long, aside = 0) => {
+  const foot = SCENE.walkable.row(SCENE.road.y + oy) - aside;
+  return [at, foot - 9, at + long, foot + 1];
+};
 // pull over at a spot where it can be seen: it drives on until then. Tells how many seconds that takes, or nothing if somebody else is standing there
 const pullUp = (stop, x, spot, speed) => {
   if (!hail(stop)) return null;
-  const wait = Math.max(0, (ONROAD.turned ? spot - x : x - spot) - speed * BRAKE / 2) / speed;
+  const wait = Math.max(0, (ONROAD.turned ? spot - x : x - spot) - brakingWay(speed)) / speed;
   stop.at += wait;
   return wait;
 };
 // can whoever is on the road, x in the picture, still stop there, and in full view?
 const reachable = (x, at, speed) => {
-  const slows = speed * BRAKE / 2, { M } = lookingAt(), long = bodyOf(ONROAD.c);
+  const slows = brakingWay(speed), { M } = lookingAt(), long = bodyOf(ONROAD.c);
   return at - M >= 4 && at - M <= W - long - 4 && (ONROAD.turned ? at - M >= x + slows : at - M <= x - slows);
 };
 // the same, for a spot in the picture: where in the world it will stand, and when it stands still
@@ -222,7 +228,7 @@ const reachable = (x, at, speed) => {
 // Whoever has pullsIn (how many dots further it would go for that) doesn't stand in the road if there is a gap at the kerb: it pulls in there. The scene says where the gaps are (road.kerb). aside: how many rows further up it stands then
 // Gives {at, wait, still, aside, box}. box: what it takes up on the ground, for wayTo. fits(at, aside). gaps: other places at the kerb than the usual ones, [[from, to], ...]: where nobody should park, say
 const parkAt = (stop, x, wanted, speed, fits = () => true, gaps = null) => {
-  const { turned, c } = ONROAD, slows = speed * BRAKE / 2, { M } = lookingAt(), long = bodyOf(c), { kerb } = SCENE.road;
+  const { turned, c } = ONROAD, slows = brakingWay(speed), { M } = lookingAt(), long = bodyOf(c), { kerb } = SCENE.road;
   const reaches = (at) => reachable(x, at, speed), want = wanted + M;
   const up = kerb && c.pullsIn ? SCENE.road.y + (turned ? SCENE.road.nearer || 0 : 0) - kerb.y : 0;
   const gap =
@@ -238,8 +244,7 @@ const parkAt = (stop, x, wanted, speed, fits = () => true, gaps = null) => {
     aside = gap === undefined ? 0 : up;
   if (wait === null) return null;
   stop.aside = aside;
-  const foot = SCENE.footing.row(SCENE.road.y + oy) - aside;
-  return { at, wait, still: clock + wait + BRAKE, aside, box: [at, foot - 9, at + long, foot + 1] };
+  return { at, wait, still: clock + wait + BRAKE, aside, box: groundOf(at, long, aside) };
 };
 // the open door at the back of a truck. x: where the truck ends, tall: how high the door is, open: 0 to 1. The ramp that goes with it: rampDown, afoot.js
 const tailDoor = (x, y, tall, open) => {
@@ -252,10 +257,10 @@ const pulledIn = (t) => {
 };
 // people and traffic look out for each other. A way across the street is worked out before anybody knows what will come along. So whoever is about to step onto the road waits at the kerb while something is passing (waitsAtKerb, afoot.js), and whatever drives brakes for everybody who is on the road already
 // car: where it was on the last frame, from a to b in the world, which way (d), how fast, in which row, and when. people: where somebody is crossing just now. go: how much of its speed it has, 0 to 1. stands: for how long it has been held up
-const CROSSING = { car: null, people: [], go: 1, stands: 0, seen: 0 }, PATIENT = 10;
+const CROSSING = { car: null, people: [], go: 1, stands: 0 }, PATIENT = 10;
 function brakes(t) {
-  const o = CROSSING, { car } = o, dt = clamp(t - o.seen, 0, .2);
-  o.seen = t;
+  const o = CROSSING, { car } = o, dt = tick(o, t);
+
   const inFront = car && t < car.t + .3 && o.people.some((x) => {
     const gap = (x - (car.d > 0 ? car.b : car.a)) * car.d;
     return gap > -6 && gap < 16 + car.full * .42;
@@ -263,7 +268,7 @@ function brakes(t) {
   const waits = inFront && o.stands < PATIENT && t >= road.stop.at; // on its way to a stop it has been told where to be, and when
   o.stands = inFront ? o.stands + dt : Math.max(0, o.stands - dt);
   o.go = clamp(o.go + (waits ? -dt / .55 : dt / .8));
-  road.lost += dt * (1 - o.go);
+  road.lost += Math.max(0, roadTime(t) - roadTime(t - dt)) * (1 - o.go); // only time that would have gone by: whoever stands still already isn't pushed back
 }
 function passing(t, L) {
   if (!SCENE.road || !DRIVERS.length && !ORDINARY.length) return;
@@ -289,7 +294,7 @@ function passing(t, L) {
     d: turned ? 1 : -1,
     full: c.speed || 0,
     speed: (c.speed || 0) * trafficSpeed(),
-    row: SCENE.footing?.row(y),
+    row: SCENE.walkable.row(y),
     t,
   };
   if (!c.everywhere && (on.shown < -90 || on.shown > W + (c.long || 120))) return;
@@ -305,7 +310,7 @@ function passing(t, L) {
         inBeat(x, () =>
           groundedAt(y, () => {
             REARS = [];
-            staged(true) ? noticed(y, () => c.draw(x, y, bump, L)) : c.draw(x, y, bump, L);
+            worthSeeing(y, () => c.draw(x, y, bump, L), true);
           })))); // it does its own driving, and whatever is said on the way is said on the road
   });
 }

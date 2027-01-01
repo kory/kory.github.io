@@ -94,7 +94,7 @@ function rejoining(t) {
 const flying = t => SWIM.on ? rejoining(t) : WHEEL.at !== null ? wheeling(laneTime(t)) : lane(laneTime(t));
 // nobody flies in the rain: it goes down as soon as it can, and stays there until it has cleared up. All that is needed for that is that no time goes by for it while it lies there
 function sitItOut(t) {
-  const s = SWIM, dt = clamp(t - s.last, 0, .2), rest = t - s.at - s.down - SLIDE; s.last = t; if (!s.on) { s.waited = false; const now = flying(t); if (!now) { s.x = null; return; } if (dt) s.drifts = s.x === null ? 0 : (now.x - s.x) / dt; s.x = now.x; if (WHEEL.at === null && TRIP.at !== null) TRIP.at -= dt * inAHurry(now); return; }
+  const s = SWIM, dt = tick(s, t), rest = t - s.at - s.down - SLIDE; if (!s.on) { s.waited = false; const now = flying(t); if (!now) { s.x = null; return; } if (dt) s.drifts = s.x === null ? 0 : (now.x - s.x) / dt; s.x = now.x; if (WHEEL.at === null && TRIP.at !== null) TRIP.at -= dt * inAHurry(now); return; }
   if (HOMETIME.rain && t - s.at < s.down) s.at -= dt * .8;   // and it is in a hurry
   if (HOMETIME.rain && rest > SITS - .4 && rest < READY) { s.at += dt; s.waited = true; } else if (s.waited && rest > READY) { s.waited = false; if (!showtime()) say(LEAVING[0], 'plane'); }
 }
@@ -139,9 +139,10 @@ function drawPlane(t, L) {
   const r = Math.min(4, 1 + n * .03 | 0), tip = 15, port = Math.sin(yaw) < .7, starboard = Math.sin(yaw) > -.7; if (port) light(.5, -.092, pack([255, 60, 50]), r, tip); if (starboard) light(-.5, -.092, pack([70, 255, 130]), r, tip); if (SWIM.on) for (const [u, c, on] of [[.5, pack([255, 60, 50]), port], [-.5, pack([70, 255, 130]), starboard]]) if (on) { const [a, b] = at(u, -.092); sheen(X + a, Y + b, 5, 4, c, 9 * NIGHT.lamps); }   // red and green on the wingtips, and they never blink. From the side we see only one of them
   const beat = t % 4; if (beat < .1 || beat > .2 && beat < .3) for (const d of [-.5, .5]) light(d, -.092, pack([255, 255, 255]), r + 2, 20);   // and the white double flash of the strobes
 }
+const WHENDOWN = ({n}) => say(TRIP.wish ? clock - ROLL.begun < ROLL.takes ? 'OK. RIGHT AFTER THIS STUNT.' : lane(laneTime(clock))?.away ? 'OK. JUST A LITTLE FURTHER OUT.' : 'OK. LANDING AFTER THE NEXT TURN.' : stunt(clock), n);
 gag('plane', {
   title: 'FLOATING POINT LANDING', about: 'The seaplane lands on the water, floats there for a while, and takes off again.',
   where: ['sky'], anytime: true, clicks: 3, hint: `${TAP} THE PLANE 3 TIMES. IT CAN SWIM.`, hinted: {passing: true}, on: () => SWIM.on, during: ({n}) => say(nextLine(swimming(clock).afloat ? HOMETIME.rain ? GROUNDED : ONWATER : swimming(clock).up ? LEAVING : LANDING, n), n),
-  before: [({n}) => say(TRIP.wish ? clock - ROLL.begun < ROLL.takes ? 'OK. RIGHT AFTER THIS STUNT.' : lane(laneTime(clock))?.away ? 'OK. JUST A LITTLE FURTHER OUT.' : 'OK. LANDING AFTER THE NEXT TURN.' : stunt(clock), n)], start({n}) { if (FLIGHT.water && !goDown()) return false; say(FLIGHT.water ? SWIMS : stunt(clock), n); },   // too late for this time: a promise, and the golden box when it is kept
+  before: [WHENDOWN], cannot: WHENDOWN, start({n}) { if (FLIGHT.water && !goDown()) return false; say(FLIGHT.water ? SWIMS : stunt(clock), n); },   // too late for this time: a promise, and the golden box when it is kept
 });
 sighting('roll', {minor: true, title: 'DO A BARREL ROLL', about: 'The seaplane does a barrel roll.', clue: `${TAP} THE PLANE. ONCE IS ENOUGH.`, on: () => clock - ROLL.begun < ROLL.takes});

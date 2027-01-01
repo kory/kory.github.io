@@ -29,7 +29,7 @@ const throughDoor = (i, p, q, side, L) => {
 // lamplight as far as it is open; the rest is the door, with a dark edge and two little panels
 const DOORWAY = brush(
   `int gone = int(K.x); solid(AT.x >= gone ? ink(${
-    1 + LAMP * 8
+    dye(LAMP)
   } + clamp(int(floor(5.4 - float(AT.y) * .12 + bay(AT.x, AT.y) + .5)), 0, 7)) : tone(AT.x == gone - 1 ? 2. : AT.y < 5 && AT.x > 0 ? 6. : 4.), 0);`,
 );
 function doors(t, L) {
@@ -40,7 +40,7 @@ function doors(t, L) {
     lamp(X + 4, d.foot - 14 + oy, 52, .34, d.foot + 6 + oy); // the light on the porch
     if (a < 0 || a > VISIT) return;
     const open = during(a, VISIT, .4, .5), gone = Math.round(8 * (1 - open * .75));
-    DOORWAY(X, d.y + oy, 8, d.foot - d.y, { row: LUT, c: d.m, k: [gone, 0, 0, 0] });
+    groundedAt(d.foot + oy, () => DOORWAY(X, d.y + oy, 8, d.foot - d.y, { row: LUT, c: d.m, k: [gone, 0, 0, 0] })); // it stands on its own doorstep, behind whoever is at the door
     lamp(X + 4, d.foot - 6 + oy, 30, open * .9, d.foot + 1 + oy); // light on the step
     const out = during(a, VISIT - .5, .95, 1, .35);
     if (a < .3 || a > VISIT - .4 || d.family) return;
@@ -51,7 +51,7 @@ function doors(t, L) {
     cast(
       once(ANSWERS, k, () => resident(HOMES[who], f, walk || out < .5)),
       X + 4,
-      d.foot - 1 + oy + out * (CALL.w && CALL.door === i ? 1 : 7),
+      d.foot - 1 + oy + out * (visited(i) ? 1 : 7),
       1,
     );
   });
@@ -80,7 +80,5 @@ const OCCUPIED = [],
   occupied = (i) => DOORS[i].gone || OCCUPIED.some((doors) => [doors()].flat().includes(i));
 const doorsInView = (room = 8) =>
   shuffled(
-    DOORS.map((_, i) => i).filter((i) =>
-      onScreen(DOORS[i].x - lookingAt().M, -room) && !DOORS[i].empty?.() && !(CALL.w && CALL.door === i)
-    ),
+    DOORS.map((_, i) => i).filter((i) => onScreen(DOORS[i].x - lookingAt().M, -room) && !DOORS[i].empty?.() && !visited(i)),
   );

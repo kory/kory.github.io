@@ -5,14 +5,13 @@ const GLEAM = brush(`shine(C, L);`),
   gleam = (x, y, c, l) => {
     if (l >= .1) GLEAM(x, y, 1, 1, { c, l: Math.min(l, 16) });
   };
-const soft = (q) => q < 1 ? (1 - q * q) ** 2 : 0; // from 1 in the middle to 0 at the edge, without a corner anywhere
 // round
 const SHEEN = brush(
   `vec2 q = (vec2(AT) + floor(-K.xy) - SLIDE) / K.xy; float near = 1. - dot(q, q); if (near <= 0.) discard; shine(C, near * near * K.z);`,
 );
 const sheen = (x, y, rx, ry, c, strong) => {
   const a = Math.floor(-rx), b = Math.floor(-ry);
-  if (strong > .1) {
+  if (strong > .1 && rx > 0 && ry > 0) {
     SHEEN(x + a, y + b, Math.floor(rx) - a + 2, Math.floor(ry) - b + 2, { c, k: [rx, ry, strong, 0] });
   }
 };
@@ -37,13 +36,15 @@ const beam = (x, y, long, wide, c, strong, drop = 0) => {
 };
 // not light but paint: a soft cloud of smoke, steam or dust, dithered. u, v: where the dither starts, so it can stay put while the cloud moves
 const PUFFED = brush(`
-  ivec2 at = AT + ivec2(trunc(-K.xy)); int uv = int(K.w);
-  float l = floor((1. - length((vec2(at) - SLIDE) / K.xy)) * K.z + bay(at.x + (uv & 3), at.y + (uv >> 2)) - .6); if (l < 1.) discard; paint(C, l / 16.);`);
+  ivec2 at = AT + ivec2(trunc(-K.xy)); 
+  float l = floor((1. - length((vec2(at) - SLIDE) / K.xy)) * K.z + bay(at.x + int(K2.x), at.y + int(K2.y)) - .6); if (l < 1.) discard; paint(C, l / 16.);`);
 const puff = (x, y, rx, ry, c, strong, u = 0, v = 0) => {
+  if (!(rx > 0 && ry > 0)) return;
   const a = Math.trunc(-rx), b = Math.trunc(-ry);
   PUFFED(x + a, y + b, Math.floor(rx) - a + 2, Math.floor(ry) - b + 2, {
     c,
-    k: [rx, ry, strong, (u & 3) + (v & 3) * 4],
+    k: [rx, ry, strong, 0],
+    k2: [u & 3, v & 3, 0, 0],
   });
 };
 // the sun or the moon on water: a path of glitter from the horizon towards us. x: right below it, top: where the water begins, deep: how many rows of it there are
@@ -63,10 +64,10 @@ const SQUASHED = .7,
   TALLEST = 30,
   MIRRORED = shader(`uniform sampler2D PICTURE, SEEN; uniform float T, N; uniform int TOP, FROM;
 void main() {
-  if ((deepOf(texelFetch(SEEN, P, 0)) & 1) == 0) discard;
+  if (!isFlat(deepOf(texelFetch(SEEN, P, 0)))) discard;
   for (int k = 1; k < ${Math.ceil(TALLEST * (1 + SQUASHED))}; k++) {
     int y = P.y - k; if (y < TOP - ${TALLEST}) break;
-    int d = deepOf(texelFetch(SEEN, ivec2(P.x, y), 0)), foot = (d >> 1) - 64; if ((d & 1) == 1 || foot <= TOP || foot >= P.y) continue;
+    int d = deepOf(texelFetch(SEEN, ivec2(P.x, y), 0)), foot = rowOf(d); if (isFlat(d) || foot <= TOP || foot >= P.y) continue;
     // something stands here, and this is its waterline. Now the ripples, and what is really mirrored
     float below = float(P.y - foot); int x = P.x + int(nearest(sin(below * 1.7 + T * 1.6 + float(P.x + FROM) * .05) * min(1.6, .3 + below * .14))), up = foot - int(below / ${SQUASHED}); if (x < 0 || x >= VIEW.x || up < 0) discard;
     int m = deepOf(texelFetch(SEEN, ivec2(x, up), 0)); if (m != d) discard;
@@ -82,7 +83,7 @@ void main() {
 function mirrored(t, top, L) { // L: how far the view has moved. The ripples belong to the water, not to the screen
   if (!SCENE.water) return;
   lookAgain();
-  wash(MIRRORED, { SEEN: LAYER.seen.layers[0], T: t, N: NIGHT.level, TOP: top, FROM: -dotAt(-L) }, [
+  wash(MIRRORED, { SEEN: LAYER.seen.depth, T: t, N: NIGHT.level, TOP: top, FROM: -dotAt(-L) }, [
     0,
     top + 1,
     W,

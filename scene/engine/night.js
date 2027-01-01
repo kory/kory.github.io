@@ -11,10 +11,10 @@ const fadesAtNight = (name, live, dark = moonlit, keep = null, plain = false) =>
 fadesAtNight(
   'things',
   LUT,
-  (c, i) => i - 1 >> 3 === WALK ? moonlit(c).map((v, k) => v * 1.25 + [6, 9, 14][k]) : moonlit(c),
-  (i) => i - 1 >> 3 === LAMP,
+  (c, i) => madeOf(i) === WALK ? moonlit(c).map((v, k) => v * 1.25 + [6, 9, 14][k]) : moonlit(c),
+  (i) => madeOf(i) === LAMP,
 );
-fadesAtNight('folk', FLUT, moonlit, (i) => i - 1 >> 3 === K.GLOW, true); // stone catches the moonlight; lamps keep their own
+fadesAtNight('folk', FLUT, moonlit, (i) => madeOf(i) === K.GLOW, true); // stone catches the moonlight; lamps keep their own
 function nightfall(level) {
   NIGHT.level = level;
   NIGHT.no++; // whoever keeps a copy of some colours can see that they are out of date
@@ -54,4 +54,16 @@ const darkOutside = (now = new Date()) => {
     june = Math.cos((now - new Date(year, 5, 21)) / 864e5 / 365.25 * TURN);
   const halfDay = 6.1 + june * (january > july ? 1.9 : january < july ? -1.3 : .5), dusk = .4;
   return Math.abs(now.getHours() + now.getMinutes() / 60 - forward - 12.2) > halfDay + dusk;
+};
+// the colours of 'things' or 'folk' for whatever has a light of its own after dark, a cab with its lamp on, say: part of the way back to how they look by day. much: how far, 0 to 16. tint, warm: and how far towards the colour of that light
+const LITINKS = new Map();
+const litInks = (name, much, tint = 0, warm = 0) => {
+  const live = name === 'folk' ? FLUT : LUT, key = [name, much |= 0, tint, warm].join();
+  if (much < 1) return live;
+  let it = LITINKS.get(key);
+  if (it?.night !== NIGHT.no) {
+    const inks = live.map((c, v) => v ? blend(c, warm ? blend(DAY[name][v], tint, warm) : DAY[name][v], much) : 0);
+    LITINKS.set(key, it = Object.assign(inks, { night: NIGHT.no }));
+  }
+  return it;
 };

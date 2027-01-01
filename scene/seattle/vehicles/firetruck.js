@@ -29,15 +29,15 @@ function ladderTruck(x, y, bump, L) {
   if (wet > SHOW + 1.2) return;
   if (real) { const [u, v] = middleOf(CALLOUT.pane); hose(X - 12, V - 1, X - 12 - across(u - L), v + oy - V + 1, 12, wet, .55); } else hose(X - 12, V - 1, 128 + Math.sin(clock * .8) * 16, y - 6 - V, 34, wet);
 }
-// K: how far it reaches, how steeply it leaves, how it falls, and how much has run through it. C: from where to where there is water just now
+// K: how far it reaches, how steeply it leaves, how it falls, and how much has run through it. K2: how far it has got, where it ends by now (both 0 to 1), and the row of the nozzle
 const WATERJET = brush(`
-  float q = (K.x + 1. - float(AT.x)) / K.x; if (q < max(0., float(HOW.x >> 16) / 65535.) || q > float(HOW.x & 65535u) / 65535.) discard; float w = float(AT.y) - float(HOW.w) + K.y * q - K.z * q * q, thick = 1.2 + q * 3.4; if (abs(w) > thick) discard;
-  float n = cell(int(q * 420.) - int(K.w) >> 1, int(nearest(w)) + 40); if (n < q * .72) discard; paint(ink((n > .55 || abs(w) < .8 ? ${1 + WHITE * 8} : ${1 + SLATE * 8}) + 7), floor(16. - q * 4.) / 16.);`),
+  float q = (K.x + 1. - float(AT.x)) / K.x; if (q < K2.y || q > K2.x) discard; float w = float(AT.y) - K2.z + K.y * q - K.z * q * q, thick = 1.2 + q * 3.4; if (abs(w) > thick) discard;
+  float n = cell(int(q * 420.) - int(K.w) >> 1, int(nearest(w)) + 40); if (n < q * .72) discard; paint(ink((n > .55 || abs(w) < .8 ? ${dye(WHITE)} : ${dye(SLATE)}) + 7), floor(16. - q * 4.) / 16.);`),
   RAINBOW = brush(`float r = length(vec2(AT) - vec2(44, 44)); int band = int(floor((r - 36.) / 1.3)), all[6] = int[6](${[K.PLUM, K.DENIM, K.TEAL, K.GOLD, K.TAN, K.RED].join()}); if (r < 36. || band > 5 || L < 1.) discard; paint(ink(1 + all[band] * 8 + 6), floor(L) / 16.);`);
 function hose(x, y, far, fall, high, wet, much = 1) {                     // one strong stream, thick and white at the nozzle, breaking up as it arcs down; where it lands, spray, and a small rainbow in the mist
   const flight = 1.1, path = q => [x - far * q, y - high * q + (fall + high) * q * q], front = wet / flight, back = (wet - SHOW) / flight + .1;
-  const drop = fall + high, top = Math.floor(y - high * high / 4 / drop - 7), share = q => clamp(q) * 65535 | 0;
-  WATERJET(x - far - 1, top, far + 3, Math.max(0, fall) + y - top + 7, {row: LUT, c: (share(front) | share(back) << 16) >>> 0, c2: Math.round(y - top), k: [far, high, drop, Math.floor(clock * 380) % 65536]});
+  const drop = fall + high, top = Math.floor(y - high * high / 4 / drop - 7);
+  WATERJET(x - far - 1, top, far + 3, Math.max(0, fall) + y - top + 7, {row: LUT, k2: [clamp(front), clamp(back), Math.round(y - top), 0], k: [far, high, drop, Math.floor(clock * 380) % 65536]});
   if (front < 1) return; const [u, v] = path(1), full = Math.min(1, front - 1, Math.max(0, 1.12 - back) * 3); if (full <= 0) return;
   stream(clock, 150, 1.7, (q, i) => { const a = -.35 - cell(i, 93) * 2.45, r = (8 + cell(i, 94) * 26) * much; if (cell(i, 95) < full * much) put(u + Math.cos(a) * r * q * 1.3, v + Math.sin(a) * r * q + 20 * q * q, ink(i % 3 ? WHITE : SLATE, 7), 15 - q * 9 | 0); }, 92);
   puff(u, v - 6, 34 * much, 18, ink(WHITE, 6), 4 * full);
@@ -49,6 +49,6 @@ gag(['firetruck', 'firefighter'], {
   title: 'FIREWALL', about: 'The fire department at work.', kinds: {drill: ['MAKE IT RAIN', 'The fire truck puts up its ladder and sprays water. Nothing is on fire.', `${TAP} THE FIRE TRUCK. IT IS NOT ALWAYS A REAL FIRE.`], call: ['MY GPU IS ON FIRE', 'A house really is on fire, and they put it out.', 'NOW AND THEN THERE IS A REAL FIRE. KEEP TRYING THE TRUCK.']}, kind: () => onCall('fire') ? 'call' : 'drill',
   hello: 'A REAL ONE! HANG ON!',
   where: ['road', 'lawn'],
-  hint: `QUICK! ${TAP} THE FIRE TRUCK!`, hinted: {passing: true}, on: () => onCall('fire') || playing(ALARM), during: () => say(!onCall('fire') ? 'WEE-OO! WEE-OO!' : CALLOUT.coming ? 'MOVE! MOVE! MOVE!' : 'WE HAVE GOT THIS!', 'firetruck'),
+  hint: `QUICK! ${TAP} THE FIRE TRUCK!`, hinted: {passing: true}, cast: ['caller'], on: () => onCall('fire') || playing(ALARM), during: () => say(!onCall('fire') ? 'WEE-OO! WEE-OO!' : CALLOUT.coming ? 'MOVE! MOVE! MOVE!' : 'WE HAVE GOT THIS!', 'firetruck'),
   start() { if (!dispatched('fire', 'firetruck')) { hail(ALARM); play([['firetruck', 'GOING UP!'], ['firefighter', 'MAKE IT RAIN!', 2]]); } },
 });

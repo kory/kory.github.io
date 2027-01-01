@@ -27,10 +27,10 @@ a:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
 .view.dark { background: linear-gradient(#1b2350, #2c3c78 45%, #1c2c38 62%); }
 .view.grey { background: linear-gradient(#8d959c, #a1a9af 45%, #3c4140 62%); }
 .view.dark.grey { background: linear-gradient(#222731, #282e39 45%, #14181a 62%); }
-#view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: pan-y; opacity: 0; transition: opacity .5s; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: pan-y; opacity: 0; transition: opacity .3s; }
 #view.ready { opacity: 1; }
 /* until then: the same street in blocks, five dots wide. Without WebGL 2 it stays */
-.view::before { content: ''; position: absolute; inset: 0; background: url(img/loading-day-wide.webp) center / cover; image-rendering: pixelated; transition: opacity .3s .5s; }
+.view::before { content: ''; position: absolute; inset: 0; background: url(img/loading-day-wide.webp) center / cover; image-rendering: pixelated; transition: opacity .2s .3s; }
 .view.dark::before { background-image: url(img/loading-night-wide.webp); }
 .view.grey::before { filter: saturate(.25) brightness(.7); }
 .view:has(#view.ready)::before { opacity: 0; }

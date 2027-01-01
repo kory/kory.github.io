@@ -5,12 +5,11 @@ const smoking = (x, y, t, n, back) => { for (let i = 0; i < n; i++) { const r = 
 const rocket = (x0, y0, x1, y1, q) => { const at = k => [lerp(x0, x1, k), lerp(y0, y1, k) - arch(k) * 34]; smoking(0, 0, 0, Math.ceil(q * 26), i => at(Math.max(0, q - .03 - i * .034))); const [x, y] = at(q); dots(x, y, CROSS, EMBER[1], 13); put(x, y, EMBER[0]); put(x + 1, y, EMBER[0]); };
 // a burst in the sky lights the whole street in its own colour. It has a soft rise and a slow fade, never flickers, and never comes more than twice a second, so that it is safe for people with photosensitive epilepsy, and it stays off for anyone who asks for less motion. The light is most of all right underneath; what is bright already changes least
 const FLARES = [], flare = (x, tint, strong = 1, wait = 0, reach) => { FLARES.push({x, tint, strong, t0: clock + wait, reach}); if (FLARES.length > 24) FLARES.shift(); };
-casts(t => still.matches ? [] : FLARES.filter(f => !f.reach && t >= f.t0 && t - f.t0 < 1.3).map(({x, tint, strong, t0}) => { const a = t - t0; return [x, tint, smooth(0, .24, a) * (1 - smooth(.26, 1.3, a)) * strong * .85]; }));
-// open water: where no tree or chimney is in front of it, as near as possible to where it would have come down anyway
-const isOpen = (X, L, rows, half = 18) => { if (X < 20 || X > W - 20) return false; for (let u = -half; u <= half; u += 3) for (const v of rows) if (mid.at(X + L + u, HORIZON + v)) return false; return true; };   // nothing of ours in front of it
-const openWater = (x, L) => { for (let d = 0; d < 200; d += 4) for (const X of [x - d, x + d]) if (isOpen(X, L, [2, 9])) return X; return x; };
+const swell = a => smooth(0, .24, a) * (1 - smooth(.26, 1.3, a));   // how a burst lights everything up: softly, and once. It must never flash
+casts(t => still.matches ? [] : FLARES.filter(f => !f.reach && t >= f.t0 && t - f.t0 < 1.3).map(({x, tint, strong, t0}) => ({x, colour: tint, strong: swell(t - t0) * strong * .85})));
+const openWater = (x, L) => (nearestOpen(x + L, [HORIZON + 2, HORIZON + 9]) ?? x + L) - L;   // where no tree or chimney is in front of it, as near as possible to where it would have come down anyway
 // for a landing: nothing in front of it, no ship near it (the big ones are much further out), and nobody fighting there
-const freeWater = x => { const {L} = lookingAt(), ships = ZONES.filter(z => /^(ferry|watertaxi|sail|kraken)/.test(z.name)); if (playing(BATTLE) || playing(KRAKEN)) return null; for (let d = 0; d < W * .45; d += 5) for (const X of [x - L - d, x - L + d]) if (isOpen(X, L, [2, 8, 12], 12) && !ships.some(z => { const room = /sail/.test(z.name) ? 10 : 22; return X > z.x0 - room && X < z.x1 + room; })) return X + L; return null; };
+const freeWater = x => { const {L} = lookingAt(), ships = ZONES.filter(z => /^(ferry|watertaxi|sail|kraken)/.test(z.name)); return playing(BATTLE) || playing(KRAKEN) ? null : nearestOpen(x, [2, 8, 12].map(v => HORIZON + v), {half: 12, far: W * .45, step: 5, ok: at => !ships.some(z => { const room = /sail/.test(z.name) ? 10 : 22; return at - L > z.x0 - room && at - L < z.x1 + room; })}); };
 // from the moment it is hit (b: seconds since), all in one motion: down in an arc, into the water with all the speed it has, up again like a cork, rocking, and then slowly under. fall: from where, and where it comes to rest, in the world
 const STRUCK = 5.6, PLUNGES = 1.79, wreckAt = (b, wtop) => {
   const {x, y, rest} = BATTLE.fall, glide = 2.5, splash = x + (rest - x) / (1 + 1 / (PLUNGES * glide)), deep = wtop + 8, s = b - PLUNGES, rock = q => Math.sin((STRUCK + q) * 15) * 5; if (s < 0) return [lerp(x, splash, b / PLUNGES), lerp(y, deep, (b / PLUNGES) ** 2), rock(b)];
@@ -24,7 +23,7 @@ function goesUnder(t, L, wtop) {                     // in a ring of bubbles
   if (s > 1) stream(t, 9, .9, (q, i) => put(x + (cell(i, 215) - .5) * 20, water + 1 - q * 5, ink(WHITE, 7), (1 - q) * 13 * fade * smooth(1, 1.8, s) | 0));
 }
 function battle(t, L, wtop) {
-  if (!still.matches) for (const {x, tint, strong, t0, reach} of FLARES) if (reach && t >= t0 && t - t0 < 1.3) light(x, wtop - 24, reach * 2, tint, smooth(0, .24, t - t0) * (1 - smooth(.26, 1.3, t - t0)) * strong, wtop + 10);   // out there, so it stays out there
+  if (!still.matches) for (const {x, tint, strong, t0, reach} of FLARES) if (reach && t >= t0 && t - t0 < 1.3) light(x, wtop - 24, reach * 2, tint, swell(t - t0) * strong, wtop + 10);   // out there, so it stays out there
   if (!playing(BATTLE, t)) return; const z = zoneOf('carrier'); if (!z) return; const a = t - BATTLE.at, gx = middle(z) - 22, gy = wtop - 5, hx = clamp(gx - 105, 46, W - 46), hy = Math.max(34, wtop * .52), b = a - STRUCK;
   const path = a => { const k = smooth(0, 1.6, a); return [hx - (1 - k) * 220 + Math.sin(a * 3.1) * 20 * k, hy - (1 - k) * 50 + Math.cos(a * 4.3) * 8 * k]; };
   if (b > 0 && BATTLE.hit < 1) { const [x, y] = path(STRUCK); BATTLE.hit = 1; BATTLE.fall = {x: x + L, y, rest: openWater(hx - 46, L) + L}; if (b < .5) boom(x, y, 60, 90, wtop + 9); }

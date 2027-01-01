@@ -25,7 +25,7 @@ function boxPile(t, L) {                             // on the neighbour's lawn,
 }
 function amazon(x, y, bump, L) {
   driveBy('amazon', 42, stamp, [95, -24])(parcelVan, x, y, bump, L); const a = clock - AMAZON.at; if (a < .6 || a > AMAZON.stay - 1) return;
-  const hx = x + 108, busy = CARTONS.some(b => a > b.out - .1 && a < b.out + .2 || a > b.back + FLIGHT_OF_BOX - .2 && a < b.back + FLIGHT_OF_BOX + .1), p = pose(THROWER, -1, person); place(p, hx, y + 3, 1, L, busy ? clock * 12 & 1 : 0); zoneAt('thrower', hx, y + 3, 6, 26, 1);
+  const hx = x + 108, busy = CARTONS.some(b => a > b.out - .1 && a < b.out + .2 || a > b.back + FLIGHT_OF_BOX - .2 && a < b.back + FLIGHT_OF_BOX + .1), p = pose(THROWER, -1, person); named('thrower', () => place(p, hx, y + 3, 1, L, busy ? clock * 12 & 1 : 0));
   for (const b of CARTONS) for (const [q, home] of [[(a - b.out) / FLIGHT_OF_BOX, 0], [(a - b.back) / FLIGHT_OF_BOX, 1]]) if (q >= 0 && q < 1) { const k = home ? 1 - q : q; carton(lerp(hx + 6, across(b.x - L), k), lerp(y - 12, b.y + oy, k) - arch(k) * 26, b.wide); }
 }
 drives({wait: 13, speed: 76, body: 98, long: 130, draw: amazon});

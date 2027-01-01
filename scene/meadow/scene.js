@@ -5,11 +5,13 @@
 const HILLS = 176, LAWN = 246, FOOTPATH = 282, ROADSIDE = 296;
 setting({
   left: 0, wide: 900, tall: 340, horizon: HILLS,
-  sun: () => [140, 120], moon: () => Math.round(home + W * .22),
+  sun: () => [140, 120], moon: () => [Math.round(home + W * .22), (W > H ? 52 : 118) - oy],
   shaders: () => [EVENING],
   paint(t, view) { paintFar(t, view); paintNear(t, view); },
   ground: {top: LAWN, deep: 50, takes: kinds(GRASS, WALK, STREET)},   // shadows fall on these
   pavements: [{y: FOOTPATH, shade: FOOTPATH + 1}], road: {y: 322, from: 980},
+  walkable: {area: [0, LAWN + 4, 900, 338], sheets: () => [[land, 0]], toll: (x, y) => y > ROADSIDE ? 1.8 : Math.abs(y - FOOTPATH) < 5 ? .7 : 1, floors: [{layer: 'lawn', to: 999}], places: ['road', 'lawn']},   // for afoot
+  places: ['road', 'lawn'],                          // what a gag can take up
   greetings: ['HELLO THERE!', 'NICE EVENING FOR IT.'], hosts: ['farmer'], shy: /sun|moon|window|door|cloud/,
 });
 WINDOWS.front = [217, 246]; Object.assign(SWARM, {n: 60, near: [250, 80], far: [236, 20]});
@@ -17,12 +19,13 @@ WINDOWS.front = [217, 246]; Object.assign(SWARM, {n: 60, near: [250, 80], far: [
 /* ---------- what stands still: painted once, on one big sheet ---------- */
 const land = paintedSheet(), R = seeded(5);
 const ridge = x => HILLS - 6 - noise(x * .012, 3) * 34 - noise(x * .05, 8) * 7;
-for (let x = 0; x < SCENE.wide; x++) { const top = ridge(x); for (let y = Math.floor(top); y < SCENE.tall; y++) land.put(x, y, y < 214 ? SAGE : y < FOOTPATH - 6 || y > FOOTPATH + 5 && y < ROADSIDE ? GRASS : y <= FOOTPATH + 5 ? WALK : STREET, y < 214 ? 5.4 - (y - top) * .05 + noise(x * .08, y * .1) * 1.6 : y < ROADSIDE ? 3.4 + noise(x * .2, y * .4) * 2.4 : 3 + noise(x * .4, y) - (Math.abs(y - 318) < 1 && x % 40 < 22 ? -4 : 0)); }
+for (let x = 0; x < SCENE.wide; x++) { const top = ridge(x); for (let y = Math.floor(top); y < SCENE.tall; y++) land.put(x, y, y < 214 ? SAGE : y < FOOTPATH - 6 || y > FOOTPATH + 5 && y < ROADSIDE ? GRASS : y <= FOOTPATH + 5 ? WALK : y > 331 ? GRASS : STREET, y < 214 ? 5.4 - (y - top) * .05 + noise(x * .08, y * .1) * 1.6 : y < ROADSIDE || y > 331 ? 3.4 + noise(x * .2, y * .4) * 2.4 : 3 + noise(x * .4, y) - (Math.abs(y - 318) < 1 && x % 40 < 22 ? -4 : 0)); }
 land.bare = land.d.slice();                          // the hills themselves throw no shadows
 for (let i = 0; i < 46; i++) { const x = R() * SCENE.wide, y = 214 + R() * 8; if (x > 370 && x < 560) continue; if (R() < .5) conifer(land, x, y, 26 + R() * 34, i); else blob(land, x, y - 6, 12 + R() * 10, 9 + R() * 5, i, LEAF, 3); }
 bungalow(land, 255, 1, BUTTER, CLAY, BLUE); blobs(land, [[412, 243, 13, 8], [520, 243, 11, 7, LILAC], [548, 245, 9, 5, TULIP]], 40, 3);
 scatter(R, 260, 450, 262, 440, 14, (x, y) => { if (land.is(x, y, GRASS)) land.put(x, y, [DAFF, TULIP, WHITE, LILAC][R() * 4 | 0], 6); });
-TREES.push(grow(690, 276, -1.6, 24, 2.8, 6, 21, .6, .1, {leaf: 1}), grow(270, 290, -1.5, 22, 2.8, 6, 9, .56, .2, {bloom: 1, white: .7, pale: 1}));
+land.standing(p => { p.ell(446, 292, 15, 9, WALK, 4.4); p.ell(441, 286, 9, 6, WALK, 5.6); });   // a boulder. Whoever comes this way walks round it, without being told
+TREES.push(grow(690, 276, -1.6, 24, 2.8, 6, 21, .6, .1, {name: 'leaves'}), grow(270, 290, -1.5, 22, 2.8, 6, 9, .56, .2, {bloom: 1, white: .7, pale: 1}));
 
 /* ---------- who is about ---------- */
 outWalking({side: 0, at: .55, v: -8, who: [[0, {h: 24, top: K.PLUM, leg: K.DENIM, skin: K.SKINC, hair: K.INK, hat: K.GOLD, lead: 1}, CORGI]]}, {side: 0, at: .2, v: 7, who: [[0, {h: 23, top: K.TEAL, leg: K.TAN, skin: K.SKINA, hair: K.AUBURN, long: 1}]], calls: 1});
@@ -31,27 +34,55 @@ const FARMER = {h: 24, top: K.RED, leg: K.DENIM, skin: K.SKINB, hair: K.GREY, ha
 onto('lawn', (t, L) => { const x = 566 - L, y = 262 + oy, f = ago('farmer') < 2 ? t * 8 & 3 : 0; place(once(FARMER.waves ||= [], f, () => resident(FARMER, f, ago('farmer') >= 2)), x, y, 1, L); zoneAt('farmer', x, y, 7, 24, 1); });
 talks({farmer: ['THE CORN IS IN THE CLOUD NOW.', 'I STILL PREFER MY SEEDS RANDOM.', 'MY TRACTOR WANTS AN UPDATE.']});
 
+// somebody who is going somewhere: across the road to the mailbox, and back. The engine finds the way round the boulder, and waits for cars
+const NEIGHBOR = {h: 23, top: K.PINK, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, long: 1}, POSTBOX = {trip: null}, mailbox = drawing(12, 20, 5, 18, p => { p.box(0, -12, 2, 1, K.BROWN, 4); p.box(-4, -17, 6, -11, K.GREY, 6); p.box(5, -19, 6, -14, K.RED, 6); });
+afoot(t => {
+  const way = () => wayTo([402, 264], [486, 335]), plan = POSTBOX.trip ||= (w => errand([{at: [402, 264], secs: 5}, {way: w}, {at: [486, 335], secs: 4, d: 1}, {way: w, from: 1, to: 0}]))(way()), now = plan.now(mod(t, plan.secs));
+  return [{...now, p: now.moving ? striding(NEIGHBOR, now.s) : pose(NEIGHBOR, -1, person), name: 'neighbor', tall: 23}];
+});
+onto('lawn', (t, L) => place(mailbox, 496 - L, 336 + oy, 1, L));
+talks({neighbor: ['STILL NO MAIL. ONLY GRADIENTS.', 'I TAKE THE SHORTEST PATH. ROUND THE ROCK.']});
+
+/* ---------- a gag: two clicks on the scarecrow ---------- */
+const scarecrow = sheet(28, 34, 14, 31, (p, up) => { p.box(-1, -14, 1, 1, K.BROWN, 4); p.line(-10, -18 - up * 3, 10, -18 - up * 3, K.BROWN, 5); p.box(-5, -20, 6, -9, K.DENIM, 4); p.ell(.5, -24, 4, 4, K.GOLD, 5); p.box(-5, -28, 7, -27, K.TAN, 3); p.box(-2, -31, 4, -28, K.TAN, 4); p.put(-1, -24, K.INK, 1); p.put(2, -24, K.INK, 1); });
+const AWAKE = act(9);                                // it is awake for nine seconds
+onto('lawn', (t, L) => {
+  const x = 620 - L, y = 268 + oy, a = t - AWAKE.at, on = during(a, AWAKE.stay, 1, 2);   // on: 0, up to 1, and back to 0
+  place(scarecrow(playing(AWAKE, t) && t * 4 & 1 ? 1 : 0), x, y, 1, L); zoneAt('scarecrow', x, y, 11, 30, 1);
+  if (on) groundedAt(y, () => halo(x, y - 24, 16, 14, WARMTH, 9 * on, y));   // it shines, and lights up what is around it
+});
+gag('scarecrow', {
+  title: 'STRAW MAN', about: 'The scarecrow wakes up and makes an argument.', where: ['lawn'], clicks: 2, hint: `${TAP} THE SCARECROW TWICE.`, on: () => playing(AWAKE), during: 'I AM NOT FINISHED.', before: ['...'],
+  start({n}) { AWAKE.at = clock; play([[n, 'I AM OUTSTANDING IN MY FIELD.', .3], ['farmer', 'IT TALKS?', 3], [n, 'I WAS TRAINED ON CROWS.', 5]]); },
+});
+
+/* ---------- a vehicle of its own, which pulls over when somebody clicks it ---------- */
+const MILK = {wait: 12, speed: 70, body: 66, art: portrait(78, 34, p => truck(p, 78, WHITE)), draw(x, y, bump, L) { driveBy('milk', 26)(this.art, x, y, bump, L); }}, MILKSTOP = stops(7);
+drives(MILK);
+clicks({milk({n, z}) { if (!playing(MILKSTOP)) parkAt(MILKSTOP, z.x0, W * .4, MILK.speed); takeTurns(n, ['FRESH MILK! LOW LATENCY!', 'WHOLE, SKIMMED OR QUANTIZED?'], .6); }});
+
 /* ---------- one frame, back to front ---------- */
 CLOUDS.push({w: 140, h: 34, base: 92, x: 300, v: .6, seed: 5}, {w: 100, h: 26, base: 64, x: 620, v: .9, seed: 23});
 const SKY = Uint32Array.from({length: 24}, (_, i) => pack(mix(rgb(0x5f8fc4), rgb(0xffdcb0), i / 23))); fadesAtNight('sky', SKY, midnight);
 const EVENING = shader(`uniform sampler2D INKS; uniform float END; void main() { paint(texelFetch(INKS, ivec2(clamp(int(float(P.y) / END * 23. + bay(P.x, P.y) - .5), 0, 23), 0), 0).rgb, 1.); }`);   // a shader of its own: from blue to peach
 function paintFar(t, {L, M, midShift}) {
   wash(EVENING, {INKS: liveInks(SKY), END: HILLS + oy}, [0, 0, W, HILLS + oy]);
-  nightSky(t, L); const [sx, sy] = SCENE.sun(); if (NIGHT.level < .9) { sheen(sx - L, sy + oy, 60, 50, WARMTH, 9 * (1 - NIGHT.level)); grid(-9, 10, -9, 10, (u, v) => { if (Math.hypot(u, v) < 9.3) put(sx - L + u, sy + oy + v, pack([255, 244, 200])); }); zoneAt('sun', sx - L, sy + oy, 12, 12, 12); }
+  nightSky(t, L); const [sx, sy] = SCENE.sun(); if (NIGHT.level < .9) { sheen(sx - L, sy + oy, 60, 50, WARMTH, 9 * (1 - NIGHT.level)); oval(sx - L, sy + oy, 9.3, 9.3, pack([255, 244, 200])); zoneAt('sun', sx - L, sy + oy, 12, 12, 12); }
   drawClouds(t, L); layer(land, midShift, t); lamps(t, M);
 }
 // everything that stands or moves about there. In what order it is said makes no difference: the engine paints it from the furthest to the nearest
 const paintNear = (t, view) => inDepth(() => outside(t, view));
+// apart: each is a thing of its own, or whatever doesn't say where it stands would end up where its neighbour does
 function outside(t, {M, N, midShift}) {
   LIGHTS.forEach(([x0, y0, x1, y1], i) => spotAt('window' + i, M, x0, y0, x1, y1));
-  doors(t, M); drawOnto('lawn', t, M); walkers(0, t, M); for (const T of TREES) drawTree(T, midShift, t); passing(t, M); fireflies(t, N);
+  apart(() => doors(t, M), () => drawOnto('lawn', t, M), () => walkers(0, t, M), ...TREES.map(T => () => drawTree(T, midShift, t)), () => passing(t, M), () => fireflies(t, N));
 }
 
 /* ---------- what a click does ---------- */
 const DUSK_AND_DAWN = () => turnNight(!NIGHT.on);
 clicks({
   sun: DUSK_AND_DAWN, moon: DUSK_AND_DAWN,
-  farmer: speak, person: speak, dog: dearly('WOOF!'), car: lines('HONK!', 'BEEP BEEP!'), door: ({i}) => answer(i),
+  leaves: lines('RUSTLE.', 'RANDOM FOREST, ONE OF ONE.'), farmer: speak, person: speak, dog: dearly('WOOF!'), car: lines('HONK!', 'BEEP BEEP!'), door: ({i}) => answer(i),
   cloud: ({n}) => takeTurns(n, ['I AM MOSTLY OTHER PEOPLE\'S COMPUTERS.', 'CHANCE OF RAIN: SAMPLED.']),
 });
 hintAt('sun', 1, `${TAP} THE SUN. SEE WHAT HAPPENS.`);

@@ -4,7 +4,7 @@ const CLUMP = (() => {
   return v.map((q) => clamp((q - lo) / (hi - lo), 0, .999));
 })();
 // which paints are made of these materials: a table to look them up in
-const kinds = (...list) => new Uint8Array(INKCOUNT).map((_, v) => v && list.includes(v - 1 >> 3)),
+const kinds = (...list) => new Uint8Array(INKCOUNT).map((_, v) => v && list.includes(madeOf(v))),
   LEAFY = kinds(FIR, HEDGE, LEAF),
   FLAT = kinds(GRASS, WALK, STREET);
 // the big sheets, from back to front, and the trees that stand in front of them. Make a sheet with paintedSheet() and paint on it while loading. lies: which paints lie flat on the ground. open: the row where open ground begins: whatever is painted like that further up is a roof. stands(v, x, y, foot): the row where something upright stands, if that isn't simply where the ground below it ends
@@ -13,10 +13,15 @@ const SHEETS = [],
   paintedSheet = (more) => {
     const p = Object.assign(new Sprite(SCENE.wide, SCENE.tall, -SCENE.left, 0), { lies: FLAT }, more);
     // paint something on it that stands on the ground, all of it on the same spot: a bird bath, a lamp post. People walk round it, and whoever is behind it is hidden
-    p.standing = (draw) => {
+    // name: if it can be clicked, all of it can, without saying where it is
+    p.standing = (draw, name) => {
       const q = new Sprite(p.w, p.h, p.ox, p.oy);
       draw(q);
       const foot = Math.floor(q.d.findLastIndex((v) => v) / p.w);
+      if (name) {
+        const [a, b, c] = inked(q);
+        (p.named ||= []).push({ name, x0: a - p.ox, x1: b + 1 - p.ox, y0: c, foot });
+      }
       p.upright ||= new Uint16Array(p.d.length);
       p.stood ||= new Uint16Array(p.d.length);
       q.d.forEach((v, i) => {
@@ -178,7 +183,7 @@ function layer(p, shift, t) { // foliage rustles in small clumps; everything els
   p.top = oy; // the row where it begins
   const left = Math.round(cx - W / 2) - dotAt(-shift) + p.ox;
   flush();
-  BEHIND.front = Math.max(BEHIND.front, p.front + (oy + 64 << 1));
+  BEHIND.front = Math.max(BEHIND.front, p.front + (oy + ABOVE << 1));
   BEHIND.bed = -shift;
   wash(LAYERED, {
     SHEET: p.sheet,
@@ -196,15 +201,38 @@ function layer(p, shift, t) { // foliage rustles in small clumps; everything els
     p.w - left,
     p.h + oy,
   ]);
+  for (const z of p.named || []) {
+    ZONES.push({
+      name: z.name,
+      x0: z.x0 + p.ox - left,
+      x1: z.x1 + p.ox - left,
+      y0: z.y0 + oy,
+      y1: z.foot + 1 + oy,
+      deep: deepAt(z.foot + oy),
+    });
+  }
   shadeSheet(p, -left); // and what stands on it throws a shadow on it
   lookAgain();
 }
 /* ---------- trees: a list of joints, bent by the wind (the card works that out), and thousands of dots that each belong to one of them ---------- */
+// the paint of a dot says two more things: whether it is a leaf, and whether it is from the colours of people (folk), which have a pink
+const FOLKBIT = 4096, LEAFBIT = 8192;
 // once: where every joint sits in still air, which bough it moves with, and all its dots. One dot: joint, how far along it, how far to the side; or bough, x, y; and its paint
 function rest(T) {
   const dots = [],
-    dot = (joint, leaf, x, y, v) => dots.push(joint, x, y, v + (leaf ? 8192 : 0)),
-    folks = 4096;
+    box = T.box = [Infinity, Infinity, -Infinity, -Infinity], // how far the leaves reach, from the foot of the trunk
+    dot = (joint, leaf, x, y, v) => {
+      dots.push(joint, x, y, v + (leaf ? LEAFBIT : 0));
+      if (leaf) {
+        [box[0], box[1], box[2], box[3]] = [
+          Math.min(box[0], x),
+          Math.min(box[1], y),
+          Math.max(box[2], x + 1),
+          Math.max(box[3], y + 1),
+        ];
+      }
+    },
+    folks = FOLKBIT;
   T.forEach((b, i) => {
     const p = T[b.par];
     b.sx = p ? p.ex : 0;
@@ -229,7 +257,7 @@ function rest(T) {
         c = (v) => {
           const s = clamp(Math.round(v + (T.lush || 0)), 0, 7);
           return T.pink && petal === BLOOM
-            ? folks + 1 + K.PINK * 8 + s
+            ? folks + dye(K.PINK, s)
             : 1 + (T.maple && cell(id >> 1, 47) < (-20 - b.ey) / 30 ? CLAY : petal) * 8 + s;
         }; // the maple next door: coral at the top, still green below
       dot(b.limb, true, x, y, c(up));
@@ -242,12 +270,13 @@ function rest(T) {
     }
   });
   for (let i = 0; i < dots.length; i += 4) {
-    if (dots[i + 3] < 8192) continue;
+    if (dots[i + 3] < LEAFBIT) continue;
     dots[i + 1] -= T[dots[i]].ex;
     dots[i + 2] -= T[dots[i]].ey;
   }
   T.dots = Float32Array.from(dots);
   T.many = dots.length / 4;
+  T.layers = layersOf(T, dots);
   T.sheet = texture(
     'numbers',
     T.length,
@@ -256,12 +285,32 @@ function rest(T) {
   ); // what the wind needs to know about every joint
   T.still = true;
 }
+// how many leaves lie on top of each other where this one is, for every dot: one at the edge of a tree, eight or more in the middle. To see something through them, all of them have to go (TREE)
+function layersOf(T, dots) {
+  const at = new Map(), spots = [], key = (x, y) => Math.round(y) * 4096 + Math.round(x);
+  for (let i = 0; i < dots.length; i += 4) {
+    const [n, u, v, paint] = dots.slice(i, i + 4), b = T[n], leaf = paint >= LEAFBIT;
+    const spot = key(leaf ? b.ex + u : lerp(b.sx, b.ex, u) + v, leaf ? b.ey + v : lerp(b.sy, b.ey, u));
+    spots.push(spot);
+    if (leaf || b.r < 1) at.set(spot, (at.get(spot) || 0) + 1);
+  }
+  return Float32Array.from(spots, (spot) => { // and around it, because of the wind
+    let sum = 0, many = 0;
+    for (let v = -2; v <= 2; v++) {
+      for (let u = -2; u <= 2; u++) {
+        const n = at.get(spot + v * 4096 + u);
+        if (n) [sum, many] = [sum + n, many + 1];
+      }
+    }
+    return many ? Math.max(1, sum / many) : 1;
+  });
+}
 // where a dot of a tree is just now, in this wind: from the foot of the trunk, y upwards negative. For the tree, and for its shadow (shadows.js)
 const INTHEWIND = `
 layout(location = 0) in vec4 DOT; uniform sampler2D JOINTS; uniform float T, WIND, GALE;
 // how much the wind turns one joint. Whatever grows on it turns along
 float sway(int i) { vec4 q = texelFetch(JOINTS, ivec2(i, 1), 0); return (WIND * .016 * (1. + GALE * 1.5) + sin(T * (1.1 + q.x * .1) + q.y) * .012 * (1. + GALE * 1.6)) * (7. - q.z) * .55; }
-bool leaf() { return (int(DOT.w) & 8192) != 0; }
+bool leaf() { return (int(DOT.w) & ${LEAFBIT}) != 0; }
 vec2 inTheWind() {
   int me = int(DOT.x), i = me; float turn = 0.; for (int n = 0; n < 24; n++) { int up = int(texelFetch(JOINTS, ivec2(i, 0), 0).z); if (up < 0) break; turn += sway(i); i = up; }
   // from this joint down to the ground, adding up every piece of wood on the way
@@ -274,24 +323,32 @@ const TREE = shader(
   `
 flat in int PAINT; uniform sampler2D INKS, FOLKS; uniform int DEEP; uniform float SLIDE;
 void main() {
-  int v = PAINT & 4095; bool folk = (PAINT & 4096) != 0; paint(texelFetch(INKS, ivec2(v, 0), 0).rgb, 1.); if (folk) paint(texelFetch(FOLKS, ivec2(v, 0), 0).rgb, 1.);
-  DEPTH = depthOf(DEEP, vec2(SLIDE, 0), folk ? ${1 + BLOOM * 8} : v);
+  int v = PAINT & ${
+    FOLKBIT - 1
+  }; bool folk = (PAINT & ${FOLKBIT}) != 0; paint(texelFetch(INKS, ivec2(v, 0), 0).rgb, 1.); if (folk) paint(texelFetch(FOLKS, ivec2(v, 0), 0).rgb, 1.);
+  DEPTH = depthOf(DEEP, vec2(SLIDE, 0), folk ? ${dye(BLOOM)} : v);
 }`,
   `${INTHEWIND}
-uniform sampler2D SPARE; uniform int FOOTROW, SPAREAT, SPARECELL; uniform ivec2 FROM; flat out int PAINT;
+layout(location = 1) in float LAYERS; uniform sampler2D SPARE; uniform int FOOTROW, SPAREAT, SPARECELL; uniform ivec2 FROM; flat out int PAINT;
 void main() {
   PAINT = int(DOT.w); vec2 at = vec2(FROM) + inTheWind(); dotAt_(at);
-  // a leaf or a twig that hides something worth seeing (inview.js) may have to go for a while. Always the same ones first
+  // a leaf or a twig that hides something worth seeing (inview.js) may have to go for a while. Always the same ones first. gone: how much of what is behind should show. The more layers, the more of them have to go for that
   if (leaf() || texelFetch(JOINTS, ivec2(int(DOT.x), 1), 0).x < 1.) {
     vec2 q = vec2(at.x + float(SPAREAT), at.y) / float(SPARECELL) - .5, f = fract(q); ivec2 i = ivec2(floor(q)), most = textureSize(SPARE, 0) - 1; vec4 open = vec4(0);
     for (int n = 0; n < 4; n++) open[n] = texelFetch(SPARE, clamp(i + ivec2(n & 1, n >> 1), ivec2(0), most), 0).r;
     float gone = mix(mix(open.x, open.y, f.x), mix(open.z, open.w, f.x), f.y), foot = texelFetch(SPARE, clamp(ivec2(q + .5), ivec2(0), most), 0).g * 510.;
-    if (gone > 0. && float(FOOTROW) > foot && cell(gl_VertexID & 255, gl_VertexID >> 8) < gone) gl_Position = vec4(2, 2, 0, 1); }
+    if (gone > 0. && float(FOOTROW) > foot && cell(gl_VertexID & 255, gl_VertexID >> 8) < pow(gone, 1. / LAYERS)) gl_Position = vec4(2, 2, 0, 1); }
 }`,
 );
 function drawTree(T, shift, t) {
   const X = T.x - Math.round(cx - W / 2) + dotAt(-shift), Y = T.y + oy;
   if (!onScreen(X, 190)) return;
+  if (!T.still) rest(T);
+  T.deep = deepAt(Y);
+  // a click goes through the leaves to whatever is behind them, and only if there is nothing, it is for the tree (findZone, clicks.js). Unless the tree is solid
+  if (T.name) {
+    ZONES.push({ name: T.name, x0: X + T.box[0], y0: Y + T.box[1], x1: X + T.box[2], y1: Y + T.box[3], deep: T.deep, tree: T });
+  }
   treeShade(T, X, Y, t);
   inTurn(deepAt(Y), () => treeAt(T, X, Y, shift, t));
 }
@@ -305,16 +362,21 @@ function dotsOf(T) {
     gl.bufferData(gl.ARRAY_BUFFER, T.dots, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, T.layers, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 4, 0);
   }
   gl.bindVertexArray(T.on);
 }
 function treeAt(T, X, Y, shift, t) {
   dotsOf(T);
+  if (!usable(TREE)) return;
   paintOn(EASEL);
   using(TREE, {
     JOINTS: T.sheet,
-    SPARE: VIEW.sheet,
-    SPAREAT: VIEW.at,
+    SPARE: THINNED.sheet,
+    SPAREAT: THINNED.at,
     SPARECELL: CELL,
     FOOTROW: Y,
     T: airTime(t),
@@ -339,7 +401,7 @@ void main() { vec2 at = inTheWind(); float up = max(0., -at.y); MUCH = leaf() ? 
   ),
   INTHESHADE = shader(`uniform sampler2D SHADE, SEEN; uniform int DEEP; uniform float DARK; uniform vec3 INK;
 void main() {
-  float n = texelFetch(SHADE, P, 0).r * 16.; int d = deepOf(texelFetch(SEEN, P, 0)); if (n < .5 || (d & 1) == 0 && d > DEEP + 2) discard;   // not on what stands nearer to us
+  float n = texelFetch(SHADE, P, 0).r * 16.; int d = deepOf(texelFetch(SEEN, P, 0)); if (n < .5 || !isFlat(d) && d > DEEP + 2) discard;   // not on what stands nearer to us
   paint(INK, floor(DARK * (1. - pow(.9, n)) + .5) / 16.);
 }`);
 // whatever the card draws by itself throws its shadow like this. count(): draw it once more, laid down on the ground, on a layer that counts how much is in the way (16 is opaque). Then the ground there gets darker, once. y: the row where it stands
@@ -353,8 +415,8 @@ function layShade(y, area, count) {
     mixing('add');
     count();
     wash(INTHESHADE, {
-      SHADE: LAYER.shade.layers[0],
-      SEEN: LAYER.seen.layers[0],
+      SHADE: LAYER.shade.leaves,
+      SEEN: LAYER.seen.depth,
       DEEP: deep,
       DARK: dark,
       INK: bytes(DUSK).map((v) => v / 255),
@@ -362,7 +424,7 @@ function layShade(y, area, count) {
   }, true);
 }
 // how a shadow falls from there: how far to the side and how far down the picture for each dot of height. x: in the world, tall: about how high it is
-const slant = (x, y, tall) => ({ LEAN: fan(x, y - levelGround) * SHORT, DOWN: falls(y - oy, SHORT, tall) });
+const slant = (x, y, tall) => ({ LEAN: fan(x, y - levelGround) * SHORT, DOWN: shadowFalls(y - oy, SHORT, tall) });
 function treeShade(T, X, Y, t) {
   layShade(Y, [X - 190, Y, X + 190, Y + 70], () => {
     if (!usable(LEAFSHADE)) return;

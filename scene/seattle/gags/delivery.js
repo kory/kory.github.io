@@ -13,8 +13,8 @@ const founder = sheet(32, 46, 13, 42, (p, f) => {      // face to face: short si
   p.poly([[-5, -24], [5, -24], [4.8, -13], [-4.8, -13]], J, 2.4); p.poly([[-1.6, -24], [2, -24], [.4, -18]], J, .4); p.box(-1, -26, 2, -23, K.SKINE, 4); p.poly([[-4, -25], [-1.4, -25], [-.6, -20], [-3, -22]], J, 4.4); p.poly([[4.6, -25], [2, -25], [1, -20], [3.6, -22]], J, 3.8);          // the collar, open over a black shirt
   p.line(0, -19, 0, -13, K.GREY, 5); p.line(-4, -20, -3, -17, K.GREY, 2.6); p.line(3, -19, 4, -17, K.GREY, 2); p.put(-3, -22, K.SNOW, 6); p.put(3, -22, K.SNOW, 5); p.box(-4, -14, 5, -13, K.GREY, 2.4); p.put(-6, -20, K.GREY, 4);                                               // zip and shine
   p.tube(3.8, -23, 6, -18.8, 1.9, 1.6, J, 2.4); if (f) { p.tube(6, -18.8, 9, -21.6, 1.5, 1.3, J, 3); p.ell(9.6, -22.6, 1.4, 1.4, K.SKINE, 6); } else { p.tube(6, -18.8, 8.4, -16.4, 1.5, 1.3, J, 3); p.ell(9.4, -16, 1.3, 1.3, K.SKINE, 5.6); }
-  const dye = {d: [K.INK, 5], g: [K.GREY, 1], s: [K.GREY, 4], f: [K.SKINE, 6], l: [K.SKINE, 7], k: [K.SKINE, 4], b: [K.INK, 2], r: [K.INK, 7], e: f === 2 ? [K.SKINE, 3] : [K.BROWN, 0], w: [K.SNOW, 7]};   // the face, dot by dot
-  ['...gsggs...', '..gsgsgsgg.', '.dgsggsggsd', '.dggdgdggdd', '.dgffffffgd', '.dffffffffd', '.frrrffrrrf', 'kflelrrlelf', 'kfgggffgggk', '.ffffkkffff', '.ffwwwwwwf.', '..ffffffff.', '...kffffk..'].forEach((row, y) => [...row].forEach((c, x) => { if (dye[c]) p.put(x - 5, y - 38, ...dye[c]); }));
+  const inkBy = {d: [K.INK, 5], g: [K.GREY, 1], s: [K.GREY, 4], f: [K.SKINE, 6], l: [K.SKINE, 7], k: [K.SKINE, 4], b: [K.INK, 2], r: [K.INK, 7], e: f === 2 ? [K.SKINE, 3] : [K.BROWN, 0], w: [K.SNOW, 7]};   // the face, dot by dot
+  ['...gsggs...', '..gsgsgsgg.', '.dgsggsggsd', '.dggdgdggdd', '.dgffffffgd', '.dffffffffd', '.frrrffrrrf', 'kflelrrlelf', 'kfgggffgggk', '.ffffkkffff', '.ffwwwwwwf.', '..ffffffff.', '...kffffk..'].forEach((row, y) => [...row].forEach((c, x) => { if (inkBy[c]) p.put(x - 5, y - 38, ...inkBy[c]); }));
 });
 function parcel(x, y, strong) {                      // five dots wide. It hums
   const n = NIGHT.level; halo(x, y - 2, 15 + 8 * strong, 12 + 6 * strong, CHIP, 4 + 5 * strong + 3 * n + Math.sin(clock * 3)); fill(x - 3, x + 3, y - 5, y, folk(K.INK, 2)); for (const u of [-2, 1]) fill(x + u, x + u + 1, y - 4, y - 1, CHIP); fill(x - 1, x + 1, y - 5, y - 4, CHIP);
@@ -23,8 +23,8 @@ function parcel(x, y, strong) {                      // five dots wide. It hums
 const guarded = driveBy('gputruck', 31), hauled = driveBy('gputruck', 45, cast, [104, -16]);
 // a little flag on either side of the nose, as if it were the president. It streams backwards, and ripples from the pole outwards. K.x: how far the ripples are
 const FENDERFLAG = brush(`
-  if (AT.x == 0) { int v = AT.y == 0 ? ${1 + K.GOLD * 8 + 6} : ${1 + K.GREY * 8 + 6}; solid(ink(v), v); return; } int u = AT.x - 1, r = AT.y - 1 - int(floor(sin(K.x - float(u) * .8) * min(.9, float(u) * .2) + .5)); if (r < 0 || r > 5) discard;
-  int v = u < 3 && r < 3 ? ${1 + K.DENIM * 8 + 3} : (r & 1) == 1 ? ${1 + K.SNOW * 8 + 7} : ${1 + K.RED * 8 + 5}; solid(ink(v), v);`);
+  if (AT.x == 0) { int v = AT.y == 0 ? ${dye(K.GOLD, 6)} : ${dye(K.GREY, 6)}; solid(ink(v), v); return; } int u = AT.x - 1, r = AT.y - 1 - int(floor(sin(K.x - float(u) * .8) * min(.9, float(u) * .2) + .5)); if (r < 0 || r > 5) discard;
+  int v = u < 3 && r < 3 ? ${dye(K.DENIM, 3)} : (r & 1) == 1 ? ${dye(K.SNOW, 7)} : ${dye(K.RED, 5)}; solid(ink(v), v);`);
 const fenderFlag = (x, y, seed) => FENDERFLAG(x, y - 11, 8, 11, {row: FLUT, k: [(clock * 7 + seed) % TURN, 0, 0, 0]});
 const ESCORTED = [0, 226];                            // where in the line the two black ones are. The truck is in between
 function convoy(x, y, bump, L) {
@@ -38,7 +38,7 @@ afoot(t => rampDown(DELIVERY.planned === DELIVERY.at && DELIVERY.ways[0], during
 const ERRANDS = [[AGENTS[0], 0, 486, 367, 1], [null, .4, 447, 393, 1], [AGENTS[1], .8, 498, 365, 1]];
 afoot(t => {
   const a = t - DELIVERY.at; if (a < 1.3 || a > DELIVERY.stay - .6) return []; const x0 = PARCEL.x;
-  if (DELIVERY.planned !== DELIVERY.at) { DELIVERY.planned = DELIVERY.at; DELIVERY.ways = ERRANDS.map(([, , ex, ey]) => wayTo([x0 + 200 + INCLINE, 326], [ex, ey], {more: [[x0, 326, x0 + 199, 336], [x0 + 227, 326, x0 + 315, 336]], wide: 4, out: [x0 + 170, 326], high: 9})); }   // out from between the last two
+  if (DELIVERY.planned !== DELIVERY.at) { DELIVERY.planned = DELIVERY.at; DELIVERY.ways = ERRANDS.map(([, , ex, ey]) => wayTo([x0 + 200 + INCLINE, 326], [ex, ey], {more: [groundOf(x0, 199), [x0 + 227, 326, x0 + 315, 336]], wide: 4, out: [x0 + 170, 326], high: 9})); }   // out from between the last two
   return ERRANDS.flatMap(([who, late, , , look], i) => {
     const out = clamp((a - 1.4 - late) / 4), back = clamp((a - 13 - late * .5) / 3.6), q = out - back, way = DELIVERY.ways[i]; if (q <= 0) return []; const s = q * way.long, at = strides(way, s, back > 0), {x, y} = at, o = who || COURIER[Math.max(1, stageOf(y)) - 1], stands = q === 1;
     const d = stands ? (i === 1 ? look : look * (Math.sin(t * 1.1 + i * 2) > -.3 ? 1 : -1)) : at.d, p = !stands ? striding(o, s) : i === 1 ? founder(t % 3.7 < .16 ? 2 : a < HANDOVER ? 0 : 1) : pose(o, -1, person);
@@ -58,7 +58,7 @@ function myPrecious(t, L) {                          // the new one floats over,
   if (up > .5) for (let i = 0; i < 9; i++) { const r = i / 9 * TURN + t * .35; streak(x + Math.cos(r) * 9, y - 22 + Math.sin(r) * 9, x + Math.cos(r) * 25, y - 22 + Math.sin(r) * 25, CHIP, 4.6 * up, 0); }
   });
 }
-const DIMMED = shader(`uniform sampler2D PICTURE; uniform vec2 FROM; uniform float CALM, OUT; void main() { vec2 d = vec2(P) - FROM; float far = clamp((length(d * vec2(1, 1.1)) - 24.) / 46., 0., 1.), k = 1. - max(CALM * far, OUT); if (k > .992) discard; paint(texelFetch(PICTURE, P, 0).rgb * vec3(k, k, min(1., k + .055)), 1.); SAMEGLOW; }`);
+const DIMMED = shader(`uniform sampler2D PICTURE; uniform vec2 FROM; uniform float CALM, OUT; void main() { vec2 d = vec2(P) - FROM; float far = clamp((length(d * vec2(1, 1.1)) - 24.) / 46., 0., 1.), k = 1. - max(CALM * far, OUT); if (k > .992) discard; retouch(texelFetch(PICTURE, P, 0).rgb * vec3(k, k, min(1., k + .055))); }`);
 function dimming(t, L) {                              // the world goes quiet and dark around the two of you while you hold it, and darker still when you plug it in. Slowly, both times
   const a = t - DELIVERY.at, calm = a > 0 && a < 16 ? during(a - 7, 7.2, 1.2, 1.4) * .6 : 0, out = brownout(t) * .68; if (calm < .01 && out < .01) return; const x0 = 461 - L, y0 = 372 + oy - NARROW;
   wash(DIMMED, {FROM: [x0, y0], CALM: calm, OUT: out});

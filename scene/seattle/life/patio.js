@@ -15,7 +15,7 @@ const COOKIES = drawing(8, 2, 4, 1, p => { for (const x of [-3, -1, 1, 3]) p.put
 const SIPPING = {last: 0}, STOOD_UP = PATIO.map((o, i) => ({h: 32 - i, top: o.top, leg: o.leg, skin: K.SKINA, hair: o.hair, bun: !i, long: i, bag: o.mug}));
 const patioDoor = o => { if (o.tall !== H) { o.tall = H; o.way = route([[o.x + 6 * o.d, o.y + 8], [o.x + 14 * o.d, H - oy + 56]]); } return o.way; };
 afoot(t => {
-  const s = SIPPING, dt = clamp(t - s.last, 0, .2), rain = HOMETIME.rain; s.last = t;
+  const s = SIPPING, dt = tick(s, t), rain = HOMETIME.rain;
   return PATIO.flatMap((o, i) => {
     const way = patioDoor(o), {long} = way; o.in = clamp((o.in || 0) + (rain ? t - DRIZZLE.began > 6.5 + i * 1.2 ? 26 : 0 : -26) * dt, 0, long); if (!o.in || o.in === long) return [];
     const {x, y, d} = strides(way, o.in, !rain); return [{x, y, d, p: striding(STOOD_UP[i], o.in), name: 'patio' + i, tall: 32}];

@@ -1,11 +1,13 @@
 /* ---------- sparks, petals, hearts, fireworks ---------- */
 // whatever is left in the air stays over the place where it began, also when you walk on. So it remembers where the screen was: for the sky, or for the street
 const anchor = (y) => lookingAt()[y < SCENE.horizon + oy ? 'L' : 'M'], moved = (o, y) => o.seen - anchor(y);
+// How near they are, they have from whatever throws them: what is being drawn just then, or what has just been clicked. So a splash in the water stays behind the roofs. row: if it is somewhere else, the row it stands on. Only what belongs to neither, such as a glint that says look here, is in front of everything
 const burst = (x, y, n, make) => {
+  const row = FOOT ? rowOf(FOOT) : clickedRow;
   for (let i = 0; i < n; i++) {
     bits.push(
       Object.assign(
-        { x, y, at: y, seen: anchor(y), vx: 0, vy: 0, g: 0, life: 1.4, t0: clock, c: 0, s: 1 },
+        { x, y, at: y, seen: anchor(y), row, vx: 0, vy: 0, g: 0, life: 1.4, t0: clock, c: 0, s: 1 },
         make(i, i / n * TURN),
       ),
     );
@@ -117,9 +119,9 @@ function spark(b, t) {
 }
 function reactions(t) {
   bits = bits.filter((b) => t - b.t0 < b.life);
-  const far = bits.filter((b) => b.row);
+  const far = bits.filter((b) => b.row !== null);
   if (far.length) behindNearer(() => far.forEach((b) => groundedAt(b.row, () => spark(b, t))));
-  for (const b of bits) if (!b.row) spark(b, t);
+  for (const b of bits) if (b.row === null) spark(b, t);
   sayings = sayings.filter((b) => t - b.t0 < b.life);
   const plain = pack([255, 246, 230]), dark = pack([58, 32, 58]);
   const shown = [];

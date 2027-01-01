@@ -1,4 +1,8 @@
 /* ---------- colours, and the materials things are made of: each is a ramp from dark to light ---------- */
+// a paint is one number: which material, and which of its eight shades, 0 (dark) to 7 (light). 0 is nothing at all
+//   dye(WOOD, 4) makes one        madeOf(paint) is its material, shadeIn(paint) its shade
+// What it looks like is in a table: LUT for things, FLUT for people and animals (their materials are K.RED and so on, and the two don't mix)
+const dye = (m, shade = 0) => 1 + m * 8 + shade, madeOf = (paint) => paint - 1 >> 3, shadeIn = (paint) => paint - 1 & 7;
 const rgb = (h) => [h >> 16 & 255, h >> 8 & 255, h & 255],
   mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)],
   pack = (c) => (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
@@ -59,7 +63,7 @@ const palette = (ramps, bend) => {
   const out = new Uint32Array(8 + Object.keys(ramps).length * 8);
   Object.values(ramps).forEach((ends, m) => {
     const [a, b] = ends.map(rgb);
-    for (let s = 0; s < 8; s++) out[1 + m * 8 + s] = pack(mix(a, b, Math.pow(s / 7, bend)));
+    for (let s = 0; s < 8; s++) out[dye(m, s)] = pack(mix(a, b, Math.pow(s / 7, bend)));
   });
   return out;
 };
@@ -103,7 +107,7 @@ const {
   GLACIER,
   CRIMSON,
 } = numbered(RAMP);
-const ink = (m, q) => LUT[1 + m * 8 + q]; // a colour for things
+const ink = (m, q) => LUT[dye(m, q)]; // a colour for things
 const FOLK = {
     SKINA: [0xa87464, 0xffe0cc],
     SKINB: [0xa06c58, 0xffd6bc],
@@ -134,7 +138,7 @@ const FOLK = {
   K = numbered(FOLK),
   FLUT = palette(FOLK, 1);
 const INKCOUNT = Math.max(LUT.length, FLUT.length); // how many different paints there are
-const folk = (m, q) => FLUT[1 + m * 8 + q]; // a colour for people and animals
+const folk = (m, q) => FLUT[dye(m, q)]; // a colour for people and animals
 const paints = (q, ...m) => m.map((m) => ink(m, q));
 const WARMTH = pack([255, 206, 120]), BEAM = pack([255, 226, 160]); // lamplight, headlights
 const packed = (...list) => list.map((c) => pack(c)); // several colours at once, each [red, green, blue]

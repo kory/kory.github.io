@@ -5,11 +5,11 @@ const jetArt = sheet(13, 11, 6, 5, (p, nose) => {     // nose: how far it points
   const s = nose * .3, at = (u, v) => [u * Math.cos(s) - v * Math.sin(s), u * Math.sin(s) + v * Math.cos(s)], line = (a, b, c, d, m, q) => p.line(...at(a, b), ...at(c, d), m, q);
   line(-4, 1, 3, 1, K.DENIM, 3); line(-4, 0, 4, 0, K.SNOW, 7); line(-4, -1, -5, -2, K.RED, 3); line(0, 2, -2, 3, K.DENIM, 2);
 }), JETLINER = brush(`int v = sprite(AT); if (v == 0) discard; paint(ink(v - 1), L);`);   // a part of the sky, so the low sun doesn't paint it orange
-// two thin lines behind it, which run into each other, spread, and drift apart. K: where its tail is, which way it flies, how fast, and how long ago it was there. C2: the world, so that the grain stays put
+// two thin lines behind it, which run into each other, spread, and drift apart. K: where its tail is, which way it flies, how fast, and how long ago it was there. K2: how far the view has moved, so that the grain stays put
 const CHEMTRAIL = brush(`
-  float back = (K.x - float(AT.x)) * K.y; if (back < 0.) discard; float age = back / K.z + K.w, u = float(P.x + int(HOW.w) - 4096), wide = .9 + min(age * .13, 3.4);
+  float back = (K.x - float(AT.x)) * K.y; if (back < 0.) discard; float age = back / K.z + K.w, u = float(P.x + int(K2.x)), wide = .9 + min(age * .13, 3.4);
   float v = float(AT.y - 9) + (noise(u * .09, 3.) - .5) * age * .16 - age * .03, two = age < 2.5 ? abs(abs(v) - 1.) : max(0., abs(v) - .4), much = (1. - smoothstep(0., wide, two)) * (1. - smoothstep(${TRAILS * .35}, ${TRAILS}., age + noise(u * .13, 9.) * 9.));
-  if (much * (.72 + noise(u * .3, float(AT.y) * .6) * .5) < bay(P.x + int(HOW.w), P.y)) discard; paint(C, L * (.85 - min(age * .012, .35)));`);
+  if (much * (.72 + noise(u * .3, float(AT.y) * .6) * .5) < bay(P.x + int(K2.x), P.y)) discard; paint(C, L * (.85 - min(age * .012, .35)));`);
 const farShift = () => { const {L} = lookingAt(); return L + look * .7; };                                                     // it slides along with the mountains
 const topOfRange = x => { if (!PANO) return 130; const u = clamp(Math.round(x - X0), 0, PANO.w - 1); let y = 0; while (y < PANO.h - 1 && !PANO.d[y * PANO.w + u]) y++; return HORIZON - PANO.h + 1 + y; };
 const jetSpot = t => {                               // where it is, and how steep
@@ -21,14 +21,14 @@ function airliner(t) {
   if (t > j.next && !quiet && !playing(CRASH, t)) { Object.assign(j, {d: Math.random() < .5 ? -1 : 1, row: Math.round(rnd(96, 110)), at: t, wide: W, seen: false, fell: null, next: t + (W + 40) / CRUISE + rnd(25, 60)}); j.from = S + (j.d > 0 ? -12 : W + 12); }
   const a = t - j.at, dims = (1 - clamp(WEATHER.rain * 1.6)) * (timeNow(t) === 2 ? 0 : 1); if (a < 0 || t > (j.fell ?? over) + TRAILS + 8 || dims <= 0) return;
   const flown = jetSpot(j.fell ?? t), tail = Math.round(flown.x - S - j.d * 4), c = ink(WHITE, 7), l = 13 * dims, long = Math.min(W + 40, Math.ceil(Math.min(j.fell ?? t, t) - j.at) * CRUISE + 8), x0 = j.d > 0 ? Math.max(-2, tail - long) : Math.max(-2, tail), x1 = j.d > 0 ? Math.min(W + 2, tail + 1) : Math.min(W + 2, tail + long);
-  if (x1 > x0) CHEMTRAIL(x0, j.row + oy - 9, x1 - x0, 19, {c, l, c2: Math.round(S) + 4096, k: [tail - x0, j.d, CRUISE, Math.max(0, t - (j.fell ?? t))]});
+  if (x1 > x0) CHEMTRAIL(x0, j.row + oy - 9, x1 - x0, 19, {c, l, k2: [Math.round(S), 0, 0, 0], k: [tail - x0, j.d, CRUISE, Math.max(0, t - (j.fell ?? t))]});
   if (j.fell !== null) for (let q = 0; q < Math.min(SINKING, t - j.fell) - .3; q += .07) { const s = jetSpot(j.fell + q), old = t - j.fell - q, fade = (1 - old / 15) * dims; if (fade > 0) put(Math.round(s.x - S - j.d * 3 + (cell(q * 14 | 0, 841) - .5) * old * .5), Math.round(s.y + oy - 1 + (cell(q * 14 | 0, 842) - .5) * old * .5), c, 13 * fade); }
   const now = jetSpot(t); if (now.steep < 1 && t < over) { const art = jetArt(Math.min(3, Math.round(now.steep * 4))), x = Math.round(now.x - S); JETLINER(j.d > 0 ? x - art.ox : x - art.w + 1 + art.ox, Math.round(now.y + oy) - art.oy, art.w, art.h, {art, row: FLUT, flip: j.d < 0, l: 16 * dims}); }
 }
 // what comes up from behind them: it swells for a second, and takes its time to go. Once, and it never flashes
 const glowNow = t => playing(GLOW, t) ? smooth(0, 1.1, t - GLOW.at) * (1 - smooth(1.3, 7, t - GLOW.at)) * (still.matches ? .4 : 1) : 0;
 onto('behindRange', t => { const n = glowNow(t); if (n > 0) { const x = AIRLINER.down.x - farShift(), y = AIRLINER.down.top + 9 + oy; sheen(x, y, 120, 66, pack([255, 96, 40]), 15 * n); sheen(x, y, 74, 44, pack([255, 190, 80]), 16 * n); sheen(x, y, 38, 26, pack([255, 250, 224]), 16 * n); } ages(t, () => airliner(t)); });
-casts(t => { const n = glowNow(t); return n > 0 ? [[AIRLINER.down.x - farShift(), [1, .6, .3], n * .8, .3, 8]] : []; });
+casts(t => { const n = glowNow(t); return n > 0 ? [{x: AIRLINER.down.x - farShift(), colour: [1, .6, .3], strong: n * .8, lights: .3, high: 8}] : []; });
 onto('air', t => { const j = AIRLINER, s = jetSpot(t), X = s.x - farShift(); if (t >= j.at && s.steep < .8 && !raining(t) && !olden(t) && onScreen(X, 0)) zoneAt('airliner', X, s.y + oy, 9, 7, 7); });
 
 /* she: out on the step with her phone, a few words for the whole street, and in again */

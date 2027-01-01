@@ -11,14 +11,14 @@ const CURTAINS = [{near: 1.95, sway: .62, curls: 4.2, curl: .15, bright: 1.05, s
 // every curtain is thousands of rays side by side, each a thin strip that adds its light to whatever is there already: red is how much, green is how much times how high up it is
 const RAYS = shader(`flat in vec4 RAY; flat in float BRIGHT_; out vec4 SUM; void main() {
   float up = RAY.y - float(P.y), q = up / RAY.z; if (up < 0. || q > 1.) discard; float off = 1. - abs(float(P.x) - (RAY.x - RAY.w * up)); if (off <= 0.) discard;
-  float e = smoothstep(0., .075, q) * (exp(-q * 2.9) + .24 * exp(-pow((q - .5) / .24, 2.))) * (1. - smoothstep(.72, 1., q)) * BRIGHT_ * off; SUM = vec4(e, e * q, 0, 0); }`, `
+  float e = smoothstep(0., .075, q) * (exp(-q * 2.9) + .24 * exp(-sq((q - .5) / .24))) * (1. - smoothstep(.72, 1., q)) * BRIGHT_ * off; SUM = vec4(e, e * q, 0, 0); }`, `
 uniform float A, WILD, PAN, TALL, MANY, HALF, NEAR, SWAY, CURLS, CURL, SEED, SPEED, SHOWN; flat out vec4 RAY; flat out float BRIGHT_;
 void main() {
   gl_Position = vec4(2, 2, 0, 1); float w = float(VIEW.x), h = float(VIEW.y), s = .5 + (float(gl_InstanceID) / MANY - .5) * HALF / 390., slow = A * .05 * SPEED, loose = noise(s * 5. + slow, SEED), turn = s * TURN * CURLS + A * .13 * SPEED + loose * 5. + SEED, reach = CURL * (.3 + WILD * .95) * (.35 + loose * 1.2);
   float across = mix(-1.35, 1.35, s) + sin(turn) * reach + sin(turn * 2.3 + A * .1) * reach * .22, away = NEAR + sin(s * 5.3 + slow * 2.2 + SEED) * SWAY + sin(s * 11. - slow * 1.6) * SWAY * .28 + cos(turn) * reach * NEAR * 1.5;   // where this ray stands
   away = 1.12 + .3 * log(1. + exp((away - 1.12) / .3)); float x0 = w / 2. + across * 289. - PAN; if (x0 < -30. || x0 > w + 30.) return;   // no curtain comes nearer than this, and none stops there abruptly
   float along = s * 46. * sign(SPEED), rays = noise(along * 1.1 + A * .22, SEED + 20.) * .5 + noise(along * 3.7 - A * .3, SEED + 40. + A * .05) * .32 + noise(along * 9. + A * .5, SEED + 60.) * .18, patch_ = WILD * .05 + (1. - WILD * .05) * smoothstep(.24, .6, noise(s * 6.5 - slow * 1.4, SEED + 80. + A * .02));
-  float surge = mod(A * .06 * SPEED + SEED, 1.7) - .35, rush = exp(-pow((s - surge) / .09, 2.)) * (.4 + WILD), l = SHOWN * (.16 + smoothstep(.32, .74, rays) * .95) * patch_ * (1. + rush * 1.1) * .36; if (l < .006) return;
+  float surge = mod(A * .06 * SPEED + SEED, 1.7) - .35, rush = exp(-sq((s - surge) / .09)) * (.4 + WILD), l = SHOWN * (.16 + smoothstep(.32, .74, rays) * .95) * patch_ * (1. + rush * 1.1) * .36; if (l < .006) return;
   float foot = h - TALL * .92 / away - 3., tall = TALL * (.62 + rays * .62 + rush * .2) / pow(away, .7), lean = across * .11 + sin(turn) * .03;   // rays draw together far overhead
   RAY = vec4(x0, foot, tall, lean); BRIGHT_ = l; float x1 = x0 - lean * tall; vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1), at = mix(vec2(min(x0, x1) - 2., foot - tall - 1.), vec2(max(x0, x1) + 3., foot + 2.), c); gl_Position = vec4(at / vec2(VIEW) * 2. - 1., 0, 1);
 }`, '');
@@ -27,14 +27,14 @@ const SMALLER = shader(`uniform sampler2D FROM; out vec4 SUM; void main() { vec4
   BLURRED = shader(`uniform sampler2D FROM; uniform ivec2 WAY; out vec4 SUM; const float SHARE[7] = float[7](1., 6., 15., 20., 15., 6., 1.); void main() { vec4 s = vec4(0); for (int i = 0; i < 7; i++) s += texelFetch(FROM, clamp(P + WAY * (i - 3), ivec2(0), VIEW - 1), 0) * SHARE[i]; SUM = s / 64.; }`, BOX, ''),
   ADDED = shader(`uniform sampler2D FROM; out vec4 SUM; void main() { int h = textureSize(FROM, 0).y; float s = 0.; for (int y = 0; y < h; y += 3) s += texelFetch(FROM, ivec2(P.x, y), 0).r; SUM = vec4(s * 7. / float(h), 0, 0, 0); }`, BOX, ''),
   SPREADOUT = shader(`uniform sampler2D FROM; out vec4 SUM; void main() { float s = 0.; for (int i = -30; i <= 30; i++) { int x = P.x + i; if (x >= 0 && x < VIEW.x) s += texelFetch(FROM, ivec2(x, 0), 0).r; } SUM = vec4(s / 61., 0, 0, 0); }`, BOX, '');
-const sumOf = (w, h, smooth) => easel(texture('light', w, h, null, smooth));
+const sumOf = (w, h, smooth) => easel({light: texture('light', w, h, null, smooth)});
 function weave(t, L) {
   const w = W, h = SCENE.horizon + oy | 0, o = AURORA, bw = Math.ceil(w / 6), bh = Math.ceil(h / 6);
   if (o.w !== w || o.h !== h) { for (const q of [o.rays, o.bloom, o.spare, o.over, o.column]) if (q) forget(q); Object.assign(o, {w, h, rays: sumOf(w, h), bloom: sumOf(bw, bh, true), spare: sumOf(bw, bh), over: sumOf(w, 1), column: sumOf(w, 1)}); }
   flush();
   const a = t - o.at, wild = storm(t), half = Math.max(SCENE.wide, w) * .7, many = Math.round(half * 4.74); CURTAINS.forEach(({near, sway, curls, curl, bright, seed, speed, wild: late}, i) => workOut(RAYS, o.rays, w, h, {A: a, WILD: wild, PAN: L - home + w / 2, HALF: half, TALL: Math.min(h, w * .72), MANY: many, NEAR: near, SWAY: sway, CURLS: curls, CURL: curl, SEED: seed, SPEED: speed, SHOWN: bright * (late ? wild : 1)}, {n: many, add: true, wipe: !i}));
-  const rays = o.rays.layers[0]; workOut(SMALLER, o.bloom, bw, bh, {FROM: rays}); workOut(BLURRED, o.spare, bw, bh, {FROM: o.bloom.layers[0], WAY: [1, 0]}); workOut(BLURRED, o.bloom, bw, bh, {FROM: o.spare.layers[0], WAY: [0, 1]});
-  workOut(ADDED, o.column, w, 1, {FROM: rays}); workOut(SPREADOUT, o.over, w, 1, {FROM: o.column.layers[0]});
+  const rays = o.rays.light; workOut(SMALLER, o.bloom, bw, bh, {FROM: rays}); workOut(BLURRED, o.spare, bw, bh, {FROM: o.bloom.light, WAY: [1, 0]}); workOut(BLURRED, o.bloom, bw, bh, {FROM: o.spare.light, WAY: [0, 1]});
+  workOut(ADDED, o.column, w, 1, {FROM: rays}); workOut(SPREADOUT, o.over, w, 1, {FROM: o.column.light});
 }
 const TONE = texture('colour', TONES, 2, Uint32Array.from(SKYINKS.flat().map(pack)));   // the colours, calm in the first row and stormy in the second
 const LAID = `uniform sampler2D RAYS_, TONE; uniform float N, WILD;
@@ -56,10 +56,10 @@ void main() {
   vec2 ray = texelFetch(RAYS_, at, 0).rg; float e = ray.r * N * (cell(P.x + int(L) >> 2, P.y * 3 + int(T * 2.5)) > .4 ? 1.1 : .4); if (e <= .02) discard; lay(e, ray.g / ray.r * 127. * ${TONES}. / 128.);
 }`);
 function northernLights(t, L) {
-  const n = dancing(t); if (n <= 0) return; weave(t, L); wash(OVERHEAD, {RAYS_: AURORA.rays.layers[0], BLOOM: AURORA.bloom.layers[0], TONE, N: n, WILD: storm(t)}, [0, 0, W, AURORA.h]);
+  const n = dancing(t); if (n <= 0) return; weave(t, L); wash(OVERHEAD, {RAYS_: AURORA.rays.light, BLOOM: AURORA.bloom.light, TONE, N: n, WILD: storm(t)}, [0, 0, W, AURORA.h]);
 }
 function auroraOnWater(t, L, wtop) {                 // the same light upside down, broken up by the ripples
-  const n = dancing(t); if (n > 0) wash(REFLECTED, {RAYS_: AURORA.rays.layers[0], TONE, N: n, WILD: storm(t), T: t, L, TOP: wtop}, [0, wtop + 1, W, wtop + SCENE.water]);
+  const n = dancing(t); if (n > 0) wash(REFLECTED, {RAYS_: AURORA.rays.light, TONE, N: n, WILD: storm(t), T: t, L, TOP: wtop}, [0, wtop + 1, W, wtop + SCENE.water]);
 }
 // and they shine on everything below, like the sun, the moon and fireworks (lights.js): three wide lights high up that wander and breathe, green at first, violet in the storm
-casts(t => { const n = dancing(t); return n <= 0 ? [] : [0, 1, 2].map(i => [W * (.17 + .33 * i) + Math.sin(t * .07 + i * 2) * W * .12, mix([.22, 1, .5], [.72, .4, 1], storm(t) * .75), n * (.36 + .1 * Math.sin(t * .31 + i * 2.1)), .3, 72, W * .22, false, 0, SCENE.horizon - 34 + oy]); });
+casts(t => { const n = dancing(t); return n <= 0 ? [] : [0, 1, 2].map(i => ({x: W * (.17 + .33 * i) + Math.sin(t * .07 + i * 2) * W * .12, colour: mix([.22, 1, .5], [.72, .4, 1], storm(t) * .75), strong: n * (.36 + .1 * Math.sin(t * .31 + i * 2.1)), lights: .3, high: 72, reach: W * .22, row: SCENE.horizon - 34 + oy})); });

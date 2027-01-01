@@ -22,12 +22,12 @@ const TRUCKTALK = ['BUILT IN 1987. STILL IN PRODUCTION.', 'NO AC. NO AIRBAGS. ST
 
 /* on foot */
 // leg: '' along the sidewalk, 'up' to a door, 'down' again the same way.
-const mailSpot = () => MAIL.way ? strides(MAIL.way, MAIL.s, MAIL.leg === 'down') : null, mailBusy = i => occupied(i) || !!CALL.w && CALL.door === i;
+const mailSpot = () => MAIL.way ? strides(MAIL.way, MAIL.s, MAIL.leg === 'down') : null, mailBusy = i => occupied(i) || visited(i);
 const mailOn = x => {                                 // on along the sidewalk: to the foot of the next path, or out of the street
   const m = MAIL, [lo, hi] = streetEnds(), y = MAILROWS[m.side], o = DOORS[m.todo[0]]; Object.assign(m, {s: 0, leg: '', way: route([[x, y], [o ? o.way(y - NARROW) : m.d > 0 ? hi + 34 : lo - 34, y]])});
 };
 afoot(t => {
-  const m = MAIL, r = MAILRUN, dt = clamp(t - m.last, 0, .2), [lo, hi] = streetEnds(); m.last = t;
+  const m = MAIL, r = MAILRUN, dt = tick(m, t), [lo, hi] = streetEnds();
   if (r.kind === 'foot' && playing(r, t)) {           // everybody after him. They come from the end of the street that is nearer, and he takes the other one
     const a = t - r.at, s = Math.max(0, a - 2) * 66, him = strides(r.way, s), row = MAILROWS[r.side], runs = a > 2, tall = POSTIES[r.side].h;
     return [{...him, d: runs ? him.d : -r.d, p: runs ? pose(FLEEING[r.side], footing(s / stride(tall) / 1.5), person) : pose(POSTIES[r.side], -1, person), hop: runs ? 0 : Math.abs(Math.sin(a * 9)) * 2, name: 'mailman', tall, then(X, Y, d) { if (runs) letters_(X, Y - 14, d); }},
@@ -40,7 +40,7 @@ afoot(t => {
   const stands = t - m.talks < 3 || inLine('mailman'), drops = t - m.drops < 1.8, o = POSTIES[m.side]; let step = 0;
   if (!stands && !drops) {
     const {x, y} = mailSpot(), busy = m.todo.length && mailBusy(m.todo[0]); if (busy && !m.leg) { m.todo.shift(); mailOn(x); } else if (busy && m.leg === 'up') m.leg = 'down';   // somebody else is there: another time
-    const how = m.leg ? '' : m.side ? SCENE.mind(t, x, m.d, 20) : pushedAt(x, y, m.d, 30) ? 'wait' : ''; step = how === 'wait' ? 0 : dt * (how ? 36 : 15); m.s += m.leg === 'down' ? -step : step;
+    const how = m.leg ? '' : heeds(t, x, y, m.d, m.side ? 20 : 30); step = how === 'wait' ? 0 : dt * (how ? 36 : 15); m.s += m.leg === 'down' ? -step : step;
     if (m.leg === 'down' && m.s <= 0) { const at = m.way.at(0).x; m.todo.shift(); mailOn(at); }
     else if (m.leg !== 'down' && m.s >= m.way.long) {
       const door = DOORS[m.todo[0]]; if (!door) { Object.assign(m, {on: false, way: null, next: t + rnd(45, 110)}); return []; }

@@ -2,11 +2,11 @@
 const KRAKEN = act(14.5), GLOWWORM = pack([130, 255, 220]);
 const armsUp = a => { const k = clamp((a - 1) / 1.5), over = k < 1 ? 1 - (1 - k) ** 3 * Math.cos(k * 5) : 1; return over * (1 - smooth(8.6, 11.8, a)); }, headUp = a => smooth(2.3, 4, a) * (1 - smooth(8.6, 11.4, a)), squeeze = a => during(a - 3.6, 5.2, .8, .9);
 // its skin, in four lights one after the other: 6 the usual, 10 on the bright side, 3 and 2 around the eyes. After dark it keeps some of its colour
-const skins = () => [6, 10, 3, 2].flatMap(lit => Array.from({length: 8}, (_, q) => { const i = 1 + K.PLUM * 8 + q; return NIGHT.level ? blend(FLUT[i], DAY.folk[i], lit * NIGHT.level | 0) : FLUT[i]; })); let SKINS = [];
+const skins = () => [6, 10, 3, 2].flatMap(lit => [...litInks('folk', lit * NIGHT.level).slice(dye(K.PLUM), dye(K.PLUM, 8))]); let SKINS = [];
 // one arm: a curve from the water up, thinner and thinner, round like a hose. The card follows the curve for every dot, and whatever is nearer the tip lies on top
-// K: how long, how it bends, how tightly the tip curls in, and where it is in its swaying. C: how thick, and how far it sways. c2: where it begins, above the bottom of the box, which is the surface; to which side it leans; whether the suckers glow
+// K: how long, how it bends, how tightly the tip curls in, and where it is in its swaying. K2: how thick, how far it sways, where it begins, above the bottom of the box, which is the surface, and to which side it leans (1 or -1)
 const ALONGARM = (each) => `
-  float thick_ = float(HOW.x & 65535u) / 256., sway = float(HOW.x >> 16) / 256., side = (HOW.w >> 24 & 1u) == 1u ? 1. : -1., surface = float(BIG.y - 1); bool night = (HOW.w >> 25 & 1u) == 1u; vec2 at = vec2(AT), p = vec2(float(BIG.x / 2), surface - float(int(HOW.w & 65535u) - 32768) / 64.);
+  float thick_ = K2.x, sway = K2.y, side = K2.w, surface = float(BIG.y - 1); vec2 at = vec2(AT), p = vec2(float(BIG.x / 2), surface - K2.z);
   for (int n = 0; n < 100; n++) { float s = float(n) * .7, q = s / K.x; if (q >= 1.) break; float r = max(.8, thick_ * (1. - q * .86)), way = -1.5708 + side * (K.y * q + K.z * q * q * q * q) + sin(K.w + q * 3.4) * sway * q; p += vec2(cos(way), sin(way)) * .7; if (p.y > surface + r && q > .1) break;
     bool sucker = p.y < surface - 1. && r > 1.3 && int(s / 3.5) != int(floor((s - .7) / 3.5)); vec2 on = p + vec2(sin(way), -cos(way)) * side * r * .75, d = at - floor(p), e = at - floor(on); ${each} }`,
   ARM = brush(`int v = -1; ${ALONGARM(`
@@ -16,7 +16,7 @@ const ALONGARM = (each) => `
 // bend: how it curves as it goes, curl: how tightly the tip rolls in, side: which way
 function arm(x, y, long, thick, side, bend, curl, sway, t, lag, out = 1) {   // out: how much of it is out of the water. The stump sinks as well, and nothing shows below the surface
   if (out <= .001) return; const surface = y + 1, night = NIGHT.level > .4, reach = Math.ceil(long + thick + 3), begins = -1 - (1 - smooth(0, .45, out)) * (thick * 2 + 3);   // suckers down the inside; after dark they glow
-  for (const draw of night ? [ARM, SUCKERLIGHT] : [ARM]) draw(x - reach, surface - reach, reach * 2 + 1, reach + 1, {row: SKINS, c: (thick * 256 | 0) | (sway * 256 | 0) << 16, k: [long, bend, curl, (t * 2.1 + lag) % TURN], c2: Math.round(-begins * 64) + 32768 | (side > 0) << 24 | night << 25});
+  for (const draw of night ? [ARM, SUCKERLIGHT] : [ARM]) draw(x - reach, surface - reach, reach * 2 + 1, reach + 1, {row: SKINS, k2: [thick, sway, -begins, side > 0 ? 1 : -1], k: [long, bend, curl, (t * 2.1 + lag) % TURN]});
   speckle(x - thick - 3, surface, thick * 2 + 7, ink(WHITE, 7), {gaps: Array(2).fill(.35 + .6 * (1 - Math.min(1, out * 2.5))), l: [14, 14], seed: lag * 9 | 0, tick: t * 6 | 0, zig: true});   // foam where it breaks the water
 }
 const kraken = (t, L, wtop) => [freighterX(t, L), wtop + 8];
@@ -33,7 +33,7 @@ function krakenBehind(t, L, wtop) {
   if (head > .001) {                                  // the head, broad and domed, with two unblinking eyes. Well, nearly unblinking
     const cy = y + 24 - head * 50 + Math.sin(t * 1.7) * 1.2, rx = 18, ry = 21; HEAD(X - rx - 1, cy - ry, rx * 2 + 3, 65, {row: SKINS, k: [y + 2 - cy + ry, 0, 0, 0]});
     // the eyes are gone before the hull stops hiding them, so they never show under the boat
-    const wink = t % 3.7 < .16 ? .15 : 1, look = Math.sin(t * .9) * 1.4; for (const s of [-1, 1]) { const ex = X + s * 8.5, ey = Math.round(cy + 1); if ((NIGHT.level || head > .6) && ey < y - 20) halo(ex, ey, 10, 8, pack([255, 214, 90]), (3 + 6 * NIGHT.level) * head); EYE(ex - 5, ey - 5, 11, 10, {row: [...SKINS.slice(0, 32), ...DAY.folk.slice(1 + K.GOLD * 8, 9 + K.GOLD * 8), DAY.folk[1 + K.INK * 8]], k: [s, wink, look, y - 14 - ey]}); }   // scowling
+    const wink = t % 3.7 < .16 ? .15 : 1, look = Math.sin(t * .9) * 1.4; for (const s of [-1, 1]) { const ex = X + s * 8.5, ey = Math.round(cy + 1); if ((NIGHT.level || head > .6) && ey < y - 20) halo(ex, ey, 10, 8, pack([255, 214, 90]), (3 + 6 * NIGHT.level) * head); EYE(ex - 5, ey - 5, 11, 10, {row: [...SKINS.slice(0, 32), ...DAY.folk.slice(dye(K.GOLD), dye(K.GOLD, 8)), DAY.folk[dye(K.INK)]], k: [s, wink, look, y - 14 - ey]}); }   // scowling
     zone('kraken', X - rx, cy - ry, X + rx, Math.min(y - 18, cy + 10));
   }
 }

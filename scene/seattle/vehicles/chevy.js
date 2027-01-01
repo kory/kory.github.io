@@ -23,8 +23,8 @@ const GARAGE = {door: 0, out: 0, t: 0}, towards = (v, to, step) => v < to ? Math
 let GARAGEHOLE = null; const INSIDE = brush(`           // the door sliding up; behind it the car, and a bare bulb over the workbench
   int was = sprite(AT); if (was == 0) discard; int up = int(K.x), y = AT.y; if (y < 17 - up) { int v = sprite(ivec2(AT.x, y + up)); solid(ink(v > 0 && y + up < 17 ? v : was), 0); return; }
   int row = y - 3 + int(K.y), v = K.z > 0. && row >= 0 && row < 14 ? sprite(ivec2(AT.x, 17 + row)) : 0; if (v > 0) { solid(ink(v), 0); return; }
-  float bulb = length(vec2(AT.x - 9, y)); if (bulb < 1.2) { solid(ink(${1 + LAMP * 8 + 7}), 0); return; }
-  solid(mix(ink(${1 + WOOD * 8} + (y > 14 ? 1 : clamp(int(floor(4.9 - float(y) * .2 - abs(float(AT.x) - 9.) * .16)), 1, 7))), C, max(0., floor(6. - bulb * .7)) / 16.), 0);`),
+  float bulb = length(vec2(AT.x - 9, y)); if (bulb < 1.2) { solid(ink(${dye(LAMP, 7)}), 0); return; }
+  solid(mix(ink(${dye(WOOD)} + (y > 14 ? 1 : clamp(int(floor(4.9 - float(y) * .2 - abs(float(AT.x) - 9.) * .16)), 1, 7))), C, max(0., floor(6. - bulb * .7)) / 16.), 0);`),
   HEADCONE = brush(`vec2 p = vec2(AT) - vec2(9, 4); float l = (1. - length(vec2(p.x / (5. + p.y * .25), p.y / (p.y < 0. ? 4. : 16.)))) * K.x; shine(C, l);`);
 function chevyGarage(t, L) {
   spotAt('garage', L, 277, 224, 297, 242); since(shutter, t); const g = GARAGE, a = t - shutter.at, dt = clamp(t - g.t, 0, .2); g.t = t; g.door = towards(g.door, shutter.open || g.out > 0 ? 1 : 0, dt / 1.1); g.out = towards(g.out, shutter.open && !playing(SAWING, t) && !playing(STANDOFF, t) && a > 1.9 && a < shutter.secs - 1.9 ? 1 : 0, dt / 1.6);
@@ -35,7 +35,7 @@ function chevyGarage(t, L) {
   const e = smooth(0, 1, g.out), wide = Math.round(lerp(18, 31, e)), k = wide / 31, cx0 = Math.round(lerp(287, 279, e)) - L, foot = Math.round(lerp(241, 248, e)) + oy;
   if (g.out) {                                       // rolling out towards us, and a little bigger all the way
     shade(cx0, foot, wide * .55, 3); lamp(cx0, foot - 12, 48, .9 * e, foot + 3); const hop = g.out < 1 && t * 9 & 1 && e > .1 ? 1 : 0;
-    spun(BELAIR, cx0, foot - hop, 0, k, k, NIGHT.level ? LUT.map((c, v) => c && v - 1 >> 3 !== LAMP ? blend(c, DAY.things[v], 5 * NIGHT.level | 0) : c) : LUT);
+    spun(BELAIR, cx0, foot - hop, 0, k, k, litInks('things', 5 * NIGHT.level));
     zone('garage', cx0 - wide / 2, foot - 21 * k, cx0 + wide / 2, foot);
   }
   if (on) light(cx0, foot - 4, 50, HEADLIGHT, NIGHT.level, foot - 4);   // from its lamps, so not on itself

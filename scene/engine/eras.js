@@ -19,7 +19,7 @@ function timeNow(t) {
         o.size = Math.max(o.size, o.dist[i] = Math.hypot(x - x0, y - y0) + noise(x * .035, y * .035) * 70);
       }
     }
-    if (o.sheet) forget({ layers: [o.sheet] });
+    if (o.sheet) forget(o.sheet);
     o.sheet = texture('number', W, H, o.dist);
   }
   o.r = ((a - (o.mode === 1 ? begins : ends)) / SWEEP) ** 1.15 * (o.size + RING);
@@ -34,12 +34,14 @@ function ages(t, today, past) {
   const mode = timeNow(t);
   if (!mode) return today && today();
   if (mode === 2) return past && past();
-  const was = veil, spot = (x, y) => pastness(clamp(Math.round(y), 0, H - 1) * W + clamp(Math.round(x), 0, W - 1));
-  veil = { side: 1, share: (x, y) => 1 - spot(x, y) }; // which dots that is, the card works out for itself (gpu.js)
-  if (today) today();
-  veil = { side: 2, share: spot };
-  if (past) past();
-  veil = was;
+  const spot = (x, y) => pastness(clamp(Math.round(y), 0, H - 1) * W + clamp(Math.round(x), 0, W - 1));
+  const share = (side, draw, share) =>
+    draw && forNow(() => {
+      veil = { side, share }; // which dots that is, the card works out for itself (gpu.js)
+      draw();
+    });
+  share(1, today, (x, y) => 1 - spot(x, y));
+  share(2, past, spot);
 }
 // for whatever can only be one or the other
 const olden = (t) => {

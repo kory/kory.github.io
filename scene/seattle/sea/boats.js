@@ -16,7 +16,7 @@ function ferryToday(t, L, wtop) {
   const [x, d] = shuttle(t, 412, -1, .63), X = x - L, y = wtop + 13 + bobbing(t); if (!onScreen(X, 40, 64)) return; zoneAt('ferry', X, y, 29, 18, 2); cast(FERRYBOAT, X, y, 1);
   speckle(X - d * 28, y, 22, ink(FERRY, 6), {gaps: [.4, .4], l: [8, 2], tick: t * 3 | 0, zig: true, back: d > 0}); speckle(X - 27, y + 1, 54, ink(FERRY, 7), {gaps: [.55, .55], seed: 13, tick: t * 2 | 0});
   const n = NIGHT.lamps; if (n) {                    // the car deck, lit from end to end, and its light on the white hull and the water
-    stain(HULLSHINE, X, y, blend(DAY.folk[1 + K.SNOW * 8 + 6], WARMTH, 5), n, false); stain(DECKSHINE, X, y, WARMTH, n, false);
+    stain(HULLSHINE, X, y, blend(DAY.folk[dye(K.SNOW, 6)], WARMTH, 5), n, false); stain(DECKSHINE, X, y, WARMTH, n, false);
     for (let j = 2; j < 9; j++) speckle(X - 25 + Math.round(Math.sin(t * 2 + j) * 1.4), y + j, 50, WARMTH, {gaps: [.78, .78], l: [(9 - j) * n, (9 - j) * n], seed: j * 7, tick: t * 3 | 0});
   }
   shipLights(t, X, y, 2, turned(FERRYLIGHTS, d));
@@ -52,7 +52,7 @@ const LOOSE = [4, 2, 8, 1, 6, 5], TOPS = [], freighterArt = sheet(98, 28, 48, 22
 const BRIDGESHINE = drawing(8, 10, 32, 15, p => { for (let v = -14; v < -6; v += 2) for (let u = -31; u < -25; u += 2) if (cell(u + 60, 50 - v) > .3) p.d[p.index(u, v)] = 15; });   // somebody is up
 const OVERBOARD = [];                                 // {i: which of LOOSE, at: when it was knocked off, way: to which side}. Once she is out of sight, she is loaded again
 const freighterX = (t, L) => (t * .36 + 413) % 1110 - 340 - L;
-const HEELING = shader(`uniform sampler2D PICTURE; uniform vec4 SHIP; void main() { int by = int(nearest((float(P.x) - SHIP.x - SHIP.y) / SHIP.y * SHIP.z)), from = P.y - by; if (by == 0 || from < AREA_.y || from >= AREA_.w) discard; paint(texelFetch(PICTURE, ivec2(P.x, from), 0).rgb, 1.); }`.replace('void main', 'uniform ivec4 AREA_; void main'));
+const HEELING = shader(`uniform sampler2D PICTURE; uniform vec4 SHIP; uniform ivec4 AREA_; void main() { int by = int(nearest((float(P.x) - SHIP.x - SHIP.y) / SHIP.y * SHIP.z)), from = P.y - by; if (by == 0 || from < AREA_.y || from >= AREA_.w) discard; retouch(texelFetch(PICTURE, ivec2(P.x, from), 0).rgb); }`);
 function heel(X, y, list, half, up) {                // a ship heeling over, one column at a time. half: half her length, up: her height
   if (!list) return; const x0 = dotAt(X) - half, y0 = dotAt(y) - up, box = [x0, y0, x0 + half * 2 + 1, y0 + up + 6]; wash(HEELING, {SHIP: [x0, half, list, 0], AREA_: box}, box);
 }

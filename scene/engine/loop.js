@@ -153,7 +153,14 @@ cv.addEventListener('click', (e) => {
     }, 1800);
   }
 });
+cv.addEventListener('pointerleave', () => {
+  MOUSE.on = false;
+});
 cv.addEventListener('pointermove', (e) => {
+  if (ready && e.pointerType === 'mouse') { // leaves thin out a little around it (inview.js)
+    const [x, y] = spotOf(e);
+    Object.assign(MOUSE, { x, y, on: true });
+  }
   if (ready) cv.style.cursor = askedAt(...spotOf(e)) || findZone(...spotOf(e), {}) ? 'pointer' : ''; // a good guess: looking at the picture itself makes everything wait, so only a click does that
 });
 addEventListener('pointermove', (e) => {
@@ -185,7 +192,6 @@ if (WEATHER.rain) cv.parentNode.classList.add('grey'); // it was raining before 
 // what the very first frame is painted with, all at once: the browser builds them side by side while the pictures are being unpacked
 if (gl) {
   buildFirst([
-    STROKES,
     GROUND,
     LAYERED,
     TREE,
@@ -204,15 +210,19 @@ Promise.all(Object.entries(SCENE.pictures).map(async ([name, src]) => [name, awa
     cv.parentNode.classList.add('plain');
     return;
   }
-  if (!DEV || window.SCENE_AT === undefined) await builtFirst((q) => loadedSoFar(.65 + .3 * q)); // whoever takes a picture (scene/look.sh) doesn't wait for us
-  ready = true;
   resize();
   SCENE.resized();
+  const live = !DEV || window.SCENE_AT === undefined; // whoever takes a picture (scene/look.sh) doesn't wait for us
+  if (live) rehearse();
+  buildFirst([STROKES[0]]); // only now it is known what the first picture needs
+  if (live) await builtFirst((q) => loadedSoFar(.65 + .3 * q));
+  ready = true;
   if (DEV && devTools()) return;
   render(clock);
   loadedSoFar(1);
   cv.classList.add('ready');
   hint(!swiped && stroll(0));
   start();
-  setTimeout(buildRest, 300);
+  usable(STROKES[1]); // it begins with what gags are painted with
+  setTimeout(buildRest, 60);
 });

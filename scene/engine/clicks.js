@@ -2,13 +2,20 @@
 // clicking. Every frame notes where things are; a click finds the topmost one
 let ZONES = [], DRAWN = [], sayings = [], bits = [];
 const poked = {},
-  zone = (name, x0, y0, x1, y1, inks) =>
-    ZONES.push(mirror ? { name, x0: mirror - x1, y0, x1: mirror - x0, y1, inks } : { name, x0, y0, x1, y1, inks }),
+  zone = (name, x0, y0, x1, y1) =>
+    ZONES.push(mirror ? { name, x0: mirror - x1, y0, x1: mirror - x0, y1 } : { name, x0, y0, x1, y1 }),
   ago = (name) => clock - (poked[name] ?? -99);
 const zoneAt = (name, x, y, wide, up, down) => zone(name, x - wide, y - up, x + wide, y + down); // around somebody's feet
+// or without saying where: whatever is drawn in there can be clicked by that name, as large as it turns out to be. If an area is given by hand in there as well (zone, zoneAt), then that is the one
+const named = (name, draw) => {
+  const before = ZONES.length, it = measured(() => playsPart(null, name, draw));
+  if (it && !ZONES.some((z, i) => i >= before && z.name === name)) {
+    ZONES.push({ name, x0: it[0], y0: it[1], x1: it[2], y1: it[3] });
+  }
+};
 const zoneOf = (name) => ZONES.find((z) => z.name === name), middle = (z) => z.head ?? (z.x0 + z.x1) / 2; // head: where whoever it is has their head, if that isn't in the middle
-const spotAt = (name, off, x0, y0, x1, y1, inks) => zone(name, x0 - off, y0 + oy, x1 - off, y1 + oy, inks);
-// Leaves and blossoms (zones with inks) never get in the way: whoever is behind them comes first. A near miss counts too
+const spotAt = (name, off, x0, y0, x1, y1) => zone(name, x0 - off, y0 + oy, x1 - off, y1 + oy);
+// Leaves and blossoms (a zone with a tree) never get in the way: whoever is behind them comes first. A near miss counts too
 // First of all whatever is really there: the last thing that was drawn on this very dot (DRAWN), unless the depth map says that something nearer has covered it since. Leaves don't count. Its zone is the one with about the same outline
 // the part of the sheet that isn't empty
 const drawnOn = ({ p, left, top, flip }, u, v) => {
@@ -44,14 +51,14 @@ const alike = (a, b) => {
 function visibleAt(x, y, deep, fits, hidden) {
   x |= 0;
   y |= 0;
-  const leaves = ZONES.some((z) => z.inks && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1);
+  const leaves = TREES.some((T) => T.deep === deep && !T.solid);
   for (let i = DRAWN.length - 1; i >= 0; i--) {
     if (!drawnOn(DRAWN[i], x, y)) continue;
     if (!leaves && deep !== undefined && DRAWN[i].deep !== deep) return null;
     const box = boxOf(DRAWN[i]);
     let best = null, most = .3;
     for (const z of ZONES) {
-      if (z.inks || hidden(z)) continue; // the dot is part of this drawing, so it needn't be inside the zone as well: a car may be taller than that
+      if (z.tree || hidden(z)) continue; // the dot is part of this drawing, so it needn't be inside the zone as well: a car may be taller than that
       const k = alike(box, z);
       if (k >= most) {
         most = k;
@@ -61,7 +68,7 @@ function visibleAt(x, y, deep, fits, hidden) {
     // somebody who is part of a bigger drawing, with a zone but no drawing of their own, goes before it
     const inside = best &&
       ZONES.findLast((z, n) =>
-        !z.inks && n > ZONES.indexOf(best) && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1 && z.x0 >= box.x0 - 2 &&
+        !z.tree && n > ZONES.indexOf(best) && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1 && z.x0 >= box.x0 - 2 &&
         z.x1 <= box.x1 + 2 && z.y0 >= box.y0 - 4 && fits(z) && !DRAWN.some((o) => o !== DRAWN[i] && alike(boxOf(o), z) > .3)
       );
     return inside || best;
@@ -75,18 +82,19 @@ const askedAt = (x, y) => {
   );
   return b && zoneOf(b.name);
 };
-function findZone(x, y, { deep, paints } = whatIsAt(x, y)) { // what is there, if somebody has already looked
+function findZone(x, y, { deep, around } = whatIsAt(x, y)) { // what is there, if somebody has already looked
   const over = (z, miss) => x >= z.x0 - miss && x <= z.x1 + miss && y >= z.y0 - miss && y <= z.y1 + miss,
     top = (test) => {
       for (let i = ZONES.length - 1; i >= 0; i--) if (test(ZONES[i])) return ZONES[i];
       return null;
     };
-  const painted = (z) => !paints || paints.filter((v) => z.inks[v]).length > 1;
+  const leafy = (z) => !around || around.filter((d) => d === z.deep).length > 1; // it does belong to that tree, or is just beside one of its leaves
   const hidden = (z) =>
     z.behind !== undefined &&
     [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => SHEETS[0].at(x + a + z.behind | 0, y + b - oy | 0)); // behind a house or a tree. A wire or a pole is too thin to count
-  return visibleAt(x, y, deep, (z) => over(z, 3) && !hidden(z), hidden) || top((z) => !z.inks && over(z, 0) && !hidden(z)) ||
-    top((z) => z.inks && over(z, 0) && painted(z)) || top((z) => !z.inks && over(z, 3) && !hidden(z));
+  return deep !== undefined && top((z) => z.deep === deep && (!z.tree || z.tree.solid) && over(z, 0)) || // it says itself how near it is, and that is what the picture shows here
+    visibleAt(x, y, deep, (z) => over(z, 3) && !hidden(z), hidden) || top((z) => !z.tree && over(z, 0) && !hidden(z)) ||
+    top((z) => z.tree && over(z, 0) && leafy(z)) || top((z) => !z.tree && over(z, 3) && !hidden(z));
 }
 // what happens when you click it: by its own name first (car6), then by its kind (car). Each gets n (name), i (its number), z (area), cx, cy (its middle), x, y (the click)
 // Every file brings its own: clicks({name: what to do, ...})
@@ -105,7 +113,7 @@ const TAP = matchMedia('(pointer: coarse)').matches ? 'TAP' : 'CLICK',
 // The glinting is there on every visit, until the first click of that visit (touched). The words are only for whoever has never clicked anything
 let tellAt = .3, glintAt = .5, touched = false;
 const invite = () => {
-  const near = ZONES.filter((z) => !z.inks && z.x0 > 12 && z.x1 < W - 12 && z.y1 < H - 4 && !SCENE.shy.test(z.name)),
+  const near = ZONES.filter((z) => !z.tree && z.x0 > 12 && z.x1 < W - 12 && z.y1 < H - 4 && !SCENE.shy.test(z.name)),
     who = somebody();
   if (GAGBOOK.hints && !triedIt() && clock > tellAt && who) {
     idly(`PSST! ${TAP} ON ANYTHING!`, who, true);
@@ -180,9 +188,10 @@ const chatter = () => {
   SCENE.thinks(z.name);
   chatAt = clock + rnd(12, 18);
 };
+let clickedRow = null; // while a click is being answered: the row on which that stands which has been clicked
 function poke(x, y) {
   touched = true;
-  const asked = askedAt(x, y), z = asked || findZone(x, y);
+  const asked = askedAt(x, y), there = whatIsAt(x, y), z = asked || findZone(x, y, there);
   if (asked) [x, y] = [middle(z), (z.y0 + z.y1) / 2];
   if (!z) {
     if (SCENE.missed(x, y)) hasTried();
@@ -195,7 +204,9 @@ function poke(x, y) {
   if (kind !== n) presses[kind] = (presses[kind] || 0) + 1;
   nudgeAt = Math.max(nudgeAt, clock + 7);
   if (DEV) STAGE.reacting = does && !does.gag ? n : null;
+  clickedRow = Math.max(z.y1, !asked && there.deep > CLOUDY ? rowOf(there.deep) : 0);
   if (does) does({ n, i, z, cx: middle(z), cy: (z.y0 + z.y1) / 2, x, y });
+  clickedRow = null;
   if (DEV) STAGE.reacting = null;
   if (does) hasTried();
 }

@@ -6,7 +6,7 @@ function measure(T) {                                // where the needles are: t
   T.top = T.rows[0][0]; for (T.tip = cx - 14; !isFir(T.tip, T.top) && T.tip < cx + 14;) T.tip++;
   T.rows = T.rows.filter(([y, , , n], i) => y < T.top + 74 && (i < 12 || n > 5)); T.foot = T.rows[T.rows.length - 1][0]; T.bulbs = [];
   for (let row = 0; row * 7 + T.top + 7 < T.foot; row++) for (let x = cx - side; x <= cx + side; x += 3) { const u = (x - cx) / side, y = Math.round(T.top + 7 + row * 7 + u * 3 + (1 - u * u) * 3); if (isFir(x, y) && isFir(x, y + 1)) T.bulbs.push({x, y, row, when: (T.foot - y + (row & 1 ? u : -u) * 3) / (T.foot - T.top), hue: (x + 90) / 3 + row * 2}); }
-  const built = (x, y) => [ROOF, TRIM].includes(mid.at(x, y) - 1 >> 3), roof = x => { for (let y = 165; y < 250; y++) if (built(x, y) && [2, 4, 6, 8].every(j => built(x, y + j))) return y; return 0; }; T.roof = roof; return T;
+  const built = (x, y) => [ROOF, TRIM].includes(madeOf(mid.at(x, y))), roof = x => { for (let y = 165; y < 250; y++) if (built(x, y) && [2, 4, 6, 8].every(j => built(x, y + j))) return y; return 0; }; T.roof = roof; return T;
 }
 const BULBS = packed([255, 84, 78], [255, 206, 84], [96, 226, 120], [110, 180, 255], [255, 136, 208]), TOPSTAR = pack([255, 236, 150]);
 // lights: how far up they have been wound (0 to 1). dense: 1 every other bulb, 2 all of them. They breathe slowly, one colour after another
@@ -66,7 +66,7 @@ SPECIALS.owls = {stay: 19, start() {
   play([...BALLOT.map((what, i) => ['owl' + i, what, 1.6 + i * 2]), ['kory', 'IT IS A RANDOM FOREST. BROCCOLI WINS.', 11.8], ['owl4', 'WHO?', 15]]);
 }, draw(T, L, t, a) {
   const {rows, top, foot} = measure(T); PERCHES.forEach(([u, v], i) => { const up = during(a - .7 - i * 2, 17.4 - i * 1.8, .35, .4); if (up <= 0) return; const y = Math.round(lerp(top, foot, v)), row = rows.find(r => r[0] >= y) || rows[0], x = Math.round((row[1] + row[2]) / 2 + u * (row[2] - row[1]) / 2) - L, Y = y + oy, p = owl(t * .9 + i * 1.7 | 0 ? (t + i * 1.7) % 3.1 < .15 ? 2 : (t * .5 + i * .37) % 1 < .3 ? 1 : 0 : 0);
-    tucked(p, x, Y + Math.round((1 - up) * 14), Y + 1, NIGHT.level ? OWLISH ||= FLUT.map((c, v) => v - 1 >> 3 === K.GOLD ? DAY.folk[v] : c) : FLUT); for (const k of [0, 1]) fill(x - 5 + k, x + 6, Y + 1 + k, Y + 2 + k, ink(FIR, 3 + k));   // out of the needles
+    tucked(p, x, Y + Math.round((1 - up) * 14), Y + 1, NIGHT.level ? OWLISH ||= FLUT.map((c, v) => madeOf(v) === K.GOLD ? DAY.folk[v] : c) : FLUT); for (const k of [0, 1]) fill(x - 5 + k, x + 6, Y + 1 + k, Y + 2 + k, ink(FIR, 3 + k));   // out of the needles
     zoneAt('owl' + i, x, Y, 5, 14, 1); });
 }};
 

@@ -10,10 +10,16 @@ const antique = (c, L, i) => { const x = c.x + (c.w - 48) / 2 - L; facing(c.turn
 // nobody gets run over: from the moment it is asked, people wait on either side of the driveway, whoever is in the way hurries on, and the car waits until they are gone
 const DRIVEWAY_MOUTH = [HOME.x - 36, HOME.x + 66], IN_THE_WAY = {at: -99}, keepClear = t => JUMP.asked || playing(JUMP, t) && t - JUMP.at < 4.2;
 // for somebody walking at x, facing d, with something up to `ahead` dots in front of them: 'wait', 'hurry', or nothing
-function mindTheCar(t, x, d, ahead) {
-  if (!keepClear(t)) return ''; const [a, b] = DRIVEWAY_MOUTH, nose = x + d * ahead, edge = d > 0 ? nose - a : b - nose; if (edge > -2 && edge < 16) return 'wait'; if (x + ahead > a && x - ahead < b) { IN_THE_WAY.at = t; return 'hurry'; } return '';
+function mindTheCar(t, x, d, ahead, y = H) {
+  if (!keepClear(t) || y < 340) return ''; const [a, b] = DRIVEWAY_MOUTH, nose = x + d * ahead, edge = d > 0 ? nose - a : b - nose; if (edge > -2 && edge < 16) return 'wait'; if (x + ahead > a && x - ahead < b) { IN_THE_WAY.at = t; return 'hurry'; } return '';
 }
 const driven = t => playing(JUMP, t) && t - JUMP.at > 1 && t - JUMP.at < LANDED;   // not in the driveway just now
+// a line is many spots, close enough together to melt into one: each gives its share. Keep them within a quarter of their reach of each other
+const trail = (spots, reach, colour) =>
+  spots.forEach(([x, y, strong, row], i) => {
+    const [u, v] = spots[i ? i - 1 : Math.min(1, spots.length - 1)];
+    light(x, y, reach, colour, strong * Math.min(1, Math.hypot(x - u, y - v) / reach * 1.25), row);
+  });
 // where it is on its way: x and y on the ground of our garden, how big, which way it points; nothing while it is between two times
 const ALOFT = 150, KERBSIDE = 104, TAKEOFFS = [{from: 6.9, to: LEAPS, lift: .3}, {from: 22.2, to: 24.7, x: KERBSIDE, lift: .1}], THEN = 12.6, PARKS = 15, TURNS = 20.8, REVERSED = 4.3, STREETSIDE = HOME.x + 42.6;
 // the past spreads from where it vanished, and so does the present when it leaves again
@@ -49,7 +55,7 @@ function dayTraffic(t, L) {                          // the traffic of the day. 
   if (!playing(JUMP, t)) return; const a = t - JUMP.at; if (a > LEAPS) ages(t, null, () => { for (const [i, start] of [10.6, 14.4, 18.6].entries()) { const X = JUMP.edge + W + 90 - (a - start + 1.1) * 62 - L; if (onScreen(X, 120)) driveBy('horseless' + (8 + i), 28)(horseless, X, 317 + oy, Math.sin(t * 17) > .3 ? 1 : 0, L); } });
 }
 onto('road', dayTraffic); onto('kerb', departure, -2);
-const rowOf = ({y, k, air}) => air ? oy + lerp(Math.max(338, y), 216, clamp(air * 1.05)) : y + oy + 2;   // the ground below it: over the street at first, and further and further away as it climbs
+const jumpRow = ({y, k, air}) => air ? oy + lerp(Math.max(338, y), 216, clamp(air * 1.05)) : y + oy + 2;   // the ground below it: over the street at first, and further and further away as it climbs
 // a short piece of a line of fire. K: how high the line is on the left and on the right, how big the flames are, and the time
 const BURNING = brush(`
   float wide = float(BIG.x), steep = abs(K.y - K.x) / wide, up = mix(K.x, K.y, (float(AT.x) + .5) / wide) + steep / 2. - float(AT.y), over = up - steep, tall = K.z * (2. + 5. * noise(float(P.x) * .35, K.w)); if (up < 0. || over >= max(1., tall)) discard;
@@ -60,14 +66,14 @@ function flight(t, L, street) {                      // street: only what is on 
     const q = i / 150; if (q > fired) break; const l = Math.min(1, 1.5 - (a - run.from - q * long) / 2.2), at = takeOff(run, q, L), low = at.y > 337, here = [at.x - L - 22 * at.k, at.y + oy - at.air * 3]; if (last && l > 0 && low === !!street) for (const v of [-1, 1]) {
       const [[x0, y0], [x1, y1]] = last[0] < here[0] ? [last, here] : [here, last], size = l * at.k, top = Math.min(y0, y1) - Math.ceil(size * 7) - 1; BURNING(x0, top + v * 2.2 * at.k, Math.max(1, Math.ceil(x1 - x0)), Math.abs(y1 - y0) + size * 7 + 3 | 0, {row: FIRE, l: Math.min(16, l * 22), k: [y0 - top, y1 - top, size, t * 6 + v * 7]}); } last = here; }
     // and its light: the same line again, from the oldest flames that still burn to the wheels of the car
-    if (street) continue; const head = Math.min(1, fired), tail = clamp((a - run.from - 3.3) / long); if (tail < 1) trail(Array.from({length: 13}, (_, i) => { const q = lerp(tail, head, i / 12), at = takeOff(run, q, L); return [at.x - L - 22 * at.k, at.y + oy - at.air * 3, clamp((1.5 - (a - run.from - q * long) / 2.2)) * smooth(0, .6, a - run.from) * 1.05 * (.96 + Math.sin(t * 6 + i) * .04), rowOf(at) + 1]; }), 150, [1, .56, .16]); }
-  if (!street) for (const run of TAKEOFFS) if (a >= run.to && a < run.to + .9) { const end = takeOff(run, 1, L), {x, y, k} = end; light(x - L, y + oy - 8 * k, 110, FLUX, 1.1 * (1 - smooth(run.to, run.to + .9, a)), rowOf(end)); }   // what is left of it fades: nothing here goes out from one frame to the next
+    if (street) continue; const head = Math.min(1, fired), tail = clamp((a - run.from - 3.3) / long); if (tail < 1) trail(Array.from({length: 13}, (_, i) => { const q = lerp(tail, head, i / 12), at = takeOff(run, q, L); return [at.x - L - 22 * at.k, at.y + oy - at.air * 3, clamp((1.5 - (a - run.from - q * long) / 2.2)) * smooth(0, .6, a - run.from) * 1.05 * (.96 + Math.sin(t * 6 + i) * .04), jumpRow(at) + 1]; }), 150, [1, .56, .16]); }
+  if (!street) for (const run of TAKEOFFS) if (a >= run.to && a < run.to + .9) { const end = takeOff(run, 1, L), {x, y, k} = end; light(x - L, y + oy - 8 * k, 110, FLUX, 1.1 * (1 - smooth(run.to, run.to + .9, a)), jumpRow(end)); }   // what is left of it fades: nothing here goes out from one frame to the next
   const now = onItsWay(a, L); if (!now || (now.y < 352 && now.air < .02) !== !!street) return; L = camera(now.y); const {x, y, k, yaw, pitch, air, steer} = now, X = x - L, Y = y + oy, revving = TAKEOFFS.reduce((n, {from}) => n + smooth(from - .8, from - .3, a) * (1 - smooth(from + .1, from + .7, a)), 0),
     leap = TAKEOFFS.reduce((n, {to}) => n + (a < to ? smooth(to - 1, to, a) : 0), 0) + [THEN, ARRIVES].reduce((n, at) => n + (a >= at ? 1 - smooth(at, at + .8, a) : 0), 0), gone = TAKEOFFS.find(({to}) => a > to - .06 && a < to);
-  const shiver = revving && t * 20 & 1 ? 1 : 0, how = {yaw, pitch, k, steer, tilt: lerp(.2, HOME.tilt, clamp((k - 1) / (HOME.k - 1))), lit: 1}; groundedAt(rowOf(now), () => { drawCar(x - L, y + oy - shiver, how, NIGHT.level ? FLUT : lampless(cast)); fluxGlow(X, Y, now, t); }); zoneAt('delorean', X, Y, 26 * k, 20 * k, 1);
+  const shiver = revving && t * 20 & 1 ? 1 : 0, how = {yaw, pitch, k, steer, tilt: lerp(.2, HOME.tilt, clamp((k - 1) / (HOME.k - 1))), lit: 1}; groundedAt(jumpRow(now), () => { drawCar(x - L, y + oy - shiver, how, NIGHT.level ? FLUT : lampless(cast)); fluxGlow(X, Y, now, t); }); zoneAt('delorean', X, Y, 26 * k, 20 * k, 1);
   const digs = a > 4.6 && a < 6 ? smooth(4.7, 5, a) * (1 - smooth(5.4, 6, a)) : 0; if (digs) stream(t, 12, 1.8, (q, i) => puff(X + 18 + q * 30, Y - 2 - q * 12 * cell(i, 413), 2 + q * 6, 2 + q * 4, folk(K.SNOW, 5), 8 * (1 - q) * digs));   // its wheels spin
   if (revving && a > 9) stream(t, 12, 1.8, (q, i) => puff(X - 20 - q * 30, Y - 2 - q * 12 * cell(i, 413), 2 + q * 6, 2 + q * 4, folk(K.SNOW, 5), 8 * (1 - q) * revving));
-  if (leap) { sparks(t, X, Y - 9 * k, 40 * k, 20 * k, leap); light(X, Y - 8 * k, 110, FLUX, leap * (a > THEN - .1 && a < THEN + 1 || a > ARRIVES - .1 && a < ARRIVES + 1 ? smooth(0, .4, a - (a > ARRIVES - .1 ? ARRIVES : THEN)) : 1), rowOf(now)); } if (a > ARRIVES || a > THEN && a < TURNS) steaming(t, X, Y - 16 * k); if (gone && JUMP.gone !== gone) { JUMP.gone = gone; sparkle(X, Y - 4, 26, [20, 60], [.7, 1.5]); }
+  if (leap) { sparks(t, X, Y - 9 * k, 40 * k, 20 * k, leap); light(X, Y - 8 * k, 110, FLUX, leap * (a > THEN - .1 && a < THEN + 1 || a > ARRIVES - .1 && a < ARRIVES + 1 ? smooth(0, .4, a - (a > ARRIVES - .1 ? ARRIVES : THEN)) : 1), jumpRow(now)); } if (a > ARRIVES || a > THEN && a < TURNS) steaming(t, X, Y - 16 * k); if (gone && JUMP.gone !== gone) { JUMP.gone = gone; sparkle(X, Y - 4, 26, [20, 60], [.7, 1.5]); }
 }
 const FIRE = packed([255, 240, 170], [255, 176, 60], [240, 92, 40]);
 onto('hands', flight, 3); onto('kerb', (t, L) => flight(t, L, true), -1);
@@ -76,7 +82,7 @@ const FADED = shader(`uniform sampler2D PICTURE, DIST; uniform vec2 RING;
 void main() {
   float e = 1.; if (RING.y != 2.) { e = clamp((RING.x - texelFetch(DIST, P, 0).r) / ${RING}., 0., 1.); if (RING.y != 1.) e = 1. - e; } if (e <= 0.) discard;
   vec3 c = texelFetch(PICTURE, P, 0).rgb * 255.; float l = dot(c, vec3(77, 150, 29)) / 256.; c = mix(c, vec3(min(255., l * 1.08 + 12.), l * .9 + 6., l * .66 + 2.), .8 * e); if (e < 1.) c = mix(c, vec3(255, 226, 170), e * (1. - e) * .9);
-  paint(c / 255., 1.); SAMEGLOW;
+  retouch(c / 255.);
 }`);
 const sepia = t => { if (timeNow(t)) wash(FADED, {DIST: SPREAD.sheet || RANDOM, RING: [SPREAD.r, SPREAD.mode]}); };   // brown and faded, and a soft warm shimmer along the ring
 onto('light', sepia, -2);

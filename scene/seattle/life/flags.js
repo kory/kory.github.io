@@ -2,7 +2,7 @@
 const FLAGS = [{x: 247, y: 233}, {x: 82, y: 234}];
 // both are worked out backwards, from each dot on the screen to its place on the flag, so that no stripe is ever torn. K: the time, how hard it flaps, and how much it hangs
 // Every column of the cloth rides up and down with the wave, and not only in whole dots: what is left over goes along with it (SLIDE, engine/gpu.js), so it flows
-const cloth = (m, q) => `solid(ink(${1 + m * 8} + clamp(int(floor(${q.toFixed(1)} + ripple * .7 + .5)), 0, 7)), 0);`;
+const cloth = (m, q) => `solid(ink(${dye(m)} + clamp(int(floor(${q.toFixed(1)} + ripple * .7 + .5)), 0, 7)), 0);`;
 const waves_ = (long, fast, hang, high) => `float px = float(AT.x) - 6., ripple = sin(px * ${long} - K.x * ${fast}), lift = px * ${hang} * K.z + ripple * max(0., px) * ${high} * K.y + SLIDE.y; SLIDE.y = fract(lift); int v = AT.y - 5 - int(floor(lift)), u = AT.x - 6 + int(nearest(float(v) * .45));`;
 const STARSANDSTRIPES = brush(`                      // by the book: thirteen stripes, red at the top and red at the bottom; the blue as deep as seven of them and two fifths as long as the flag; stars in staggered rows
   ${waves_('.34', '4.2', '.07', '.055')} if (v < 0 || v > 12 || u < 0 || u > 23) discard;

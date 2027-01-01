@@ -2,7 +2,7 @@
 const TEAM = [{top: K.RED, cap: K.DENIM, x: 472, y: 264}, {top: K.TEAL, cap: K.RED, x: 437, y: 262}, {top: K.GOLD, cap: K.MOSS, x: 394, y: 258}];   // batter, pitcher, fielder
 const ARMS = {ready: [[3, -9, 4, -11], [2, -9, 4, -10]], swing: [[-4, -8, -6, -8], [-3, -8, -6, -7]], through: [[-3, -10, -2, -12], [2, -10, -1, -12]], glove: [[-3, -7, -4, -6], [3, -7, 4, -5]], windup: [[3, -11, 4, -15], [-3, -7, -4, -6]], thrown: [[-4, -9, -7, -9], [3, -7, 4, -5]], reach: [[-3, -12, -4, -16], [3, -7, 4, -5]], oops: [[-4, -11, -3, -14], [4, -11, 3, -14]]};
 const BATS = {ready: [4, -11, 7, -19], swing: [-6, -8, -14, -8], through: [-1, -12, 6, -17], oops: [6, -1, 13, -1]};
-const field = (p, i, X, Y, d, L) => { place(p, X, Y, d, L); zoneAt('baseball' + i, X, Y, 6, 17, 2); };   // one of them, shadow and all
+const field = (p, i, X, Y, d, L) => { named('baseball' + i, () => place(p, X, Y, d, L)); };   // one of them, shadow and all
 const player = creature(32, 26, 16, 23, (p, i, pose, f) => {   // drawn facing left; f moves the feet
   const {top, cap} = TEAM[i], bat = !i && BATS[pose]; for (const s of [-1, 1]) { const up = f && (f === 1) === (s > 0) ? 1.6 : 0; p.tube(s * 1.4, -5, s * 1.8 - up * .6, -1 - up, 1.2, 1, K.SNOW, 4.6); p.box(s * 1.8 - 2, -1 - up, s * 1.8 + 1, -up, K.INK, 3); }
   p.tube(0, -5.4, 0, -8.6, 2.1, 2.3, top, 5); if (bat) { p.line(...bat, K.TAN, 6); p.line(lerp(bat[0], bat[2], .5), lerp(bat[1], bat[3], .5) - 1, bat[2], bat[3] - 1, K.TAN, 7); }
@@ -42,8 +42,8 @@ const MEND = 11;                                     // seconds until the window
 // K: how much of the hole is left, and how far a shine has run across it
 const SMASHED = brush(`
   if (sprite(AT) == 0) discard; vec2 p = vec2(AT) - vec2(BIG - 1) / 2.; float r = length(p), way = (r > 0. ? atan(p.y, p.x) : 0.) / TURN * 9. + 9., spoke = abs(fract(way) - .5), hole = (1.9 + cell(int(way), 184) * 2.) * K.x;
-  if (K.x > 0. && r < hole) solid(ink(${1 + DARK * 8}), 0); else if (K.x > 0. && (r < hole + .9 || spoke * r < .34 && r < 12. * K.x)) paint(ink(${1 + WHITE * 8 + 7}), .75);
-  else if (K.y > 0. && K.y < 1. && abs(p.x - p.y * .6 - mix(-12., 12., K.y)) < 1.6) paint(ink(${1 + WHITE * 8 + 7}), .7); else discard;`);
+  if (K.x > 0. && r < hole) solid(ink(${dye(DARK)}), 0); else if (K.x > 0. && (r < hole + .9 || spoke * r < .34 && r < 12. * K.x)) paint(ink(${dye(WHITE, 7)}), .75);
+  else if (K.y > 0. && K.y < 1. && abs(p.x - p.y * .6 - mix(-12., 12., K.y)) < 1.6) paint(ink(${dye(WHITE, 7)}), .7); else discard;`);
 function smashed(pane, L, a) {           // a jagged hole, and cracks running out to the frame. Then the whole thing runs backwards
   const [x0, y0, x1, y1] = pane, mx = (x0 + x1 - 1) / 2, my = (y0 + y1 - 1) / 2, k = clamp((a - MEND) / 1.4), left = 1 - smooth(.55, 1, k), gleam = (a - MEND - 1.5) / .7;
   if (k && !BROKEN.mended) { BROKEN.mended = true; if (onScreen(mx - L, 0) && !showtime()) say('RESTORED FROM CHECKPOINT.', 'window' + BROKEN.pane, 1.5); }

@@ -26,9 +26,21 @@ function devTools() {
       if (!SCENE.places.includes(place)) throw new Error(`${name} plays in '${place}', which is not one of SCENE.places`);
     }
   }
-  if (!window.SCENE_AT) return false;
-  clock = window.SCENE_AT;
+  // and nobody is drawn on a layer that the scene never draws: they would simply not be there
+  if (window.SCENE_AT) clock = window.SCENE_AT;
   render(clock);
+  const layers = [...DRAWNON],
+    lost = Object.keys(PLACES).find((name) => !layers.includes(name)),
+    { floors } = SCENE.walkable,
+    floor = floors.find((f) => !layers.includes(f.layer))?.layer;
+  if (lost) {
+    throw new Error(`onto('${lost}', ...): the scene never calls drawOnto('${lost}', t, L). It draws: ${layers.join(', ')}`);
+  }
+  if (floor) throw new Error(`walkable.floors: the scene never calls drawOnto('${floor}', t, L). It draws: ${layers.join(', ')}`);
+  if (PEDESTRIANS.length && !floors.length) {
+    throw new Error('afoot: nobody can be drawn, because setting({walkable: {floors: [...]}}) is missing. See meadow/scene.js');
+  }
+  if (!window.SCENE_AT) return false;
   const at = clock;
   const print = () => {
     let h = 2166136261;
@@ -36,6 +48,15 @@ function devTools() {
     for (let i = 0; i < buf.length; i++) h = Math.imul(h ^ buf[i], 16777619);
     return (h >>> 0).toString(36);
   };
+  // nothing may be left out because its shader isn't done yet, or no two runs would look the same
+  if (window.SCENE_TEST) {
+    for (const it of MADE) {
+      if (it.vert) {
+        it.first = true;
+        compiled(it);
+      }
+    }
+  }
   if (window.SCENE_TEST) { // sixteen quiet moments, then everything clicked at nine different times and watched for a while
     const out = [], clicked = [];
     for (const lk of [0, 2.7]) {
@@ -50,7 +71,7 @@ function devTools() {
     const kinds = new Set(),
       all = () => {
         for (const z of [...ZONES]) {
-          if (!z.inks && z.x1 > 0 && z.x0 < W) {
+          if (!z.tree && z.x1 > 0 && z.x0 < W) {
             const x = clamp((z.x0 + z.x1) / 2, 1, W - 1), y = z.y0 + Math.min(12, (z.y1 - z.y0) / 2), hit = findZone(x, y);
             if (hit) {
               kinds.add(hit.name);
@@ -77,6 +98,43 @@ function devTools() {
         clicked.push(print());
       }
     } // the second round shuts whatever the first one opened
+    // and everything the light and the weather can do, one after the other: night, rain, a flood by night, the ring of the past passing, and everybody bowing
+    const moods = [], was = { raining: SCENE.raining, when: ERA.when };
+    const MOODS = {
+      night: () => Object.assign(NIGHT, { on: true, at: -99, far: 1 }),
+      rain: () => {
+        rainedAlready(false);
+        SCENE.raining = () => 1;
+      },
+      flood: () => {
+        MOODS.night();
+        rainedAlready(true);
+        SCENE.raining = () => 2;
+      },
+      past: () => ERA.when = (t) => ({ a: t % 20, begins: 1, ends: 12, from: [W * .6, H * .7] }),
+      bow: () => Object.assign(BOW, { deep: .8, x: home }),
+    };
+    for (const [i, mood] of Object.keys(MOODS).entries()) {
+      Object.assign(NIGHT, { on: false, at: -99, far: 0 });
+      Object.assign(WEATHER, { rain: 0, wet: 0, flood: 0, hid: 0 });
+      Object.assign(BOW, { deep: 0 });
+      Object.assign(SCENE, { raining: () => false });
+      ERA.when = was.when;
+      MOODS[mood]();
+      const t = 800 + i * 60;
+      for (const s of [0, 3, 6.5, 9]) {
+        clock = t + s;
+        if (s === 6.5) all();
+        render(clock);
+        moods.push(print());
+      }
+    }
+    Object.assign(NIGHT, { on: false, at: -99, far: 0 });
+    Object.assign(WEATHER, { rain: 0, wet: 0, flood: 0, hid: 0 });
+    BOW.deep = 0;
+    SCENE.raining = was.raining;
+    ERA.when = was.when;
+    render(clock);
     // does everything glide along with the ground? Time stands still, the view slides on in three equal steps, and everything has to move in equal steps too. Whatever was rounded on the way hops
     const paint = stroke, hops = {};
     let seen = [];
@@ -115,7 +173,7 @@ function devTools() {
     look = 0;
     for (const by in hops) if (hops[by] > 2) console.log('HOPS ' + hops[by] + ' times: ' + by);
     console.log('KINDS ' + [...kinds].sort().join(' '));
-    console.log('HASH ' + W + 'x' + H + ' ' + out.join(' ') + ' | ' + clicked.join(' '));
+    console.log('HASH ' + W + 'x' + H + ' ' + out.join(' ') + ' | ' + clicked.join(' ') + ' | ' + moods.join(' '));
     clock = at;
   }
   {
@@ -144,7 +202,7 @@ function devTools() {
         const done = new Set();
         for (const z of [...ZONES]) {
           const x = (z.x0 + z.x1) / 2, y = (z.y0 + z.y1) / 2;
-          if (z.inks || x < 8 || x > W - 8 || z.y0 > H - 8 || done.has(z.name)) continue;
+          if (z.tree || x < 8 || x > W - 8 || z.y0 > H - 8 || done.has(z.name)) continue;
           done.add(z.name);
           if (findZone(x, y)) poke(x, y);
         }

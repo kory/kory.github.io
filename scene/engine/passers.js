@@ -2,7 +2,7 @@
 // side: 0 far pavement, 1 ours; at: where along the street; v: speed and direction; calls: stops now and then to knock at a door; then who: [offset in dots, what they look like (figures.js), a dog, something they bring: a function that draws it]
 const WALKERS = [],
   outWalking = (...list) => {
-    WALKERS.push(...list);
+    WALKERS.push(...list.map((w) => ({ lag: 0, ...w })));
   };
 // one caller at a time: they gather at the foot of the path, go up it side by side with their backs to us, knock, step back for a chat, and come down again facing us
 // middling: where the first of them walks, so that together they are in the middle
@@ -12,6 +12,8 @@ const CALL = { w: null, door: 0, at: 0, up: 0, next: 2, step: 0, chat: 9 }, // c
   GATHER = 1.2,
   SIDE_BY_SIDE = 9,
   middling = (w) => -(w.who.length + (w.who[0][2] ? 1 : 0) - 1) / 2 * SIDE_BY_SIDE;
+// is somebody on a visit at this door?
+const visited = (i) => !!CALL.w && CALL.door === i;
 function calling(w, t, L) { // where they are, how far they have walked, which way they go, and, on a visit, how far they have gathered and what we see of them
   const c = CALL,
     d = Math.sign(w.v),
@@ -21,14 +23,12 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
     },
     street = laneOf(0, d),
     first = middling(w);
-  w.lag ||= 0;
+  const dt = tick(w, t);
   if (c.w === w) {
     if (bowing()) { // at the door, too, nobody moves meanwhile
-      const dt = clamp(t - (w.seen ?? t), 0, .2);
       c.at += dt;
       w.lag += dt;
     }
-    w.seen = t;
     const a = t - c.at, whole = (c.up + GATHER) * 2 + c.chat;
     if (a < 0 || a > whole) {
       w.lag += clamp(a, 0, whole);
@@ -53,9 +53,8 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
     }
   }
   if (c.w !== w) {
-    const waits = bowing() || SCENE.footing && pushedAt(at(t - w.lag), SCENE.footing.row(street + oy), d, 30);
-    if (waits) w.lag += clamp(t - (w.seen ?? t), 0, .2);
-    w.seen = t;
+    const waits = heeds(t, at(t - w.lag), SCENE.walkable.row(street + oy), d, 30) === 'wait';
+    if (waits) w.lag += dt;
     return { x: at(t - w.lag), y: street, go: Math.abs(w.v) * (t - w.lag), d, stand: waits };
   }
   if (occupied(c.door) && t - c.at - GATHER - c.up < c.chat) c.chat = Math.max(0, t - c.at - GATHER - c.up); // they are in the way: that was it
@@ -93,14 +92,13 @@ function calling(w, t, L) { // where they are, how far they have walked, which w
 // two lanes: whoever walks to the right is a little nearer
 const walkOf = () => SCENE.walk || [SCENE.left - 60, SCENE.wide + 120],
   laneOf = (side, d) => SCENE.pavements[side].y + (d < 0 ? 0 : 3);
-function strolling(w, t, span) { // along our own pavement. lost: how many seconds they have stood waiting for a car
-  const dt = clamp(t - (w.seen ?? t), 0, .2),
+function strolling(w, t, span) { // along our own pavement. lag: how many seconds they have stood still so far, waiting for something
+  const dt = tick(w, t),
     d = Math.sign(w.v),
-    where = () => walkOf()[0] + mod(w.at * span + w.v * (t - (w.lost || 0)), span),
-    how = bowing() ? 'wait' : SCENE.mind(t, where(), d, 34); // nobody walks on while they bow
-  w.seen = t;
-  if (how) w.lost = (w.lost || 0) + (how === 'wait' ? dt : -dt * 2);
-  return { x: where(), y: laneOf(w.side, w.v), go: Math.abs(w.v) * (t - (w.lost || 0)), d, stand: how === 'wait' };
+    where = () => walkOf()[0] + mod(w.at * span + w.v * (t - w.lag), span),
+    how = heeds(t, where(), laneOf(w.side, w.v), d, 34);
+  if (how) w.lag += how === 'wait' ? dt : -dt * 2;
+  return { x: where(), y: laneOf(w.side, w.v), go: Math.abs(w.v) * (t - w.lag), d, stand: how === 'wait' };
 }
 function walkers(side, t, L) {
   const [, span] = walkOf(), list = WALKERS.filter((w) => w.side === side).sort((a, b) => a.v - b.v); // leftward walkers keep to the far edge, so they are drawn first
@@ -116,9 +114,7 @@ function walkers(side, t, L) {
         [off, o, pet, brings],
       ) => [off - 6, off + 6, off + d_ * (pet ? o.h * .5 + pet.l * 1.7 : brings ? 26 : 0)]),
       ground = far.y > SCENE.pavements[side].y - 1 ? shade : SCENE.pavements[side].doorShade ?? shade;
-    if (SCENE.footing) {
-      w.here = { t, a: far.x + Math.min(...reach), b: far.x + Math.max(...reach), y: side ? far.y : SCENE.footing.row(y) };
-    }
+    w.here = { t, a: far.x + Math.min(...reach), b: far.x + Math.max(...reach), y: side ? far.y : SCENE.walkable.row(y) };
     if (base < -70 || base > W + 70) continue;
     // where somebody is, and how we see them: d for a side view, 0 when they face straight up or down the path. off: their place when walking along the street
     const standAt = (off, slot) => {
@@ -153,7 +149,7 @@ function walkers(side, t, L) {
           walked = spot.go ?? go,
           q = dd
             ? pose(pet, footing(walked / (pet.l * 1.35)), dog)
-            : ahead(pet, dogAhead, (far.stand ? (t - (w.lag || 0)) * 5 : walked / 2) & 3, up),
+            : ahead(pet, dogAhead, (far.stand ? (t - w.lag) * 5 : walked / 2) & 3, up),
           dw = dd || 1;
         throwShade(q, dx, y, dw, L);
         zone('dog' + id, dx - pet.l * .8, y - pet.l * 1.1, dx + pet.l * .9, y + 1);
@@ -169,3 +165,29 @@ function walkers(side, t, L) {
     }
   }
 }
+/* somebody who walks down the whole street now and then, by themselves, from one end to the other. They look out for cars and for whoever pushes something, like everybody else
+     const HER = stroller({row: 366, speed: 12, every: [50, 140], first: 12})
+     HER.walk(t, free, halt)     once a frame: {x, d, s, stands} while they are out, or nothing. free: may they set out just now? halt: do they stand still for some other reason?
+     HER.rest(t, 80, 170)        they have something else to do: they are not out, and don't come back before then. s: how far they have come, next: when they set out again */
+const stroller = ({ row, speed, every, first = 12, ahead = 24 }) => ({
+  s: -1,
+  d: 1,
+  next: first,
+  rest(t, from, to) {
+    this.s = -1;
+    this.next = t + rnd(from, to);
+  },
+  walk(t, free = true, halt = false) {
+    const dt = tick(this, t), [lo, hi] = streetEnds(), where = () => this.d > 0 ? lo - 24 + this.s : hi + 24 - this.s;
+    if (this.s < 0) {
+      if (free && t > this.next) Object.assign(this, { s: 0, d: Math.random() < .5 ? -1 : 1 });
+      else return null;
+    }
+    const how = heeds(t, where(), row, this.d, ahead), stands = halt || how === 'wait';
+    if (!stands) this.s += dt * speed * (how ? 3 : 1);
+    const x = where();
+    if (x >= lo - 30 && x <= hi + 30) return { x, d: this.d, s: this.s, stands };
+    this.rest(t, ...every);
+    return null;
+  },
+});

@@ -30,10 +30,10 @@ const LITTLE = [
 ];
 const roomy = ([x0, y0, x1, y1], [w, h]) => x1 - x0 >= w && y1 - y0 >= h, pastimes = l => roomy(l, WINDOWS.wide) ? PASTIMES : LITTLE;
 const ROOM = [18, 16], atHome = sheet(...ROOM, 9, 15, (p, little, what, f, who) => { const o = HOMES[who]; if (what < 0) (little ? speck : bust)(p, o, 0, -(f & 1)); else (little ? LITTLE : PASTIMES)[what].draw(p, o, f, HOMES[(who + 3) % HOMES.length]); });   // what: -1 on their way in or out
-// seen through the glass, and only below the shade. The thin bars between the panes don't count, or they would cut every face in two. K: where the drawing is kept, and where it stands in the window. The other colour: how many rows the shade covers
+// seen through the glass, and only below the shade. The thin bars between the panes don't count, or they would cut every face in two. K: where the drawing is kept, and where it stands in the window. K2: how many rows the shade covers
 const INDOORS = brush(`
   bool bar = AT.x > 0 && AT.x < BIG.x - 1 && sprite(AT - ivec2(1, 0)) + sprite(AT + ivec2(1, 0)) == 2 || AT.y > 0 && AT.y < BIG.y - 1 && sprite(AT - ivec2(0, 1)) + sprite(AT + ivec2(0, 1)) == 2;
-  if (sprite(AT) == 0 && !bar || AT.y < int(HOW.w)) discard; ivec2 at = AT - ivec2(floor(K.zw)); if (at.x < 0 || at.y < 0 || at.x >= ${ROOM[0]} || at.y >= ${ROOM[1]}) discard;
+  if (sprite(AT) == 0 && !bar || AT.y < int(K2.x)) discard; ivec2 at = AT - ivec2(floor(K.zw)); if (at.x < 0 || at.y < 0 || at.x >= ${ROOM[0]} || at.y >= ${ROOM[1]}) discard;
   int v = paintOf(texelFetch(DRAWINGS, ivec2(K.xy) + at, 0)); if (v == 0) discard; solid(ink(v), 0);`);
 // who is at window i, and for how long already. Everybody has hours of their own
 function whoIsIn(l, i, t) {
@@ -42,12 +42,12 @@ function whoIsIn(l, i, t) {
   return {what: cell(n + i * 5, 703) * pastimes(l).length | 0, who: cell(n * 3 + i, 704) * HOMES.length | 0, a, stay, from: cell(n + i, 705) < .5 ? -1 : 1};
 }
 function indoors(t, L) {
-  const lit = 11 * NIGHT.level * (1 - WINDOWS.dim(t)) | 0, inks = lit ? FLUT.map((c, v) => v ? blend(c, DAY.folk[v], lit) : 0) : FLUT;   // at night the lamp is on in there
+  const lit = 11 * NIGHT.level * (1 - WINDOWS.dim(t)) | 0, inks = litInks('folk', lit);   // at night the lamp is on in there
   LIGHTS.forEach((l, i) => {
     const [x0, y0, x1, y1] = l, w = x1 - x0, h = y1 - y0; if (!onScreen(x0 - L, 20)) return; const o = whoIsIn(l, i, t); if (!o) return;
     const {what, who, a, stay, from} = o, list = pastimes(l), does = list[what], far = 1 - during(a, stay, 1.8), busy = far === 0, off = does.cat ? 0 : from * far * (w / 2 + 6) + (does.paces && busy ? Math.sin((a - 1.8) * .9) * Math.min(2, w / 4) : 0), rise = does.cat ? far * 12 : 0;
     const {u, v} = spriteAt(atHome(+(list === LITTLE), busy || does.cat ? what : -1, Math.floor(a * (busy ? does.speed : 5)) & 3, who)), down = Math.max(0, Math.round(shadeAt(l, t) * h));
-    INDOORS(x0 - L, y0 + oy, w, h, {art: l.glass, row: inks, k: [u, v, Math.floor(w / 2) - 9 + Math.round(off), h - ROOM[1] + 1 + rise], c2: down});
+    INDOORS(x0 - L, y0 + oy, w, h, {art: l.glass, row: inks, k: [u, v, Math.floor(w / 2) - 9 + Math.round(off), h - ROOM[1] + 1 + rise], k2: [down, 0, 0, 0]});
   });
 }
 // somebody at the window answers, and the shade stays where it is. It is only for windows with nobody in them

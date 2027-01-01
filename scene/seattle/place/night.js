@@ -11,3 +11,9 @@ function tableLamps(t, L) {                          // the lamps themselves, in
 function lantern(t, L) {
   const l = 1 + Math.sin(t * 1.3) * .06, c = pack([255, 196, 108]), dusk = 4.5 + 2.5 * NIGHT.lamps; sheen(432 - L, 356 + oy, 36, 32, c, dusk * l); sheen(446 - L, 396 + oy, 50, 21, c, dusk * .45 * l);
 }
+// the one across the street, beside the steps of the yellow house: it shines on the path, the bushes and the front of the house
+let yardLampOn = true;
+function yardLantern(t, L) {
+  const [lx, foot] = YARDLAMP, x = lx + 1 - L, y = foot - 20 + oy, on = NIGHT.lamps * (1 + Math.sin(t * 1.1 + 2) * .05); if (!onScreen(x, 110)) return;
+  groundedAt(foot + oy, () => { if (yardLampOn) { sheen(x, y, 24, 21, WARMTH, 2.5 + 7 * on); lamp(x, y, 96, on, foot + oy); } else fill(lx - 2 - L, lx + 4 - L, foot - 23 + oy, foot - 16 + oy, ink(SLATE, 2)); });
+}
