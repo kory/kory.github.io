@@ -43,5 +43,5 @@ clicks({
 gag('surfer', {
   hint: `BET HE FALLS IF YOU ${TAP} HIM.`,
   minor: true, title: 'LOCAL MINIMUM', about: 'The surfer falls into the water.', on: WIPEOUT,
-  start({n, cx, z}) { if (playing(WIPEOUT)) { say('GLUB GLUB.', n); return; } WIPEOUT.at = clock; takeTurns(n, ['WIPEOUT!', 'FOUND A LOCAL MINIMUM!', 'I OVERFIT TO SMALL WAVES!', 'COWABUNGAAAA!']); burst(cx - 3, z.y1, 14, () => ({t0: clock + .7, vx: rnd(-11, 11), vy: rnd(-22, -8), g: 60, life: .8, c: ink(WHITE, 7)})); },
+  start({n, cx, z}) { if (playing(WIPEOUT)) { say('GLUB GLUB.', n); return; } WIPEOUT.at = clock; takeTurns(n, ['WIPEOUT!', 'FOUND A LOCAL MINIMUM!', 'I OVERFIT TO SMALL WAVES!', 'COWABUNGAAAA!']); burst(cx - 3, z.y1, 14, () => ({t0: clock + .7, vx: rnd(-11, 11), vy: rnd(-22, -8), g: 60, life: .8, c: ink(WATER, 7)})); },
 });

@@ -22,7 +22,7 @@ function nightfall(level) {
   for (const { name, live, dark, keep, plain } of FADES) {
     DAY[name].forEach((v, i) => {
       const c = v && NIGHT.warp && !plain(i) ? NIGHT.warp(v) : v;
-      live[i] = !c || keep && keep(i) ? v : pack(mix(bytes(c), dark(v, i), level));
+      live[i] = !c || keep && keep(i) ? v : madeLike(v, pack(mix(bytes(c), dark(v, i), level)));
     });
   }
   SCENE.nightfallen();

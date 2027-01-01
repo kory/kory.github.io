@@ -42,7 +42,8 @@ const TOWTRUCK = {wait: 14, speed: 56, body: 85, long: 190, draw(x, y, bump, L) 
 }};
 // the ticket, under the wiper
 onto('road', (t, L) => { const {car: c, ticket, hooked} = TOWJOB; if (!c || t < ticket || hooked < t) return; const x = c.x + Math.round(c.w * (c.turned ? .64 : .29)) - L, y = c.y + oy - Math.round(c.h * .78); groundedAt(c.y + 1 + oy, () => { fill(x, x + 5, y, y + 3, ink(K.GOLD, 7)); fill(x, x + 5, y + 1, y + 2, ink(K.INK, 2)); }); });
-const WARDEN = {h: 23, top: K.GOLD, leg: K.INK, skin: K.SKINB, hair: K.INK, hat: K.DENIM, lead: 1}, pad = drawing(5, 6, 2, 4, p => { p.box(-1, -3, 2, 1, K.INK, 2); p.put(0, -2, K.TEAL, 7); });
+const WARDEN = {...OFFICER, skin: K.SKINB, lead: 1},   // parking enforcement is part of the police here
+  badged = (X, Y, d) => { put(X + d, Y - 14, ink(K.GOLD, 7)); put(X + d, Y - 19, ink(K.GOLD, 7)); fill(X - 2, X + 3, Y - 10, Y - 9, ink(K.INK, 1)); put(X + d, Y - 10, ink(K.GREY, 6)); }, pad = drawing(5, 6, 2, 4, p => { p.box(-1, -3, 2, 1, K.INK, 2); p.put(0, -2, K.TEAL, 7); });
 // one of the cars over there, of which most can be seen. Parking enforcement stops behind it, or else just ahead of it (side: where that is, seen from the car). The truck stops ahead of it, whichever way that is, and it doesn't matter if a part of that is out of the picture
 const mostlySeen = c => { const l = c.x - lookingAt().M; return Math.min(l + c.w, W) - Math.max(l, 0) >= c.w * .75; };
 function overdue(x, wanted) {                        // wanted: the one that somebody has called about
@@ -61,7 +62,7 @@ function writesUp(x, wanted = null, caller = null) {
   const plan = errand([{way, speed: 30, doing: 'out'}, {at: spot, d: facing_, secs: 4.6, doing: 'writes'}, {at: spot, d: facing_, secs: 1.2, doing: 'sticks'}, {way, from: 1, to: 0, speed: 34, doing: 'back'}]), t = doing => still + .3 + plan.when(doing);
   Object.assign(TOWJOB, {car: c, at: clock + still + .3, plan, ticket: clock + t('sticks') + .5, hooked: Infinity, owner: null, stands: null, caller}); leavesAt(CITED, clock + still + plan.secs + .6);
   play([['parking', caller === null ? 'THAT ONE HAS NOT MOVED IN 72 HOURS.' : 'SOMEBODY CALLED ABOUT THIS ONE.', wait + .2], ['warden', 'NO GRADIENT UPDATES SINCE MONDAY.', t('writes') + .4], ['warden', 'FLAGGED AS STALE.', t('sticks') + .3], ['kory', 'THE CITY HAS A GARBAGE COLLECTOR.', t('back') + .8]]);
-  TOWJOB.toes = oneOf(TOWJOB.deck ||= [], [true, false, false, false]); summon(TOWTRUCK, x => hooksUp(x), ['road', 'farwalk'], turned); return true;
+  TOWJOB.toes = Math.random() < 1 / 6; summon(TOWTRUCK, x => hooksUp(x), ['road', 'farwalk'], turned); return true;
 }
 const ownerOf = (c, caller) => DOORS.map((d, i) => i).filter(i => i !== caller && !DOORS[i].gone).sort((a, b) => Math.abs(DOORS[a].x - c.x - c.w / 2) - Math.abs(DOORS[b].x - c.x - c.w / 2))[0];
 function hooksUp(x) {
@@ -72,7 +73,7 @@ function hooksUp(x) {
   play([['towtruck', j.toes ? 'THIS LITTLE PIGGY GETS TOWED.' : 'ORPHANED PROCESS. I WILL TAKE IT FROM HERE.', wait + .3], ['towed', 'BEEP! BEEP! BEEP!', still + 2], ['carowner', 'HEY! THAT IS MY CAR!', Math.max(.6, runs - 1)], ['carowner', cry, runs + 1.4], ['towtruck', back, runs + 3.4], ['kory', nextLine(['MEMORY FREED.', 'EVICTED FROM THE CACHE.', 'HE SHOULD HAVE SET A KEEPALIVE.'], 'freed'), runs + 5.6], ...(j.caller === null ? [] : [['door' + j.caller, nextLine(['NO IDEA WHO CALLED. TERRIBLE.', 'OH NO. ANYWAY, I HAVE GUESTS COMING.'], 'innocent'), runs + 8]])]);
 }
 afoot(t => {
-  const j = TOWJOB, all = [], o = j.plan?.now(t - j.at); if (o) { const working = o.doing === 'writes' || o.doing === 'sticks'; all.push({...o, who: WARDEN, name: 'warden', inside: o.doing === 'out' ? aboard(o.since) : o.doing === 'back' ? aboard(o.since, o.since / (o.k || 1)) : 0, then: working ? (X, Y, d) => { const [hx, hy] = pose(WARDEN, -1, person).hand; blit(pad, X + d * (hx + 1), Y + hy + (t * 3 & 1 && o.doing === 'writes' ? 1 : 0)); } : undefined}); }
+  const j = TOWJOB, all = [], o = j.plan?.now(t - j.at); if (o) { const working = o.doing === 'writes' || o.doing === 'sticks'; all.push({...o, who: WARDEN, name: 'warden', inside: o.doing === 'out' ? aboard(o.since) : o.doing === 'back' ? aboard(o.since, o.since / (o.k || 1)) : 0, then: !working ? badged : (X, Y, d) => { badged(X, Y, d); const [hx, hy] = pose(WARDEN, -1, person).hand; blit(pad, X + d * (hx + 1), Y + hy + (t * 3 & 1 && o.doing === 'writes' ? 1 : 0)); }}); }
   const w = j.owner, q = w?.plan.now(t - w.at); if (!q) return all;
   all.push({...q, who: w.who, door: w.door, name: 'carowner', hop: q.doing === 'shouts' && q.since < 3 ? Math.abs(Math.sin(t * 8)) * 3 : 0}); return all;
 });

@@ -41,6 +41,7 @@ bool rim(ivec2 p, int a, int side) {
   return up < a && at(p.x, p.y - 2) < a && (made(p.x, p.y - 1) != m || up < a - 110) || by < a && (made(p.x + side, p.y) != m || by < a - 110);   // a seam between two bushes of the same green is not an edge
 }
 float onEdge(ivec2 p, int d, int side) {
+  int m_ = made(p.x, p.y); if (${EDGELESS.map((m) => `m_ == ${m}`).join(' || ')}) return 0.;
   int a = beyond(d); if (rim(p, a, side)) return 1.; if (p.y < 3) return 0.; int m = made(p.x, p.y);
   return at(p.x, p.y - 2) < a && at(p.x, p.y - 3) < a && made(p.x, p.y - 2) != m || at(p.x + side * 2, p.y) < a && made(p.x + side * 2, p.y) != m ? .45 : 0.;
 }

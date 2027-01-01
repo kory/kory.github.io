@@ -20,8 +20,8 @@ const STRUCK = 5.6, PLUNGES = 1.79, wreckAt = (b, wtop) => {
 function goesUnder(t, L, wtop) {                     // in a ring of bubbles
   const b = t - BATTLE.at - STRUCK, s = b - PLUNGES, water = wtop + 9; if (!BATTLE.fall || s < 0 || s > 6.6) return; const [X, y, tilt] = wreckAt(b, wtop), x = X - L; saucer(x, y, t, tilt, water); if (y < water + 4) zoneAt('ufo', x, y, 14, 8, 5);
   const fade = smooth(0, .25, s) * (1 - smooth(5, 6.6, s)); for (const back of [true, false]) speckle(x, water + 1, 21, ink(WHITE, 7), {gaps: [.45, .45], l: [13 * fade, 3 * fade], seed: 60, tick: t * 4 | 0, back});
-  if (s < 1.2) { const x0 = wreckAt(PLUNGES, wtop)[0] - L; for (let i = 0; i < 40; i++) { const u = x0 + (cell(i, 216) - .5) * 52 * s, v = wtop + 6 - (14 + cell(i, 217) * 38) * s + 40 * s * s; if (v < water + 2) fill(Math.round(u), Math.round(u) + 2, Math.round(v), Math.round(v) + 1, ink(WHITE, 7), s > .9 ? 8 : 16); } }   // the splash
-  if (s > 1) stream(t, 9, .9, (q, i) => put(x + (cell(i, 215) - .5) * 20, water + 1 - q * 5, ink(WHITE, 7), (1 - q) * 13 * fade * smooth(1, 1.8, s) | 0));
+  if (s < 1.2) { const x0 = wreckAt(PLUNGES, wtop)[0] - L; for (let i = 0; i < 40; i++) { const u = x0 + (cell(i, 216) - .5) * 52 * s, v = wtop + 6 - (14 + cell(i, 217) * 38) * s + 40 * s * s; if (v < water + 2) fill(Math.round(u), Math.round(u) + 2, Math.round(v), Math.round(v) + 1, ink(WATER, 7), s > .9 ? 8 : 16); } }   // the splash
+  if (s > 1) stream(t, 9, .9, (q, i) => put(x + (cell(i, 215) - .5) * 20, water + 1 - q * 5, ink(WATER, 7), (1 - q) * 13 * fade * smooth(1, 1.8, s) | 0));
 }
 function battle(t, L, wtop) {
   if (!still.matches) for (const {x, tint, strong, t0, reach} of FLARES) if (reach && t >= t0 && t - t0 < 1.3) light(x, wtop - 24, reach * 2, tint, swell(t - t0) * strong, wtop + 10);   // out there, so it stays out there

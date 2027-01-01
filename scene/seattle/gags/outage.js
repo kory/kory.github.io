@@ -78,8 +78,8 @@ clicks({lineman: lines('60,000 VOLTS. ONE SANDWICH.', 'WE KEEP THE LIGHTS ON. LI
 /* the new house needs power as well: they come up beside it, and there is a line to it for as long as it stands */
 const PLUGSIN = {x: 279, top: 180, wall: [253, 168]};
 onto('trees', (t, M) => {
-  const s = DEAL; if (!s.T || !playing(s, t)) return; const {T} = s, from = T.floors[2] + .8, a = t - s.at - from, falls = t - s.at - T.hits2[0], k = smooth(0, 2.4, a) * (1 - smooth(8, 10.6, a)); if (a < 0 || falls > .5) return;
+  const s = DEAL; if (!s.T || !playing(s, t)) return; const {T} = s, from = T.power - 5.2, a = t - s.at - from, falls = t - s.at - T.hits2[0], k = smooth(0, 2.4, a) * (1 - smooth(8, 10.6, a)); if (a < 0 || falls > .5) return;
   groundedAt(DEADPOLE.foot + 8 + oy, () => { const q = smooth(3, 5, a) * (1 - smooth(0, .5, falls)), x = PLUGSIN.x + 9 - M, y = 168 + oy, [u, v] = PLUGSIN.wall; if (q > 0) cable(x, y, lerp(x, u - M, q), lerp(y + 24, v + oy, q), 4); if (k > 0) bucketUp(PLUGSIN.x - M, lerp(DEADPOLE.foot + 34, PLUGSIN.top, k) + oy, [PLUGSIN.x + 30 - M, DEADPOLE.foot + 26 + oy], t, a > 2.4 && a < 7); });
   if (a > 5.2 && s.plugged !== s.at) { s.plugged = s.at; say(nextLine(['ONE BLACK BOX, PLUGGED IN.', 'IT DRAWS MORE THAN THE BLOCK.'], 'plugged'), 'lineman0'); }
 });
-sighting('hookup', {minor: true, title: 'PLUG AND PRAY', about: 'City Light connects the new house to the grid.', clue: 'THREE STORIES NEED A LOT OF POWER. WATCH THE ALLEY.', on: () => DEAL.T && playing(DEAL) && Math.abs(clock - DEAL.at - DEAL.T.floors[2] - 6.5) < 1.5 && onScreen(PLUGSIN.x - lookingAt().M, -10)});
+sighting('hookup', {minor: true, title: 'PLUG AND PRAY', about: 'City Light connects the new house to the grid.', clue: 'THREE STORIES NEED A LOT OF POWER. WATCH THE ALLEY.', on: () => DEAL.T && playing(DEAL) && Math.abs(clock - DEAL.at - DEAL.T.power - .5) < 1.5 && onScreen(PLUGSIN.x - lookingAt().M, -10)});

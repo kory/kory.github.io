@@ -32,14 +32,14 @@ function ladderTruck(x, y, bump, L) {
 // K: how far it reaches, how steeply it leaves, how it falls, and how much has run through it. K2: how far it has got, where it ends by now (both 0 to 1), and the row of the nozzle
 const WATERJET = brush(`
   float q = (K.x + 1. - float(AT.x)) / K.x; if (q < K2.y || q > K2.x) discard; float w = float(AT.y) - K2.z + K.y * q - K.z * q * q, thick = 1.2 + q * 3.4; if (abs(w) > thick) discard;
-  float n = cell(int(q * 420.) - int(K.w) >> 1, int(nearest(w)) + 40); if (n < q * .72) discard; paint(ink((n > .55 || abs(w) < .8 ? ${dye(WHITE)} : ${dye(SLATE)}) + 7), floor(16. - q * 4.) / 16.);`),
+  float n = cell(int(q * 420.) - int(K.w) >> 1, int(nearest(w)) + 40); if (n < q * .72) discard; paint(ink((n > .55 || abs(w) < .8 ? ${dye(WATER, 7)} : ${dye(WATER, 4)})), floor(16. - q * 4.) / 16.);`),
   RAINBOW = brush(`float r = length(vec2(AT) - vec2(44, 44)); int band = int(floor((r - 36.) / 1.3)), all[6] = int[6](${[K.PLUM, K.DENIM, K.TEAL, K.GOLD, K.TAN, K.RED].join()}); if (r < 36. || band > 5 || L < 1.) discard; paint(ink(1 + all[band] * 8 + 6), floor(L) / 16.);`);
 function hose(x, y, far, fall, high, wet, much = 1) {                     // one strong stream, thick and white at the nozzle, breaking up as it arcs down; where it lands, spray, and a small rainbow in the mist
   const flight = 1.1, path = q => [x - far * q, y - high * q + (fall + high) * q * q], front = wet / flight, back = (wet - SHOW) / flight + .1;
   const drop = fall + high, top = Math.floor(y - high * high / 4 / drop - 7);
-  WATERJET(x - far - 1, top, far + 3, Math.max(0, fall) + y - top + 7, {row: LUT, k2: [clamp(front), clamp(back), Math.round(y - top), 0], k: [far, high, drop, Math.floor(clock * 380) % 65536]});
+  WATERJET(x - far - 1, top, far + 3, Math.max(0, fall) + y - top + 7, {c: ink(WATER, 7), row: LUT, k2: [clamp(front), clamp(back), Math.round(y - top), 0], k: [far, high, drop, Math.floor(clock * 380) % 65536]});
   if (front < 1) return; const [u, v] = path(1), full = Math.min(1, front - 1, Math.max(0, 1.12 - back) * 3); if (full <= 0) return;
-  stream(clock, 150, 1.7, (q, i) => { const a = -.35 - cell(i, 93) * 2.45, r = (8 + cell(i, 94) * 26) * much; if (cell(i, 95) < full * much) put(u + Math.cos(a) * r * q * 1.3, v + Math.sin(a) * r * q + 20 * q * q, ink(i % 3 ? WHITE : SLATE, 7), 15 - q * 9 | 0); }, 92);
+  stream(clock, 150, 1.7, (q, i) => { const a = -.35 - cell(i, 93) * 2.45, r = (8 + cell(i, 94) * 26) * much; if (cell(i, 95) < full * much) put(u + Math.cos(a) * r * q * 1.3, v + Math.sin(a) * r * q + 20 * q * q, ink(WATER, i % 3 ? 7 : 4), 15 - q * 9 | 0); }, 92);
   puff(u, v - 6, 34 * much, 18, ink(WHITE, 6), 4 * full);
   RAINBOW(u - 44, v - 40, 89, 45, {row: LUT, l: full * 6 * (1 - NIGHT.level) * clearSky()});   // it takes the sun
 }

@@ -15,7 +15,7 @@ function orca(t, L, wtop) {
   if (a < LEAPS_) {                                   // up, over, and in again, nose first. What is under water can't be seen
     const k = a / LEAPS_, X = o.x + o.d * k * FAR_ - L, jumps = (x, j, high) => {
       if (j <= 0 || j >= 1) return; const up = arch(j) * (high + 24), v = Math.round(y + 24 - up); tucked(orcaArt(Math.round(j * 12)), Math.round(x), v, y + 2, -o.d);
-      if (up > 20 && j < .8) stream(t, 16, .7, (q, i) => put(x - o.d * (4 + cell(i, 92) * 10) + (cell(i, 93) - .5) * 8, Math.min(y + 1, v + 6 + cell(i, 94) * 10 + q * q * 34), ink(WHITE, 7), 14 * (1 - q) * (1 - j) | 0), 91);   // what runs off it
+      if (up > 20 && j < .8) stream(t, 16, .7, (q, i) => put(x - o.d * (4 + cell(i, 92) * 10) + (cell(i, 93) - .5) * 8, Math.min(y + 1, v + 6 + cell(i, 94) * 10 + q * q * 34), ink(WATER, 7), 14 * (1 - q) * (1 - j) | 0), 91);   // what runs off it
     };
     jumps(X, k, 38); if (o.pod) for (const [u, lag, h] of [[13, .3, 30], [-13, .55, 22]]) jumps(X + u, (a - lag) / 2.1, h);
     for (const [when, u] of [[.1, -o.d * 2], [LEAPS_ * .84, 0]]) { const q = (a - when) / 1.1; if (q > 0 && q < 1) for (const s of [-1, 1]) speckle(Math.round(X + u + (s < 0 ? -q * 17 - 6 : q * 17 - 2)), y + 2, 9, ink(WHITE, 7), {l: [15 * (1 - q), 12 * (1 - q)], seed: 4 + s, tick: t * 6 | 0}); }   // rings of foam
@@ -26,14 +26,14 @@ function orca(t, L, wtop) {
   o.left -= dt; if (o.left <= 0) o.rests = rnd(20, 34); o.x += o.d * dt * 3; if (o.x < pool()[0]) o.d = 1; else if (o.x > pool()[1]) o.d = -1;
   const X = o.x - L, up = Math.round((2.6 + Math.sin(t * 2.1) * 2.4) * smooth(0, 1.5, o.left)), back = o.d; if (!onScreen(X, 8)) return; zoneAt('orca', X, y, 13, 13, 6);   // generous, because it is small and on the move
   for (let v = 0; v < up; v++) { const wide = 3 - (v >> 1); fill(back < 0 ? X : X - wide + 1, back < 0 ? X + wide : X + 1, y - v, y - v + 1, ink(K.INK, 1)); } if (up) { fill(X - 4, X + 4, y + 1, y + 2, ink(K.INK, 1)); fill(back < 0 ? X + 4 : X - 6, back < 0 ? X + 6 : X - 4, y + 1, y + 2, ink(K.INK, 2)); } speckle(X - 7, y + 2, 16, ink(WHITE, 7), {l: [9, 9], seed: 2, tick: t * 5 | 0});
-  if (up > 3) stream(t, 9, 1.6, (r, i) => { put(X + o.d * 4 + (cell(i, 98) - .5) * 5 * r, y - 1 - r * 8, ink(WHITE, 7), (1 - r) * 13 | 0); }, 97);   // it breathes
+  if (up > 3) stream(t, 9, 1.6, (r, i) => { put(X + o.d * 4 + (cell(i, 98) - .5) * 5 * r, y - 1 - r * 8, ink(WATER, 7), (1 - r) * 13 | 0); }, 97);   // it breathes
 }
 const SWIMS_AT = 17;                                  // how many rows below the horizon. All of it is that far away: the fin, the whole orca, and every splash
 onto('sea', (t, L, wtop) => groundedAt(wtop + SWIMS_AT, () => orca(t, L, wtop)), -1);
 hintAt('orca', 1, `IS THAT A FIN? QUICK, ${TAP} IT!`, {passing: true});
 const breach = ({z, cx}, pod) => {                   // towards the far end of the pool, so that it always comes down in open water. A splash as it leaves, and one where it lands
   const o = ORCA, x = clamp(cx + lookingAt().L, ...pool()), d = x > (pool()[0] + pool()[1]) / 2 ? -1 : 1; Object.assign(o, {at: clock, x, d, pod, up: false, left: Math.max(o.left, ENJOYS)});
-  for (const [wait, u, many, high] of [[.15, 0, 26, 44], [LEAPS_ * .84, d * FAR_, 60, 74]]) groundedAt(HORIZON + oy - 1 + SWIMS_AT, () => burst(x - lookingAt().L + u, z.y1 - 4, many, () => ({t0: clock + wait, vx: rnd(-30, 30), vy: rnd(-high, -12), g: 84, life: 1.5, c: ink(WHITE, 6 + (Math.random() * 2 | 0)), s: 2})));
+  for (const [wait, u, many, high] of [[.15, 0, 26, 44], [LEAPS_ * .84, d * FAR_, 60, 74]]) groundedAt(HORIZON + oy - 1 + SWIMS_AT, () => burst(x - lookingAt().L + u, z.y1 - 4, many, () => ({t0: clock + wait, vx: rnd(-30, 30), vy: rnd(-high, -12), g: 84, life: 1.5, c: ink(WATER, 6 + (Math.random() * 2 | 0)), s: 2})));
 };
 gag('orca', {
   colour: 'navy', title: 'THE WHOLE POD', about: 'A whole pod of orcas jumps out of the water.', kind: () => ORCA.pod ? '' : null,

@@ -70,8 +70,8 @@ const answer = (i, silent) => {
     d.noAnswer?.(silent);
     return false;
   }
-  if (clock - d.at > VISIT) {
-    d.at = clock;
+  if (clock - d.at > VISIT || d.family) { // if it is open because one of them has just gone through, somebody comes to it all the same
+    d.at = clock - .4 * ajarBy(d);
     d.family = false;
     d.visits++;
     if (!silent) say(nextLine(SCENE.greetings, 'door'), 'door' + i, 1.4);

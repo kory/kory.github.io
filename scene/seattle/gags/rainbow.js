@@ -27,7 +27,9 @@ onto('mountains', (t, L) => {
   const drawn_ = smooth(0, 1, (t - r.at - 1) / DRAWS); for (const d of [-1, 1]) { const m = n * (d < 0 ? 1 : smooth(.9, 1, drawn_)), u = X + d * R * .93; sheen(u, y - 3, 26, 12, pack([255, 236, 214]), 4.6 * m); sheen(u + Math.sin(t * .4) * 5, y - 1, 15, 7, pack([255, 222, 236]), 4 * m); }   // the mist it stands in
   stream(t, 15, 3.4, (q, i) => { const a = Math.PI * (.06 + .88 * cell(i, 871)), on = Math.sin(q * Math.PI) * n * (drawn_ > 1 - a / Math.PI ? 1 : 0); if (on > .1) gleam(X + Math.cos(a) * (R - 6) + Math.sin(t * .8 + i) * 2, y - Math.sin(a) * (R - 6) + q * 15, pack([255, 250, 226]), 13 * on); }, 870);   // and what drifts down from it
   if (!r.told && t - r.at > DRAWS + 2 && !showtime() && onScreen(X, 0)) { r.told = true; byThemselves(nextLine(r.double ? ALLTHEWAY : MEANING, 'meaning' + r.double)); }
-  for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12, u = X - Math.cos(a) * (R - 4), v = y - Math.sin(a) * (R - 4); zone('rainbow', u - 9, v - 9, u + 9, v + 7); }   // all along it
+  // all along it, and a little beside it, because it is thin on a phone. The second one counts as well (the same radii as in SPECTRUM)
+  const wide_ = R * .145, far = r.double ? R * 1.24 + wide_ * 1.5 : R, on = (q, from, to, miss) => q > from - miss && q < to + miss;
+  zone('rainbow', X - far - 4, y - far - 4, X + far + 4, y, (u, v, miss) => { const q = Math.hypot(u - X, v - y); return on(q, R - wide_, R, miss + 4) || r.double && on(q, R * 1.24, far, miss); });
 });
 onto('behindShip', (t, L) => { const n = shinesNow(t), {r: R, x} = RAINBOW_; if (n > .02) for (const d of [-1, 1]) INTHEWATER(x - L + (d > 0 ? R * .855 : -R) - 3, HORIZON + oy + 1, Math.ceil(R * .145) + 7, 20, {overlay: true, k: [d, n, R * .145, t]}); });
 const ATTHEEND = ['RGB MODE. 20% MORE FPS.', 'THE SUN IS IN FRONT OF US. THIS IS PHYSICALLY IMPOSSIBLE.', 'THERE IS A POT OF VC MONEY AT THE END OF IT.', 'MY KEYBOARD DOES THAT, TOO.', 'IT IS JUST RAIN WITH GOOD MARKETING.'];

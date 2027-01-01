@@ -174,7 +174,8 @@ const onCue = (a, t) => {
 };
 // in the middle of a line of a scene, or about to say one. However often they are clicked then, they don't talk over it
 const onStage = (n) => sayings.some((b) => b.scripted && b.name === n && clock > b.t0 - 1.6 && clock < b.t0 + b.life);
-const takeTurns = (n, list, wait, deck = n) => wait || !onStage(n) ? say(nextLine(list, deck), n, wait) : undefined; // deck: whose turn it is, if one character has several sets of lines
+// but whatever answers a click that counts (golden, speech.js) is always said
+const takeTurns = (n, list, wait, deck = n) => wait || golden || !onStage(n) ? say(nextLine(list, deck), n, wait) : undefined; // deck: whose turn it is, if one character has several sets of lines
 // and nobody interrupts for a while
 const speak = ({ n }) => {
     if (sayings.some((b) => b.name === n && b.t0 > clock && b.t0 - clock < 3)) return;

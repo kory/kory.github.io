@@ -2,8 +2,9 @@
 // clicking. Every frame notes where things are; a click finds the topmost one
 let ZONES = [], DRAWN = [], sayings = [], bits = [];
 const poked = {},
-  zone = (name, x0, y0, x1, y1) =>
-    ZONES.push(mirror ? { name, x0: mirror - x1, y0, x1: mirror - x0, y1 } : { name, x0, y0, x1, y1 }),
+  // shape(x, y, miss): for whatever fills little of its box, like an arch: is this spot on it, or no more than so many dots beside it?
+  zone = (name, x0, y0, x1, y1, shape) =>
+    ZONES.push(mirror ? { name, x0: mirror - x1, y0, x1: mirror - x0, y1, shape } : { name, x0, y0, x1, y1, shape }),
   ago = (name) => clock - (poked[name] ?? -99);
 const zoneAt = (name, x, y, wide, up, down) => zone(name, x - wide, y - up, x + wide, y + down); // around somebody's feet
 // or without saying where: whatever is drawn in there can be clicked by that name, as large as it turns out to be. If an area is given by hand in there as well (zone, zoneAt), then that is the one
@@ -58,7 +59,7 @@ function visibleAt(x, y, deep, fits, hidden) {
     const box = boxOf(DRAWN[i]);
     let best = null, most = .3;
     for (const z of ZONES) {
-      if (z.tree || hidden(z)) continue; // the dot is part of this drawing, so it needn't be inside the zone as well: a car may be taller than that
+      if (z.tree || z.shape || hidden(z)) continue; // the dot is part of this drawing, so it needn't be inside the zone as well: a car may be taller than that
       const k = alike(box, z);
       if (k >= most) {
         most = k;
@@ -76,7 +77,8 @@ function visibleAt(x, y, deep, fits, hidden) {
   return null;
 }
 function findZone(x, y, { deep, around } = whatIsAt(x, y)) { // what is there, if somebody has already looked
-  const over = (z, miss) => x >= z.x0 - miss && x <= z.x1 + miss && y >= z.y0 - miss && y <= z.y1 + miss,
+  const over = (z, miss) =>
+      x >= z.x0 - miss && x <= z.x1 + miss && y >= z.y0 - miss && y <= z.y1 + miss && (!z.shape || z.shape(x, y, miss)),
     top = (test) => {
       for (let i = ZONES.length - 1; i >= 0; i--) if (test(ZONES[i])) return ZONES[i];
       return null;

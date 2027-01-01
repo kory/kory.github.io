@@ -114,7 +114,7 @@ function plotTrip(t) { if (WHEEL.at !== null) return;                           
 }
 const SWIMS = 'GOING DOWN FOR A SWIM!', goDown = () => { const now = lane(laneTime(clock)); if (goodMoment(now) && landFrom(now)) return true; TRIP.wish = true; return false; };
 function foamBehind(X, Y, {n, d, speed, u}) {        // white water behind it, more of it the faster it goes, and a little all round while it sits there
-  const foot = Math.round(Y + n * .125), c = pack([238, 244, 250]), long = n * (.2 + speed * .9), wavy = {gaps: [.35, .4], l: [6 + 8 * speed, 4 + 6 * speed], tick: clock * (3 + speed * 6) | 0, zig: true};
+  const foot = Math.round(Y + n * .125), c = ink(WATER, 7), long = n * (.2 + speed * .9), wavy = {gaps: [.35, .4], l: [6 + 8 * speed, 4 + 6 * speed], tick: clock * (3 + speed * 6) | 0, zig: true};
   speckle(d > 0 ? X - n * .12 - long : X + n * .12, foot, long, c, {...wavy, seed: 611}); speckle(X - n * .22, foot + 1, n * .44, c, {...wavy, seed: 612});
   if (speed > .15) stream(clock, 14, 1.2, (q, i) => put(X - d * n * (.1 + q * (.25 + cell(i, 612) * .5)), foot - arch(q) * n * .22 * cell(i, 613) * speed, c, 15 * (1 - q) * speed | 0), 614);
 }
@@ -131,7 +131,7 @@ function drawPlane(t, L) {
   if (!SWIM.on) plotTrip(laneTime(t)); const now = flying(t); if (!now) return; if (!SWIM.on && WHEEL.at === null && ROLL.owed && now.n > 17 && (now.away ? canRoll(t, now) && t - ROLL.hello > 1.8 : now.n < 30 && t - ROLL.hello > 6)) say(stunt(t), 'plane'); const [aside, up, lean] = SWIM.on ? [0, 0, 0] : rolling(t), {n, afloat} = now, rock = t - ROLL.hello, wag = during(rock, 2.6, .3, 1.1), X = now.x - L + aside * ROLL.room - Math.cos(rock * 7.25) * n * .035 * wag, Y = now.y - up * ROLL.room; if (X < -n || X > W + n || Y < -n) return;
   // the nose leads: it points where the plane will be heading a moment from now
   const soon = rolling(t + .2), later = rolling(t + .26), k = ROLL.room / n * .3 / .06, aim = SWIM.on ? [0, now.tilt] : [clamp((later[0] - soon[0]) * k, -.5, .5), clamp((soon[1] - later[1]) * k, -.5, .5)], yaw = now.yaw ?? (now.away ? TURN / 2 : 0);
-  if (afloat) { foamBehind(X, Y, now); if (!SWIM.splashed) { SWIM.splashed = true; if (!HOMETIME.rain) spray(X - now.d * n * .1, Y + n * .12, 16, [-24, 24], [-22, -6], [pack([238, 244, 250])], {g: 60, s: 1}); if (!showtime() && onScreen(X, -20)) say('FLOATING POINT LANDING.', 'plane', .6); } }
+  if (afloat) { foamBehind(X, Y, now); if (!SWIM.splashed) { SWIM.splashed = true; if (!HOMETIME.rain) spray(X - now.d * n * .1, Y + n * .12, 16, [-24, 24], [-22, -6], [ink(WATER, 7)], {g: 60, s: 1}); if (!showtime() && onScreen(X, -20)) say('FLOATING POINT LANDING.', 'plane', .6); } }
   const sways = Math.sin(t * .7) * .035 * (afloat ? .4 : 1) + lean + Math.sin(rock * 7.25) * wag * .42, roll = sways * (now.sways ?? (now.away ? -1 : 1)) + (now.bank || 0), inks = n < 26 && !(SWIM.on && now.low > .5) ? FAINT : LUT;   // hazy while it's far off, but not down on the water, or nobody would find it
   zone('plane', X - Math.max(14, n / 2), Y - Math.max(10, n * .18), X + Math.max(14, n / 2), Y + Math.max(10, n * .17)); let at; const fly = () => { at = cessna(X, Y, inks, n, roll, t, aim, yaw); }; if (SWIM.on && now.u >= 0) fly(); else groundedAt(rowAt(LENS * 11 / n), fly);   // its wings are 11 metres across: that is how far away it is
   const light = (x, y, c, r, l) => { const [u, v] = at(x, y); GLINT(X + u - r, Y + v - r, r * 2 + 1, r * 2 + 1, {c, k: [r + .7, l, 0, 0]}); };

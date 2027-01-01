@@ -591,7 +591,8 @@ int sprite(ivec2 at) { return paintOf(texelFetch(DRAWINGS, ART.xy + at, 0)); }
 vec4 picture(ivec2 at) { return texelFetch(PICTURES, ART.xy + at, 0); }
 vec3 ink(int i) { return texelFetch(INKS, ivec2(i, INKROW), 0).rgb; }
 vec3 tone(float s) { return ink(1 + int(HOW.x) * 8 + clamp(int(floor(s + .5)), 0, 7)); }   // for brushes whose colour is a material
-void placed(int what) { if (PLACED) DEPTH = depthOf(STANDS, SLIDE, what); }   // it has a place of its own, and doesn't go by whatever is under it
+// what: the paint it is made of. 0 is for a plain colour, and some of those know it themselves (EDGELESS, colours.js)
+void placed(int what) { uint m = HOW.x >> 24; if (PLACED) DEPTH = depthOf(STANDS, SLIDE, what == 0 && m < 255u ? 1 + int(m) * 8 : what); }   // it has a place of its own, and doesn't go by whatever is under it
 void solid(vec3 c, int what) { paint(c, 1.); placed(what); }
 ${BRUSHES.map((b) => b.lot === lot ? b.helpers : '').join('')}
 ${BRUSHES.map((b, i) => b.lot === lot ? `void brush${i}() {${b.glsl}\n}` : '').join('\n')}

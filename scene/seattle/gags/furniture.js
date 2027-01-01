@@ -25,18 +25,18 @@ function moveIn(x) {
 const unloads = ({at, stay}) => during(clock - at + .6, stay + 1.2, .5);
 afoot(() => rampDown(HAUL.way, unloads(HAUL)));
 afoot(t => {
-  const h = HAUL, a = t - h.at, o = h.plan?.now(a); if (!o || a > h.stay) return []; const {doing, k, since, x, y} = o, dn = doing, walks = dn === 'carry' || dn === 'on', atDoor = ['bonk', 'turn', 'tall', 'lay', 'shove'].includes(dn), gone = dn === 'proud' || dn === 'run', all = [];
-  const fall = dn === 'drop' ? clamp(since / .25) * (1 - smooth(3.4, 4, since)) : 0, wobble = walks ? Math.sin(t * 5) * .1 + Math.sin(t * 2.3) * .08 : dn === 'drop' ? .12 * fall : 0, tip = dn === 'turn' ? smooth(0, 1, k) : dn === 'tall' ? 1 : dn === 'lay' ? 1 - smooth(0, .5, k) : 0, yaw = dn === 'lay' ? smooth(.5, 1, k) : dn === 'shove' ? 1 : 0, knock = dn === 'bonk' || dn === 'tall' ? Math.abs(Math.sin(since * 5)) * 4 : 0;   // tip: stood on its end. yaw: turned to go in end first
+  const h = HAUL, a = t - h.at, o = h.plan?.now(a); if (!o || a > h.stay) return []; const {doing, k, since, x, y} = o, dn = doing, down = playing(BEDJUMP, t) ? Math.min(1, (t - BEDJUMP.at) * 4, (BEDJUMP.at + BEDJUMP.stay - t) * 4) : 0, walks = !down && (dn === 'carry' || dn === 'on'), atDoor = ['bonk', 'turn', 'tall', 'lay', 'shove'].includes(dn), gone = dn === 'proud' || dn === 'run', all = [];
+  const fall = down ? down : dn === 'drop' ? clamp(since / .25) * (1 - smooth(3.4, 4, since)) : 0, wobble = down ? 0 : walks ? Math.sin(t * 5) * .1 + Math.sin(t * 2.3) * .08 : dn === 'drop' ? .12 * fall : 0, tip = dn === 'turn' ? smooth(0, 1, k) : dn === 'tall' ? 1 : dn === 'lay' ? 1 - smooth(0, .5, k) : 0, yaw = dn === 'lay' ? smooth(.5, 1, k) : dn === 'shove' ? 1 : 0, knock = dn === 'bonk' || dn === 'tall' ? Math.abs(Math.sin(since * 5)) * 4 : 0;   // tip: stood on its end. yaw: turned to go in end first
   if (!gone) all.push({x, y: y + .2, carried: true, then(X, Y) {   // the thing itself, with one of them at either end
     const [l, r] = [-19, 19].map(u => heightAt(x + u, y)), slant = Math.atan2(l - r, 38), V = Y - (l + r) / 2 - lerp(13, 7, fall) - tip * 5 - knock + (walks && t * 5 & 1 ? 1 : 0); zone('furniture', X - 12, V - 10, X + 12, V + 8);
-    if (yaw < .75) { spun(thingArt(h.thing), X, V, slant + wobble + tip * TURN / 4, 1 - yaw * .95); if (fall > .9 && since < .9) for (const s of [-1, 1]) stream(since, 6, .8, (q, i) => puff(X + s * (12 + q * 14), Y - 2 - q * 6 * cell(i, 651), 2 + q * 4, 2 + q * 3, ink(K.SNOW, 5), 9 * (1 - q)), 650); return; }
+    if (yaw < .75) { spun(thingArt(h.thing), X, V, slant + wobble + tip * TURN / 4, 1 - yaw * .95); if (!down && fall > .9 && since < .9) for (const s of [-1, 1]) stream(since, 6, .8, (q, i) => puff(X + s * (12 + q * 14), Y - 2 - q * 6 * cell(i, 651), 2 + q * 4, 2 + q * 3, ink(K.SNOW, 5), 9 * (1 - q)), 650); return; }
     // end first: a few shoves, each a bit further in, and then it slides off to one side in there
     const D = DOORS[h.door].x - lookingAt().M, q = dn === 'shove' ? k : 0, into = Math.floor(clamp(q / .6) * 3 + .001) / 3 * 6 + (q < .6 ? Math.sin(q / .2 * TURN) * .6 : 0), off = clamp((q - .68) / .32) ** 1.4 * 14, draw = () => blit(endArt(h.thing), D + 4 + off, V - into); if (into > 2) within(D, D + 8, draw); else draw();
   }});
   if (atDoor) openUp(h.door);   // it stays open for as long as it takes
   if (dn === 'proud' && !h.popped) { h.popped = true; const D = DOORS[h.door].x + 4 - lookingAt().M; sparkle(D, y - NARROW + oy - 12, 14, [14, 34], [.5, .9]); }
   MOVERS.forEach((m, i) => {
-    const s = i ? 1 : -1, close = Math.max(tip * 7, yaw * 9) + (gone ? 4 : 0), hurt = dn === 'drop' && i && since < 3, U = dn === 'run' ? x + s * 6 : x + s * (19 - close), step = o.moving ? footing(o.walked / stride(m.h) * (dn === 'run' ? 1 : 1.6) + i * .3) : walks ? 0 : -1, art = pose(gone || hurt ? IDLERS[i] : m, step, person);
+    const s = i ? 1 : -1, close = Math.max(tip * 7, yaw * 9) + (gone ? 4 : 0), hurt = !down && dn === 'drop' && i && since < 3, U = dn === 'run' ? x + s * 6 : x + s * (19 - close), step = down ? -1 : o.moving ? footing(o.walked / stride(m.h) * (dn === 'run' ? 1 : 1.6) + i * .3) : walks ? 0 : -1, art = pose(gone || hurt || down ? IDLERS[i] : m, step, person);
     all.push({x: U, y: y + (i ? 1.2 : .6) + (atDoor ? 2 : 0), p: art, d: dn === 'run' ? o.d : dn === 'proud' ? s : -s, name: 'mover' + i, tall: m.h, hop: hurt ? Math.abs(Math.sin(since * 9)) * 5 : dn === 'shove' && t * 12 & 1 ? 1 : 0});
   });
   return all;
@@ -48,5 +48,5 @@ gag('boxtruck', {
   hello: 'THIS IS THE PLACE!', where: ['road'], hint: `SOMEBODY IS GETTING A COUCH. ${TAP} THE TRUCK.`, hinted: {passing: true}, on: UNLOADING, during: HAULERSAY, busy: HAULERSAY,
   start: ({z}) => moveIn(z.x0),
 });
-clicks({mover: lines('LIFT WITH YOUR LEGS. OR HIS.', 'PIVOT! LIKE A STARTUP!', 'I HAVE A DEGREE IN THIS. IN PHILOSOPHY.'), furniture: lines('CREAK.', 'SQUEAK.')});
+clicks({mover: lines('LIFT WITH YOUR LEGS. OR HIS.', 'PIVOT! LIKE A STARTUP!', 'I HAVE A DEGREE IN THIS. IN PHILOSOPHY.')});
 occupies(() => HAUL.door, UNLOADING);

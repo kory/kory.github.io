@@ -14,7 +14,7 @@ const freeTop = () => { const free = TREETOPS.filter(q => !BIRDS.some(o => o.to 
 function birds(now, L, bathers) {                      // startled, they make for the treetops; left in peace, they drift back to the bath. bathers: only those on the bath, which somebody can walk past; or only the others, who are above us all
   BIRDS.forEach((o, i) => { const t = landed('bird' + i, now, t => o.bath && (t + i * 2.3) % 5 < 2 || (t + i * 2.3) % 6 < .5); if (hiding(.2 + i * .7, .1)) { if (o.to !== HIDEOUT) flit(o, HIDEOUT); } else if (o.to === HIDEOUT ? clock - o.at > o.trip : o.to !== o.home && clock - o.at > o.trip + 22 + i * 5) flit(o, o.home); if (indoorsBird(o, clock)) return; const {k, x, y} = whereIs(o, clock), flying = k < 1, bathing = !flying && o.to === o.home; if (bathing !== bathers) return; const q = t + i * 2.3, splash = o.bath && bathing && q % 5 < 2, hop = !flying && !(o.bath && bathing) && q % 6 < .5 ? Math.abs(Math.sin(q % 6 * 6.28)) * 2 : 0;
     const f = flying ? 2 + (Math.floor(t * 13 + i) & 1) : splash ? 2 + (Math.floor(t * 10) & 1) : bathing && (q * .7) % 3 < .6 ? 1 : 0, X = x - L, Y = y + oy - hop, d = flying ? Math.sign(o.to[0] - o.from[0]) || 1 : bathing ? o.d : (q % 9 < 4.5 ? 1 : -1); zoneAt('bird' + i, X, Y, 7, 10, 2); cast(bird(i, f), X, Y, d);
-    if (splash) stream(t, 8, 1.8, (e, n) => { const v = cell(n, 95) * 16 - 8; put(X + v * e * 1.3, Y - 3 - Math.sin(e * 3.14) * (6 + cell(n, 96) * 5), ink(n % 2 ? WHITE : SLATE, 7)); }); });
+    if (splash) stream(t, 8, 1.8, (e, n) => { const v = cell(n, 95) * 16 - 8; put(X + v * e * 1.3, Y - 3 - Math.sin(e * 3.14) * (6 + cell(n, 96) * 5), ink(WATER, n % 2 ? 7 : 4)); }); });
 }
 /* ---------- two seagulls who think they own the rooftops; after dark, two crows who know they do ---------- */
 const GULLS = [{sit: 9, skip: 0, spots: [[290, 167], [228, 191], [202, 161], [128, 190], [88, 192]]}, {sit: 11, skip: 5, spots: [[348, 197], [420, 169], [448, 206], [381, 154], [556, 184]]}], HOP = 3.4;   // wires, poles, ridges
@@ -49,6 +49,6 @@ function birdhouse(t, L) { const x = 368 + Math.sin(t * .9) * 1.2 - L, y = 352 +
 clicks({
   gull({n, i}) { if (NIGHT.level > .5) takeTurns(n, ['CAW!', 'NEVERMORE!', 'I NEVER FORGET A FACE. ZERO TRAINING REQUIRED.', 'CAW CAW!'], 0, 'crow'); else takeTurns(n, ['MINE!', 'MINE! MINE!', 'SQUAWK!']); const g = GULLS[i], leg = g.sit + HOP, q = (clock + g.skip) % leg; if (q < g.sit - .7) g.skip += g.sit - .7 - q; },
   bird({n, i}) { const b = BIRDS[i]; flit(b, freeTop()); say('TWEET!', n); },
-  bath({z, cx}) { for (const b of BIRDS) if (b.to === b.home) flit(b, freeTop()); spray(cx, z.y0 + 10, 20, [-18, 18], [-34, -14], [ink(SLATE, 7)], {g: 80, life: .9}); },
+  bath({z, cx}) { for (const b of BIRDS) if (b.to === b.home) flit(b, freeTop()); spray(cx, z.y0 + 10, 20, [-18, 18], [-34, -14], [ink(WATER, 4)], {g: 80, life: .9}); },
   birdhouse({n, cx, cy}) { if (BIRDS.some(o => indoorsBird(o, clock))) { takeTurns(n, ['OCCUPIED.', 'WE ARE NESTED. DEEPLY.', 'COME BACK WITH SEEDS. OR SUN.'], 0, 'nest'); return; } say('TWEET!', n); burst(cx, cy, 1, () => ({vx: -34, vy: -46, life: 9, bird: 1})); },
 });

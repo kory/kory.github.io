@@ -46,8 +46,8 @@ onto('sea', (t, L, wtop) => {
     }
     const sinks = smooth(3.4, 6.4, s), bobs = Math.sin(s * 4.5) * 3 * Math.exp(-s * 1.1) + (Math.sin(t * 1.4) > .3 ? 1 : 0), fade = 1 - smooth(5.8, 6.8, s);
     if (sinks < 1) tucked(limpBlimp(d), rest, Math.round(water + bobs + sinks * 15), water + 1); speckle(rest - 20, water + 1, 41, ink(WHITE, 7), {gaps: [.45, .45], l: [13 * fade, 4 * fade], seed: 61, tick: t * 3 | 0});
-    if (s < 1.5) for (let i = 0; i < 46; i++) { const h = (16 + cell(i, 863) * 36) * s - 42 * s * s, x = Math.round(rest + (cell(i, 864) - .5) * (22 + 46 * s)); if (h > 0) fill(x, x + (h > 5 ? 2 : 1), Math.round(water - h), Math.round(water - h) + 1, ink(WHITE, 7), 16 - s * 7); }   // the splash
-    if (s > 1.5) stream(t, 8, .9, (r, i) => put(rest + (cell(i, 865) - .5) * 22, water + 1 - r * 5, ink(WHITE, 7), (1 - r) * 13 * fade | 0), 866);   // the last of the air
+    if (s < 1.5) for (let i = 0; i < 46; i++) { const h = (16 + cell(i, 863) * 36) * s - 42 * s * s, x = Math.round(rest + (cell(i, 864) - .5) * (22 + 46 * s)); if (h > 0) fill(x, x + (h > 5 ? 2 : 1), Math.round(water - h), Math.round(water - h) + 1, ink(WATER, 7), 16 - s * 7); }   // the splash
+    if (s > 1.5) stream(t, 8, .9, (r, i) => put(rest + (cell(i, 865) - .5) * 22, water + 1 - r * 5, ink(WATER, 7), (1 - r) * 13 * fade | 0), 866);   // the last of the air
     zone('blimp', rest - 20, water - 13, rest + 20, water + 4);
   });
 });

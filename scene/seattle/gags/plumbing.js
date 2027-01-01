@@ -1,16 +1,16 @@
 /* ---------- O'Neill Plumbing, in West Seattle since 1917. The hydrant across the street bursts, or the sewer comes up, and the whole street is under water (weather.js) until somebody has come: with a big wrench, or with an excavator, because around here the old pipes are made of clay. The van from a photo ---------- */
-const GUSHER = act(0, {kind: null, fixed: Infinity, plan: null, sets: 0}), PLUMBSTOP = stops(8), HYDRANT = {x: HYDRANTAT, y: 309}, MANHOLE = {x: 158, y: 330}, PLUMBSAT = 254;   // rows as on our side. The manhole is in the middle of the road, on the seam between the lanes, in front of the yellow house. PLUMBSAT: the only place at the kerb that is near both and hides neither. It is somebody's driveway
-const vanOfONeill = portrait(110, 54, p => {
-  const side = (x, y) => y < -42 ? 7 : 6.5 + (y + 20) * -.03, dark = (x, y) => p.put(x, y, DARK, 1), red = (x, y) => p.put(x, y, CRIMSON, 5);
-  p.poly([[1, -9], [1, -20], [5, -24], [20, -28], [32, -42], [40, -46], [102, -46], [107, -42], [108, -9]], WHITE, side);
-  p.poly([[21, -28], [32, -41], [36, -42], [36, -28]], GLASS, 1.6); p.poly([[38, -28], [38, -41], [48, -41], [48, -28]], GLASS, 1.6); p.line(25, -30, 32, -38, GLASS, 5); p.line(41, -30, 45, -38, GLASS, 4);   // windscreen and door
-  p.box(50, -44, 51, -10, WHITE, 3.6); p.box(37, -27, 38, -10, WHITE, 3.8); p.box(45, -25, 49, -24, DARK, 2); p.box(33, -32, 37, -26, DARK, 1.4); p.line(51, -44, 102, -44, WHITE, 5);                       // the seams, the handle, the mirror
-  p.box(0, -13, 108, -7, DARK, 2.4); p.box(24, -10, 80, -9, WHITE, 6); p.box(0, -20, 4, -13, DARK, 1.2); p.box(4, -21, 11, -17, LAMP, 7); p.box(11, -20, 13, -17, TAIL, 5); p.box(106, -32, 108, -23, TAIL, 5);   // dark all around the bottom; grille and lamps
-  p.ell(88.5, -31, 18, 11.4, SLATE, 4.4, 0, 0); p.ell(88.5, -31, 17, 10.4, CRIMSON, 4.6, 0, 0); p.ell(88.5, -31, 14.4, 6.4, DARK, 1, 0, 0); p.box(73, -27, 104, -25, WHITE, 7);                                       // the big oval, and the swash under the name
-  letters('O\'NEILL', 75, -34, (x, y) => p.put(x, y, WHITE, 7)); letters('CLEAN', 52, -40, dark); letters('FAST', 52, -32, dark); letters('PLUMBING', 53, -19, red);
-  for (const x of [17, 90]) { p.ell(x, -6, 7.4, 7.4, DARK, 1.6); p.ell(x, -5.6, 6, 6, DARK, .6); p.ell(x, -5.6, 3.6, 3.6, SLATE, 6); p.ell(x, -5.6, 1.2, 1.2, DARK, 2); }
+const GUSHER = act(0, {kind: null, fixed: Infinity, plan: null, sets: 0}), PLUMBSTOP = stops(8), HYDRANT = {x: HYDRANTAT, y: 309}, MANHOLE = {x: 158, y: 330}, PLUMBSAT = 262;   // rows as on our side. The manhole is in the middle of the road, on the seam between the lanes, in front of the yellow house. PLUMBSAT: the only place at the kerb that is near both and hides neither. It is somebody's driveway
+const vanOfONeill = portrait(96, 48, p => {
+  const side = (x, y) => y < -38 ? 7 : 6.5 + (y + 18) * -.03, dark = (x, y) => p.put(x, y, DARK, 1), red = (x, y) => p.put(x, y, CRIMSON, 5);
+  p.poly([[1, -8], [1, -18], [5, -22], [17, -25], [27, -38], [34, -41], [89, -41], [93, -37], [94, -8]], WHITE, side);
+  p.poly([[18, -25], [27, -37], [31, -38], [31, -25]], GLASS, 1.6); p.poly([[33, -25], [33, -37], [41, -37], [41, -25]], GLASS, 1.6); p.line(22, -27, 28, -34, GLASS, 5); p.line(35, -27, 39, -34, GLASS, 4);   // windscreen and door
+  p.box(42, -39, 43, -9, WHITE, 3.6); p.box(32, -24, 33, -9, WHITE, 3.8); p.box(38, -22, 41, -21, DARK, 2); p.box(28, -29, 32, -24, DARK, 1.4); p.line(44, -39, 89, -39, WHITE, 5);                        // the seams, the handle, the mirror
+  p.box(0, -11, 94, -6, DARK, 2.4); p.box(22, -9, 70, -8, WHITE, 6); p.box(0, -18, 4, -11, DARK, 1.2); p.box(4, -19, 10, -15, LAMP, 7); p.box(10, -18, 12, -15, TAIL, 5); p.box(92, -29, 94, -21, TAIL, 5);   // dark all around the bottom; grille and lamps
+  p.ell(77, -28, 15.4, 10, SLATE, 4.4, 0, 0); p.ell(77, -28, 14.6, 9.2, CRIMSON, 4.6, 0, 0); p.ell(77, -28.6, 13.6, 5.6, DARK, 1, 0, 0); p.box(63, -24, 91, -22, WHITE, 7);                              // the big oval, and the swash under the name
+  letters('O\'NEILL', 64, -31, (x, y) => p.put(x, y, WHITE, 7)); letters('CLEAN', 44, -37, dark); letters('FAST', 44, -30, dark); letters('PLUMBING', 45, -17, red);
+  for (const x of [15, 78]) { p.ell(x, -5.8, 6.6, 6.6, DARK, 1.6); p.ell(x, -5.4, 5.4, 5.4, DARK, .6); p.ell(x, -5.4, 3.2, 3.2, SLATE, 6); p.ell(x, -5.4, 1.1, 1.1, DARK, 2); }
 });
-const ONEILLVAN = {wait: 11, speed: 100, body: 108, pullsIn: 190, often: .6, art: vanOfONeill, draw(x, y, bump, L) { driveBy('oneill', 46)(vanOfONeill, x, y, bump, L); }};
+const ONEILLVAN = {wait: 11, speed: 100, body: 94, pullsIn: 190, often: .6, art: vanOfONeill, draw(x, y, bump, L) { driveBy('oneill', 41)(vanOfONeill, x, y, bump, L); }};
 drives(ONEILLVAN);
 const hydrantArt = drawing(16, 20, 8, 17, p => {       // yellow, as they all are in Seattle
   const Y = K.GOLD; p.box(-4, -1, 5, 1, K.GREY, 3); p.box(-3, -11, 4, -1, Y, (x, y) => 5.6 - x * .5); p.box(-4, -3, 5, -2, Y, 4); p.ell(.5, -11, 3.6, 3, Y, 6); p.box(-4, -11, 5, -10, Y, 3.6); p.box(0, -16, 2, -13, Y, 6);
@@ -34,13 +34,13 @@ function fountain(X, Y, high, wide, n, [lit, dim], t, falls = 13) {
 }
 afoot(t => {
   const g = gushes(t), here = playing(GUSHER, t);
-  return [{x: HYDRANT.x, y: HYDRANT.y, p: hydrantArt, name: 'hydrant', tall: 17, hop: here && GUSHER.kind === 'hydrant' && g > .5 ? t * 15 & 1 : 0, then(X, Y) { if (GUSHER.kind === 'hydrant' && g > .02) fountain(X, Y - 13, 62 * g, 40 * g, 190, [ink(WHITE, 7), ink(GLACIER, 6)], t); }}];
+  return [{x: HYDRANT.x, y: HYDRANT.y, p: hydrantArt, name: 'hydrant', tall: 17, hop: here && GUSHER.kind === 'hydrant' && g > .5 ? t * 15 & 1 : 0, then(X, Y) { if (GUSHER.kind === 'hydrant' && g > .02) fountain(X, Y - 13, 62 * g, 40 * g, 190, [ink(WATER, 7), ink(WATER, 4)], t); }}];
 });
 onto('road', (t, L) => {
   const X = MANHOLE.x - L, Y = MANHOLE.y - NARROW + oy, g = GUSHER.kind === 'sewer' ? gushes(t) : 0; if (!onScreen(X, 40)) return; zone('manhole', X - 9, Y - 5 - 24 * g, X + 9, Y + 5);
   if (g < .02) { lyingAt(Y, () => blit(coverArt, X, Y)); return; }
   groundedAt(Y + 2, () => {                          // the lid dances on top of it
-    fountain(X, Y + 1, 28 * g, 22 * g, 90, [ink(K.HONEY, 6), ink(K.BROWN, 4)], t, 2); spun(coverArt, X + Math.sin(t * 5.3) * 2 * g, Y - 27 * g - Math.abs(Math.sin(t * 7)) * 3 * g, Math.sin(t * 9) * .3 * g);
+    fountain(X, Y + 1, 28 * g, 22 * g, 90, [ink(SLUDGE, 6), ink(SLUDGE, 2)], t, 2); spun(coverArt, X + Math.sin(t * 5.3) * 2 * g, Y - 27 * g - Math.abs(Math.sin(t * 7)) * 3 * g, Math.sin(t * 9) * .3 * g);
   });
 });
 /* the sewer line of the yellow house. TRENCH: where the lawn is wide enough, in rows of the picture. All times of the job in seconds, from when the digging begins */
@@ -76,7 +76,7 @@ onto('lawn', (t, L) => {
     lyingAt(Y + 8, () => blit(trenchArt, X, Y));
     groundedAt(Y + TRENCH.deep - 1, () => {
       for (let i = 0; i < CLAYS; i++) if (a < JOB.lifts + i * JOB.each) blit(clayPipe(i), X + 3 + i * CLAYLONG, Y + 10);
-      if (a < JOB.lifts) stream(t, 8, 1.6, (q, i) => put(X + 12 + (i % 3) * CLAYLONG + (cell(i, 882) - .5) * 12 * q, Y + 8 - arch(q) * 7, ink(K.BROWN, 5), 14 * (1 - q)), 883);   // and it leaks
+      if (a < JOB.lifts) stream(t, 8, 1.6, (q, i) => put(X + 12 + (i % 3) * CLAYLONG + (cell(i, 882) - .5) * 12 * q, Y + 8 - arch(q) * 7, ink(SLUDGE, 3), 14 * (1 - q)), 883);   // and it leaks
       if (a > JOB.lays) blit(plasticPipe, X + 3 + (1 - smooth(JOB.lays, JOB.laid, a)) * (DITCHLONG + 4), Y + 10);
     });
   });
@@ -106,9 +106,9 @@ function bursts(kind) {
   play([[kind === 'sewer' ? 'manhole' : 'hydrant', kind === 'sewer' ? 'GLUG. GLUG. BURP.' : 'FSSSSSHHHHH!'], ...nextLine(BURSTS[kind], 'bursts' + kind).map(([who, text], i) => [who, text, 1.7 + i * 2.3])]);
 }
 function plumbs(x) {                                 // the van is here. It stops beside the trouble, and not in front of it
-  const {M} = lookingAt(), o = GUSHER, sewer = o.kind === 'sewer', spot = sewer ? [TRENCH.x1 + 5, 284] : [HYDRANT.x + 9, HYDRANT.y + .5], clear = at => sewer ? at >= 190 : at >= HYDRANTAT + 16 || at + 108 <= HYDRANTAT - 14;
+  const {M} = lookingAt(), o = GUSHER, sewer = o.kind === 'sewer', spot = sewer ? [TRENCH.x1 + 5, 284] : [HYDRANT.x + 9, HYDRANT.y + .5], clear = at => sewer ? at >= 190 : at >= HYDRANTAT + 16 || at + ONEILLVAN.body <= HYDRANTAT - 14;
   const park = parkAt(PLUMBSTOP, x, PLUMBSAT - M, ONEILLVAN.speed, clear, [[PLUMBSAT, PLUMBSAT + 2]]); if (!park) return false;
-  const way = wayTo(besideCar(park.at, 44, true, park.aside), spot, {more: [park.box]}); if (sewer) { digs(park, way, spot); return true; } const d = -1, plan = errand([{way, speed: 42, doing: 'comes'}, {at: spot, secs: 3.4, d, doing: 'turns'}, {at: spot, secs: 4.4, d, doing: 'done'}, {way, from: 1, to: 0, speed: 42, doing: 'goes'}]), sets = park.still + .5, at = s => sets - clock + s;
+  const way = wayTo(besideCar(park.at, 37, true, park.aside), spot, {more: [park.box]}); if (sewer) { digs(park, way, spot); return true; } const d = -1, plan = errand([{way, speed: 42, doing: 'comes'}, {at: spot, secs: 3.4, d, doing: 'turns'}, {at: spot, secs: 4.4, d, doing: 'done'}, {way, from: 1, to: 0, speed: 42, doing: 'goes'}]), sets = park.still + .5, at = s => sets - clock + s;
   const [finds, asks, says] = nextLine(REPAIRS[o.kind], 'repairs' + o.kind), turns = plan.when('turns'), done = plan.when('done'); Object.assign(o, {plan, sets, fixed: sets + done - 1, stay: sets + plan.secs - o.at}); leavesAt(PLUMBSTOP, sets + plan.secs + .5);
   play([['oneill', 'O\'NEILL PLUMBING. SINCE 1917.', park.wait + .3], ['plumber', finds, at(turns + .2)], ['kory', asks, at(done + .2)], ['plumber', says, at(done + 2.4)]]); return true;
 }

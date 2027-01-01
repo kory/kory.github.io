@@ -47,10 +47,11 @@ const excavator = sheet(150, 124, 40, 116, (p, s) => {
   p.box(-36, -13, 34, -5, K.RED, 4.4); p.box(-36, -14, 34, -13, K.RED, 6.4); for (const x of [-28, -18, 12, 26]) { p.ell(x, -5, 5, 5, K.INK, 1.6); p.ell(x, -5, 2, 2, K.GREY, 5); } p.box(18, -28, 34, -13, K.RED, 5.2); p.box(25, -26, 34, -19, K.DENIM, 6);
   p.box(-20, -28, 4, -14, K.GOLD, 5); p.box(-30, -27, -18, -16, K.GREY, 3.4); p.box(-4, -34, 6, -20, K.GOLD, 6); p.box(-1, -32, 6, -25, K.DENIM, 6); for (const x of [-38, 36]) { p.box(x - 1, -10, x + 1, 0, K.GREY, 4); p.box(x - 3, -1, x + 3, 1, K.GREY, 6); }   // feet, so that it doesn't tip over
   const [x1, y1] = [LOT.x - PITCH.x, HOOK - PITCH.y]; for (const u of [0, 5]) p.line(-14 + u, -26, x1 - 2 + u * .6, y1, K.GOLD, 5.6); for (let i = 0; i < 26; i++) { const q = i / 26, a = [lerp(-14, x1 - 2, q), lerp(-26, y1, q)]; p.line(a[0], a[1], a[0] + 5 + (i & 1 ? 3 : -1), a[1] - 2, K.GOLD, 4); } p.ell(x1, y1, 2, 2, K.GREY, 5);
-}), mixer = sheet(104, 56, 52, 52, (p, f) => {
-  p.box(-46, -13, 44, -8, K.INK, 2.6); for (const x of [-36, -25, 30]) { p.ell(x, -6, 6, 6, K.INK, 1.4); p.ell(x, -6, 2.6, 2.6, K.GREY, 5.4); } p.box(24, -34, 44, -10, K.KELLY, 5); p.box(33, -32, 43, -22, K.DENIM, 6); p.box(24, -35, 43, -34, K.KELLY, 6.6);
-  for (let x = -46; x < 24; x++) { const u = (x + 10) / 36, r = 14 * Math.sqrt(Math.max(0, 1 - u * u * .9)) * (x > -10 ? 1 : .94), mid_ = -26 + (x + 10) * .12; for (let y = -r; y < r; y++) p.put(x, mid_ + y, (Math.floor(x * .7 + y * .55 + f * 2.5) % 20 + 20) % 20 < 5 ? K.RED : K.SNOW, 5.6 - y * .14); }   // the stripes run round and round
-  p.box(-50, -24, -44, -10, K.GREY, 4); p.line(-48, -12, -51, -6, K.GREY, 5);
+}), mixer = sheet(128, 64, 65, 60, (p, f) => {             // three axles, and as big as they are
+  p.box(-58, -15, 54, -9, K.INK, 2.6); for (const x of [-46, -31, 37]) { p.ell(x, -7, 7.2, 7.2, K.INK, 1.4); p.ell(x, -7, 3.2, 3.2, K.GREY, 5.4); p.put(x, -7, K.INK, 2); }
+  p.box(30, -41, 54, -11, K.KELLY, (x, y) => 5.4 + (y + 26) * -.04); p.box(41, -39, 53, -27, K.DENIM, 6); p.line(44, -29, 49, -37, K.SNOW, 6); p.box(30, -42, 53, -41, K.KELLY, 6.6); p.box(39, -41, 40, -12, K.KELLY, 3); p.box(41, -23, 45, -22, K.INK, 2); p.box(52, -19, 55, -15, K.GLOW, 6); p.box(31, -10, 53, -8, K.INK, 2);   // the cab
+  for (let x = -57; x < 30; x++) { const u = (x + 12) / 45, r = 17.4 * Math.sqrt(Math.max(0, 1 - u * u * .9)) * (x > -12 ? 1 : .94), mid_ = -32 + (x + 12) * .12; for (let y = -r; y < r; y++) p.put(x, mid_ + y, (Math.floor(x * .7 + y * .55 + f * 3) % 24 + 24) % 24 < 6 ? K.RED : K.SNOW, 5.6 - y * .11); }   // the stripes run round and round
+  p.box(-62, -30, -55, -12, K.GREY, 4); p.line(-60, -15, -64, -7, K.GREY, 5); p.line(-59, -15, -63, -7, K.GREY, 4);
 });
 const trailer = drawing(150, 20, 56, 16, p => { p.box(-52, -10, 50, -6, K.GREY, 4); p.box(-52, -11, 50, -10, K.GREY, 6); p.line(50, -7, 72, -8, K.INK, 3, 2); for (const x of [-42, -31, 30, 41]) { p.ell(x, -4, 4.4, 4.4, K.INK, 1.6); p.ell(x, -4, 1.8, 1.8, K.GREY, 5); } });
 // the box itself, from photos of two real ones. Three stories, which come one by one. k: which
@@ -73,7 +74,7 @@ const setOff = x => { const d = DOORS[OLDHOUSE.door], way = wayTo([x, 301], door
 function strikeDeal() {                              // he is at the door, and nobody else is busy over there
   const i = OLDHOUSE.door, d = DOORS[i], s = DEAL, from = streetEnds()[0] - 150, right = streetEnds()[1] + 30, T = {};   // from: past the end of the street, and not just of the picture. On a phone there is little of the street to see, but one can always look further
   T.leaves = wayTo(doorstep(i, 2, 7), [right, 301]); T.drive = (PITCH.x - from) / 64;
-  T.knock = .3; T.sold = T.knock + 12; T.dig = T.sold + 2.6; T.hits = [0, 1.3, 2.6].map(k => T.dig + T.drive + 1.2 + k); T.flat = T.hits[2] + 1; T.permit = T.flat + 3.4; T.years = T.permit + 9; T.build = T.permit + 15.6; T.floors = [0, 2.3, 4.6].map(k => T.build + T.drive + 2.6 + k); T.done = T.floors[2] + .6;
+  T.knock = .3; T.sold = T.knock + 12; T.dig = T.sold + 2.6; T.hits = [0, 1.3, 2.6].map(k => T.dig + T.drive + 1.2 + k); T.flat = T.hits[2] + 1; T.permit = T.flat + 3.4; T.years = T.permit + 9; T.build = T.permit + 15.6; T.floors = [0, 2.3, 4.6].map(k => T.build + T.drive + 2.6 + k); T.done = T.floors[2] + .6; T.power = T.floors[2] + 6;
   T.march = T.done + 8; T.fine = T.march + 15; T.again = T.fine + 1.2; T.hits2 = T.hits.map(h => h - T.dig + T.again); T.gone = T.hits2[2] + 1; T.home = T.gone + Math.max(1.6, T.drive * .7); T.back = T.home + T.drive + 3; T.end = T.back + 14; T.packs = T.back + 3.4 - T.leaves.long / 48;
   Object.assign(s, {at: clock, stay: T.end, T, from, piece: null, road: false, mixes: null, perch: 0, opened: 0, box: false, dusts: 0}); const {x: hx, y: hy} = s.walk.way.at(1); T.stands = [hx, hy]; s.walk = null;
   s.crowd = [[74, 337, -1, 5], [94, 326, -1, 0], [124, 338, -1, 2], [135, 327, -1, 1], [160, 337, -1], [170, 326, -1, 3], [181, 338, 1, 4], [205, 330, 1], [236, 326, 1, 6], [248, 337, 1]].map(([x, y, side, sign], id) => ({x, y, side, id, sign, high: [1, 3, 5, 8].includes(id) ? 21 : 0, o: CROWDED[1][(id * 3 + 1) % 8], name: {2: 'picket0', 4: 'picket1', 7: 'picket2'}[id]}));   // high: some of the signs are held up higher, so that they can all be read
@@ -102,15 +103,16 @@ onto('houses', (t, L) => {
   const s = DEAL, a = t - s.at, on = !!s.T && playing(s, t), X = LOT.x - L, Y = LOT.y + oy; if (!on || a < s.T.hits[0]) { if (s.piece) { s.piece.back(); s.piece = null; vacate(false); } return; } const {T} = s;
   if (!s.piece && a < T.back) { s.piece = OLDHOUSE.lift(LOT.x, LOT.y); vacate(true); } const hangs = s.piece?.art; if (s.piece && a >= T.back) { s.piece.back(); s.piece = null; vacate(false); sparkle(X, Y - 60, 26, [16, 44], [.8, 1.6]); }
   { const now = a > T.floors[2] + .6 && a < T.hits2[0] ? 2 : 1; if (s.piece && s.perch !== now) perches(now); }
-  const stands = draw => behindNearer(() => groundedAt(Y, draw)), rope = (x, y, from = LOT.x) => streak(from - L, HOOK + oy, x, y, ink(K.INK, 2));
+  const stands = draw => behindNearer(() => groundedAt(Y, draw)), rope = (x, y, from = LOT.x) => streak(from - L, HOOK + oy, x, y, ink(K.INK, 2)),
+    onHook = (u, draw) => u < 0 ? groundedAt(PITCH.y - 1 + oy, draw) : draw();   // on its way it is as near as the crane: in front of the neighbours' house, and of what comes out of their chimney
   stands(() => {
     if (s.piece && a < T.flat) tucked(s.piece.art, X + shakes(T.hits, a), Y + Math.round(knocked(T.hits, a) * 72), Y);
     const wild = smooth(T.years - 4, T.years + 4.6, a) * (1 - smooth(T.floors[0] - .5, T.floors[0], a)); if (wild > 0) tucked(brambles, X, Y + Math.round((1 - wild) * 30), Y + 1);
-    const bright = a > T.hits2[0] ? 0 : clamp(Math.floor((a - T.done) / .45), 0, 6);   // one after the other, as soon as it is finished. Nobody lives there: it is for the viewings
+    const bright = a > T.hits2[0] ? 0 : clamp(Math.floor((a - T.power) / .45), 0, 6);   // one after the other, as soon as City Light has connected it (outage.js). Nobody lives there: it is for the viewings
     if (a < T.gone) T.floors.forEach((f, k) => {
       const u = (a - f + LIFTS_UP) / LIFTS_UP, [low, high] = STORIES[k], brings = k ? null : parkedAt(a, T.build, T.done + .8); if (k ? u < 0 : a < T.build) return;
       const [x, y] = u >= 1 ? [LOT.x, LOT.y - low] : k ? offTrailer(k, u, LOT.y - low) : hanging(brings, u, LOT.y - low, a), down = Math.round(knocked(T.hits2, a) * RAZED);
-      if (u < 1) rope(x - L, y - (high - low) + oy, k ? LOT.x : brings + BOOMOUT); tucked(boxy(k, bright), Math.round(x) - L + shakes(T.hits2, a), Math.round(y + low) + oy + down, Y);
+      onHook(k ? 1 : u, () => { if (u < 1) rope(x - L, y - (high - low) + oy, k ? LOT.x : brings + BOOMOUT); tucked(boxy(k, bright), Math.round(x) - L + shakes(T.hits2, a), Math.round(y + low) + oy + down, Y); });
     });
     if (a > T.done && a < T.gone) { const down = knocked(T.hits2, a) * RAZED; const y = Y - 30 + Math.round(down), [, top, , low] = inked(forLease); tucked(forLease, X + shakes(T.hits2, a), y, Math.min(Y, y - forLease.oy + lerp(top, low + 1, smooth(T.done, T.done + .7, a))));   // it is rolled down
      }
@@ -119,7 +121,7 @@ onto('houses', (t, L) => {
       if (bright > 5) for (const [u, v] of [[6, -80], [29, -77]]) BOXLIGHT.carries(() => halo(X + u, Y + v, 9, 11, ink(LAMP, 7), 9 * NIGHT.lamps));
     }
     const u = Math.min(1, (a - T.back + 3) / 3); if (hangs && a >= T.home) {   // also in the very moment it is put back: the background of this frame has been painted without it
-      const brings = parkedAt(a, T.home, T.back + .8) ?? PITCH.x, [x, y] = hanging(brings, u, LOT.y, a); rope(x - L, y - 62 + oy, brings + BOOMOUT); tucked(hangs, Math.round(x) - L, Math.round(y) + oy, H); }
+      const brings = parkedAt(a, T.home, T.back + .8) ?? PITCH.x, [x, y] = hanging(brings, u, LOT.y, a); onHook(u, () => { rope(x - L, y - 62 + oy, brings + BOOMOUT); tucked(hangs, Math.round(x) - L, Math.round(y) + oy, H); }); }
     for (const h of [...T.hits, ...T.hits2]) dusty(X, Y, a - h); for (const f of T.floors) dusty(X, Y, a - f, .5); dusty(X, Y, a - T.back, .8);
   });
   // and a new driveway from the garage down to the sidewalk, poured as soon as the ground floor stands. It goes when the house goes
@@ -143,7 +145,7 @@ onto('lawn', (t, L) => {
 });
 onto('road', (t, L) => {                             // the concrete comes by road, like it should
   const s = DEAL; if (s.T && !s.road && playing(s, t) && t - s.at > s.T.build - 14) { s.road = true; close(SITE, DEAL, () => {}, ['road']); }   // for the concrete, and then for the protest
-  if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; s.mixes ??= GUEST.now === SITE; if (!s.mixes) return; const y = 332 + oy, X = Math.round(x - 46) - L, p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 42, 40, 0);
+  if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; s.mixes ??= GUEST.now === SITE; if (!s.mixes) return; const y = 332 + oy, X = Math.round(x - 46) - L, p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 52, 48, 0);
 });
 afoot(t => {
   const b = BUYER, s = DEAL, on = playing(s, t) || !!s.walk, all = [], [lo, hi] = streetEnds(), board = (X, Y, d) => blit(clipboard, X + d * 6, Y - 11);

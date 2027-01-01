@@ -116,7 +116,9 @@ function spark(b, t) {
   }
 }
 const sparksFly = (some, t) => {
-  if (some.length) behindNearer(() => some.forEach((b) => groundedAt(b.row, () => spark(b, t))));
+  if (some.length) {
+    behindNearer(() => some.forEach((b) => groundedAt(b.row, () => spark(b, t))));
+  }
 };
 // in the rain, whatever flies further away than the fog begins is in the fog as well, like the ship or the orca it comes from. So it is painted before the rain (frame.js), and all the others after it
 const inTheFog = (b) => b.row !== null && WEATHER.rain > 0 && b.row < rowAt(SCENE.haze[0]);

@@ -58,6 +58,8 @@ const RAMP = {
   MAGENTA: [0x5a0638, 0xff3aa8],
   GLACIER: [0x24466c, 0xa8cfee],
   CRIMSON: [0x3c0610, 0xf0303c],
+  WATER: [0x2a5a8c, 0xf7f6f4], // in the air: drops, spray, a jet
+  SLUDGE: [0x47331f, 0xa37a50], // and the same from a sewer
 };
 const numbered = (ramps, from = 0) => Object.fromEntries(Object.keys(ramps).map((name, m) => [name, from + m]));
 const {
@@ -98,6 +100,8 @@ const {
   MAGENTA,
   GLACIER,
   CRIMSON,
+  WATER,
+  SLUDGE,
 } = numbered(RAMP);
 const FOLK = {
     SKINA: [0xa87464, 0xffe0cc],
@@ -128,12 +132,17 @@ const FOLK = {
     UTILITY: [0x7c3e0c, 0xffa050],
   },
   K = numbered(FOLK, Object.keys(RAMP).length);
+// light falls through these, so they never get the bright edge that a low sun or a lamp paints on whatever stands (onEdge, lights.js). Their colours say what they are, in the byte that is 255 in all others: so it makes no difference how something is drawn
+const EDGELESS = [WATER, SLUDGE],
+  madeLike = (was, c) => (c & 0xffffff | was & 0xff000000) >>> 0; // the colour changes, and what it is made of doesn't
 const LUT = (() => {
   const all = [...Object.values(RAMP).map((ends) => [ends, 1.15]), ...Object.values(FOLK).map((ends) => [ends, 1])],
     out = new Uint32Array(8 + all.length * 8);
   all.forEach(([ends, bend], m) => {
     const [a, b] = ends.map(rgb);
-    for (let s = 0; s < 8; s++) out[dye(m, s)] = pack(mix(a, b, Math.pow(s / 7, bend)));
+    for (let s = 0; s < 8; s++) {
+      out[dye(m, s)] = madeLike((EDGELESS.includes(m) ? m : 255) << 24, pack(mix(a, b, Math.pow(s / 7, bend))));
+    }
   });
   return out;
 })();
