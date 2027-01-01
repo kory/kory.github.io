@@ -15,7 +15,7 @@ const HEDGEROWS = [[X0, 376, 443, 389], [489, 373, X0 + WORLD, 392]];
 const moonX = () => Math.round(home + W * .055), arrow = document.querySelector('.more svg'); let nudged = '';
 
 // what lamps run on around here, and how much of it is out. null: that never fails
-const POWER = sources({GRID: t => Math.max(overloaded(t), powerless(t)), BATTERY: null, FLAME: null, ENGINE: null});
+const POWER = sources({GRID: t => powerless(t), BATTERY: null, FLAME: null, ENGINE: null});
 setting({
   left: X0, wide: WORLD, tall: TALL, horizon: HORIZON, water: SEA, drift: [SOW, SOWN],
   zoom(w, h, narrow, sharp) {

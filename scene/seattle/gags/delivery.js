@@ -61,12 +61,10 @@ function myPrecious(t, L) {                          // the new one floats over,
 }
 const DIMMED = shader(`uniform sampler2D PICTURE; uniform sampler2D DEEP; uniform vec2 FROM; uniform float CALM, OUT; uniform int SHORE; void main() { vec2 d = vec2(P) - FROM; float far = clamp((length(d * vec2(1, 1.1)) - 24.) / 46., 0., 1.), k = 1. - max(CALM * far, rowOf(deepOf(texelFetch(DEEP, P, 0))) > SHORE ? OUT : 0.); if (k > .992) discard; retouch(texelFetch(PICTURE, P, 0).rgb * vec3(k, k, min(1., k + .055))); }`);
 function dimming(t, L) {                              // the world goes quiet and dark around the two of you while you hold it. Slowly
-  const a = t - DELIVERY.at, calm = a > 0 && a < 16 ? during(a - 7, 7.2, 1.2, 1.4) * .6 : 0, out = Math.max(overloaded(t) * .68, powerless(t) * .5 * NIGHT.level); if (calm < .01 && out < .01) return; const x0 = 461 - L, y0 = 372 + oy - NARROW;
+  const a = t - DELIVERY.at, calm = a > 0 && a < 16 ? during(a - 7, 7.2, 1.2, 1.4) * .6 : 0, out = powerless(t) * .5 * NIGHT.level; if (calm < .01 && out < .01) return; const x0 = 461 - L, y0 = 372 + oy - NARROW;
   wash(DIMMED, {DEEP: LAYER.now.depth, FROM: [x0, y0], CALM: calm, OUT: out, SHORE: HORIZON + 24 + oy});   // what stands on this side of the water. The moon has its own power
 }
 const receiving = t => t - DELIVERY.at > 2 && t - DELIVERY.at < 16;   // no time for the dog just now
-// and then he plugs it in: the first one is too much for the transformer (outage.js)
-const overdraws = t => { const d = DELIVERY, a = t - d.at; if (d.hot || d.drew === d.at || a < PLUGGED || a > PLUGGED + 1) return false; d.drew = d.at; return true; };
 // it only comes when it is sent for
 const CONVOY = {oneWay: true, wait: 18, speed: 58, draw: convoy, long: 319};
 onto('path', collection); onto('hands', myPrecious); onto('light', dimming);

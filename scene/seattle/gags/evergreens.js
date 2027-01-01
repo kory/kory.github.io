@@ -36,7 +36,7 @@ SPECIALS.war = {stay: 24, start(T) {
   if (a > BLOWN) return; const R = rival(T); trim(T, L, t, clamp((a - .6) / 2), a > 7.6 ? 2 : 1, a > 7.6 ? smooth(7.6, 8.2, a) : 0); trim(R, L, t, clamp((a - 4.4) / 2), a > 5.6 ? 2 : 1, smooth(6, 6.6, a) + smooth(10, 10.6, a) * .9);
   const split = (T.x + R.x) / 2, near = T.x < split; for (let x = X0 + Math.max(0, Math.ceil((L - X0) / 3)) * 3; x < Math.min(X0 + WORLD, L + W); x += 3) { const mine = x < split === near, k = mine ? (a - 12.4) / 1.6 : (a - 14.6) / 1.6, far = Math.abs(x - (mine ? T.x : R.x)) / 200; if (k < far) continue; const y = eaves(x); if (!y) continue; const hue = (x + 90) / 3 | 0, l = 11 + 5 * Math.sin(t * 2.6 + hue) | 0; put(x - L, y + oy, BULBS[mod(hue, 5)], l); put(x - L, y + 1 + oy, BULBS[mod(hue, 5)], l >> 1); }
 }, glow: a => a < BLOWN ? smooth(.6, 3, a) * .7 + smooth(12, 16, a) * .5 : 0};
-const EAVES = {}, eaves = x => EAVES[x] ??= measure(FIRS[1]).roof(x), overloaded = t => { const a = t - GREENERY.at; return GREENERY.kind === 'war' && a > BLOWN && a < BLOWN + 5 ? during(a - BLOWN, 5, .6, 1.4) : 0; };   // the whole street goes dark
+const EAVES = {}, eaves = x => EAVES[x] ??= measure(FIRS[1]).roof(x);
 
 // 3. a lumberjack on the roof, who promises a great deal
 const FALLS = 8.6, lumberjack = sheet(36, 44, 16, 38, (p, f) => {   // f: 0 axe up, 1 axe in the tree, 2 shouting, 3 pleased
@@ -78,7 +78,7 @@ onto('lawn', (t, L) => { const {glow} = SPECIALS[GREENERY.kind] || {}; if (!glow
 hintAt('evergreen', 4, 'THOSE EVERGREENS HAVE FOUR SECRETS.');
 const headless = ({i}) => !!SNAPPED.piece && SNAPPED.i === +i;   // that very one, and not one of the others
 gag('evergreen', {
-  colour: 'green', title: 'EVERGREEN CONTENT', about: 'Each click on a big evergreen brings something else.', kinds: {christmas: ['CHRISTMAS, WHENEVER', 'The tree lights up for Christmas, whatever the month.'], war: ['SCALING LAWS', 'Two neighbors outdo each other with Christmas lights until the power gives out.'], timber: ['SPARSITY', 'A lumberjack swings his axe at the tree. One pine cone falls off.'], owls: ['WHO?', 'Five owls vote on what kind of tree this is.']}, kind: () => GREENERY.kind,
+  colour: 'green', title: 'EVERGREEN CONTENT', about: 'Each click on a big evergreen brings something else.', kinds: {christmas: ['CHRISTMAS, WHENEVER', 'The tree lights up for Christmas, whatever the month.'], war: ['SCALING LAWS', 'Two neighbors outdo each other with Christmas lights until the transformer blows. Then City Light has to come.'], timber: ['SPARSITY', 'A lumberjack swings his axe at the tree. One pine cone falls off.'], owls: ['WHO?', 'Five owls vote on what kind of tree this is.']}, kind: () => GREENERY.kind,
   hello: 'SOMETHING IS UP HERE...', where: ({i}) => [around(FIRS[i].x, 268, 45)],
   hint: `BORED? ${TAP} A BIG EVERGREEN.`, hinted: {first: 3}, on: GREENERY, when: e => !headless(e) && WEATHER.flood < .3, otherwise: e => takeTurns(e.n, headless(e) ? ['NOT NOW. I LOST MY HEAD.', 'I AM A STUB. SOMEBODY IMPLEMENT ME.'] : ['NOT NOW. I AM HOLDING ON.', 'I BEND. I DO NOT BREAK. USUALLY.'], 0, headless(e) ? 'stub' : 'windy'),
   always({x, y}) { burst(x, y, 14, () => ({x: x + rnd(-7, 7), y: y + rnd(-5, 5), vx: rnd(-8, 8), vy: rnd(-4, 6), g: 24, sway: 1, life: rnd(1, 1.9), c: ink(FIR, 3 + (Math.random() * 4 | 0))})); },   // a few needles
