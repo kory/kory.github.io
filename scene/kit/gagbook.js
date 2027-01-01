@@ -1,12 +1,12 @@
 /* ---------- the book of gags: a button in the corner that says how many have been seen, every variation counted, and behind it all of them. The large ones, and the mini ones (minor, gags.js). What hasn't been seen is only a row of question marks. The engine does the counting (gags.js) ---------- */
 {
   const el = (tag, how, ...inside) => { const e = Object.assign(document.createElement(tag), how); e.append(...inside); return e; };
-  // hidden gags (bonus, gags.js): not a word about them, and they don't count, until one has been found, or until everything else has been. Then they have a section of their own, above the others: kept aside until the training is over
+  // hidden gags (bonus, gags.js): not a word about them, and they don't count, until one has been found, or until everything else has been. Then they have a section of their own, above the others
   const all = () => GAGS.filter(g => g.title && (!g.bonus || seenIn(g).length)), secret = '? ? ?';
   const sections = [() => GAGS.filter(g => g.title && g.bonus && (foundAll() || seenIn(g).length)), () => GAGS.filter(g => g.title && !g.bonus && !g.minor), () => GAGS.filter(g => g.title && !g.bonus && g.minor)];
   const button = el('button', {type: 'button', className: 'tally'}), count = el('p'), lists = [el('ul'), el('ul'), el('ul', {className: 'mini'})], shut = el('button', {type: 'button', textContent: 'Close'}), again = el('button', {type: 'button', className: 'again'}), hints = el('button', {type: 'button', className: 'hints'}); hints.setAttribute('role', 'switch');
   // a name says what it was if you point at it, or tap it. A row of question marks has a light bulb: click it for a hint. The bulb stays on for as long as the book remembers that, also once it has been found
-  const about = el('p', {className: 'about', id: 'gagabout', hidden: true}), hinted = new Set(), used = el('span', {className: 'used'}), parts = ['Held-out set', 'Large', 'Mini'].map(name => { const many = el('small'); return [el('h3', {}, name, many), many]; });
+  const about = el('p', {className: 'about', id: 'gagabout', hidden: true}), hinted = new Set(), used = el('span', {className: 'used'}), parts = ['Off the books', 'Large', 'Mini'].map(name => { const many = el('small'); return [el('h3', {}, name, many), many]; });
   const lamp_ = () => { const s = 'http://www.w3.org/2000/svg', v = document.createElementNS(s, 'svg'); v.setAttribute('viewBox', '0 0 5 7'); v.setAttribute('aria-hidden', 'true'); for (const [dot, c] of [['#', '#fab228'], ['=', '#5a5270']]) { const p = document.createElementNS(s, 'path'); p.setAttribute('fill', c); p.setAttribute('d', BULB.flatMap((row, y) => [...row].map((d, x) => d === dot ? `M${x} ${y}h1v1h-1z` : '')).join('')); v.append(p); } return v; };
   const known = (text, what, key) => { const on = GAGBOOK.hints, helped = hintsUsed().includes(key), bulb = helped ? [lamp_()] : [], b = el('button', {type: 'button', className: 'known'}, el('u', {textContent: text}), ...on ? bulb : []); b.dataset.about = what + (helped && on ? ' Found with a hint.' : ''); b.setAttribute('aria-describedby', 'gagabout'); return on || !helped ? [b] : [b, el('i', {className: 'ask lit'}, ...bulb)]; };
   const entry = g => {
@@ -33,8 +33,9 @@
     button.textContent = seen + '/' + ways; button.title = 'Gags you have seen, with all their variations'; button.setAttribute('aria-label', `Gags: ${seen} of ${ways} variations seen`);
     again.hidden = !seen && !hints; again.textContent = sure ? 'Forget all?' : 'Reset'; count.textContent = `${seen} of ${ways} seen`;
     parts.forEach(([head, many], i) => {
-      const some = sections[i](), found = some.filter(g => seenIn(g).length).length, ways = some.flatMap(kindsOf).length; head.hidden = lists[i].hidden = !some.length;
-      many.textContent = !i && !foundAll() ? `${found} found` : `${found} of ${some.length}` + (ways > some.length ? `, variations ${some.flatMap(seenIn).length} of ${ways}` : '');   // how many there are is a secret, too, as long as they are
+      const some = sections[i](), found = some.filter(g => seenIn(g).length).length, seen = some.flatMap(seenIn).length, ways = some.flatMap(kindsOf).length; head.hidden = lists[i].hidden = !some.length;
+      // the gags first, and then, smaller, all their variations. How many hidden ones there are is a secret, too, as long as they are
+      many.replaceChildren(el('b', {}, !i && !foundAll() ? `${found} found` : `${found}/${some.length}`), ...ways > some.length ? [el('span', {}, `${seen}/${ways} variations`)] : []);
     });
     used.hidden = !hints; used.title = 'Hints used'; used.replaceChildren(lamp_(), ' ' + hints); used.setAttribute('aria-label', hints + (hints === 1 ? ' hint' : ' hints') + ' used');
   };
