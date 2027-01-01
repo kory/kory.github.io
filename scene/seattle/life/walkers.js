@@ -35,6 +35,13 @@ outWalking(
   {side: 0, at: .56, v: 7.5, who: [[0, {h: 22, top: K.PLUM, leg: K.INK, skin: K.SKINB, hair: K.BROWN, long: 1, push: 1}, null, withPram]]},
   {side: 0, at: .93, v: -8, who: [[0, {h: 23, top: K.RED, leg: K.MOSS, skin: K.SKINA, hair: K.BROWN, bag: K.DENIM, lead: 1}, SPOT]], calls: 1},
   {side: 1, at: .56, v: 9, who: [[0, {h: 27, top: K.MOSS, leg: K.DENIM, skin: K.SKINB, hair: K.INK, hat: K.GREY, push: 1}, null, withTwins]]});
+// coffee to go. This is Seattle, so many of them have one, and somebody else every time the page opens. Held out in front, so that nothing spills
+const CUP = drawing(4, 6, 1, 5, p => { p.box(-1, -4, 2, 0, K.SNOW, 7); p.box(-1, -3, 2, -1, K.MOSS, 4); p.box(-1, -5, 2, -4, K.BROWN, 4); });
+const sipping = o => o.h > 20 && !o.push && !o.run && once(o, 'sips', () => Math.random() < (o.lead ? .35 : .65));
+const holdsCoffee = ({o, x, y, d}) => {
+  if (!sipping(o)) return;
+  const Y = y - Math.round(o.h * .5), near = x + d * 2, hand = x + d * 5; fill(Math.min(near, hand), Math.max(near, hand) + 1, Y - 1, Y + 1, folk(o.top, 4)); fill(hand, hand + 1, Y - 1, Y + 1, folk(o.skin, 6)); blit(CUP, hand + d, Y, FLUT);
+};
 clicks({
   door({i}) { answer(i); },
   person: speak,

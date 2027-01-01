@@ -45,7 +45,7 @@ setting({
       {layer: 'gutter', to: 335.5, up: NARROW}, {layer: 'road', to: 345, up: NARROW},
       {layer: 'kerb', to: 361}, {layer: 'pavement', to: 374}, {layer: 'path', to: 391}, {layer: 'hands', to: 999}],
   },
-  mind: (...who) => mindTheCar(...who), dress: (t, x, y) => ages(t, null, () => bowler(x, y)),   // hats in the 1920s
+  mind: (...who) => mindTheCar(...who), carry: who => holdsCoffee(who), dress: (t, x, y) => ages(t, null, () => bowler(x, y)),   // hats in the 1920s
   // from the furthest to the nearest. Each goes all the way from left to right. lawn: the houses across the street, and what is in front of them. garden: ours. ground: everything below the sky
   zones: {sky: [-1e4, 0, 1e4, 174], water: [-1e4, 174, 1e4, 210], growhouse: [-1e4, 210, 1e4, 236], lawn: [-1e4, 236, 1e4, 290], farwalk: [-1e4, 290, 1e4, 312], road: [-1e4, 312, 1e4, 345], nearwalk: [-1e4, 345, 1e4, 374], garden: [-1e4, 374, 1e4, 999], ground: [-1e4, 174, 1e4, 999]}, homes: 'lawn',
   road: {y: 317, from: 700, nearer: 3, kerb: {y: 304, gaps: long => gapsFor(long)}}, commuter: 'car10',

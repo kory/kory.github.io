@@ -234,11 +234,11 @@ const groundOf = (at, long, aside = 0) => {
   return [at, foot - 9, at + long, foot + 1];
 };
 // pull over at a spot where it can be seen: it drives on until then. Tells how many seconds that takes, or nothing if somebody else is standing there
-const pullUp = (stop, x, spot, speed, aside = 0) => { // aside: how many rows further up, at the kerb (kerbSpot)
+const pullUp = (stop, x, spot, speed, gap = null) => { // gap: the one at the kerb that it takes (kerbSpot)
   if (!hail(stop)) return null;
   const wait = Math.max(0, (ONROAD.turned ? spot - x : x - spot) - brakingWay(speed)) / speed;
   stop.at += wait;
-  stop.aside = aside;
+  if (gap) Object.assign(stop, { aside: gap.up, by: gap.by, backs: gap.by && .4 + gap.by / 24 });
   return wait;
 };
 // can whoever is on the road, x in the picture, still stop there, and in full view?
@@ -247,15 +247,21 @@ const reachable = (x, at, speed) => {
   return at - M >= 4 && at - M <= W - long - 4 && (ONROAD.turned ? at - M >= x + slows : at - M <= x - slows);
 };
 // the same, for a spot in the picture: where in the world it will stand, and when it stands still
-// the nearest gap at the kerb, if whoever is on the road pulls in at all (pullsIn) and can still get there: {at: where in the world, up: how many rows further up that is}. x: in the picture, want: in the world
+// the nearest gap at the kerb, if whoever is on the road pulls in at all (pullsIn) and can still get there: {at: where in the world, up: how many rows further up that is, by}. x: in the picture, want: in the world
+// by: if it is a little too late for that one (BACKS dots at most), it stops behind it and backs in, by this much
+const BACKS = 50;
 const kerbSpot = (x, want, speed, fits = () => true, gaps = null) => {
   const { turned, c } = ONROAD, { kerb, y, nearer = 0 } = SCENE.road;
   if (!kerb || !c.pullsIn) return null;
-  const up = y + (turned ? nearer : 0) - kerb.y;
-  const at = (gaps || kerb.gaps(bodyOf(c))).map(([a, b]) => Math.round(clamp(want, a, b)))
-    .filter((at) => Math.abs(at - want) <= c.pullsIn && reachable(x, at, speed) && fits(at, up))
-    .sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
-  return at === undefined ? null : { at, up };
+  const { M } = lookingAt(), slows = brakingWay(speed), up = y + (turned ? nearer : 0) - kerb.y, long = bodyOf(c);
+  const first = x + M + (turned ? slows : -slows), // the first place where it could stand still
+    far = ({ at, by }) => Math.abs(at - want) + (by ? 30 : 0);
+  return (gaps || kerb.gaps(long)).flatMap(([a, b]) => [want, first].map((at) => Math.round(clamp(at, a, b))))
+    .map((at) => ({ at, up, by: Math.max(0, turned ? first - at : at - first) }))
+    .filter(({ at, by }) =>
+      by <= BACKS && at - M >= 4 && at - M <= W - long - 4 && Math.abs(at - want) <= c.pullsIn && fits(at, up)
+    )
+    .sort((p, q) => far(p) - far(q))[0] || null;
 };
 // Of all the places it can still get to, it takes one where you can see it (openest, inview.js), and not too far from the one it wanted. fits(at): is that a good place otherwise?
 // Whoever has pullsIn (how many dots further it would go for that) doesn't stand in the road if there is a gap at the kerb: it pulls in there. The scene says where the gaps are (road.kerb). aside: how many rows further up it stands then
@@ -266,11 +272,11 @@ const parkAt = (stop, x, wanted, speed, fits = () => true, gaps = null) => {
   const spots = [];
   for (let u = 4; u <= W - long - 4; u += 4) if (reaches(u + M) && fits(u + M, 0)) spots.push(u + M);
   const spot = (gap?.at ?? openest(spots, want, long) ?? want) - M;
-  const at = (turned ? Math.max(x + slows, spot) : Math.min(x - slows, spot)) + M,
+  const at = gap?.at ?? (turned ? Math.max(x + slows, spot) : Math.min(x - slows, spot)) + M,
     aside = gap?.up || 0,
-    wait = pullUp(stop, x, spot, speed, aside);
+    wait = pullUp(stop, x, spot, speed, gap);
   if (wait === null) return null;
-  return { at, wait, still: clock + wait + BRAKE, aside, box: groundOf(at, long, aside) };
+  return { at, wait, still: clock + wait + BRAKE + stop.backs, aside, box: groundOf(at, long, aside) };
 };
 // the open door at the back of a truck. x: where the truck ends, tall: how high the door is, open: 0 to 1. The ramp that goes with it: rampDown, afoot.js
 const tailDoor = (x, y, tall, open) => {
@@ -278,8 +284,19 @@ const tailDoor = (x, y, tall, open) => {
 };
 // how far up at the kerb whoever has stopped is by now: in while it brakes, and out again as it starts
 const pulledIn = (t) => {
-  const { at, stay, aside = 0 } = road.stop, a = t - at;
-  return aside ? aside * smooth(.1, BRAKE, a) * (1 - smooth(stay - BRAKE, stay - .1, a)) : 0;
+  const { at, stay, aside = 0, backs } = road.stop, a = t - at;
+  const into = backs ? smooth(BRAKE + .4 + (backs - .4) * .25, BRAKE + backs - .1, a) : smooth(.1, BRAKE, a);
+  return aside ? aside * into * (1 - smooth(stay - BRAKE, stay - .1, a)) : 0;
+};
+// and backwards into it, slowly. The road's own clock stands still meanwhile, so it is moved back along the road
+const backingIn = (t) => {
+  const s = road.stop, on = ONROAD;
+  if (!s.by || s.done === 1 || t < s.at + BRAKE) return;
+  const k = smooth(0, 1, clamp((t - s.at - BRAKE - .4) / (s.backs - .4)));
+  on.since += (k - s.done) * s.by / on.c.speed;
+  s.done = k;
+  const { car } = CROSSING;
+  if (car) rollsBy(car.a, car.b, car.row); // on foot, they wait for it
 };
 /* a vehicle turns round, where nobody can see it: it drives on until it is out of the picture, and comes back from there
      turnRound(then)        do that, and then what, as soon as half of it is back in view. False if it can't, because it is standing there for something else
@@ -330,6 +347,7 @@ function passing(t, L) {
   const now = roadTime(t), on = ONROAD;
   if (!on.c) nextUp(now - 4.55); // the first one is there already
   if (UTURN.trip !== on.trip) Object.assign(UTURN, { then: null, due: false });
+  backingIn(t);
   while (!UTURN.due && now - on.since >= on.stay) nextUp(on.since + on.stay);
   const at = startOf(on.c) - (now - on.since) * on.c.speed; // in the world: it isn't gone just because nobody is looking
   if (GUEST.next.length && !GUEST.now && !UTURN.due && (at > streetEnds()[1] + 60 || hasLeft(on.c, at))) nextUp(now);

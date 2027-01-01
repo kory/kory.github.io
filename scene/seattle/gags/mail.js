@@ -1,6 +1,6 @@
 /* ---------- the mail comes every day: on foot, along either sidewalk, or in the truck, and never both at once, because it is always the same guy. Every dog around here knows him ---------- */
 // on: he is out there on foot. side: 0 across the street, where he goes from door to door, 1 ours. d: which way. way, s: where he is going, and how far along he is. todo: the doors he still has to go to. drops: since when he has been standing at one
-const MAIL = {on: false, next: 8 + Math.random() * 30, side: 0, d: 1, way: null, s: 0, leg: '', todo: [], drops: -99, talks: -99, last: 0, told: false};
+const MAIL = {on: false, out: Math.random() < .45, next: 8 + Math.random() * 30, side: 0, d: 1, way: null, s: 0, leg: '', todo: [], drops: -99, talks: -99, last: 0, told: false};
 const MAILRUN = act(0, {kind: '', trip: NaN, way: null, side: 0, d: 1}), MAILSTOP = stops(6.4), MAILROWS = [295, 370];   // a row of his own on either sidewalk, so nobody walks through him. Across the street that is the far edge of it, well behind the fish stall
 const POSTIE = {h: 23, top: K.POSTAL, leg: K.INK, bare: 1, skin: K.SKINB, hair: K.BROWN, helmet: K.SNOW, satchel: K.DENIM, lead: 1, bold: 1}, POSTIES = [POSTIE, {...POSTIE, h: 28}], FLEEING = POSTIES.map(o => ({...o, lead: 0, run: 1}));   // shorts all year round, and he never wears a raincoat. It is in the motto
 const MAILDOGS = [{l: 13, tall: .5, c: K.HONEY, collar: K.RED}, {l: 11, tall: .3, c: K.AUBURN, sock: K.SNOW, perk: 1}, {l: 15, tall: .52, c: K.CREAM, fluff: 1}, {l: 8, tall: .42, c: K.GREY, fluff: 1, perk: 1}, {l: 12, tall: .5, c: K.INK, sock: K.TAN, perk: 1}], DOGGAP = 14;
@@ -34,8 +34,8 @@ afoot(t => {
       ...MAILDOGS.map((o, k) => { const from = r.from - r.d * k * DOGGAP, ran = a * 112, x = r.d > 0 ? Math.min(from + ran, him.x - 15 - k * DOGGAP) : Math.max(from - ran, him.x + 15 + k * DOGGAP); return {x, y: row + [0, 1.4, -.8, 1, -1.4][k], d: r.d, p: pose(o, footing(Math.abs(x) / (o.l * 1.35) + k * .3 + (runs ? 0 : t)), dog), name: 'maildog' + k, tall: 12, hop: Math.abs(Math.sin(t * 9 + k * 2)) * 1.6}; })];
   }
   if (!m.on) {
-    if (mailTruckIsOut()) m.next = Math.max(m.next, t + 15); if (t < m.next || isOlden() || playing(r, t)) return [];
-    Object.assign(m, {on: true, side: Math.random() < .5 ? 0 : 1, d: Math.random() < .5 ? -1 : 1, drops: -99, told: false}); m.todo = m.side ? [] : DOORS.map((_, i) => i).sort((a, b) => (DOORS[a].x - DOORS[b].x) * m.d); mailOn(m.d > 0 ? lo - 24 : hi + 24);
+    if (mailTruckIsOut()) m.next = Math.max(m.next, t + 15); const out = m.out && !mailTruckIsOut(); m.out = false; if (t < m.next && !out || isOlden() || playing(r, t)) return [];   // out: he is on his round already when the page opens
+    Object.assign(m, {on: true, side: Math.random() < .5 ? 0 : 1, d: Math.random() < .5 ? -1 : 1, drops: -99, told: false}); m.todo = m.side ? [] : DOORS.map((_, i) => i).sort((a, b) => (DOORS[a].x - DOORS[b].x) * m.d); const from = out ? lerp(lo, hi, rnd(.1, .9)) : m.d > 0 ? lo - 24 : hi + 24; m.todo = m.todo.filter(i => (DOORS[i].x - from) * m.d > 12); mailOn(from);
   }
   const stands = t - m.talks < 3 || inLine('mailman'), drops = t - m.drops < 1.8, o = POSTIES[m.side]; let step = 0;
   if (!stands && !drops) {
@@ -66,13 +66,13 @@ const MAILTRUCK = {wait: 12, speed: 62, body: 68, pullsIn: 200, long: 170, get o
 drives(MAILTRUCK);
 const BYDOGS = ['OH NO.', 'THEY FOUND ME.'];
 gag(['mailman', 'mailtruck'], {
-  colour: 'blue', title: 'TAIL LATENCY', about: 'Every dog in the neighborhood goes after the mail.', kinds: {foot: ['FETCH', 'He was on foot.', `CATCH THE MAILMAN ON THE SIDEWALK. ${TAP} HIM TWICE.`], truck: ['PREFETCH', 'He was in the truck. It did not help.', `CATCH THE MAIL TRUCK. ${TAP} IT TWICE.`]}, kind: () => MAILRUN.kind,
-  where: ({n}) => n === 'mailtruck' ? ['road'] : [MAIL.side ? 'nearwalk' : 'farwalk'], clicks: 2, hint: `THE DOGS DO NOT TRUST THE MAILMAN. ${TAP} HIM TWICE.`, hinted: {passing: true}, on: () => playing(MAILRUN), during: BYDOGS, hello: 'OH NO.',
-  always: () => { MAIL.talks = clock; }, before: [({n}) => takeTurns(n, n === 'mailtruck' ? TRUCKTALK : MAILTALK)], busy: MAILTALK,
+  colour: 'blue', title: 'TAIL LATENCY', about: 'Every dog in the neighborhood goes after the mail.', kinds: {foot: ['FETCH', 'He was on foot.', `CATCH THE MAILMAN ON THE SIDEWALK. ${TAP} HIM TWICE.`], truck: ['PREFETCH', 'He was in the truck. It did not help.', `CATCH THE MAIL TRUCK. ${TAP} IT.`]}, kind: () => MAILRUN.kind,
+  where: ({n}) => n === 'mailtruck' ? ['road'] : [MAIL.side ? 'nearwalk' : 'farwalk'], apart: true, clicks: ({n}) => n === 'mailtruck' ? 1 : 2, hint: `THE DOGS DO NOT TRUST THE MAILMAN. ${TAP} HIM TWICE.`, hinted: {passing: true}, on: () => playing(MAILRUN), during: BYDOGS, hello: 'OH NO.',
+  always: () => { MAIL.talks = clock; }, before: [MAILTALK], busy: ({n}) => takeTurns(n, n === 'mailtruck' ? TRUCKTALK : MAILTALK),
   start({n, z}) {
     const r = MAILRUN, {M} = lookingAt(), ends = streetEnds();
     if (n === 'mailtruck') {
-      const park = parkAt(MAILSTOP, z.x0, ONROAD.turned ? W * .5 : W * .3, MAILTRUCK.speed); if (!park) return false; const {wait} = park, to = ONROAD.turned ? W - (park.at - M) : park.at - M + 68;
+      const park = parkAt(MAILSTOP, z.x0, ONROAD.turned ? W * .5 : W * .3, MAILTRUCK.speed); if (!park) return false; MAILSTOP.stay = 6.4 + MAILSTOP.backs; const {wait} = park, to = ONROAD.turned ? W - (park.at - M) : park.at - M + 68;
       Object.assign(r, {at: clock, kind: 'truck', trip: ONROAD.trip, stay: wait + MAILSTOP.stay + (to + 100) / MAILTRUCK.speed}); hold(r.stay);
       play([[n, 'WAIT. DO YOU HEAR THAT?', wait + .3], ['maildog0', 'WOOF! WOOF! WOOF!', wait + 3.2], [n, 'NOT THE DOGS! ANYTHING BUT THE DOGS!', wait + 4.6], ['maildog2', 'WE JUST WANT TO TALK!', wait + 6.6], ['kory', 'TAIL LATENCY IS UP AGAIN.', wait + 9.4]]); return;
     }

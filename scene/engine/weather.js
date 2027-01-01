@@ -118,6 +118,23 @@ const beginsAt = (p) =>
     for (let x = 0; x < p.w; x++) if (p.deep[y * p.w + x] & 1) n++;
     return n > p.w * .6;
   }) ?? p.h;
+// feet splash through the puddles, for as long as it is wet. What wheels throw up is in road.js. who: whoever it is, x: where they are in the world, y: their foot on the screen, big: how much of a splash
+const WADED = new Map();
+const wades = (who, x, y, L, big = 1) => {
+  if (WEATHER.wet < .3 || WEATHER.flood > .3) return;
+  const was = WADED.get(who) ?? x, far = Math.abs(x - was);
+  if (far && far < 7 * big) return;
+  WADED.set(who, x);
+  if (!far || far > 60 || puddleAt(x, y) < .3) return;
+  groundedAt(
+    y + 1,
+    () =>
+      spray(x - L, y, 4 + big * 3, [-13 * big, 13 * big], [-20 - 9 * big, -8], [WHITE, SLATE, WHITE].map((m) => ink(m, 7)), {
+        g: 110,
+        life: .5,
+      }),
+  );
+};
 function rainOver(t, { midShift, nearShift }) {
   const { rain, wet } = WEATHER, front = SHEETS[1];
   if (!rain && !wet) return;

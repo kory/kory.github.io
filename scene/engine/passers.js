@@ -163,9 +163,11 @@ function walkers(side, t, L) {
         const [hx, hy] = bowed(p, x, y, way, p.hand), [nx, ny] = bowed(q, dx, y, dw, q.neck), slack = folk(K.INK, 3);
         streak(hx, hy, nx, ny, slack, 16, 16, 1, d ? 2 : 1);
       }
+      if (!visit && !far.stand) wades('person' + (id * 10 + k), x + L, y, L, o.h < 18 ? 1.6 : 1); // the little ones splash the most
       if (brings) brings({ x, y, d, o, go, L, t });
       together(() => {
         cast(p, x, y, way);
+        if (d) SCENE.carry({ p, o, x, y, d, t });
         SCENE.dress(t, x, y - o.h + 1);
       });
     }
@@ -174,8 +176,10 @@ function walkers(side, t, L) {
 /* somebody who walks down the whole street now and then, by themselves, from one end to the other. They look out for cars and for whoever pushes something, like everybody else
      const HER = stroller({row: 366, speed: 12, every: [50, 140], first: 12})
      HER.walk(t, free, halt)     once a frame: {x, d, s, stands} while they are out, or nothing. free: may they set out just now? halt: do they stand still for some other reason?
+     out                         how likely they are out already when the page opens, anywhere along the street. Otherwise they set out after `first` seconds
      HER.rest(t, 80, 170)        they have something else to do: they are not out, and don't come back before then. s: how far they have come, next: when they set out again */
-const stroller = ({ row, speed, every, first = 12, ahead = 24 }) => ({
+const stroller = ({ row, speed, every, first = 12, ahead = 24, out = .5 }) => ({
+  out: Math.random() < out,
   s: -1,
   d: 1,
   next: first,
@@ -185,6 +189,8 @@ const stroller = ({ row, speed, every, first = 12, ahead = 24 }) => ({
   },
   walk(t, free = true, halt = false) {
     const dt = tick(this, t), [lo, hi] = streetEnds(), where = () => this.d > 0 ? lo - 24 + this.s : hi + 24 - this.s;
+    if (this.out && free) Object.assign(this, { s: rnd(.1, .9) * (hi - lo), d: Math.random() < .5 ? -1 : 1 });
+    this.out = false;
     if (this.s < 0) {
       if (free && t > this.next) Object.assign(this, { s: 0, d: Math.random() < .5 ? -1 : 1 });
       else return null;

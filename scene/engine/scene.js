@@ -81,6 +81,7 @@ const SCENE = {
   },
   mind: () => '', // mind(t, x, d, ahead, y): 'wait' or 'hurry', if there is something of the scene's own to look out for, a driveway say. Asked by heeds (afoot.js)
   dress() {}, // (t, x, y): something for everybody's head
+  carry() {}, // carry({p, o, x, y, d, t}): what somebody who is out for a walk has in their hand. p: how they are drawn (p.hand), o: what they look like, d: which way
   road: null,
   commuter: 'car', // road: {y, from, nearer}: where cars drive, how much closer the other lane is, and the x where they appear, out of sight on the right. commuter: the name of an ordinary car
   // names for the parts of the world that a gag can take up (where, in gags.js): [left, far, right, near], see stage.js. The engine itself only knows 'road'. homes: in which of them the houses stand (plotOf, doors.js). atOnce: how many gags may go on at the same time, wherever they are, or nobody can follow

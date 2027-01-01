@@ -35,8 +35,8 @@ gag('amazon', {
   hello: 'YOUR PACKAGE IS 1 STOP AWAY.', where: ['road'],
   hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: () => clock < AMAZON.at + AMAZON.stay, during: 'PLEASE SIGN FOR ALL OF IT.',
   start({n, z}) {
-    const wait = parkAt(AMAZON, z.x0, ONROAD.turned ? beforeVan(3, W * .3) : beforeVan(124, W * .1), 76, (at, aside) => !aside || roomFor(at + fromNose(108), 329 - aside, 6))?.wait ?? 0;
-    play([[n, 'DELIVERY!'], ['thrower', 'ONE...', 1.7], ['thrower', 'TWO...', 3.4], ['thrower', 'UH. MANY.', 5.6], ['kory', 'DID THEY NOT GET A VAN YESTERDAY?', 8.4], ['shopper', 'IT WAS ALL ON SALE!', 12.4], ['thrower', 'DO YOU NEED ANY OF IT?', 14.5], ['shopper', '...NO. TAKE IT BACK.', RETURNS - 1.8], ['thrower', 'SEE YOU TOMORROW.', RETURNS + 5], ['door1', 'OOH! A LIGHTNING DEAL!', RETURNS + 6.8]], wait + BRAKE);
+    const park = parkAt(AMAZON, z.x0, ONROAD.turned ? beforeVan(3, W * .3) : beforeVan(124, W * .1), 76, (at, aside) => !aside || roomFor(at + fromNose(108), 329 - aside, 6)); if (!park) return false; AMAZON.stay = 29 + AMAZON.backs;
+    play([[n, 'DELIVERY!'], ['thrower', 'ONE...', 1.7], ['thrower', 'TWO...', 3.4], ['thrower', 'UH. MANY.', 5.6], ['kory', 'DID THEY NOT GET A VAN YESTERDAY?', 8.4], ['shopper', 'IT WAS ALL ON SALE!', 12.4], ['thrower', 'DO YOU NEED ANY OF IT?', 14.5], ['shopper', '...NO. TAKE IT BACK.', RETURNS - 1.8], ['thrower', 'SEE YOU TOMORROW.', RETURNS + 5], ['door1', 'OOH! A LIGHTNING DEAL!', RETURNS + 6.8]], park.still - clock);
   },
 });
 clicks({

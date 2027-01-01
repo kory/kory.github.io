@@ -80,7 +80,7 @@ const PICKUPS = [
 ];
 function giveRide(x) {
   const o = curbside(RIDESTOP, x, 78, 44, false); if (!o) return false; const {door, way, still, wait} = o, home = Math.random() < .5, takes = way.long / HURRIED, at = still + (home ? .9 : 1.6), name = RIDECARS.indexOf(ONROAD.c) === 1 ? 'lyft' : 'uber';
-  Object.assign(RIDE, {way, home, door, who: freshPick(FARES), at, stay: takes + .7, opened: false}); const script = nextLine(home ? DROPOFFS : PICKUPS, 'rides' + home), first = home ? at - clock + .4 : wait + .5; RIDESTOP.stay = Math.max(at + takes + 1.4, clock + first + 7.4) - RIDESTOP.at;
+  Object.assign(RIDE, {way, home, door, who: freshPick(FARES), at, stay: takes + .7, opened: false}); const script = nextLine(home ? DROPOFFS : PICKUPS, 'rides' + home), first = home ? at - clock + .4 : wait + .5; RIDESTOP.stay = Math.max(at + takes + BRAKE + .7, clock + first + 7.4) - RIDESTOP.at;
   play(script.map(([who, text], i) => [{c: name, r: 'rider', k: 'kory'}[who], text, first + i * 2.5])); return true;
 }
 afoot(t => {
@@ -93,7 +93,7 @@ surprise(rideUp); surprise(() => NIGHT.level > .5 ? summon(EATSCAR, x => dropFoo
 const DRIVERSAY = ['MY OTHER CAR IS ALSO A CAR.', 'I HAVE A 4.97. DO NOT ASK ABOUT THE .03.', 'WATER? GUM? CRYPTO ADVICE?', 'I DRIVE FOR BOTH. THEY DO NOT KNOW.'];
 gag(['uber', 'lyft'], { walks: true,
   colour: [44, 44, 52], title: 'FIVE STARS', about: 'An Uber or a Lyft stops for somebody.', kinds: {away: ['PICKUP', 'Somebody runs out of the house and gets in.'], home: ['DROPOFF', 'Somebody gets out and goes home.']}, kind: () => RIDE.home ? 'home' : 'away',
-  hello: 'RIDE FOR... SOMEBODY?', where: ['road'], rides: RIDECARS, hint: 'SOMEBODY CALLED A CAR.', hinted: {passing: true}, clicks: [1, 2], on: () => clock < RIDESTOP.at + RIDESTOP.stay, before: [DRIVERSAY], during: DRIVERSAY, busy: DRIVERSAY,
+  hello: 'RIDE FOR... SOMEBODY?', where: ['road'], rides: RIDECARS, hint: 'SOMEBODY CALLED A CAR.', hinted: {passing: true}, on: () => clock < RIDESTOP.at + RIDESTOP.stay, before: [DRIVERSAY], during: DRIVERSAY, busy: DRIVERSAY,
   start: ({z}) => giveRide(z.x0),
 });
 clicks({irate: lines('IT IS PAINTED ON THE CURB!', 'I HAVE LIVED HERE FOR 30 YEARS!', 'I JUST WANT TO GO TO THE HARDWARE STORE.'), foodguy: lines('DO NOT TALK TO ME. TALK TO THE APP.', 'I HAVE SEEN WHAT PEOPLE EAT AT 11 PM.', 'THE SODA IS SEPARATE. IT IS ALWAYS SEPARATE.'), rider: lines('IT SAYS HE IS ARRIVING NOW.', 'I COULD HAVE WALKED. BUT I DID NOT.', 'WHICH ONE IS A CAMRY?')});

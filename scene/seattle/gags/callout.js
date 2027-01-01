@@ -32,9 +32,9 @@ function answers(x, stop, L) {                       // the truck is coming, and
   if (ONROAD.turned !== o.turned) { turnRound(); return; }   // the house is behind it
   if (room(x, o.turned) < slows - 12) { const other = parksAt[o.kind](o.home, o.pane, L, !o.turned); if (other !== null) Object.assign(o, {spot: other + L, turned: !o.turned}); else if (!o.again && !GUEST.next.includes(c)) { o.again = true; summon(c, null, ['road'], ONROAD.turned); } return; }   // past it already: then from the other side
   const gap = o.kind === 'arrest' ? kerbSpot(x, o.spot, 84, at => roomFor(at + fromNose(BEHINDCAR), 309, 8)) : null; if (gap) o.spot = gap.at;   // the others need more room behind them than any gap has
-  const wait = pullUp(stop, x, o.spot - L, 84, gap?.up); if (wait === null) return; o.coming = false; o.there = stop.at + (o.kind === 'arrest' ? 0 : BRAKE); const [, ask, reply] = o.script, soon = Math.max(wait, o.at + 3.2 - clock);
+  const wait = pullUp(stop, x, o.spot - L, 84, gap); if (wait === null) return; o.coming = false; o.there = stop.at + (o.kind === 'arrest' ? stop.backs : BRAKE); const [, ask, reply] = o.script, soon = Math.max(wait, o.at + 3.2 - clock);
   if (o.kind === 'fire') { o.over = o.there + 13; play([['firefighter', ask, soon + 2.7], ['caller', reply, soon + 5.5], ['firefighter', 'LOSS IS DOWN TO ZERO.', soon + 9.3], ['caller', 'THANK YOU! AND SORRY!', soon + 11.9]]); return; }
-  if (o.kind === 'arrest') { arrested(o, stop, wait, ask, reply); return; }
+  if (o.kind === 'arrest') { arrested(o, stop, wait + stop.backs, ask, reply); return; }
   o.way = wayTo([o.spot + fromNose(116), 336], [o.home.lies[0] + 3, 276 + NARROW], {more: [[o.spot, 326, o.spot + 97, 337]], wide: 15});   // the stretcher needs some room
   o.trip = o.way.long / 32; stop.more = 0; stop.stay = UNLOADED + o.trip * 2 + CARE + 2.4 + BRAKE * 2; o.over = o.there + UNLOADED + o.trip * 2 + CARE + 1.5;
   const seen = wait + BRAKE + UNLOADED + o.trip; play([['medbot', ask, seen + .4], ['patient', reply, seen + 2.6], ['medbot', 'NO SCREENS FOR A WEEK.', seen + CARE - 2.7], ['patient', 'WHAT ABOUT A SMALL ONE?', seen + CARE + .3]]);

@@ -7,17 +7,17 @@ const youngster = (o, near) => { const all = {...o, poses: null}, own = y => nea
   eats: (f, y) => { const o = own(y), k = (o.h || 21) / 21; return [once(o.seen ||= {}, f, () => resident(o, f, 0)), (5 + [0, 1, 2, 1][f] * 1.1) * k, -17.4 * k]; },
 }; };
 const KIDS = [
-  ...[0, 1].map(i => ({name: 'sister' + i, ...youngster(SISTERS[i], true), at: [262 + (i ? 15 : -13), 402], free: () => kidsOut() && !playing(ESCAPE) && !engaged(['garden'])})),
+  ...[0, 1].map(i => ({name: 'sister' + i, ...youngster(SISTERS[i], true), at: [262 + (i ? 15 : -13), 402], free: () => kidsOut() && !catching('sister' + i) && !playing(ESCAPE) && !engaged(['garden'])})),
   ...TEAM.map((o, i) => ({name: 'baseball' + i, far: true, ...youngster({h: 17, top: o.top, leg: K.SNOW, skin: K.SKINA, hair: K.BROWN, hat: o.cap}), at: [o.x, o.y + NARROW], free: () => GAME.kind !== 'smash' && !engaged([around(o.x, o.y + NARROW)])})),
   {name: 'swing', far: true, ...youngster(BOY), at: [SWING.x, 278], free: () => SWING.home === 0 && !engaged([around(SWING.x, 278)])},
   {name: 'lemonade', far: true, ...youngster(SELLER), at: [461, 306], free: () => !engaged([around(461, 306)])},
 ];
-const fetching = (name, t = clock) => { const now = timeOf(CONEKIDS, t); return TREATS.crowd.some(k => k.name === name && now >= k.sets && now < k.back); };   // they aren't where they usually are
+const fetching = (name, t = clock) => { const now = timeOf(CONEKIDS, t); return TREATS.crowd.some(k => k.name === name && now >= k.sets && now < k.back) || catching(name, t); };   // they aren't where they usually are
 const ORDERS = ['ONE OF EVERY FLAVOR, PLEASE. IT IS CALLED SAMPLING.', 'CAN I GET THE LONG CONTEXT CONE?', 'I WANT WHAT THEY ARE HAVING. DISTILLATION!', 'SPRINKLES ARE JUST NOISE. ADD MORE NOISE.', 'IS THERE A FREE TIER?'],
   VENDOR = ['NO FINE TUNING. THESE WEIGHTS ARE FROZEN.', 'ONE SCOOP PER REQUEST, KIDS.', 'BRAIN FREEZE IS JUST A COLD START.', 'TWO SCOOPS? THAT IS THE PRO PLAN.'], NOSALE = ['MY DEMAND FORECAST WAS TRAINED ON JULY.', 'ICE CREAM! ALSO AVAILABLE AS SOUP!', 'ZERO CUSTOMERS. NOT EVEN ON THE FREE TIER.'], PARENTS = ['THAT WAS SUPPOSED TO BE AFTER DINNER.', 'WHO GAVE THEM MY CREDIT CARD?', 'NOBODY TELL THEIR DENTIST.'];
 const canReach = (truck, aside) => ATWINDOW.map(u => truck + fromNose(u)).filter(x => roomFor(x, 339 - aside));   // where somebody can stand at the window: not where a car is parked
-function kidsCome({at: truck, wait, aside, box}) {                     // truck: where it is going to stand, wait: in how many seconds
-  const spots = canReach(truck, aside), stopped = clock + wait + BRAKE, near = shuffled(KIDS.filter(k => !HOMETIME.on && !olden(clock) && k.free())).filter((_, i) => i < spots.length && (!i || Math.random() < .6));
+function kidsCome({at: truck, still: stopped, aside, box}) {                     // truck: where it is going to stand, wait: in how many seconds
+  const spots = canReach(truck, aside), near = shuffled(KIDS.filter(k => !HOMETIME.on && !olden(clock) && k.free())).filter((_, i) => i < spots.length && (!i || Math.random() < .6));
   TREATS.crowd = near.map((k, i) => {                // nobody sets foot on the road before the truck stands still
     const there = wayTo(k.at, [spots[i], 339 - aside + (i & 1)], {more: [box, AROUNDHIM]}), takes = there.long / SPRINT, sets = Math.max(clock + .5 + i * .3, stopped + (k.far ? 1.5 : .3) + i * .2 - takes); return {...k, there, sets, comes: sets + takes};
   });

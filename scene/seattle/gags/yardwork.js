@@ -54,7 +54,7 @@ const KENSAYS = ['RANDOM FOREST? THAT IS EXTRA.', 'I ONLY DO REAL TREES. NOT DEC
 gag('yardtruck', { walks: true, 
   colour: 'lime', title: 'HEDGE FUND', about: 'The lawn guy mows a lawn and cuts a hedge into a shape.', kinds: {bunny: ['BUNNY', 'It became a bunny.'], llama: ['LLAMA', 'It became a llama.'], cube: ['CUBE', 'It became a cube.'], duck: ['DUCK', 'It became a duck.']}, kind: () => YARD.shape,
   dry: true, soaked: 'MOWING IN THIS? I WOULD NEED A BOAT.',
-  hello: 'PULLING OVER!', where: ['road'], hint: `THE LAWN GUY! ${TAP} THE TRUCK TWICE.`, hinted: {passing: true}, clicks: 2, on: () => clock < YARDSTOP.at + YARDSTOP.stay, before: [KENSAYS], during: KENSAYS, busy: KENSAYS,
+  hello: 'PULLING OVER!', where: ['road'], hint: `THE LAWN GUY! ${TAP} THE TRUCK.`, hinted: {passing: true}, on: () => clock < YARDSTOP.at + YARDSTOP.stay, during: KENSAYS, busy: KENSAYS,
   start: ({z}) => yardWork(z.x0),
 });
 clicks({ken: lines('MIND THE CLIPPINGS.', 'DROPOUT IS JUST LEAF BLOWING.', 'I HAVE A GREEN THUMB AND A RED MOWER.')});

@@ -4,14 +4,15 @@ const act = (stay, more) => ({ at: -99, stay, ...more }), playing = (a, t = cloc
 // whatever pulls over when you click it, as often as you like. The road's own clock waits meanwhile, so whoever comes next is never early
 const BRAKE = 1.3, stops = act, road = { lost: 0, stop: stops(BRAKE) };
 // for how many seconds it has been standing still. Before that it is still braking: nobody gets out, no door opens and nothing is unloaded until this is more than 0. And it drives off again at standsFor
-const stoodFor = (stop, t = clock) => t - stop.at - BRAKE, standsFor = (stop) => stop.stay - BRAKE * 2;
+const stoodFor = (stop, t = clock) => t - stop.at - BRAKE - (stop.backs || 0), // backs: for how many seconds it backs into a gap first (road.js)
+  standsFor = (stop) => stop.stay - BRAKE * 2 - (stop.backs || 0);
 // stay: for how long, if that is different every time. Say it here: changed beforehand, the stop it has just made would count as longer than it was, and the traffic would jump. False while somebody is still standing there
 const hail = (stop, stay = stop.stay) => {
   const was = road.stop;
   if (clock >= was.at && clock - was.at < was.stay) return false;
   if (clock >= was.at) road.lost += was.stay - BRAKE;
   road.stop = stop;
-  Object.assign(stop, { at: clock, stay });
+  Object.assign(stop, { at: clock, stay, aside: 0, backs: 0, by: 0, done: 0 });
   stop.where = onRoad();
   stop.staged = STAGE.acts; // for a gag, and not just to say hello
   return true;

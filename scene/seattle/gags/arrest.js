@@ -14,7 +14,7 @@ const burglar = sheet(24, 30, 12, 27, (p, how, f) => { // facing us, in stripes 
 const prowling = (o, t) => o.home.lies[0] + Math.sin(Math.max(0, Math.min(t, o.there) - o.at - 1.8) * 1.1) * 17;
 function arrested(o, stop, wait, ask, reply) {
   o.way = wayTo([o.spot + fromNose(BEHINDCAR), stop.aside ? 309 : 324], [prowling(o, o.there), o.home.lies[1] + NARROW + 2], {more: [groundOf(o.spot, 80, stop.aside)]}); o.trip = (o.way.long - 13) / ONFOOT; const back = o.way.long / ONFOOT + .9, seen = wait + STEPSOUT + o.trip;
-  o.over = o.there + STEPSOUT + o.trip + CUFFING + back; stop.stay = o.over - o.there + 1.6; const soon = Math.max(wait, o.at + 3.2 - clock);
+  o.over = o.there + STEPSOUT + o.trip + CUFFING + back; stop.stay = o.over - stop.at + 1.6; const soon = Math.max(wait, o.at + 3.2 - clock);
   play([['police', 'SEATTLE POLICE! FREEZE!', soon + .3], ['officer', ask, Math.max(seen - .4, soon + 2.2)], ['burglar', reply, Math.max(seen - .4, soon + 2.2) + 2.3], ['burglar', nextLine(GOODBYES, 'goodbyes'), seen + CUFFING + .5], ['caller', 'FIVE STARS. WOULD CALL AGAIN.', seen + CUFFING + back - .6]]);
 }
 // has the officer got out, and isn't back in yet?

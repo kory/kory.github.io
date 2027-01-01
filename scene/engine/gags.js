@@ -112,8 +112,8 @@ const remark = (words, e) => {
   else if (Array.isArray(words)) takeTurns(e.n, words);
   else if (words) say(words, e.n);
 };
-const drawn = (clicks) =>
-  typeof clicks === 'function' ? clicks() : Array.isArray(clicks) ? Math.floor(rnd(clicks[0], clicks[1] + 1)) : clicks;
+const drawn = (clicks, e) =>
+  typeof clicks === 'function' ? clicks(e) : Array.isArray(clicks) ? Math.floor(rnd(clicks[0], clicks[1] + 1)) : clicks;
 // It would happen, but something else is on. Whoever was clicked says so on grey paper with an hourglass (sparks.js), and what they are waiting for
 // As soon as there is room it begins, all by itself. Only one is ever waiting: whoever was clicked last. Nothing else starts by itself meanwhile, but only for so long (HELDBACK), and after GIVEUP seconds it is forgotten
 const HELDBACK = 60, GIVEUP = 150, NEXTINLINE = { n: '', g: null, since: -99 };
@@ -202,7 +202,8 @@ const gag = (names, how) => {
     BEGUN.set(g.file, g);
     if (e.n === ONROAD.look?.name) ONROAD.file = g.file;
     const done = acting(g.zones, () => from === null ? part(e) : gilded(from, 1, () => part(e)), g.file); // null: it has had its golden box already
-    if (g.weather && done !== false) { for (const o of GAGS) if (o !== g && o.weather && o.on()) o.ends?.(); }
+    // other weather ends. What comes from the same file is the same weather, only more of it: a downpour doesn't end its own rain
+    if (g.weather && done !== false) { for (const o of GAGS) if (o.file !== g.file && o.weather && o.on()) o.ends?.(); }
     return done;
   };
   const closer = (count, words) => { // one click nearer: the box is as full as the count
@@ -235,7 +236,7 @@ const gag = (names, how) => {
       if (mustWait(g)) return () => heldUp(g, e, g.busy ?? SCENE.busy, onNow(g)); // somebody else is on, in the same place
     };
     held ||= queue();
-    const count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks) };
+    const count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks, e) };
     if (held && count.n + 1 >= count.of) {
       if (room) {
         makeRoom(g);

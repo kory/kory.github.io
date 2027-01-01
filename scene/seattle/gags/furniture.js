@@ -45,7 +45,7 @@ surprise(() => summon(BOXTRUCK, x => moveIn(x), ['road'], false));   // from the
 const HAULERSAY = ['DO YOU KNOW HOW MUCH A COUCH WEIGHTS?', 'WE ARE MOVING IT TO THE CLOUD. BY TRUCK.', 'FRAGILE? IT ALL IS, IF YOU TRY.', 'WE ALSO DO DATA MIGRATIONS.'];
 gag('boxtruck', {
   colour: 'orange', title: 'DIMENSION MISMATCH', about: 'Two movers try to get furniture through a door that is too small for it.', kinds: {sofa: ['SOFA', 'It was a sofa.'], piano: ['PIANO', 'It was a piano.'], bed: ['BED', 'It was a bed.']}, kind: () => HAUL.thing,
-  hello: 'THIS IS THE PLACE!', where: ['road'], hint: `SOMEBODY IS GETTING A COUCH. ${TAP} THE TRUCK TWICE.`, hinted: {passing: true}, clicks: 2, on: () => clock < UNLOADING.at + UNLOADING.stay, before: [HAULERSAY], during: HAULERSAY, busy: HAULERSAY,
+  hello: 'THIS IS THE PLACE!', where: ['road'], hint: `SOMEBODY IS GETTING A COUCH. ${TAP} THE TRUCK.`, hinted: {passing: true}, on: () => clock < UNLOADING.at + UNLOADING.stay, during: HAULERSAY, busy: HAULERSAY,
   start: ({z}) => moveIn(z.x0),
 });
 clicks({mover: lines('LIFT WITH YOUR LEGS. OR HIS.', 'PIVOT! LIKE A STARTUP!', 'I HAVE A DEGREE IN THIS. IN PHILOSOPHY.'), furniture: lines('CREAK.', 'SQUEAK.')});
