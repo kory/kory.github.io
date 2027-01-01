@@ -31,10 +31,10 @@ function slideDoor(t, vx, vy) {
   const x0 = 33, w = 18, y0 = -26, y1 = -5, s = Math.round(o * 17);
   const warm = litInks(16 * NIGHT.level, WARMTH, 3);
   groundedAt(vy, () => within(vx + x0, vx + x0 + Math.min(w, s), () => blit(CABIN, vx + x0, vy + y0, 1, warm)));   // the ceiling light is on
-  const inside = TEDDY.out < .3; if (inside) teddyTime(t, vx, vy, warm);
+  const inside = TEDDY.out < .3, bear = () => groundedAt(vy + Math.round(7 * TEDDY.out), () => teddyTime(t, vx, vy, warm)); if (inside) bear();   // in there he stands where the van stands, or the back of the cabin would hide him
   VANDOOR ||= drawing(w, y1 - y0, 0, 0, p => grid(0, w, y0, y1, (x, y) => { p.d[(y - y0) * w + x] = vanArt.at(x0 + x, y); })); SLIDING(vx + x0 + s, vy + y0, w, y1 - y0, {art: VANDOOR, row: LUT, k: [x0 + s, y0, 0, 0]});
   VANLIGHT.shine(vx + x0 + s / 2, vy - 7, vy - 1, {much: o});   // light spilling onto the street
-  if (!inside) teddyTime(t, vx, vy, warm);
+  if (!inside) bear();
 }
 const vanArt = drawing(88, 40, 4, 34, p => { odyssey(p, 79); });
 gag('car6', {

@@ -1,5 +1,5 @@
 /* ---------- one chicken, minding her own business on the planting strip across the street. She is patient, up to a point; five pokes, and the whole flock turns up ---------- */
-const HEN = act(11, {x: 378, y: 292}), FLOCK = 64, henArt = creature(26, 26, 12, 21, (p, f) => {   // facing right, round as an egg, all chest and no neck: 0 standing, 1 pecking, 2 wings up, 3 wings down
+const HEN = act(11, {x: HENAT, y: 292}), FLOCK = 64, henArt = creature(26, 26, 12, 21, (p, f) => {   // facing right, round as an egg, all chest and no neck: 0 standing, 1 pecking, 2 wings up, 3 wings down
   const air = f > 1, tip = f === 1 ? 3 : 0, ell = (x, y, a, b, q, m = K.SNOW) => p.ell(x, y, a, b, m, q); for (const x of [-2, 1]) if (air) p.line(x, -2, x - 3, 1, K.TAN, 6); else { p.line(x, -2, x, 0, K.TAN, 6); p.box(x, -1, x + 3, 0, K.TAN, 6); }
   for (const [x, y] of [[-8, -11], [-9, -9], [-8, -7]]) p.tube(-4, -6, x, y, 1.8, 1, K.SNOW, 5.6);                                                     // a fan of a tail
   ell(-.6, -6, 5.8, 4.9, 6.2); ell(2.6, -8.6 + tip, 3.9, 4.6, 6.8); ell(3, -11 + tip * 1.6, 3, 2.7, 7);                                              // one round shape from tail to crown
@@ -14,10 +14,10 @@ const littleHen = creature(16, 16, 7, 12, (p, f) => {   // the same bird at the 
   p.box(0, -9 + d, 3, -8 + d, K.RED, 5); p.put(1, -10 + d, K.RED, 6); p.put(2, -7 + d, K.INK, 0); p.put(4, -7 + d, K.GOLD, 6); p.put(4, -6 + d, K.GOLD, 5); p.put(3, -5 + d, K.RED, 5);
   if (f === 2) { p.box(-3, -8, -1, -4, K.SNOW, 4.6); p.put(-4, -8, K.SNOW, 5); } else if (f === 3) p.box(-4, -3, -1, 1, K.SNOW, 4); else { p.box(-3, -4, 0, -2, K.SNOW, 4.4); p.put(-1, -4, K.SNOW, 6); }
 });
-// she can't fly off with the others. She runs, across the lawn and into the brick house, where they say they can't keep her
+// she can't fly off with the others. She runs, across the lawn and into the yellow house, or next door while that is being rebuilt, where they say they can't keep her
 function runsHome(t, L, off, X) {
-  const i = DOORS.findIndex(d => d.x === 343), door = DOORS[i], k = clamp(off / .88), p = littleHen(t * 12 & 1 ? 2 : 0); if (off > .6) openUp(i);
-  if (off > .88) { throughDoor(i, p, (off - .88) / .12, -1, L); return; } const x = lerp(X, door.x + 4 - L, k), y = Math.round(lerp(HEN.y, door.foot + 2, k)) + oy; named('chicken', () => place(p, x, y, HOMETIME.rain ? -1 : 1, L, t * 10 & 1));
+  const i = DOORS[1].gone ? 0 : 1, side = (HOMETIME.rain ? 1 : -1) * (i ? 1 : -1), door = DOORS[i], k = clamp(off / .88), p = littleHen(t * 12 & 1 ? 2 : 0); if (off > .6) openUp(i);
+  if (off > .88) { throughDoor(i, p, (off - .88) / .12, -1, L); return; } const x = lerp(X, door.x + 4 - L, k), y = Math.round(lerp(HEN.y, door.foot + 2, k)) + oy; named('chicken', () => place(p, x, y, side, L, t * 10 & 1));
 }
 function chicken(t, L) {
   const step = t * .22, leg = Math.floor(step), k = smooth(.55, 1, step % 1), from = (cell(leg, 220) - .5) * 26, to = (cell(leg + 1, 220) - .5) * 26, walking = k > 0 && k < 1, X = HEN.x + lerp(from, to, k) - L, a = ago('chicken'), cross = a < .8, d = to > from ? 1 : -1, off = hiding(1.4, 3.6); if (off === 1 || !onScreen(X, 12)) return;

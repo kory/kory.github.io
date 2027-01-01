@@ -12,6 +12,8 @@ const stageOf = y => y < 318 ? 0 : y < 345 ? 1 : y < 373 ? 2 : 3;
 const TALLNESS = [21, 25, 30, 35], sizedAt = (o, y) => { const at = stageOf(y); return at === 3 ? o : once(o.sizes ||= {}, at, () => ({...o, h: Math.round(o.h * TALLNESS[at] / TALLNESS[3]), poses: null, sizes: null, seen: null})); };
 // the hedges along our garden, left and right of the path: they are painted as part of the ground. Everything else that stands around, the engine finds by itself
 const HEDGEROWS = [[X0, 376, 443, 389], [489, 373, X0 + WORLD, 392]];
+// who and what is at the far kerb, from left to right, besides the fish: the chicken, the fire hydrant, the lemonade
+const HENAT = 157, HYDRANTAT = 378, LEMONS = 462;
 const moonX = () => Math.round(home + W * .055), arrow = document.querySelector('.more svg'); let nudged = '';
 
 // what lamps run on around here, and how much of it is out. null: that never fails
@@ -32,7 +34,7 @@ setting({
   eachFrame() { const nudge = `translateY(${(clock * 1.25 & 1) * 6 - 3}px)`; if (arrow && nudge !== nudged) arrow.style.transform = nudged = nudge; },   // the arrow on the button below
   sunlight: {colour: [1, .56, .22], strong: 1.5, gilt: .55, fronts: .16, halo: 115},          // more red: more like a fire. gilt: how golden every edge gets
   defaultPower: POWER.GRID,
-  raining: t => raining(t), smooth: [STREET, WALK], floods: [STREET], haze: [190, 1150], lost: /^(sun|moon|star|peaks|cloud)\d*$/, gap: () => sunBreak(),      // fog up to the second row of houses. Of the ships only shadows are left
+  raining: t => raining(t), leaks: t => burstPipe(t), murky: t => +(GUSHER.kind === 'sewer' && !raining(t)), smooth: [STREET, WALK], floods: [STREET], haze: [190, 1150], lost: /^(sun|moon|star|peaks|cloud)\d*$/, gap: () => sunBreak(),      // fog up to the second row of houses. Of the ships only shadows are left
   sun: () => SUN, moon: () => [moonX(), (W > H ? 52 : 118) - oy], mood: t => ({warp: playing(dream, t) ? trippy : null}),
   ground: {top: 244, deep: 40, near: 372, takes: kinds(GRASS, WALK, HEDGE, STREET, TULIP, DAFF, BLOOM, LILAC, LEAF)},
   bend: y => y < 262 ? clamp((226 - y) / 80, 0, 1.25) * 2.4 : .55,   // tall trees lean most at the top

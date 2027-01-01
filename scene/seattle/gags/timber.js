@@ -3,7 +3,7 @@ const SNAPPED = {tree: null, piece: null, at: -99, grows: Infinity, flood: 0, ne
 const GRIEF = [[['kory', 'DECISION TREE. PRUNED.'], ['patio1', 'I PREDICTED THAT, TOO.', 2.6]], [['picnic', 'WAS THAT A TREE?'], ['kory', 'IT WAS A RANDOM FOREST. NOW IT IS JUST RANDOM.', 2]], [['kory', 'THAT BRANCH WAS NEVER MERGED.'], ['picnic', 'NOT NOW, HONEY.', 2.8]]];
 onto('houses', (t, L) => {
   const s = SNAPPED; if (!s.piece) {
-    if (WEATHER.flood < .9 || s.flood === DRIZZLE.began) { s.next = null; return; }
+    if (WEATHER.flood < .9 || !raining(t) || s.flood === DRIZZLE.began) { s.next = null; return; }
     // one tree for every flood. It waits for a gust, though not forever, and until nothing else is going on over there
     if (!s.next || !onScreen(s.next.x - L, -12)) { const near_ = FIRS.filter(({x}) => onScreen(x - L, -12)); s.next = near_.length ? freshPick(FIRS, T => near_.includes(T) ? 1 : 0) : null; s.since = t; if (!s.next) return; }
     const T = s.next; if (playing(GREENERY, t) || engaged(['lawn']) || showtime() || wind(T.x, t) < 2.8 - (t - s.since) * .08) return; measure(T); const cut = breaksAt(T);

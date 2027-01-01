@@ -57,6 +57,8 @@ const SCENE = {
   defaultPower: null, // what a lamp runs on that doesn't say anything else: one of the scene's own sources (fixtures.js)
   // the weather (weather.js). raining(t): is it? 2 is a downpour, and then what is made of floods (a street, say) is under water before long. smooth: the materials that shine when they are wet, by number. haze: how many metres away things begin to fade in the rain, and where only shadows are left of them
   raining: () => false,
+  leaks: () => 0, // (t): is the street under water without any rain? How far, 0 to 1: a burst pipe, say
+  murky: () => 0, // (t): how dirty the water on the street is. 0 is rain, 1 is a sewer
   windy: () => WEATHER.rain * (1 + WEATHER.flood * .5), // (t): how hard the wind blows. 0 is a breeze, 1 a gale, and 1.5 a storm: that is what comes with a flood
   smooth: [],
   floods: [],

@@ -59,9 +59,11 @@ function splashes(art, x, y, L) {
       much = fast * (.28 * wet + .62 * puddleAt((mirror ? mirror - X : X) + L, y) + 1.15 * flood),
       wide = Math.ceil(16 + much * 20),
       tall = Math.ceil(5 + much * 12);
-    SPRAY(X - 1, y + 1 - tall, wide, tall, { c: ink(WHITE, 7), c2: ink(SLATE, 5), k: [clock % 512, much, i * 5, 0] });
+    SPRAY(X - 1, y + 1 - tall, wide, tall, { c: muddy(ink(WHITE, 7), 6), c2: muddy(ink(SLATE, 5), 3), k: [clock % 512, much, i * 5, 0] });
   });
 }
+// the colour of water, as dirty as it is on the street just now
+const muddy = (c, q) => blend(c, ink(K.HONEY, q), Math.round(14 * WEATHER.murk * WEATHER.flood));
 let REARS = []; // where the cars in the same row end, those that have been drawn so far
 const driveBy = (name, tall, tail) => (art, x, y, bump, L) => {
     const top = y - Math.max(tall, art.oy - inked(art)[2]);
@@ -101,6 +103,11 @@ const ORDINARY = [],
 const streetEnds = () => [Math.min(reach[0], Math.round(home - W / 2)), Math.max(reach[1], Math.round(home + W / 2))],
   startOf = (c) => SCENE.road.from + (c.lead || 0),
   hasLeft = (c, x) => x < streetEnds()[0] - (c.long || 120) - 30;
+// and for somebody who has been sent for it is enough if it has left the picture, and a good bit more: nobody wants to wait for what can't be seen. at: as if it came from the right
+const wellPast = ({ c, turned }, at, L) => {
+  const [lo, hi] = streetEnds(), room = 110;
+  return turned ? lo + hi - bodyOf(c) - at - (c.long || 0) > L + W + room : at + Math.max(c.long || 0, bodyOf(c)) < L - room;
+};
 // how long something is on the road: never less than it takes until its very end has left the street
 const staysFor = (c) => c.stays || Math.max(c.wait, (startOf(c) - streetEnds()[0] + (c.long || 120) + 30) / c.speed);
 // who is next: whoever has been sent for, or somebody by chance (freshPick), and never two ordinary cars in a row
@@ -345,7 +352,9 @@ function passing(t, L) {
   while (!UTURN.due && now - on.since >= on.stay) nextUp(on.since + on.stay);
   if (GUEST.now?.act && !GUEST.now.arrives && !isOn(GUEST.now.act)) nextUp(now);
   const at = startOf(on.c) - (now - on.since) * on.c.speed; // in the world: it isn't gone just because nobody is looking
-  if (GUEST.next.length && !GUEST.now && !UTURN.due && (at > streetEnds()[1] + 60 || hasLeft(on.c, at))) nextUp(now);
+  if (GUEST.next.length && !GUEST.now && !UTURN.due && (at > streetEnds()[1] + 60 || hasLeft(on.c, at) || wellPast(on, at, L))) {
+    nextUp(now);
+  }
   const c = on.c, q = now - on.since;
   // to the nearest 64th of a dot: seconds this fine tremble in their last decimals, and whatever has stopped on the edge between two dots would jump back and forth, words and all
   const [lo, hi] = streetEnds(), body = bodyOf(c);

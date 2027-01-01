@@ -11,7 +11,7 @@ const SURPRISES = [], surprise = what => SURPRISES.push(what);
 for (const kind of ['fire', 'medic', 'arrest']) surprise(() => { const turned = Math.random() < .5; if (emergencyCall(kind, turned ? -280 : W + 80, lookingAt().M, turned)) summon(BRINGS[kind](), null, ['road'], turned); });
 const onCall = kind => CALLOUT.kind === kind, middleOf = ([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
 // where it would have to stop for that house, if all of it can be seen from here
-const alongTheKerb = () => [...farKerb(), {x: 172, w: 52}, {x: 362, w: 32}, {x: 448, w: 28}];   // the parked cars; the bin and the fish stall; the chicken; the lemonade
+const alongTheKerb = () => [...farKerb(), {x: 172, w: 52}, {x: HYDRANTAT - 11, w: 22}, {x: LEMONS - 14, w: 28}];   // the parked cars; the bin and the fish stall; the hydrant; the lemonade
 // turned: it comes from the left, and has its back that way
 const parksAt = {fire: (h, pane, L, turned) => { const x = middleOf(pane)[0] - L; return turned ? x < W - 14 && x > 84 ? x - 157 : null : x > 14 && x + 84 < W ? x - 36 : null; }, medic(h, pane, L, turned) {   // as near as it can get, with a gap to go through
     if (turned) { const x = h.lies[0] - L, near = x + 19, spots = [clamp(near, 59, W - 99), ...alongTheKerb().flatMap(c => [c.x + c.w + 67 - L, c.x - L])].filter(s => s >= 59 && s <= W - 99 && kerbFree(s + L, 97, alongTheKerb(), true)); return x > 40 && x < W - 14 && spots.length ? openest(spots.map(s => s + L), near + L, 80) - L : null; }

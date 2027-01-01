@@ -20,7 +20,7 @@ const BANDSMEN = [K.SKINA, K.SKINB, K.SKINC, K.SKINA, K.SKIND].map((skin, i) => 
 const uniformed = (o, f) => {
   const p = person(o, f), at = (x, y) => madeOf(p.at(x, y)); for (let y = -11; y < -1; y++) { let last = null; for (let x = -12; x < 13; x++) if (p.at(x, y) && at(x, y) === K.PLUM) last = x; if (last !== null) p.put(last - 1, y, K.GOLD, 6); }
   const [hx, hy] = p.hand; p.box(hx - 1, hy - 1, hx + 1, hy + 1, K.SNOW, 7); let chest = 99; for (let y = -24; y < -8 && chest === 99; y++) if (p.at(1, y) && at(1, y) === K.SNOW) chest = y; for (const [u, v] of [[-1, 2], [1, 2], [-1, 3], [0, 3], [1, 3]]) if (p.at(u, chest + v)) p.put(u, chest + v, K.PLUM, 4);
-  let top = null; for (let y = -30; y < -8 && !top; y++) for (let x = -10; x < 11; x++) if (p.at(x, y) && at(x, y) === o.hair) { top = [x + 1, y]; break; } p.brow = top || [1, -24]; return p;
+  p.brow = [1, -24]; return p;   // where the shako sits. Always there: the head goes up and down by a dot with every step, and a stiff hat that follows it only jitters
 };
 const shako = sheet(16, 20, 7, 17, (p, sway) => { p.box(-3, -5, 3, 1, K.SNOW, 6.6); p.box(-3, -5, 3, -4, K.SNOW, 7); p.box(-3, -2, 3, 0, K.PLUM, 4); p.box(2, 0, 5, 1, K.INK, 1); p.put(1, -3, K.GOLD, 7); p.tube(0, -6, sway * .5, -8, 1.2, 1.8, K.GOLD, 5.4); for (const [x, y] of [[-2, -8], [2, -9], [0, -11], [-1, -10]]) p.put(x + sway * .6, y, K.GOLD, 7); });
 const INSTRUMENTS = {
@@ -69,7 +69,7 @@ afoot(t => {
       if (o.id % 5 === 1) stream(t + o.id, 1.3, 1.8, (q, i) => note(X + d * 8 + Math.sin(q * 6 + i) * 4, Y - 34 - q * 20, 15 * (1 - q)), 890);
     }});
   }
-  { const x = b.mid + b.d * (b.half + 10) + gone, p = pose(BANDSMEN[0], marching ? footing(beat_) : -1, uniformed); if (x > lo - 30 && x < hi + 30) all.push({x, y: 329, d: b.d, p, tall: 24, then(X, Y, d) { const [hx, hy] = p.hand, u = X + d * hx; fill(u, u + 1, Y + hy - 30, Y + hy + 3, ink(K.GOLD, 6)); blit(wFlag(Math.floor(t * 9) & 7), u, Y + hy - 11, -d); blit(shako(0), X + d * p.brow[0], Y + p.brow[1], d); }}); }   // and the flag goes ahead
+  { const x = b.mid + b.d * (b.half + 10) + gone, p = pose(BANDSMEN[0], marching ? footing(beat_) : -1, uniformed); if (x > lo - 30 && x < hi + 30) all.push({x, y: 329, d: b.d, p, tall: 24, then(X, Y, d) { const [hx, hy] = p.hand, u = X + d * hx; fill(u, u + 1, Y + hy - 30, Y + hy + 3, ink(K.GOLD, 6)); blit(wFlag(Math.floor(t * 9) & 7), u, Y + hy - 11); blit(shako(0), X + d * p.brow[0], Y + p.brow[1], d); }}); }   // and the flag goes ahead. It blows with the wind like all the others, whichever way they march
   const q = b.rival.now(a); if (q && q.doing !== 'away') {
     const lost = a > b.cap + .1;
     all.push({...q, who: lost ? CAPLESS : WSUALUM, name: 'cougar', hop: lost && q.doing === 'moans' && a < b.cap + 4 ? Math.abs(Math.sin(t * 9)) * 3 : 0});

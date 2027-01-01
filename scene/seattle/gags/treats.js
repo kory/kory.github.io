@@ -10,7 +10,7 @@ const KIDS = [
   ...[0, 1].map(i => ({name: 'sister' + i, ...youngster(SISTERS[i], true), at: [262 + (i ? 15 : -13), 402], free: () => kidsOut() && !catching('sister' + i) && !playing(ESCAPE) && !engaged(['garden'])})),
   ...TEAM.map((o, i) => ({name: 'baseball' + i, far: true, ...youngster({h: 17, top: o.top, leg: K.SNOW, skin: K.SKINA, hair: K.BROWN, hat: o.cap}), at: [o.x, o.y + NARROW], free: () => GAME.kind !== 'smash' && !engaged([around(o.x, o.y + NARROW)])})),
   {name: 'swing', far: true, ...youngster(BOY), at: [SWING.x, 278], free: () => SWING.home === 0 && !engaged([around(SWING.x, 278)])},
-  {name: 'lemonade', far: true, ...youngster(SELLER), at: [461, 306], free: () => !engaged([around(461, 306)])},
+  {name: 'lemonade', far: true, ...youngster(SELLER), at: [LEMONS - 1, 306], free: () => !engaged([around(LEMONS - 1, 306)])},
 ];
 const fetching = (name, t = clock) => { const now = timeOf(CONEKIDS, t); return TREATS.crowd.some(k => k.name === name && now >= k.sets && now < k.back) || catching(name, t); };   // they aren't where they usually are
 const ORDERS = ['ONE OF EVERY FLAVOR, PLEASE. IT IS CALLED SAMPLING.', 'CAN I GET THE LONG CONTEXT CONE?', 'I WANT WHAT THEY ARE HAVING. DISTILLATION!', 'SPRINKLES ARE JUST NOISE. ADD MORE NOISE.', 'IS THERE A FREE TIER?'],

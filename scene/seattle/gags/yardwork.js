@@ -25,15 +25,13 @@ function yardWork(x) {
     if (i) steps.push({way: route([[right ? x0 + MOWER : x1 - MOWER, o.rows[i - 1]], a]), speed: 26, doing: 'turn'}); steps.push({way: free ? route([a, b]) : wayTo(a, b, {more, wide: 9}), speed: 34, doing: 'mow', row: i});
   });
   const facing_ = o.rows.length & 1 ? 1 : -1, last = [facing_ > 0 ? x1 - MOWER : x0 + MOWER, o.rows[o.rows.length - 1]]; steps.push({way: wayTo(last, spot), doing: 'walk'}, {at: spot, secs: 5, d: -side, doing: 'trim'}, {at: spot, secs: 4.4, d: -side, doing: 'admire'}, {way: wayTo(spot, last), doing: 'walk'}, {way: wayTo(last, back, {...bed, into: inside}), speed: 40, doing: 'push'});
-  const plan = errand(steps), shape = freshPick(Object.keys(SHAPES)), [ask, reply] = SHAPES[shape], at = still + .8, till = plan.secs; Object.assign(YARD, {plan, way: steps[0].way, shape, at, lawn: o, left: last, faces: facing_, waited: 0, seen: clock, stay: till + GROWSBACK}); leavesAt(YARDSTOP, at + till + .7);
+  const plan = errand(steps), shape = freshPick(Object.keys(SHAPES)), [ask, reply] = SHAPES[shape], at = still + .8, till = plan.secs; Object.assign(YARD, {plan, way: steps[0].way, shape, at, lawn: o, left: last, faces: facing_, stay: till + GROWSBACK}); leavesAt(YARDSTOP, at + till + .7);
   const t = doing => at - clock + plan.when(doing), door = 'door' + o.door; openUp(o.door);
   play([['yardtruck', 'KEN HERE. I HEAR SOMETHING IS OVERGROWN.', park.wait + .6], [door, 'JUST A LIGHT TRIM, PLEASE.', at - clock + 2.4], ['ken', 'PRUNING. IT IS WHAT I DO.', t('mow') + 1.6], [door, ask, t('admire') - .6], ['ken', reply, t('admire') + 1.6], ['kory', 'CAN KEN DO MY CODEBASE NEXT?', t('admire') + 4.4]]); return true;
 }
 afoot(() => rampDown(YARD.way, YARD.plan ? unloads({at: YARD.at, stay: YARD.plan.secs}) : 0));
 afoot(t => {
-  const y = YARD, pushes_ = a => { const o = y.plan?.now(a); return o && ['push', 'mow', 'turn'].includes(o.doing) ? o : null; }, taken = o => o && somebodyAt(Math.min(o.x, o.x + o.d * MOWER) - 4, Math.max(o.x, o.x + o.d * MOWER) + 4, o.y);
-  // somebody is about to walk by: he lets them, unless he is in the middle of it already
-  const dt = tick(y, t); if (y.waited < 14 && taken(pushes_(t - y.at + .7)) && !taken(pushes_(t - y.at))) { y.at += dt; y.waited += dt; YARDSTOP.stay += dt; }
+  const y = YARD;                                    // he waits for nobody: whoever is out for a walk stops for the mower (pushes)
   const o = y.plan?.now(t - y.at); if (!o || t - y.at > y.plan.secs) return []; const pushing = ['push', 'mow', 'turn'].includes(o.doing), a = t - y.at, all = [], shakes = o.doing === 'trim' ? t * 14 & 1 : 0;
   if (!pushing) all.push({x: y.left[0] + y.faces * 13, y: y.left[1] - .5, d: y.faces, p: mower(0)});
   all.push({...o, moving: o.moving || o.doing === 'mow', who: KEN, name: 'ken', tall: 25, pushes: pushing ? MOWER : 0, then(X, Y, d) {

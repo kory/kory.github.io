@@ -1,0 +1,134 @@
+/* ---------- O'Neill Plumbing, in West Seattle since 1917. The hydrant across the street bursts, or the sewer comes up, and the whole street is under water (weather.js) until somebody has come: with a big wrench, or with an excavator, because around here the old pipes are made of clay. The van from a photo ---------- */
+const GUSHER = act(0, {kind: null, fixed: Infinity, plan: null, sets: 0}), PLUMBSTOP = stops(8), HYDRANT = {x: HYDRANTAT, y: 309}, MANHOLE = {x: 158, y: 330}, PLUMBSAT = 254;   // rows as on our side. The manhole is in the middle of the road, on the seam between the lanes, in front of the yellow house. PLUMBSAT: the only place at the kerb that is near both and hides neither. It is somebody's driveway
+const vanOfONeill = portrait(110, 54, p => {
+  const side = (x, y) => y < -42 ? 7 : 6.5 + (y + 20) * -.03, dark = (x, y) => p.put(x, y, DARK, 1), red = (x, y) => p.put(x, y, CRIMSON, 5);
+  p.poly([[1, -9], [1, -20], [5, -24], [20, -28], [32, -42], [40, -46], [102, -46], [107, -42], [108, -9]], WHITE, side);
+  p.poly([[21, -28], [32, -41], [36, -42], [36, -28]], GLASS, 1.6); p.poly([[38, -28], [38, -41], [48, -41], [48, -28]], GLASS, 1.6); p.line(25, -30, 32, -38, GLASS, 5); p.line(41, -30, 45, -38, GLASS, 4);   // windscreen and door
+  p.box(50, -44, 51, -10, WHITE, 3.6); p.box(37, -27, 38, -10, WHITE, 3.8); p.box(45, -25, 49, -24, DARK, 2); p.box(33, -32, 37, -26, DARK, 1.4); p.line(51, -44, 102, -44, WHITE, 5);                       // the seams, the handle, the mirror
+  p.box(0, -13, 108, -7, DARK, 2.4); p.box(24, -10, 80, -9, WHITE, 6); p.box(0, -20, 4, -13, DARK, 1.2); p.box(4, -21, 11, -17, LAMP, 7); p.box(11, -20, 13, -17, TAIL, 5); p.box(106, -32, 108, -23, TAIL, 5);   // dark all around the bottom; grille and lamps
+  p.ell(88.5, -31, 18, 11.4, SLATE, 4.4, 0, 0); p.ell(88.5, -31, 17, 10.4, CRIMSON, 4.6, 0, 0); p.ell(88.5, -31, 14.4, 6.4, DARK, 1, 0, 0); p.box(73, -27, 104, -25, WHITE, 7);                                       // the big oval, and the swash under the name
+  letters('O\'NEILL', 75, -34, (x, y) => p.put(x, y, WHITE, 7)); letters('CLEAN', 52, -40, dark); letters('FAST', 52, -32, dark); letters('PLUMBING', 53, -19, red);
+  for (const x of [17, 90]) { p.ell(x, -6, 7.4, 7.4, DARK, 1.6); p.ell(x, -5.6, 6, 6, DARK, .6); p.ell(x, -5.6, 3.6, 3.6, SLATE, 6); p.ell(x, -5.6, 1.2, 1.2, DARK, 2); }
+});
+const ONEILLVAN = {wait: 11, speed: 100, body: 108, pullsIn: 190, often: .6, art: vanOfONeill, draw(x, y, bump, L) { driveBy('oneill', 46)(vanOfONeill, x, y, bump, L); }};
+drives(ONEILLVAN);
+const hydrantArt = drawing(16, 20, 8, 17, p => {       // yellow, as they all are in Seattle
+  const Y = K.GOLD; p.box(-4, -1, 5, 1, K.GREY, 3); p.box(-3, -11, 4, -1, Y, (x, y) => 5.6 - x * .5); p.box(-4, -3, 5, -2, Y, 4); p.ell(.5, -11, 3.6, 3, Y, 6); p.box(-4, -11, 5, -10, Y, 3.6); p.box(0, -16, 2, -13, Y, 6);
+  p.box(-5, -8, -3, -5, Y, 6.6); p.box(4, -8, 6, -5, Y, 3.6); p.ell(.5, -6, 1.9, 1.9, K.GREY, 5); p.put(0, -6, K.INK, 2);
+});
+const coverArt = drawing(17, 9, 8, 4, p => { p.ell(0, 0, 7.6, 3.4, STREET, 1, 0, 0); for (let x = -6; x < 7; x += 2) for (const y of [-2, 0, 2]) if ((x / 7) ** 2 + (y / 3) ** 2 < .9) p.put(x + (y ? 0 : 1), y, STREET, 4); });   // of the same stuff as the street, so that it is under water together with it
+const wrenchArt = drawing(8, 15, 3, 11, p => { p.line(0, 2, 0, -7, K.RED, 5, 2); p.box(-2, -10, 3, -7, K.GREY, 6); p.box(-2, -11, 0, -9, K.GREY, 5); p.box(2, -11, 4, -8, K.GREY, 4); });
+const PLUMBER = {h: 24, top: K.INK, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, hat: K.RED, lead: 1};
+// how hard it comes out, 0 to 1. And how far it has the street under water (SCENE.leaks)
+const gushes = (t = clock) => playing(GUSHER, t) ? smooth(0, .7, t - GUSHER.at) * (1 - smooth(0, 1.8, t - GUSHER.fixed)) : 0, burstPipe = t => gushes(t) > .3 ? 1 : 0;
+// up in a column, apart at the top, and down again on all sides. n: how many drops. falls: how far below its mouth the ground is
+function fountain(X, Y, high, wide, n, [lit, dim], t, falls = 13) {
+  const dot = (x, y, size, c, l) => fill(Math.round(x), Math.round(x) + size, Math.round(y), Math.round(y) + size, c, l);
+  stream(t, n, .95, (q, i) => {                      // every drop on an arc of its own, and it splashes where it lands
+    const a = (cell(i, 902) - .5) * 2, up = high * (.55 + cell(i, 903) * .5), x = X + a * wide * q ** 1.2, land = .9, k = q / land;
+    if (q < land) dot(x, Y - up * 4 * k * (1 - k) + falls * k * k, i % 3 ? 1 : 2, i & 1 ? lit : dim, 15 - k * 3); else for (const d of [-1, 1]) dot(X + a * wide * land + d * (q - land) * 30, Y + falls - (q - land) * 26, 1, lit, 11);
+  }, 901);
+  for (let v = 0; v < high * .9; v++) { const k = v / high, w = 2 + k * k * 5 + Math.sin(t * 17 + v * .7) * .8; fill(Math.round(X - w), Math.round(X + w + 1), Math.round(Y - v) - 1, Math.round(Y - v), v + Math.floor(t * 26) & 3 ? lit : dim, 16 - k * k * 11); }
+  stream(t, 12, 1.5, (q, i) => puff(X + (cell(i, 904) - .5) * wide * 1.5, Y + falls - 2 - q * 10, 4 + q * 6, 2 + q * 4, lit, 7 * (1 - q)), 905);   // the mist around its foot
+  stream(t, 6, 1.3, (q, i) => puff(X + (cell(i, 906) - .5) * 14, Y - high * .85 + q * 12, 5 + q * 7, 4 + q * 4, lit, 6 * (1 - q)), 907);   // and around its head
+}
+afoot(t => {
+  const g = gushes(t), here = playing(GUSHER, t);
+  return [{x: HYDRANT.x, y: HYDRANT.y, p: hydrantArt, name: 'hydrant', tall: 17, hop: here && GUSHER.kind === 'hydrant' && g > .5 ? t * 15 & 1 : 0, then(X, Y) { if (GUSHER.kind === 'hydrant' && g > .02) fountain(X, Y - 13, 62 * g, 40 * g, 190, [ink(WHITE, 7), ink(GLACIER, 6)], t); }}];
+});
+onto('road', (t, L) => {
+  const X = MANHOLE.x - L, Y = MANHOLE.y - NARROW + oy, g = GUSHER.kind === 'sewer' ? gushes(t) : 0; if (!onScreen(X, 40)) return; zone('manhole', X - 9, Y - 5 - 24 * g, X + 9, Y + 5);
+  if (g < .02) { lyingAt(Y, () => blit(coverArt, X, Y)); return; }
+  groundedAt(Y + 2, () => {                          // the lid dances on top of it
+    fountain(X, Y + 1, 28 * g, 22 * g, 90, [ink(K.HONEY, 6), ink(K.BROWN, 4)], t, 2); spun(coverArt, X + Math.sin(t * 5.3) * 2 * g, Y - 27 * g - Math.abs(Math.sin(t * 7)) * 3 * g, Math.sin(t * 9) * .3 * g);
+  });
+});
+/* the sewer line of the yellow house. TRENCH: where the lawn is wide enough, in rows of the picture. All times of the job in seconds, from when the digging begins */
+const TRENCH = {x0: 140, x1: 206, y0: 251, deep: 15, door: 1}, JOB = {digs: 6, lifts: 7.2, each: .95, lays: 10.4, laid: 12, fills: 13, full: 16.4}, SCAR = act(26), DITCHLONG = TRENCH.x1 - TRENCH.x0;
+const trenchArt = drawing(DITCHLONG, TRENCH.deep, 0, 0, p => grid(0, DITCHLONG, 0, TRENCH.deep, (x, y) => {
+  const edge = Math.round(noise(x * .3, 3) * 1.6), low = TRENCH.deep - 1 - Math.round(noise(x * .25, 9) * 1.6); if (y < edge || y > low || x < 2 - (y >> 3) || x > DITCHLONG - 3 + (y >> 3)) return; const r = (cell(x, y * 3 + 871) - .5) * 1.4;
+  if (y === edge) p.put(x, y, K.INK, 0); else if (y < 4) p.put(x, y, K.BROWN, 1.6 + r); else if (y < 9) p.put(x, y, K.HONEY, 3.4 + r + (noise(x * .2, y) > .6 ? 1 : 0)); else p.put(x, y, K.BROWN, .6 + r * .6);   // topsoil, clay, and the dark at the bottom
+  if (y > 1 && y < 9 && cell(x >> 1, 873) > .86 && cell(x, y + 874) > .3) p.put(x, y, K.TAN, 4);                                                                                                                       // roots
+}));
+const CLAYS = 3, CLAYLONG = 20, clayPipe = sheet(26, 12, 3, 6, (p, i) => {   // terracotta, a bell at one end of every piece, and not in good shape
+  p.box(0, -2, CLAYLONG, 3, CLAY, (x, y) => 5.6 - (y + 2) * .8); p.box(0, -3, 3, 4, CLAY, (x, y) => 6 - (y + 3) * .6); for (let u = 0; u < 5; u++) p.put(7 + i * 3 + (u & 1), -2 + u, K.INK, 1); p.put(12 + i, 2, K.INK, 1); p.put(13 + i, 1, K.INK, 1);
+  for (const [u, v] of [[9, -3], [10, -4], [11, -4], [12, -3], [9, 3], [8, 4], [14, 3], [15, 4]]) p.put(u + i, v, K.TAN, 4);
+});
+const plasticPipe = drawing(DITCHLONG - 6, 6, 0, 3, p => { p.box(0, -2, DITCHLONG - 6, 3, K.KELLY, (x, y) => 6.4 - (y + 2) * 1.1); for (const x of [0, 20, 40]) p.box(x, -3, x + 3, 3, K.KELLY, 5); });
+const spoilArt = drawing(DITCHLONG, 10, 0, 9, p => grid(0, DITCHLONG, -9, 1, (x, y) => { const high = 3.5 + Math.sin(x * .19) * 1.6 + noise(x * .3, 5) * 3; if (-y < high && x > 1 && x < DITCHLONG - 2) p.put(x, y, K.HONEY, 4.4 + (cell(x, y * 5 + 877) - .5) * 2 + (-y > high - 1.4 ? 1 : 0)); }));
+const scarArt = sheet(DITCHLONG, TRENCH.deep, 0, 0, (p, grown) => grid(0, DITCHLONG, 1, TRENCH.deep - 1, (x, y) => { if (trenchArt.at(x, y) && cell(x * 7, y * 5 + 879) * 10 >= grown) p.put(x, y, K.HONEY, 3.6 + (cell(x, y * 3 + 880) - .5) * 1.8); }));
+// a small one, from the side: it reaches down in front of itself. s: 0 arm up, 8 all the way down
+const miniDigger = sheet(54, 46, 20, 36, (p, s) => {
+  const O = K.UTILITY, k = s / 8, bx = lerp(13, 15, k), by = lerp(-27, -23, k), ex = lerp(24, 22, k), ey = lerp(-14, -4, k);
+  p.box(-12, -5, 10, 0, K.INK, 2); p.ell(-11, -2.5, 3, 2.6, K.INK, 3); p.ell(9, -2.5, 3, 2.6, K.INK, 3); for (const x of [-9, -4, 1, 6]) p.ell(x, -2.2, 1.2, 1.2, K.GREY, 4);                                                 // tracks
+  p.box(-13, -13, 5, -5, O, (x, y) => 5.6 + (y + 13) * -.2); p.box(-13, -8, 5, -7, K.INK, 2); p.box(-10, -28, 5, -26, O, 6.4); p.box(-10, -26, -9, -13, K.INK, 2); p.box(3, -26, 4, -13, K.INK, 2);                     // body and canopy
+  p.ell(-3, -21, 2.6, 2.8, K.SKINA, 5.4); p.box(-6, -24, 1, -22, K.RED, 5); p.box(-6, -18, 0, -13, K.INK, 3); p.line(0, -16, 4, -15, K.INK, 4);                                                                              // who is driving
+  p.tube(6, -10, bx, by, 1.9, 1.6, O, 6); p.tube(bx, by, ex, ey, 1.5, 1.2, O, 5); p.line(8, -14, bx - 1, by + 4, K.GREY, 6); p.poly([[ex - 3, ey - 1], [ex + 3, ey - 1], [ex + 2, ey + 5], [ex - 4, ey + 4]], K.GREY, 3.6);   // the arm and the bucket
+});
+// how far along the job is: seconds since the digging began, or null
+const digging = (t = clock) => playing(GUSHER, t) && GUSHER.kind === 'sewer' && GUSHER.digs ? t - GUSHER.digs : null;
+const dug = a => clamp(a / JOB.digs) * (1 - clamp((a - JOB.fills) / (JOB.full - JOB.fills)));
+onto('lawn', (t, L) => {
+  const a = digging(t), X = TRENCH.x0 - L, Y = TRENCH.y0 + oy; if (!onScreen(X, DITCHLONG + 20)) return;
+  const old = t - SCAR.at; if (old >= 0 && old < SCAR.stay && !(DEAL.T && playing(DEAL, t))) lyingAt(Y + 8, () => blit(scarArt(Math.floor(clamp((old - 6) / (SCAR.stay - 7)) * 10.9)), X, Y));
+  if (a === null || a < 0) return; const k = dug(a), to = X + DITCHLONG * k; if (k <= 0) return; if (a >= JOB.fills) lyingAt(Y + 8, () => within(to, X + DITCHLONG, () => blit(scarArt(0), X, Y)));
+  within(X - 2, to, () => {
+    lyingAt(Y + 8, () => blit(trenchArt, X, Y));
+    groundedAt(Y + TRENCH.deep - 1, () => {
+      for (let i = 0; i < CLAYS; i++) if (a < JOB.lifts + i * JOB.each) blit(clayPipe(i), X + 3 + i * CLAYLONG, Y + 10);
+      if (a < JOB.lifts) stream(t, 8, 1.6, (q, i) => put(X + 12 + (i % 3) * CLAYLONG + (cell(i, 882) - .5) * 12 * q, Y + 8 - arch(q) * 7, ink(K.BROWN, 5), 14 * (1 - q)), 883);   // and it leaks
+      if (a > JOB.lays) blit(plasticPipe, X + 3 + (1 - smooth(JOB.lays, JOB.laid, a)) * (DITCHLONG + 4), Y + 10);
+    });
+  });
+  within(X - 2, to, () => groundedAt(Y - 1, () => blit(spoilArt, X, Y + 1)));                                          // what came out of it lies beside it
+  for (let i = 0; i < CLAYS; i++) { const q = (a - JOB.lifts - i * JOB.each) / .9; if (q < 0 || X + 14 + i * CLAYLONG > to) continue; const e = clamp(q); groundedAt(Y + TRENCH.deep, () => spun(clayPipe(i), X + 3 + i * CLAYLONG + e * 6, lerp(Y + 10, Y - 6, e) - arch(e) * 20, e * (.5 - i * .35))); }   // out with the old pieces, one after the other, onto the heap
+});
+// the digger: along the sidewalk from wherever the picture ends, up onto the lawn, and the same way back
+const diggerAt = t => {
+  const g = GUSHER, a = digging(t); if (a === null) return null; const {way} = g, goes = way.long / DRIVES, x = a < JOB.digs ? lerp(TRENCH.x0 - 8, TRENCH.x1 - 26, clamp(a / JOB.digs)) : a < JOB.fills ? TRENCH.x1 - 26 : lerp(TRENCH.x1 - 26, TRENCH.x0 - 8, clamp((a - JOB.fills) / (JOB.full - JOB.fills)));
+  if (a < 0) return t < g.rolls ? null : {...strides(way, Math.min(way.long, (t - g.rolls) * DRIVES)), d: 1, arm: 0}; const off = a - JOB.full - .4; if (off > 0) return off > goes ? null : {...strides(way, way.long - off * DRIVES, true), d: 1, arm: 0};
+  const works = a < JOB.digs || a > JOB.fills && a < JOB.full, lifting = (a - JOB.lifts) / JOB.each; return {x, y: TRENCH.y0 - 3 + NARROW, d: 1, arm: works ? 4 + Math.sin(t * 5.2) * 4 : lifting > -.4 && lifting < CLAYS ? 4 + Math.cos(lifting * TURN) * 4 : 1};
+}, DRIVES = 40;
+afoot(t => { const o = diggerAt(t); if (!o) return []; if (o.y > 288) rollsBy(o.x - 14, o.x + 26, o.y); return [{x: o.x, y: o.y, d: o.d, p: miniDigger(Math.round(o.arm)), name: 'digger', tall: 28, hop: t * 14 & 1 ? .6 : 0}]; });
+const BURSTS = {
+  hydrant: [[['kory', 'MEMORY LEAK.'], ['picnic', 'THAT IS NOT MEMORY. THAT IS THE STREET.']], [['kory', 'GREAT. WE SUPPORT STREAMING NOW.'], ['picnic', 'CAN WE TURN OFF STREAMING?']], [['kory', 'UNLIMITED TIER.'], ['picnic', 'IT NEVER LASTS.']]],
+  sewer: [[['kory', 'BACKPROPAGATION.'], ['picnic', 'THE OTHER KIND. DO NOT BREATHE.']], [['picnic', 'WHAT IS THAT SMELL?'], ['kory', 'TRAINING DATA.']]],
+}, REPAIRS = {
+  hydrant: [['WHO SET THIS TO UNLIMITED OUTPUT?', 'CAN YOU FIX THE LEAK IN MY APP?', 'WRONG KIND OF PIPELINE.'], ['RIGHTY TIGHTY. THAT IS THE WHOLE MODEL.', 'WHAT DO WE OWE YOU?', 'PAY PER TOKEN. IT WAS A LOT OF TOKENS.']],
+  sewer: [   // p: the plumber, h: whoever lives there, k: Kory
+    [['p', 'CLAY PIPE. WE PROBABLY PUT IT IN OURSELVES.', .6], ['h', 'IS THAT A TRENCH IN MY YARD?', 3.4], ['p', 'IT IS A DEEP NETWORK.', 5.6], ['k', 'ROOTS EVERYWHERE. RANDOM FOREST.', 8.2], ['p', 'PLASTIC. GOOD FOR ANOTHER 100 EPOCHS.', 11.4], ['h', 'AND MY LAWN?', 14], ['p', 'OUT OF SCOPE.', 15.8]],
+    [['p', 'WHO SHIPPED THIS? IT IS FROM 1926.', .6], ['k', 'LEGACY INFRASTRUCTURE.', 3.2], ['h', 'THE INSPECTION SAID IT WAS FINE!', 5.6], ['p', 'THE INSPECTION HALLUCINATED.', 8], ['p', 'NEW PIPELINE IS IN PRODUCTION.', 11.6], ['k', 'DID YOU TEST IT?', 14], ['p', 'SOMEBODY FLUSH.', 15.8]],
+  ],
+};
+function bursts(kind) {
+  Object.assign(GUSHER, {kind, at: clock, stay: Infinity, fixed: Infinity, plan: null, digs: kind === 'sewer' ? Infinity : 0, rolls: clock + .8});
+  if (kind === 'sewer') { const from = Math.min(lookingAt().M, TRENCH.x0 - 40) - 40; GUSHER.way = route([[from, 297], [TRENCH.x0 - 26, 297], [TRENCH.x0 - 8, TRENCH.y0 - 3 + NARROW]]); }   // the digger sets off right away
+  play([[kind === 'sewer' ? 'manhole' : 'hydrant', kind === 'sewer' ? 'GLUG. GLUG. BURP.' : 'FSSSSSHHHHH!'], ...nextLine(BURSTS[kind], 'bursts' + kind).map(([who, text], i) => [who, text, 1.7 + i * 2.3])]);
+}
+function plumbs(x) {                                 // the van is here. It stops beside the trouble, and not in front of it
+  const {M} = lookingAt(), o = GUSHER, sewer = o.kind === 'sewer', spot = sewer ? [TRENCH.x1 + 5, 284] : [HYDRANT.x + 9, HYDRANT.y + .5], clear = at => sewer ? at >= 190 : at >= HYDRANTAT + 16 || at + 108 <= HYDRANTAT - 14;
+  const park = parkAt(PLUMBSTOP, x, PLUMBSAT - M, ONEILLVAN.speed, clear, [[PLUMBSAT, PLUMBSAT + 2]]); if (!park) return false;
+  const way = wayTo(besideCar(park.at, 44, true, park.aside), spot, {more: [park.box]}); if (sewer) { digs(park, way, spot); return true; } const d = -1, plan = errand([{way, speed: 42, doing: 'comes'}, {at: spot, secs: 3.4, d, doing: 'turns'}, {at: spot, secs: 4.4, d, doing: 'done'}, {way, from: 1, to: 0, speed: 42, doing: 'goes'}]), sets = park.still + .5, at = s => sets - clock + s;
+  const [finds, asks, says] = nextLine(REPAIRS[o.kind], 'repairs' + o.kind), turns = plan.when('turns'), done = plan.when('done'); Object.assign(o, {plan, sets, fixed: sets + done - 1, stay: sets + plan.secs - o.at}); leavesAt(PLUMBSTOP, sets + plan.secs + .5);
+  play([['oneill', 'O\'NEILL PLUMBING. SINCE 1917.', park.wait + .3], ['plumber', finds, at(turns + .2)], ['kory', asks, at(done + .2)], ['plumber', says, at(done + 2.4)]]); return true;
+}
+// the big job: he shows where, and the digger does the rest
+function digs(park, way, spot) {
+  const o = GUSHER, sets = park.still + .5; o.digs = Math.max(park.still + .3, o.rolls + o.way.long / DRIVES + .3);
+  o.plan = errand([{way, speed: 42, doing: 'comes'}, {at: spot, secs: Math.max(1, o.digs - sets - way.long / 42 + JOB.full + 1.4), d: -1, doing: 'watches'}, {way, from: 1, to: 0, speed: 42, doing: 'goes'}]); Object.assign(o, {sets, fixed: o.digs + JOB.laid, stay: Math.max(sets + o.plan.secs, o.digs + JOB.full + .5 + o.way.long / DRIVES) - o.at}); SCAR.at = o.digs + JOB.full; leavesAt(PLUMBSTOP, sets + o.plan.secs + .5);
+  const who = {p: 'plumber', h: 'door' + TRENCH.door, k: 'kory'}, at = o.digs - clock; play([['oneill', 'O\'NEILL PLUMBING. SINCE 1917.', park.wait + .3], ...nextLine(REPAIRS.sewer, 'repairssewer').map(([n, text, when]) => [who[n], text, at + when])]);
+}
+afoot(t => {
+  const g = GUSHER, a = t - g.sets, o = playing(g, t) && g.plan?.now(a); if (!o) return []; const turning = o.doing === 'turns', inside = Math.max(aboard(a), aboard(a, g.plan.secs));
+  return [{...o, who: PLUMBER, name: 'plumber', inside, then(X, Y, d) { if (g.kind === 'sewer') return; const [hx, hy] = pose(PLUMBER, -1, person).hand; spun(wrenchArt, X + d * (hx + 1), Y + hy, turning ? d * (1.2 + Math.sin(o.since * 5) * .5) : d * .3); }}];
+});
+const CLINKS = {hydrant: ['CLINK.', 'CAREFUL. I AM UNDER A LOT OF PRESSURE.'], manhole: ['CLONK.', 'NOTHING GOOD EVER CAME OUT OF HERE.'], oneill: ['WE ARE ON OUR WAY.']};
+gag(['hydrant', 'manhole', 'oneill'], {
+  colour: 'red', title: 'DATA PIPELINE', about: 'Something bursts, the street is under water, and O\'Neill Plumbing comes to fix it.', kinds: {hydrant: ['MEMORY LEAK', 'The fire hydrant across the street burst.', `${TAP} THE YELLOW HYDRANT TWICE.`], sewer: ['BACKPROPAGATION', 'The sewer came back up. They dug a trench across the yellow house\'s yard and replaced the old clay pipe.', `${TAP} THE MANHOLE TWICE.`]}, kind: () => GUSHER.kind,
+  where: ({n}) => ['road', 'farwalk', ...n === 'hydrant' ? [] : [plotOf(TRENCH.door)]], rides: [ONEILLVAN, PLUMBSTOP], clicks: ({n}) => n === 'oneill' ? 1 : 2, before: ({n}) => say(nextLine(CLINKS[n], 'clinks' + n), n), hint: `THAT HYDRANT LOOKS NERVOUS. ${TAP} IT TWICE.`, on: GUSHER,
+  during: ({n}) => say({hydrant: 'FSSSSHHH!', manhole: 'GLUG.', oneill: 'WE HAVE SEEN WORSE. IN 1917.'}[n], n), busy: ({n}) => say(CLINKS[n][0], n), when: () => !olden(clock), otherwise: 'CLINK.',
+  start({n, z}) { if (n !== 'oneill') { bursts(n === 'manhole' ? 'sewer' : 'hydrant'); summon(ONEILLVAN, x => plumbs(x)); return; } bursts(onScreen(TRENCH.x0 + DITCHLONG / 2 - lookingAt().M, 0) ? oneOf(PLUMBJOBS, ['hydrant', 'sewer']) : 'hydrant'); if (!plumbs(z.x0)) { GUSHER.at = -99; GUSHER.stay = 0; return false; } },
+});
+const PLUMBJOBS = [];
+clicks({plumber: lines('THIS IS MY FOURTH LEAK TODAY. THE OTHER THREE WERE MEMORY.', 'WATER GOES DOWN. THAT IS THE ALGORITHM.', 'LEFTY LOOSEY WAS SOMEBODY ELSE.')});
+occupies(() => TRENCH.door, () => GUSHER.kind === 'sewer' && playing(GUSHER));

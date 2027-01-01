@@ -7,7 +7,7 @@ const MODELS = [
 ].map(([w, h, body, long, ...how]) => ({body, w: long, art: portrait(w, h, p => body(p, long, ...how))}));
 ordinary(...MODELS.map(({art}) => art)); MODELS.push({body: 'model s', w: 79, art: modelS});
 // where there is room at the kerb: from, to, and the row. Which way they point is anybody's guess: on this street nobody has ever got a ticket for that
-const KERB = [{id: 0, x0: -4, x1: 80, y: 304}, {id: 1, x0: 83, x1: 169, y: 304}, {id: 2, x0: 482, x1: 590, y: 304}, {id: 3, x0: 594, x1: 684, y: 304}, {id: 5, x0: 536, x1: 624, y: 344, ours: true}];
+const KERB = [{id: 0, x0: -34, x1: 51, y: 304}, {id: 1, x0: 54, x1: 140, y: 304}, {id: 2, x0: 482, x1: 590, y: 304}, {id: 3, x0: 594, x1: 684, y: 304}, {id: 5, x0: 536, x1: 624, y: 344, ours: true}];
 const parkedIn = ({id, x0, x1, y}, {art, body, w}) => ({id, art, body, w, y, h: art.oy - inked(art)[2], turned: Math.random() < .5, x: Math.round(lerp(x0, x1 - w, rnd(.3, .7)))});
 // over there, and on our side. The van and the truck never move: they have things to do (minivan.js, pickup.js)
 const FLEET = [], VAN = {id: 6, art: vanArt, x: 203, y: 343, w: 79, h: 27, moves: slideDoor}, PARKED = [VAN, {id: 7, art: truckArt, x: 424, y: 343, w: 82, h: 30, moves: tailgate}];

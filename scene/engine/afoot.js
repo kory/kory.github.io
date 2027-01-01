@@ -314,7 +314,7 @@ function waitsAtKerb(who, t) {
   if (steps && !out && o.held < KERBTIME && same) {
     o.lag += dt;
     o.held += dt;
-    return o.last;
+    return o.last.map((p) => p.who ? { ...p, p: pose(p.who, -1, person) } : p); // and they stand, instead of stopping in mid-step
   }
   o.held = Math.max(0, o.held - dt);
   o.last = now;
