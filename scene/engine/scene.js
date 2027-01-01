@@ -59,7 +59,7 @@ const SCENE = {
   raining: () => false,
   leaks: () => 0, // (t): is the street under water without any rain? How far, 0 to 1: a burst pipe, say
   murky: () => 0, // (t): how dirty the water on the street is. 0 is rain, 1 is a sewer
-  windy: () => WEATHER.rain * (1 + WEATHER.flood * .5), // (t): how hard the wind blows. 0 is a breeze, 1 a gale, and 1.5 a storm: that is what comes with a flood
+  windy: () => WEATHER.rain * (1 + WEATHER.storm * .5), // (t): how hard the wind blows. 0 is a breeze, 1 a gale, and 1.5 a storm: that is what comes with a flood
   smooth: [],
   floods: [],
   haze: [150, 1500],

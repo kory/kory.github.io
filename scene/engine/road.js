@@ -59,11 +59,15 @@ function splashes(art, x, y, L) {
       much = fast * (.28 * wet + .62 * puddleAt((mirror ? mirror - X : X) + L, y) + 1.15 * flood),
       wide = Math.ceil(16 + much * 20),
       tall = Math.ceil(5 + much * 12);
-    SPRAY(X - 1, y + 1 - tall, wide, tall, { c: muddy(ink(WHITE, 7), 6), c2: muddy(ink(SLATE, 5), 3), k: [clock % 512, much, i * 5, 0] });
+    SPRAY(X - 1, y + 1 - tall, wide, tall, {
+      c: muddy(ink(WATER, 7), 6),
+      c2: muddy(ink(WATER, 3), 3),
+      k: [clock % 512, much, i * 5, 0],
+    });
   });
 }
 // the colour of water, as dirty as it is on the street just now
-const muddy = (c, q) => blend(c, ink(K.HONEY, q), Math.round(14 * WEATHER.murk * WEATHER.flood));
+const muddy = (c, q) => madeLike(c, blend(c, ink(SLUDGE, q), Math.round(14 * WEATHER.murk * WEATHER.flood)));
 let REARS = []; // where the cars in the same row end, those that have been drawn so far
 const driveBy = (name, tall, tail) => (art, x, y, bump, L) => {
     const top = y - Math.max(tall, art.oy - inked(art)[2]);

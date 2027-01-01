@@ -20,7 +20,7 @@ const flowsNow = t => t - RAINBOW_.dug < FLOWS && t >= RAINBOW_.dug ? during(t -
 const MEANING = [[['picnic', 'LOOK! A RAINBOW!'], ['kory', 'SEVEN CLASSES. NO LABELS.', 2.6]], [['kory', 'FULL COLOR. NO BANDING. 8 BITS, TOPS.'], ['patio1', 'JUST SAY IT IS PRETTY.', 3.4]], [['patio0', 'THAT MAKES UP FOR THE COFFEE.'], ['patio1', 'NOTHING MAKES UP FOR THE COFFEE.', 3]]];
 const ALLTHEWAY = [[['kory', 'DOUBLE RAINBOW! ALL THE WAY!'], ['picnic', 'WHAT DOES IT MEAN?', 3], ['kory', 'IT MEANS THE BASEMENT IS WET.', 5.8]], [['kory', 'TWO RAINBOWS. ONE IS DISTILLED FROM THE OTHER.'], ['picnic', 'OH MY GOD. IT IS SO BRIGHT.', 3.6]]];
 onto('mountains', (t, L) => {
-  const r = RAINBOW_, wet = !!raining(t); if (wet && WEATHER.rain > .8) r.armed = true; if (wet && WEATHER.flood > .5) r.big = true;
+  const r = RAINBOW_, wet = !!raining(t); if (wet && WEATHER.rain > .8) r.armed = true; if (wet && WEATHER.storm > .5) r.big = true;
   if (r.armed && !wet) { const {big} = r; r.armed = r.big = false; if ((big || Math.random() < .5) && !NIGHT.on && NIGHT.level < .2 && !olden(t)) Object.assign(r, {at: t, stay: big ? 50 : 40, double: big, told: false, dug: -99, r: W > H ? 104 : 64, x: L + (W > H ? W * .68 : W * .6)}); }   // on the far side from the sun
   const n = shinesNow(t); if (n <= .02) return; const {r: R, x} = r, X = x - L, y = HORIZON + oy + 1, wide = Math.ceil(R * 1.5) * 2, high = Math.ceil(R * 1.5);
   SPECTRUM(X - wide / 2, y - high, wide, high, {overlay: true, k: [R, n, R * .145, t], k2: [smooth(0, 1, (t - r.at - 1) / DRAWS), flowsNow(t), +r.double, 0]}); if (n < .25) return;

@@ -31,7 +31,7 @@ onto('light', t => {
 const LAKE = [[['kory', 'THE STREET IS NOW A DATA LAKE.'], ['patio1', 'I PREDICTED RAIN. NOT THIS.', 3.2]], [['kory', 'BUFFER OVERFLOW.'], ['picnic', 'DID YOU CLEAN THE STORM DRAIN?', 2.4], ['kory', 'IT WAS ON THE ROADMAP.', 4.8]], [['picnic', 'THE CAR IS FLOATING.'], ['kory', 'FLOATING POINT ERROR.', 2.6]]];
 const SOAKED = ['THANK YOU. VERY MUCH.', 'I WAS ALMOST DRY!', 'THAT WAS A FULL BATCH.', 'NOW I AM A WET LAB.'];
 onto('road', (t, L) => {
-  const {flood} = WEATHER; if (flood > .75 && raining(t) && !DRIZZLE.told && !showtime()) { DRIZZLE.told = true; byThemselves(freshPick(LAKE)); }
+  const {flood, storm} = WEATHER; if (storm > .75 && raining(t) && !DRIZZLE.told && !showtime()) { DRIZZLE.told = true; byThemselves(freshPick(LAKE)); }
   if (flood > .6 && t > DRIZZLE.wet && trafficSpeed() > .8 && !showtime()) { const x = ONROAD.turned ? ONROAD.shown - 40 : W - ONROAD.shown + 40, z = ZONES.find(z => /^person\d+$/.test(z.name) && Math.abs(middle(z) - x) < 26 && onScreen(middle(z), -20)); if (z) { DRIZZLE.wet = t + 12; say(nextLine(SOAKED), z.name, .5); } }
   if (flood < .45) return; const X = SCENE.left - 30 + (t * 13 + 200) % (SCENE.wide + 60) - L, y = 325 + oy + (Math.sin(t * 2.1) > .3 ? 1 : 0); if (!onScreen(X, 10)) return; groundedAt(326 + oy, () => cast(DUCK, X, y, 1)); zoneAt('sailor', X, y, 6, 9, 2);
 });
@@ -46,7 +46,7 @@ const ARK = ['ANY MORE AND YOU WILL NEED AN ARK.', 'THIS IS THE MAXIMUM. EVEN FO
 clicks({
   sailor: lines('FLOATING POINT, AT LAST.', 'I HAVE TRAINED FOR THIS IN A BIRDBATH.', 'QUACK. STREAMING NOW.', 'WHICH WAY TO THE SOUND?'),
 });
-sighting('weather', {title: 'SEATTLE WEATHER', about: 'You made it rain, or it did that all by itself.', clue: `SEATTLE TIP: ${TAP} A CLOUD.`, kinds: {rain: ['DRIP. DROP.', 'Just rain.', `${TAP} A CLOUD.`], flood: ['BUFFER OVERFLOW', 'So much rain that the street is under water.', `NOT ENOUGH RAIN? ${TAP} THE GRAY SKY TWICE.`]}, on: () => raining(clock), kind: () => WEATHER.flood > .5 ? 'flood' : raining(clock) === 1 && WEATHER.rain > .9 ? 'rain' : null});
+sighting('weather', {title: 'SEATTLE WEATHER', about: 'You made it rain, or it did that all by itself.', clue: `SEATTLE TIP: ${TAP} A CLOUD.`, kinds: {rain: ['DRIP. DROP.', 'Just rain.', `${TAP} A CLOUD.`], flood: ['BUFFER OVERFLOW', 'So much rain that the street is under water.', `NOT ENOUGH RAIN? ${TAP} THE GRAY SKY TWICE.`]}, on: () => raining(clock), kind: () => WEATHER.storm > .5 ? 'flood' : raining(clock) === 1 && WEATHER.rain > .9 ? 'rain' : null});
 const clearsUp = () => Object.assign(DRIZZLE, {at: clock - DRIZZLE.stay, cleared: clock});
 gag('sunbreak', {
   hint: `SEE THAT HOLE IN THE CLOUDS? ${TAP} IT.`, hinted: {first: 0, again: true},

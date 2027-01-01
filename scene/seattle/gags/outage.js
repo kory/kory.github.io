@@ -58,7 +58,7 @@ const OVERDRAWN = [{when: () => !DELIVERY.hot && DELIVERY.at + PLUGGED, found: '
 const overdraws = t => OVERDRAWN.find(o => { const at = o.when(); if (at === false || t < at || t > at + 1 || o.last === at) return false; o.last = at; return true; });
 // once in a while, when the street is under water
 function stormsOut(t, X) {
-  const b = BLACKOUT; if (!(raining(t) && DRIZZLE.pours && WEATHER.flood > .6) || b.rained === DRIZZLE.began || showtime() || !onScreen(X, -10) || DEAL.walk || playing(DEAL)) return; b.rained = DRIZZLE.began; if (Math.random() < .6) acting(alleySide(2), () => strikes('storm'), PART.file);
+  const b = BLACKOUT; if (!(raining(t) && DRIZZLE.pours && WEATHER.storm > .6) || b.rained === DRIZZLE.began || showtime() || !onScreen(X, -10) || DEAL.walk || playing(DEAL)) return; b.rained = DRIZZLE.began; if (Math.random() < .6) acting(alleySide(2), () => strikes('storm'), PART.file);
 }
 function strikes(kind, pole = 2, truck = false) {     // truck: it is their truck that has been clicked, so they have seen it themselves
   const name = 'pole' + pole; Object.assign(BLACKOUT, {pole, at: clock, stay: Infinity, kind, up: 0}); if (!crewDrives()) summon(CREWTRUCK, () => play([['citylight', 'CITY LIGHT. WE TAKE THE ALLEY.', .4]]), alleySide());

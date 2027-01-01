@@ -113,7 +113,7 @@ function devTools() {
     };
     for (const [i, mood] of Object.keys(MOODS).entries()) {
       Object.assign(NIGHT, { on: false, at: -99, far: 0 });
-      Object.assign(WEATHER, { rain: 0, wet: 0, flood: 0, hid: 0 });
+      Object.assign(WEATHER, { rain: 0, rained: 0, storm: 0, leaked: 0, hid: 0 });
       Object.assign(BOW, { deep: 0 });
       Object.assign(SCENE, { raining: () => false });
       ERA.when = was.when;
@@ -127,7 +127,7 @@ function devTools() {
       }
     }
     Object.assign(NIGHT, { on: false, at: -99, far: 0 });
-    Object.assign(WEATHER, { rain: 0, wet: 0, flood: 0, hid: 0 });
+    Object.assign(WEATHER, { rain: 0, rained: 0, storm: 0, leaked: 0, hid: 0 });
     BOW.deep = 0;
     SCENE.raining = was.raining;
     ERA.when = was.when;

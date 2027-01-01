@@ -1,10 +1,34 @@
 /* ---------- rain, and all that comes with it. The scene only says whether it is raining (SCENE.raining). The sun goes away and its shadows with it, everything turns grey, fog swallows whatever is far off, and the ground gets wet and takes its time to dry ---------- */
-const WEATHER = { rain: 0, wet: 0, flood: 0, murk: 0, hid: 0, seen: 0, calms: 1 }, // calms: how many times faster than usual it clears up this time. The animals hurry only a little. rain, wet and flood go from 0 to 1. flood: how far the street is under water, in a downpour. murk: and how dirty that water is. hid: how many seconds small creatures have had to hide, or, once it is dry, still have before they come out
+/* what is true by itself, each from 0 to 1:
+     rain     how hard it is raining
+     rained   how soaked everything outdoors is from it, roofs and trees and all. It takes its time to dry
+     storm    how far a downpour has put the street under water. For wind, trees, and whoever talks about the weather
+     leaked   the same, but from a burst pipe, say, and be it on a sunny day (SCENE.leaks)
+   and what follows from that, so nobody has to put it together, and nobody can set it:
+     flood    how far the street is under water, whatever from
+     wet      is the ground wet, whatever from? For whoever walks or drives on it
+   murk: how dirty the water in the street is. calms: how many times faster than usual it clears up this time. The animals hurry only a little. hid: how many seconds small creatures have had to hide, or, once it is dry, still have before they come out */
+const WEATHER = {
+    rain: 0,
+    rained: 0,
+    storm: 0,
+    leaked: 0,
+    get flood() {
+      return Math.max(this.storm, this.leaked);
+    },
+    get wet() {
+      return Math.max(this.rained, this.flood);
+    },
+    murk: 0,
+    hid: 0,
+    seen: 0,
+    calms: 1,
+  },
   HIDES = 9,
   // how far somebody has got on their way to shelter: 0 is out and about, 1 is not to be seen. lag: how long until they notice, takes: how long it takes them. When it clears up they come back the same way, whoever left last being the first
   hiding = (lag = 0, takes = 2) => clamp((WEATHER.hid - lag) / takes),
   // it was raining before anybody came
-  rainedAlready = (pours) => Object.assign(WEATHER, { rain: 1, wet: 1, flood: pours ? 1 : 0, hid: HIDES }),
+  rainedAlready = (pours) => Object.assign(WEATHER, { rain: 1, rained: 1, storm: pours ? 1 : 0, hid: HIDES }),
   fairWeather = () => WEATHER.rain < .4, // for whoever only comes out when it is nice
   foggedIn = () => WEATHER.rain > .8, // hardly anything can be seen out there any more
   clearSky = () => 1 - WEATHER.rain; // how much of the sun and the moon gets through, 0 to 1
@@ -34,9 +58,10 @@ function weather(t) {
   }
   o.seen = t;
   o.rain = clamp(o.rain + (on ? dt / 6 : -dt / 9 * o.calms));
-  o.wet = clamp(o.wet + (on ? dt / 7 : -dt / 24));
-  const sea = hard > 1 ? 1 : clamp(SCENE.leaks(t)); // how far it is going to be under water
-  o.flood = o.flood < sea ? Math.min(sea, o.flood + dt / (hard > 1 ? 14 : 6)) : Math.max(sea, o.flood - dt / 16 * o.calms);
+  o.rained = clamp(o.rained + (on ? dt / 7 : -dt / 24));
+  const fills = (now, to, secs) => now < to ? Math.min(to, now + dt / secs) : Math.max(to, now - dt / 16 * o.calms);
+  o.storm = fills(o.storm, +(hard > 1), 14);
+  o.leaked = fills(o.leaked, clamp(SCENE.leaks(t)), 6);
   const murk = clamp(SCENE.murky(t));
   o.murk = o.flood < .05 ? murk : o.murk + clamp(murk - o.murk, -dt / 4, dt / 4);
   if (!bowing()) o.hid = clamp(o.hid + (on ? dt : -dt * Math.min(o.calms, 1.35)), 0, HIDES);
@@ -49,7 +74,7 @@ function weather(t) {
 // FROM: how far the middle ground and the foreground have moved, the row where the foreground begins, and one bit for every material that is smooth
 const RAINED = shader(
   EDGES + AWAY + `
-uniform sampler2D PICTURE, SUM; uniform float T, N, RAIN, WET; uniform vec2 HAZE; uniform vec4 GAP; uniform ivec4 FROM; uniform float FLOOD, MURK; uniform int FLOODS;
+uniform sampler2D PICTURE, SUM; uniform float T, N, RAIN, RAINEDON, STORM; uniform vec2 HAZE; uniform vec4 GAP; uniform ivec4 FROM; uniform float FLOOD, MURK; uniform int FLOODS;
 bool among(int set, int m) { return m < 32 && (set >> m & 1) == 1; }   // is it one of these materials? One bit for each
 vec3 sky_(float drift) {   // the same grey all over, a little darker higher up, with something slowly moving in it
   float up = clamp((HORIZON * .5 - 64. - float(P.y)) / 150., 0., 1.); return mix(vec3(.6, .635, .67), vec3(.15, .175, .225), N) * (floor((1.04 - up * .2 + (drift - .75) * .16) * 26. + bay(P.x, P.y)) / 26.);
@@ -69,7 +94,7 @@ void main() {
     if (!lies && FLOOD > 0. && z < 140. && P.y < FROM.z) { int deep_ = int(3.6 * FLOOD + (wave - .5) * 2.), under = foot_ + 2; int q = at(P.x, under); if (P.y > foot_ - deep_ && isFlat(q) && among(FLOODS, made(P.x, under))) { flooded = true; c = brown + (P.y == foot_ - deep_ + 1 ? .16 : 0.); } }
     if (lies && among(FROM.w, m)) {   // asphalt and stone: dark, with puddles, and whatever stands behind them is mirrored in it
       float sea = among(FLOODS, m) && P.y < FROM.z && z < 140. ? FLOOD : 0.;   // the puddles grow until they meet
-      float pool = smoothstep(.52 - sea * .34, .64 - sea * .3, all_[2] * .7 + all_[3] * .3), damp = max(WET, sea), shiny = damp * (.2 + .5 * pool); c *= 1. - damp * (.3 + .1 * pool);
+      float pool = smoothstep(.52 - sea * .34, .64 - sea * .3, all_[2] * .7 + all_[3] * .3), damp = max(RAINEDON, sea), shiny = damp * (.2 + .5 * pool); c *= 1. - damp * (.3 + .1 * pool);
       c = mix(c, brown, pool * min(1., sea * 1.6)); shiny = mix(shiny, .62, pool * sea);
       vec3 back = mist * .92; float much = shiny * .55; int x = P.x + int(nearest(sin(float(P.y) * 1.7 + T * 1.4 + float(X) * .06) * (1.3 - pool)));
       for (int k = 1; k < 44; k++) {
@@ -78,12 +103,12 @@ void main() {
       }
       back *= mix(vec3(1), mud, .8 * sea); much *= 1. - .35 * MURK * sea;   // not much is mirrored in that
       c = mix(c, back, much); c += lamp_ * shiny * .22;
-    } else if (!flooded) c *= 1. - WET * (lies ? .2 : .1);   // grass, bark, shingles: just darker
+    } else if (!flooded) c *= 1. - RAINEDON * (lies ? .2 : .1);   // grass, bark, shingles: just darker
     if (flooded) lies = true;   // from here on it is water
-    if (!lies && at(P.x, P.y - 1) < beyond(d)) c += WET * .1 * (1. - N * .6);   // and a wet edge gleams
+    if (!lies && at(P.x, P.y - 1) < beyond(d)) c += RAINEDON * .1 * (1. - N * .6);   // and a wet edge gleams
   }
-  float grey = RAIN * (1. - .6 * lit), l = dot(c, vec3(.3, .59, .11)); c = mix(c, l * vec3(.93, .99, 1.07), grey * mix(.6, .95, smoothstep(HAZE.x * .8, HAZE.x * 2., z))) * (1. - grey * (mix(.26, .16, N) + FLOOD * .08));
-  if (lies && RAIN > .3) { int tick = int(T * 7. + cell(X, P.y) * 7.); if (cell(X + tick * 31, P.y * 3 + tick * 17) > .9955 - FLOOD * .009) c += .2 * RAIN; }   // drops landing
+  float grey = RAIN * (1. - .6 * lit), l = dot(c, vec3(.3, .59, .11)); c = mix(c, l * vec3(.93, .99, 1.07), grey * mix(.6, .95, smoothstep(HAZE.x * .8, HAZE.x * 2., z))) * (1. - grey * (mix(.26, .16, N) + STORM * .08));
+  if (lies && RAIN > .3) { int tick = int(T * 7. + cell(X, P.y) * 7.); if (cell(X + tick * 31, P.y * 3 + tick * 17) > .9955 - STORM * .009) c += .2 * RAIN; }   // drops landing
   float open = 0.; vec3 real = texelFetch(PICTURE, P, 0).rgb;
   if ((sky || z > 5500.) && GAP.w > 0.) {   // a sun break: the clouds have torn apart, and the sky shows as it really is. The shreds around it are lit from behind, and by day light falls out of it in shafts
     // calm: once it opens up, it is no longer about the shreds. The wider it is, the softer its edge, and the less there is of them and of their lining
@@ -100,8 +125,8 @@ void main() {
   }
   f *= RAIN * (1. - open); c = mix(mix(c, mist, f), real, open);
   for (int i = 0; i < 2; i++) {   // the rain: long streaks close by, short ones behind them
-    float tall = i == 0 ? 5. : 3.; int lane = int(floor(float(P.x) - float(P.y) * (.3 + FLOOD * .25))) + i * 97, at_ = int(floor(float(P.y) - T * (i == 0 ? 230. : 160.) + cell(lane, 31 + i) * 512.)), n = at_ >> 6;
-    if (cell(lane + n * 7, n + i * 60) < .13 * RAIN * (1. + FLOOD * 1.5) && float(at_ & 63) < tall + FLOOD * 2.) c = mix(c, mix(vec3(.82, .87, .92), vec3(.5, .58, .7), N), i == 0 ? .42 : .26);
+    float tall = i == 0 ? 5. : 3.; int lane = int(floor(float(P.x) - float(P.y) * (.3 + STORM * .25))) + i * 97, at_ = int(floor(float(P.y) - T * (i == 0 ? 230. : 160.) + cell(lane, 31 + i) * 512.)), n = at_ >> 6;
+    if (cell(lane + n * 7, n + i * 60) < .13 * RAIN * (1. + STORM * 1.5) && float(at_ & 63) < tall + STORM * 2.) c = mix(c, mix(vec3(.82, .87, .92), vec3(.5, .58, .7), N), i == 0 ? .42 : .26);
   }
   COLOUR = vec4(clamp(c, 0., 1.), 1); DEPTH = vec4(0); DIMGLOW(sky ? RAIN * (1. - open) : f * .4);   // lamps shine through, but not far
 }`,
@@ -109,7 +134,7 @@ void main() {
 // how deep the puddle is there, 0 to 1: the same ones as the shader paints. x: in the world, row: on the screen
 const puddleAt = (x, row) => {
   const { wet, flood } = WEATHER;
-  return Math.max(wet, flood) *
+  return wet *
     Math.max(
       flood,
       smooth(.52 - flood * .34, .64 - flood * .3, noise(x * .045, row * .19 + 9) * .7 + noise(x * .14, row * .5) * .3),
@@ -133,15 +158,15 @@ const wades = (who, x, y, L, big = 1) => {
   groundedAt(
     y + 1,
     () =>
-      spray(x - L, y, 4 + big * 3, [-13 * big, 13 * big], [-20 - 9 * big, -8], [WHITE, SLATE, WHITE].map((m) => ink(m, 7)), {
+      spray(x - L, y, 4 + big * 3, [-13 * big, 13 * big], [-20 - 9 * big, -8], [7, 4, 7].map((q) => ink(WATER, q)), {
         g: 110,
         life: .5,
       }),
   );
 };
 function rainOver(t, { midShift, nearShift }) {
-  const { rain, wet } = WEATHER, front = SHEETS[1];
-  if (!rain && !wet && !WEATHER.flood) return;
+  const { rain, rained, storm, wet } = WEATHER, front = SHEETS[1];
+  if (!rain && !wet) return;
   const [gx, gy, wide] = SCENE.gap() || [0, 0, 0], clears = SCENE.raining(t) ? 0 : 1 - rain;
   wash(RAINED, {
     GAP: [gx, gy, wide * (1 + smooth(0, 1, clears) * 24), wide ? smooth(.5, 1, rain + clears * 2) : 0],
@@ -151,7 +176,8 @@ function rainOver(t, { midShift, nearShift }) {
     T: t % 4096,
     N: NIGHT.level,
     RAIN: smooth(0, 1, rain),
-    WET: wet,
+    RAINEDON: rained,
+    STORM: storm,
     HAZE: SCENE.haze,
     FLOOD: WEATHER.flood,
     MURK: WEATHER.murk,

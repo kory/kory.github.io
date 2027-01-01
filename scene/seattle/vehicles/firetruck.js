@@ -22,10 +22,11 @@ function ladderTruck(x, y, bump, L) {
   const a = stoodFor(ALARM), up = during(a, standsFor(ALARM), 1.7, 1.5), lean = -up * 1.12, long = 112 + up * 34, rail = ink(K.SNOW, 6), rung = ink(K.GREY, 5), px = x + 54, py = Y - 29, cos = Math.cos(lean), sin = Math.sin(lean), at = (u, w) => [px + cos * u + sin * w, py + sin * u - cos * w];   // the ladder lies back over the trailer, and swings up from the turntable. u along it, w across
   for (const w of [0, 5]) streak(...at(0, w), ...at(long, w), rail); for (let u = 0; u <= long; u += 6) streak(...at(u + (up > .5 ? 0 : 1), 1), ...at(u + (up > .5 ? 0 : 4), 4), rung); spun(LADDERSIGN, ...at(26, 6), lean);   // the sign on its side, which goes up with it
   if (up < .03) return;
+  { const ends = long * (1 - Math.min(1, up * 1.3)), c = ink(K.CREAM, 5); let from = at(long - 3, 2.5); for (let u = long - 9; u > ends; u -= 6) { const to = at(u, 2.5 + Math.sin(u * .21) * .9); streak(...from, ...to, c); from = to; } }   // the hose, all the way down the ladder. It is pulled up as that rises
   const [X, V] = at(long, 2), wet = a - 2.2, wave = clock * 6 & 1, block = (u0, u1, v0, v1, c) => fill(X + u0, X + u1 + 1, V + v0, V + v1 + 1, c); zoneAt('firefighter', X, V, 9, 9, 8);
   block(-2, 2, 0, 5, ink(K.GOLD, 4)); block(-2, 2, 2, 2, ink(K.SNOW, 7)); block(-1, 1, -4, -1, ink(K.SKINA, 6)); for (const u of [-1, 1]) put(X + u, V - 3, ink(K.INK, 1)); block(-3, 3, -5, -5, ink(K.GOLD, 5)); block(-2, 2, -7, -6, ink(K.GOLD, 7));
   if (wet < 0 || wet > SHOW) { dots(X, V, [[3, 1], [4, 0 - wave], [5 - wave, -2 - wave]], ink(K.GOLD, 5)); put(X + 5 - wave, V - 3 - wave, ink(K.SKINA, 6)); }   // hello up there
-  dots(X, V, [[-3, 1], [-4, 1], [-5, 0], [-4, 0]], ink(K.GOLD, 5)); dots(X, V, [[-6, 0], [-7, 0], [-8, -1], [-9, -1], [-10, -1], [-8, 0], [-9, 0]], ink(K.INK, 3)); dots(X, V, [[-11, -1], [-11, -2], [-11, 0]], ink(K.RED, 6)); streak(X + 1, V + 5, X - 9, V + 24, ink(K.CREAM, 5));   // the nozzle in both hands, and the hose trailing down the ladder
+  dots(X, V, [[-3, 1], [-4, 1], [-5, 0], [-4, 0]], ink(K.GOLD, 5)); dots(X, V, [[-6, 0], [-7, 0], [-8, -1], [-9, -1], [-10, -1], [-8, 0], [-9, 0]], ink(K.INK, 3)); dots(X, V, [[-11, -1], [-11, -2], [-11, 0]], ink(K.RED, 6));   // the nozzle in both hands
   if (wet > SHOW + 1.2) return;
   if (real) { const [u, v] = middleOf(CALLOUT.pane); hose(X - 12, V - 1, X - 12 - across(u - L), v + oy - V + 1, 12, wet, .55); } else hose(X - 12, V - 1, 128 + Math.sin(clock * .8) * 16, y - 6 - V, 34, wet);
 }

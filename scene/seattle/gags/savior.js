@@ -49,7 +49,7 @@ gag('cross', {
   where: ['ground'], busy: ['PATIENCE IS A VIRTUE.', 'MY HOUR HAS NOT YET COME.', 'I WAITED THREE DAYS. YOU CAN WAIT ONE MINUTE.'],   // whatever goes on in the sky, northern lights and all, doesn't keep him waiting
   on: SAVIOR, during: 'HALLELUJAH!',
   start() {
-    const storm = raining(clock) || WEATHER.rain > .3 || WEATHER.flood > .3; SAVIOR.at = clock; hail(HISSTOP); if (storm) { if (raining(clock)) DRIZZLE.at = clock - DRIZZLE.stay; WEATHER.calms = 2.6; }   // and there was a great calm
+    const storm = raining(clock) || WEATHER.rain > .3 || WEATHER.storm > .3; SAVIOR.at = clock; hail(HISSTOP); if (storm) { if (raining(clock)) DRIZZLE.at = clock - DRIZZLE.stay; WEATHER.calms = 2.6; }   // and there was a great calm
     const s = nextLine(SERMONS, 'sermons');
     play([...storm ? [['christ', 'PEACE! BE STILL!', .15], ['kory', 'MY WEATHER MODEL DID NOT SEE THAT COMING.', 3]] : [['kory', 'UH. WHAT DID YOU JUST CLICK?', .3]], ['christ', 'BEHOLD! I AM THE ALPHA AND THE OMEGA!', HOVERS - .2], ['kory', 'EVERYBODY BOWS. EVEN THE CHICKEN.', HOVERS + 2.4], ...s.map(([who, what], i) => [who, what, HOVERS + 5 + i * 3])]);
   },
