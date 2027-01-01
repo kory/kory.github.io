@@ -27,6 +27,14 @@ for (const [word, f] of Object.entries<string>(scene.text ?? {})) put(word, read
 for (const [word, f] of Object.entries<string>(scene.pictures ?? {})) put(word, `data:image/${f.split(".").pop()!.replace("jpg", "jpeg")};base64,` + Deno.readFileSync(home + f).toBase64());
 
 // all files share one scope. If a name is used twice, say where
+// (two functions of the same name are no error in JavaScript: the later one quietly wins. So that is looked for here)
+{
+  const homes = new Map<string, string>();
+  for (const f of files) for (const [, name_] of read(f).matchAll(/^function (\w+)/gm)) {
+    if (homes.has(name_)) { console.error(`The function ${name_} is there twice, and all files share one scope: ${[homes.get(name_)!, f].map((f) => f.replace(here, "")).join(", ")}`); Deno.exit(1); }
+    homes.set(name_, f);
+  }
+}
 try { new Function(code); } catch (e) {
   const twice = String(e).match(/Identifier '(\w+)' has already/)?.[1]; if (!twice) throw e;
   const code_ = (f: string) => read(f).replace(/\/\/.*$/gm, ""), plain = files.filter((f) => new RegExp(`^(const|let|function|class) ${twice}\\b`, "m").test(code_(f)));

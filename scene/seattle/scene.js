@@ -54,6 +54,7 @@ setting({
   turning: ['WRONG WAY! HANG ON.', 'MISSED IT! TURNING AROUND.', 'U-TURN! NOBODY SAW THAT.', 'RECALCULATING. HANG ON.'],
   cannot: ['NO ROOM FOR THAT JUST NOW. TRY ME AGAIN IN A BIT.', 'I CANNOT DO IT FROM HERE. CATCH ME NEXT TIME.'],
   soaked: ['NOT IN THIS WEATHER.', 'HAVE YOU LOOKED UP?', 'RAIN CHECK. LITERALLY.', 'COME BACK WHEN IT HAS CONVERGED TO DRY.'],
+  opens: ['kory', 'KORY? OF COURSE I KNOW HIM.'],
   hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|greysky|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold, .tally',
   mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|yardtruck|boxtruck|blocked|activist|flag|sail|watertaxi|uber|lyft|eats|dinners|rides|rows|mail|drops|bimmer|bald|egos|waldo)/,
   thinks(name) { if (name === 'baby') poked.baby = clock; },

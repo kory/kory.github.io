@@ -45,6 +45,7 @@ const SERMONS = [
 ];
 gag('cross', {
   colour: 'gold', title: 'CHRIST IS KING', about: 'Jesus comes down from the sky in golden light, and everybody who is alive bows. Even the trees.', clue: 'THERE IS A CHURCH BEHIND THE GREEN HOUSE. LOOK AT ITS ROOF.',
+  clicks: 3, before: ['BONG.', 'BONG! SOMEBODY UP THERE HEARD THAT.'],
   where: ['ground'], busy: ['PATIENCE IS A VIRTUE.', 'MY HOUR HAS NOT YET COME.', 'I WAITED THREE DAYS. YOU CAN WAIT ONE MINUTE.'],   // whatever goes on in the sky, northern lights and all, doesn't keep him waiting
   on: () => playing(SAVIOR), during: 'HALLELUJAH!',
   start() {

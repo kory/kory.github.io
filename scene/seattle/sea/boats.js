@@ -26,6 +26,11 @@ const CARRIER = drawing(112, 28, 54, 22, p => {
   p.poly([[-50, -8], [50, -8], [49, -3], [47, 1], [-43, 1], [-45, -3]], K.GREY, (x, y) => 2.6 - (y + 8) * .22); p.box(-51, -9, 51, -7, K.GREY, 4.4); p.box(-20, -7, 6, -5, K.INK, 3); p.box(20, -7, 40, -5, K.INK, 3); for (const x of [-30, 12, 44]) p.box(x, -5, x + 5, -3, K.INK, 2); p.box(27, -5, 30, -3, K.SNOW, 6); p.box(-43, 0, 47, 1, K.INK, 1.6);
   p.box(12, -15, 21, -9, K.TAN, 5); p.box(13, -17, 19, -15, K.TAN, 6); p.box(13, -14, 20, -13, K.INK, 2); p.line(16, -21, 16, -17, K.GREY, 4); p.box(24, -14, 26, -9, K.TAN, 4.6); p.box(23, -15, 27, -13, K.TAN, 6); for (const x of [30, 35, 40, -2, 4]) { p.box(x, -10, x + 4, -9, K.GREY, 6); p.put(x + 3, -11, K.GREY, 6); }   // the tower and its mast; jets parked along the deck
 }), JET = act(6), BURNER = pack([255, 170, 80]);
+// a fighter heading left: nose at 0, twin tails, and a tail hook it won't need today
+const HORNET = drawing(20, 11, 1, 6, p => {
+  p.poly([[0, 0], [4, -1], [14, -1.4], [16, 0], [15, 1.6], [5, 1.6]], K.GREY, (x, y) => 5 - y * 1.3); p.box(3, -2, 7, -1, K.TEAL, 5); p.put(4, -2, K.SNOW, 7); p.box(7, -2, 13, -1, K.GREY, 5.4);
+  p.poly([[6, 1], [12, 1], [13, 3], [10, 3]], K.GREY, 2); p.poly([[11, -1], [14, -5], [16, -5], [15, -1]], K.GREY, 3.6); p.poly([[12, -1], [15, -4], [17, -4], [16, -1]], K.GREY, 5.2); p.box(13, 0, 17, 1, K.GREY, 3); p.box(16, -1, 17, 1, K.INK, 2); p.put(0, 0, K.INK, 3);
+});
 const carrierX = (t, L) => mod(530 - t * .4 + 300, 1030) - 300 - L, jetX = (a, X) => { const k = clamp(a / 1.1), b = Math.max(0, a - 1.1); return X + 6 - k * k * 56 - b * 95 - b * b * 10; }, roaring = a => during(a, 5, .8, 2.4);
 function carrier(t, L, wtop) { ages(t, () => carrierToday(t, L, wtop), () => { const x = carrierX(t, L); oldShip('battleship', x - 78 * smooth(400, 440, x + L) * (1 - smooth(540, 600, x + L)), wtop + 8, t, -1); }); }
 const JETPATH = brush(`float k = float(AT.y) + 2., t = K.x, wide = 1.5 + k * .24, u = float(AT.x) - 14. - sin(k * 1.4 + t * 5.) * (.6 + k * .1); if (abs(u) > wide || cell(int(nearest(u)) + 40, int(k) * 3 + int(t * 5.)) <= .28 + k * .008) discard; float l = floor((1. - k / 31.) * (1. - abs(u) / (wide + 2.)) * K.y); if (l < 1.) discard; paint(k < 8. && abs(u) < 1.6 ? C2 : C, min(l, 16.) / 16.);`);
@@ -34,10 +39,10 @@ function carrierToday(t, L, wtop) {
   const a = t - JET.at; if (a < 0 || a > 6) return;
   const b = Math.max(0, a - 1.1), k = clamp(a / 1.1), jx = jetX(a, X), jy = y - 11 + Math.min(2, b * 9) * (b < .5 ? 1 : 0) - Math.max(0, b - .25) ** 1.6 * 15, tilt = clamp(b - .25, 0, .9) * .45;
   if (a < 1.4) for (let i = 0; i < 26; i++) { const r = cell(i, 99); put(X + 8 - r * k * 54 + Math.sin(i) * 2, y - 10 - cell(i, 100) * 5 * a, ink(WHITE, 7), (1.4 - a) * 8 | 0); }   // steam off the catapult
-  if (b) streak(jx + 9, jy + 9 * tilt, jx + 33, jy + 33 * tilt, ink(WHITE, 7), 6, 1); const part = (from, to, up, q) => streak(jx + from, jy + from * tilt + up, jx + to, jy + to * tilt + up, folk(K.GREY, q)); part(0, 1, 0, 6); part(2, 8, 0, 3); part(3, 6, 1, 1); part(6, 8, -1, 4); part(7, 8, -2, 5); { const roar = roaring(a), v = Math.round(jy + 9 * tilt), fx = jx + 12, low = roar * clamp(1.15 - (wtop + 4 - v) / 90, .25, 1), bright = lerp(.5, 1, NIGHT.level);
+  if (b) streak(jx + 9, jy + 9 * tilt, jx + 33, jy + 33 * tilt, ink(WHITE, 7), 6, 1); { const inks = litInks('folk', 7 * NIGHT.level); spun(HORNET, jx, jy, Math.atan(tilt), 1, 1, inks); } { const roar = roaring(a), v = Math.round(jy + 9 * tilt), fx = jx + 12, low = roar * clamp(1.15 - (wtop + 4 - v) / 90, .25, 1), bright = lerp(.5, 1, NIGHT.level);
     sheen(fx, wtop + 9, 44, 12, BURNER, 6.5 * low * bright); JETPATH(fx - 14, wtop + 2, 29, 28, {c: BURNER, c2: WARMTH, k: [t, 17 * low * bright, 0, 0]});   // its light on the water, broken up by the ripples
     light(jx + 12, v, 165, [1, .6, .26], 2.2 * roar, wtop + 3); sheen(jx + 11, v, 15, 10, BURNER, (7 + 7 * NIGHT.level) * roar); streak(jx + 13, v + 3 * tilt * .6, jx + 17, v + 7 * tilt * .6, BURNER, 10 * roar, 2 * roar); streak(jx + 10, v, jx + 12, v + 2 * tilt * .6, pack([255, 246, 214]), 16 * roar, 12 * roar); }   // the afterburner
-  dots(jx, jy + 9 * tilt, [[9, 0], [10, 0]], ink(LAMP, 7)); put(jx + 11, jy + 10 * tilt, ink(TAIL, 7));
+  for (const [u, v, c] of [[6, 2, [255, 64, 56]], [9, -4, [72, 255, 130]]]) { const x = jx + u - v * tilt, w = jy + v + u * tilt, c_ = pack(c); put(x, w, c_); if (NIGHT.lamps) sheen(x, w, 4, 4, c_, 8 * NIGHT.lamps); }   // red on the wing that is nearer, green on the other. They stay on: nothing blinks here
 }
 /* ---------- a container ship, fresh out of the port and stacked to the sky ---------- */
 // lost: how many containers have gone overboard already (gags/kraken.js), in the order of LOOSE: always the top one of that stack

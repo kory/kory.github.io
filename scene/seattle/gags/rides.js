@@ -21,10 +21,10 @@ function dropFood(x) {
   const o = curbside(DINNERSTOP, x, 74, 25, true, across); if (!o) return false; if (across && o.aside) return inTheWayOf(o); const {door, d, way, still, wait} = o, front = [d.x + 4, d.foot + NARROW + 1], at = still + .7;
   const plan = errand([{way, speed: 44, doing: 'bring'}, {at: front, secs: 1.3, doing: 'drop'}, {at: front, secs: 1.9, doing: 'photo'}, {way, from: 1, to: 0, speed: 58, doing: 'back'}]), t = doing => at - clock + plan.when(doing), [first, second, third] = nextLine(EATING, 'dinners');
   Object.assign(DINNER, {plan, door, at, stay: plan.secs + 9, eaten: at + plan.when('back') + 3.4, opened: false}); DINNERSTOP.stay = at + plan.secs - DINNERSTOP.at + 1.3;
-  play([['eats', '1 MINUTE AWAY. FOR THE LAST 20 MINUTES.', wait + .4], ['foodguy', first, t('drop') + .2], ['door' + door, second, t('back') + 2.6], ['kory', third, t('back') + 5.6]]); return true;
+  play([['eats', '1 MILE. ONLY $$$$$$$$.', wait + .4], ['foodguy', first, t('drop') + .2], ['door' + door, second, t('back') + 2.6], ['kory', third, t('back') + 5.6]]); return true;
 }
 /* ---------- the same, right across a driveway. The garage opens, and somebody would like a word ---------- */
-const DRIVEWAY = 231, STANDOFF = act(0, {plan: null}), PARKSBADLY = [], IRATE = [18, 20, 22, 24].map(h => ({h, top: K.RED, leg: K.SKINA, skin: K.SKINA, hair: K.GREY, silver: 1, coat: 1, slim: 1.25})), POINTING = IRATE.map(o => ({...o, lead: 1}));   // bigger, the nearer he comes. In his bathrobe
+const DRIVEWAY = 251, STANDOFF = act(0, {plan: null}), PARKSBADLY = [], IRATE = [18, 20, 22, 24].map(h => ({h, top: K.RED, leg: K.SKINA, skin: K.SKINA, hair: K.GREY, silver: 1, coat: 1, slim: 1.25})), POINTING = IRATE.map(o => ({...o, lead: 1}));   // bigger, the nearer he comes. In his bathrobe
 const oneOf = (deck, all) => { if (!deck.length) deck.push(...shuffled(all)); return deck.pop(); };
 // i: the man, f: who brings the food, k: Kory
 const ROWS_OVER_IT = [
@@ -40,7 +40,7 @@ function inTheWayOf({door, d, way, still, at: car, aside, wait, box}) {
   Object.assign(DINNER, {plan, door, at, stay: plan.secs + 9, eaten: at + plan.when('back') + 3.4, opened: false}); DINNERSTOP.stay = at + plan.secs - DINNERSTOP.at + 1.3;
   const leaves = at + plan.secs + 2.2, his = errand([...comes, {at: spot, secs: leaves - there, d: -side, doing: 'yell'}, {way: over, from: 1, to: 0, speed: 30, doing: 'goes'}, {way: inside, from: 1, to: 0, speed: 22, doing: 'inside'}]);
   Object.assign(STANDOFF, {plan: his, at: opens, stay: 1.1 + his.secs + .3, opened: false});
-  play([['eats', 'THIS LOOKS LIKE A SPOT.', wait + .4], ['garage', 'HONK! HONK!', opens - clock + .9], ...script.map(([who, text], i) => [{i: 'irate', f: 'foodguy', k: 'kory'}[who], text, there - clock - .6 + i * 2.5])]); return true;
+  play([['eats', '1 MILE. ONLY $$$$$$$$.', wait + .4], ['garage', 'HONK! HONK!', opens - clock + .9], ...script.map(([who, text], i) => [{i: 'irate', f: 'foodguy', k: 'kory'}[who], text, there - clock - .6 + i * 2.5])]); return true;
 }
 afoot(t => {
   const b = STANDOFF, a = t - b.at - 1.1, on = playing(b, t); if (on && !b.opened) { b.opened = true; Object.assign(shutter, {open: true, at: t, secs: b.stay}); }

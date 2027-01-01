@@ -90,7 +90,7 @@ nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d
 .book header p { color: var(--soft); }
 .book .hints { margin-left: auto; }
 .book .hints[aria-checked=false] { color: #c9a9bb; background: #3b2138; }
-.book .again[hidden] { display: none; }
+.book :is(.again, h3, ul)[hidden] { display: none; }
 .book button { min-height: 40px; padding: 0 14px 3px; border: 0; font: 400 19px/.83 var(--pixel); color: #fff1e2; background: #5a2c4c; box-shadow: inset 0 -3px 0 #3a1a34; cursor: pointer; }
 .book ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 0 28px; }
 .book h3 { margin-top: 22px; font: 400 24px/1 var(--pixel); color: var(--leaf); }

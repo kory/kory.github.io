@@ -68,12 +68,28 @@ dutchColonial(mid); garage(mid, NAVY); craftsman(mid, SAGE, CEDAR, BRICK); const
 }
 for (const [x, h, f] of [[500, 86, .62], [486, 50, .6]]) conifer(mid, x, x > 400 ? 214 : 226, h, x + 77, FIR, f); blob(mid, 499, 158, 19, 20, 5, FIR, 1.5); blob(mid, 494, 178, 21, 12, 6, FIR, 1.4); blobs(mid, [[488, 217, 13, 6, HEDGE], [507, 217, 14, 7, SAGE], [524, 217, 12, 7, HEDGE]], 1200, 3);   // the big one, and shrubs at its feet
 const YARDLAMP = [236, 272];                         // x, and where it stands
+// a driveway across the street: from the garage (the row y0, from and to) as wide as the door, down to the far edge of the sidewalk, and through the strip of grass with a flare on either side, to where the kerb is let down. put(x, y, shade)
+const SIDEWALK = [276, 284], KERBROW = 297;
+function layDriveway(put, y0, [a0, b0], [a1, b1], flare = 7) {
+  const [walk, verge] = SIDEWALK; for (let y = y0; y <= KERBROW; y++) {
+    const q = clamp((y - y0) / (verge - y0)), a = lerp(a0, a1, q), b = lerp(b0, b1, q), wing = y < verge ? 0 : clamp((y - verge + 1) / (KERBROW - 1 - verge)) ** 1.3 * flare, mid_ = (a + b) / 2;
+    for (let x = Math.round(a - wing); x < Math.round(b + wing); x++) {
+      const rough = noise(x * .14, y * .25) * .9 + (cell(x, y) - .5) * .3, out = x < a ? a - x : x >= b ? x - b + 1 : 0, edge = x === Math.round(a - wing) || x === Math.round(b + wing) - 1;
+      let s = 3.5 + (y - y0) * .016 + rough;
+      if (y >= walk && y < verge) s = 3.3 + rough - (edge || y === walk ? 1.5 : 0);      // the sidewalk goes straight across it
+      else if (y === KERBROW) s = 1.5; else if (y === KERBROW - 1) s = 5.8;               // the lip, and the gutter below it
+      else if (out) s = (x < a ? 4.9 : 2.6) + rough * .5;                                 // the sides of the ramp, one towards the light
+      else { if (edge) s -= 1.3; if (y < walk && Math.abs(x + .5 - mid_) < .6) s -= 1.1; if (y < walk && (y - y0) % 11 === 10 || y === verge) s -= 1.2; }   // joints
+      put(x, y, s);
+    }
+  }
+}
 { // yards, the wall, the pavement and the street
   const lawn = (y0, y1, s) => strip(y0, y1, GRASS, (x, y) => s + noise(x * .12, y * .3) * 2.4 + (cell(x, y) - .5) * 1.4 - 1);
   for (let x = X0; x < X0 + WORLD; x++) { const t = 243 + noise(x * .07, 40) * 2.4; for (let y = t; y < 271; y++) mid.put(x, y, GRASS, 2.2 + noise(x * .1, y * .22) * 2.6 + (cell(x, y) - .5) * 1.3 - (y > 266 ? 1 : 0)); }
   strip(270, 276, WALK, (x, y) => 1.4 + (y === 270 ? 1.8 : 0) + noise(x * .3, y) * .8 - ((x + (y & 2) * 3) % 9 === 0 ? .8 : 0)); strip(276, 284, WALK, (x, y) => 3 + noise(x * .1, y * .4) * .9 - ((x + (y - 276) * .6 | 0) % 24 === 0 ? 1.6 : 0)); lawn(284, 297, 2.6);
   strip(296, 345, STREET, (x, y) => { const u = x + (y - 296) * .55 + 2000, row = y < 312 ? 0 : 1, slab = u % 74 < 1 || y === 312; return y < 298 ? 4.6 : 3.1 + (y - 296) * .02 + (cell(Math.floor(u / 74), row + 40) - .5) * 1.1 + noise(x * .05, y * .14) * 1.3 + (cell(x, y) - .5) * .5 - (slab ? 1.7 : 0); });   // concrete slabs, each its own shade, joints running true
-  mid.poly([[280, 243], [298, 243], [312, 297], [222, 297]], WALK, (x, y) => 2.7 + noise(x * .1, y * .2) * 1.2 - (Math.abs(x - 289 + (y - 243) * .42) < 1.6 ? 1.2 : 0)); for (const c of [66, 221]) { mid.poly([[c - 7, 248], [c + 7, 248], [c + 9, 276], [c - 9, 276]], WALK, (x, y) => 3.4 + groove(y, 5, 1.2)); steps(mid, c - 7, c + 7, 244); } lawn(346, 372, 2.6); mid.poly([[73, 346], [113, 346], [118, 358], [62, 358]], WALK, (x, y) => 3.8 + noise(x * .1, y * .3));  strip(345, 347, WALK, (x, y) => y === 345 ? 4 : 2.4);
+  layDriveway((x, y, q) => mid.put(x, y, WALK, q), 243, [278, 299], [269, 302]); for (const c of [66, 221]) { mid.poly([[c - 7, 248], [c + 7, 248], [c + 9, 276], [c - 9, 276]], WALK, (x, y) => 3.4 + groove(y, 5, 1.2)); steps(mid, c - 7, c + 7, 244); } lawn(346, 372, 2.6); mid.poly([[73, 346], [113, 346], [118, 358], [62, 358]], WALK, (x, y) => 3.8 + noise(x * .1, y * .3));  strip(345, 347, WALK, (x, y) => y === 345 ? 4 : 2.4);
   for (let y = 246; y < 277; y++) { const c = brickWalk(y), w = 4.5 + (y - 246) / 15; for (let x = c - w; x < c + w; x++) mid.put(x, y, WALK, Math.abs(x - c) > w - 1.2 ? 2.4 : 4 + noise(x * .2, y * .5) - (y % 7 === 0 ? 1 : 0)); }   // the brick house's curving walk
   mid.poly([[407, 243], [411, 243], [446, 276], [440, 276]], WALK, 5); mid.poly([[411, 243], [413, 244], [450, 276], [446, 276]], WALK, 2);   // the low wall beside the garage lawn
   const R = seeded(31); blobs(mid, [[156, 236, 14, 13], [136, 240, 9, 8], [98, 246, 12, 8], [170, 249, 8, 5], [238, 243, 10, 7], [309, 237, 9, 10], [247, 267, 6, 5], [331, 245, 9, 6], [366, 248, 11, 5], [12, 246, 16, 12], [130, 258, 11, 9], [474, 245, 12, 5], [500, 250, 16, 7], [-30, 246, 15, 9], [-150, 246, 13, 8], [-190, 243, 14, 10], [560, 247, 12, 8], [640, 246, 14, 9], [700, 248, 14, 9]], 900); 

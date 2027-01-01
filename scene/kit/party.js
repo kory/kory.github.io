@@ -8,4 +8,4 @@ const celebrate = () => { party = clock; hold(14); for (const [who, wait] of CHE
 addEventListener('keydown', e => { typed = [...typed, e.key.length > 1 ? e.key : e.key.toLowerCase()].slice(-10); if (typed.join(' ') === CODE) celebrate(); });
 document.querySelector('h1')?.addEventListener('click', e => { taps = [...taps, e.timeStamp].slice(-5); if (taps.length > 4 && taps[4] - taps[0] < 2500) { taps = []; celebrate(); } });
 onto('light', confetti, -1);
-sighting('party', {title: 'UP UP DOWN DOWN', about: 'Confetti, and everybody dances. It takes the old Konami cheat code, or five quick clicks on the name.', clue: 'AN OLD CHEAT CODE STILL WORKS HERE. SO DOES THE NAME, 5 TIMES, FAST.', on: partyOn});
+sighting('party', {bonus: true, title: 'UP UP DOWN DOWN', about: 'Confetti, and everybody dances. It takes the old Konami cheat code, or five quick clicks on the name.', clue: 'AN OLD CHEAT CODE STILL WORKS HERE. SO DOES THE NAME, 5 TIMES, FAST.', on: partyOn});

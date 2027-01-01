@@ -58,6 +58,13 @@ function person(o, f) { // drawn walking to the right
   }
   p.tube(0, hip - H * .02, sh[0], sh[1] + H * .02, H * .082 * slim, H * .088 * slim, o.top, 4.6);
   const hx = sh[0] + Math.sin(lean) * H * .14 + H * .012, hy = sh[1] - H * .115;
+  if (o.tie !== undefined) { // a jacket that is open at the top, a white shirt and a tie
+    const x = Math.round(sh[0] + H * .05), y = Math.round(sh[1]), low = Math.round(hip - H * .06);
+    p.poly([[x - 1, y - 1], [x + 2, y - 1], [x + 2, low], [x + 1, low]], K.SNOW, 6.6);
+    p.line(x + 1, y, x + 1, low, o.tie, 5);
+    p.line(x - 2, y, x, low, o.top, 2);
+    p.line(-H * .08, hip + H * .05, H * .1, hip + H * .05, o.top, 2.6);
+  }
   p.tube(sh[0], sh[1], hx, hy, R * .8, R * .8, o.skin, 4);
   if (o.pony && o.hood === undefined) {
     p.tube(hx - H * .06, hy - H * .02, hx - H * .27, hy + H * .05 + Math.sin(a * 2) * 1.2, H * .05, H * .025, o.hair, 2);
@@ -74,7 +81,16 @@ function person(o, f) { // drawn walking to the right
     p.hand = drawArm(a, 0, o.lead || o.push);
     return p;
   }
-  p.ell(hx - H * .018, hy - H * .035, H * .07, H * .058, o.hair, o.silver ? 1.4 : 4.4);
+  if (o.bald) { // a high dome that shines, and what is left of the hair in a ring round the back. hair: its colour
+    const x = Math.round(hx), y = Math.round(hy); // the rim is darker: a low sun paints every edge in its own colour, and that would look like hair
+    p.box(x - 1, y - 6, x + 2, y - 5, o.skin, 0);
+    p.box(x - 2, y - 5, x + 3, y - 4, o.skin, 1);
+    p.box(x - 3, y - 4, x + 3, y + 1, o.skin, 6);
+    p.box(x - 3, y - 4, x - 2, y - 2, o.skin, 3);
+    p.box(x, y - 4, x + 2, y - 3, K.SNOW, 7);
+    p.put(x, y - 3, K.SNOW, 7);
+    p.box(x - 3, y - 1, x - 1, y + 2, o.hair, 1.6);
+  } else p.ell(hx - H * .018, hy - H * .035, H * .07, H * .058, o.hair, o.silver ? 1.4 : 4.4);
   if (o.bun) p.ell(hx - H * .08, hy - H * .06, H * .035, H * .035, o.hair, 4);
   if (o.silver) { for (const [u, v] of [[-.05, -.06], [0, -.075], [.03, -.06]]) p.put(hx + H * u, hy + H * v, K.GREY, 4); }
   if (o.leather) {

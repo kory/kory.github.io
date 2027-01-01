@@ -17,8 +17,9 @@ const bimmerArt = portrait(84, 34, p => {             // a sedan with the propor
   }
 });
 // at: when he has come to a stop. Seconds after that: he gets OUT, the gull lets go at DROPS, it LANDS, and he is back IN and off
-const JERK = act(0, {trip: NaN, x: 0, way: null}), BMWSTOP = stops(24), JERKOUT = 1.2, DROPS = 12.2, LANDS = 12.75, BACKIN = 20, BALD = {h: 26, top: K.PINK, leg: K.INK, skin: K.SKINA, hair: K.SKINA, shades: 1, slim: 1.25, lead: 1}, HOOD = 19;
-const BARBER = [...pattern(['.###.', '#####', '#####', '#####']).map(([u, v]) => [u - 2, v - 28, K.SKINA, 6]), [0, -26, K.SNOW, 7], [1, -26, K.SNOW, 7], [1, -25, K.SNOW, 7], ...[-26, -25, -24].flatMap(v => [[-3, v, K.BROWN, 2], [-2, v, K.BROWN, 3]]), [2, -23, K.BROWN, 2], [1, -23, K.BROWN, 2], [2, -22, K.BROWN, 1]];   // a high dome that shines, a fringe round the back, and a goatee
+const JERK = act(0, {trip: NaN, x: 0, way: null}), BMWSTOP = stops(24), JERKOUT = 1.2, DROPS = 12.2, LANDS = 12.75, BACKIN = 20, BALD = {h: 26, top: K.PINK, leg: K.INK, skin: K.SKINA, hair: K.BROWN, bald: 1, slim: 1.25, lead: 1}, HOOD = 19;
+// sunglasses by day. After dark even he takes them off, and then you can see him glare. And a goatee
+const FACE_ = night => [...night ? [[1, -25, K.SNOW, 7], [2, -25, K.INK, 1], [4, -25, K.SNOW, 7], [1, -26, K.BROWN, 1], [2, -26, K.BROWN, 1], [4, -26, K.BROWN, 1]] : [0, 1, 2, 3, 4].map(u => [u, -25, K.INK, 1]).concat([[1, -24, K.INK, 2], [2, -24, K.INK, 0], [4, -24, K.INK, 1]]), [2, -22, K.BROWN, 1], [3, -22, K.BROWN, 2], [3, -21, K.BROWN, 1]];
 const jerkAt = t => t - JERK.at;
 function bimmer(x, y, bump, L) {
   const a = jerkAt(clock), mine = JERK.trip === ONROAD.trip, stands = mine && a > -.4 && a < BACKIN + 1; driveBy('bimmer', 25)(bimmerArt, x, y, bump, L);
@@ -43,7 +44,7 @@ afoot(t => {
   const j = JERK, a = jerkAt(t); if (!j.way || a < JERKOUT - .5 || a > BACKIN + .5) return []; const walks = j.way.long / 26, u = a - JERKOUT, home = BACKIN - a, s = Math.min(clamp(u / walks), clamp(home / walks)) * j.way.long, {x, y, d, moving} = strides(j.way, s, home < walks), mad = a > LANDS && a < BACKIN - walks;
   return [{x, y, d: moving ? d : j.d, p: pose(BALD, moving ? footing(s / stride(BALD.h)) : -1, person), name: 'baldguy', tall: 26, inside: Math.max(aboard(u), aboard(Math.max(u, 0), BACKIN - JERKOUT)), hop: mad ? Math.abs(Math.sin(t * 8)) * 3 : 0, then(X, Y, d) {
     const [hx, hy] = pose(BALD, -1, person).hand; fill(X + d * hx - 1, X + d * hx + 1, Y + hy - 3, Y + hy, folk(K.INK, 2)); 
-    const at = (u, v, c, q) => put(X + d * u, Y + v, folk(c, q)); BARBER.forEach(dot => at(...dot));                                                                // his phone, and what is left of his hair
+    const night = NIGHT.level > .5; FACE_(night).forEach(([u, v, c, q]) => put(X + d * u, Y + v, night && c === K.SNOW ? DAY.folk[dye(c, q)] : folk(c, q)));   // his phone, and his face
   }}];
 });
 // it comes in from behind him, lets go, and never looks back
@@ -53,7 +54,7 @@ onto('road', (t, L) => {
 }, 2);
 gag('bimmer', {
   colour: 'slate', title: 'ALL NOISE, NO SIGNAL', about: 'A typical BMW owner stops in the middle of the street, without a turn signal, and explains who he is, until a seagull disagrees.', dry: true, soaked: ['I AM NOT GETTING OUT IN THIS. LEATHER SEATS.', 'THE CAR GOES IN THE GARAGE WHEN IT RAINS. SO DO I.'],
-  where: ['road'], clicks: 2, hint: `HERE COMES A BMW. ${TAP} IT TWICE, IF IT LETS YOU.`, hinted: {passing: true}, on: () => playing(JERK), during: ROADTALK, busy: ROADTALK, before: [ROADTALK],
+  where: ['road'], hint: `HERE COMES A BMW. ${TAP} IT, IF IT LETS YOU.`, hinted: {passing: true}, on: () => playing(JERK), during: ROADTALK, busy: ROADTALK,
   start: ({z}) => showsOff(z.x0),
 });
 clicks({baldguy: lines('TOUCH THE CAR AND I CALL MY LAWYER. HE ALSO HAS ONE.', 'I SELF-MADE MYSELF.', 'IS THERE VALET HERE?'), jerkgull: lines('SQUAWK.', 'WORTH IT.')});

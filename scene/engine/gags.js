@@ -23,6 +23,7 @@
      hint: 'WHAT IS THAT?', hinted   what somebody lets slip about it, and how (see hintAt)
      dry: true, soaked: 'RAIN!',     it needs fair weather, and what it says if it is raining. Otherwise SCENE.soaked
      minor: true,                    only a small one: it just happens (start), at any time and at the first click, without the golden box. It keeps nobody waiting, so it can't take the stage either
+     bonus: true,                    a hidden one: the book says nothing about it, and doesn't count it, until somebody has found it, or everything else
      title: 'GREAT SCOTT',           what it is called in the book of gags, once it has been seen. It needs on for that. Without a title it isn't counted
      about: 'The car travels ...',   what it was, in plain words, for whoever can't make sense of the title
      clue: 'TRY THE CAR.',           how to find it, for whoever asks the book. If it is left out: the hint that somebody lets slip about it
@@ -32,12 +33,14 @@
    Wherever words are asked for: a line, a list to go through by turns, or a function. e: see clicks ---------- */
 // the book: which gags have been seen, and in which variations. The engine watches what is on, so it doesn't matter who set it off, or whether it began all by itself. It is kept for the next visit, if the scene has a name for it (SCENE.book)
 const GAGWORDS = new Set(
-  'clicks apart start hello before on during busy where anytime waits rides when otherwise cannot cast weather ends ownWay colour always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts'
+  'clicks apart start hello before on during busy where anytime waits rides when otherwise cannot cast weather ends ownWay colour bonus always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts'
     .split(' '),
 );
 const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
   kindsOf = (g) => Object.keys(g.kinds || { '': '' }),
   seenIn = (g) => kindsOf(g).filter((k) => GAGBOOK.seen[g.name]?.includes(k)),
+  // every gag in every variation, except for the hidden ones (bonus)
+  foundAll = () => GAGS.every((g) => !g.title || g.bonus || seenIn(g).length === kindsOf(g).length),
   // the hints somebody has asked the book for: they are in there as well, each of them once
   hintsUsed = () => GAGBOOK.seen.hint || [],
   // what the book says to whoever is stuck. kind: they know the gag already, but not in this variation

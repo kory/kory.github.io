@@ -175,6 +175,12 @@ let chatAt = 4;
 // now and then somebody thinks out loud
 const chatter = () => {
   if (quiet()) return;
+  if (SCENE.opens && !OPENED.done && clock > .3 && visible(zoneOf(SCENE.opens[0]))) {
+    OPENED.done = true;
+    idly(SCENE.opens[1], SCENE.opens[0]);
+    tellAt = clock + 3.6;
+    hush();
+  }
   if (!triedIt() || !touched) invite();
   nudge();
   if (clock < chatAt) return;

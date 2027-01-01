@@ -347,26 +347,35 @@ const frontOf = (art, lay) => {
   FRONTS.set(art, p);
   return p;
 };
-// a long box that turns on the spot, seen from the side: one of its flanks gets shorter while its front gets wider, and then the other way round
-function swingRound(x, y, k) {
-  const { c, look: { name, top, art, lay } } = ONROAD, a = Math.PI * smooth(0, 1, k);
-  // what there is of it in the drawing, and where its middle is: that is not quite the same place once it is drawn back to front
-  const [left, right] = inked(art),
-    long = right - left + 1,
-    one = x - art.ox + left + long / 2,
-    other = 2 * x + bodyOf(c) - one,
-    mid = lerp(one, other, UTURN.was ? 1 - a / Math.PI : a / Math.PI);
-  const cos = Math.cos(a), sin = Math.sin(a), nose = (UTURN.was ? 1 : -1) * cos, front = frontOf(art, lay);
-  const inks = NIGHT.lamps > .1 ? lay === stamp ? LUT : FLUT : lampless(lay),
-    side = Math.sign(nose) || 1,
-    out = (front.w / 2 - 5) * sin; // they overlap a little: a nose is never quite flat
+// a long box that turns on the spot, seen from the side: one of its flanks gets shorter while its front gets wider, and then the other way round. front: a drawing of that. mid: where it stands, a: how far round it is, 0 to half a turn; was: it faced right to begin with. Gives how wide it is now: [from, to]
+function turningBox(art, front, mid, y, a, was, inks) {
+  const [left, right] = inked(art), long = right - left + 1, cos = Math.cos(a), sin = Math.sin(a), nose = (was ? 1 : -1) * cos;
+  const side = Math.sign(nose) || 1, out = (front.w / 2 - 5) * sin; // they overlap a little: a nose is never quite flat
   const from = mid - Math.abs(nose) * long / 2 - out, to = mid + Math.abs(nose) * long / 2 + out;
-  zone(name, from, y - top, to, y);
   shade(mid, y, (to - from) / 2, 2);
   if (Math.abs(nose) > .03) {
     spun(readable(art, -side), mid - side * out + nose * (long / 2 - art.ox + left), y, 0, -nose, 1, inks);
   }
   if (sin > .06) spun(front, mid + nose * long / 2, y, 0, sin, 1, inks);
+  return [from, to];
+}
+function swingRound(x, y, k) {
+  const { c, look: { name, top, art, lay } } = ONROAD, a = Math.PI * smooth(0, 1, k);
+  // where the middle of it is: that is not quite the same place once it is drawn back to front
+  const [left, right] = inked(art),
+    one = x - art.ox + left + (right - left + 1) / 2,
+    other = 2 * x + bodyOf(c) - one,
+    mid = lerp(one, other, UTURN.was ? 1 - a / Math.PI : a / Math.PI);
+  const [from, to] = turningBox(
+    art,
+    frontOf(art, lay),
+    mid,
+    y,
+    a,
+    UTURN.was,
+    NIGHT.lamps > .1 ? lay === stamp ? LUT : FLUT : lampless(lay),
+  );
+  zone(name, from, y - top, to, y);
   c.siren?.(mid, y);
 }
 // people and traffic look out for each other. A way across the street is worked out before anybody knows what will come along. So whoever is about to step onto the road waits at the kerb while something is passing (waitsAtKerb, afoot.js), and whatever drives brakes for everybody who is on the road already

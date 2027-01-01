@@ -1,5 +1,5 @@
 /* ---------- somebody with a clipboard walks by and buys houses. Ask him, and he talks the old lady out of the yellow one, has it knocked down, and stacks a box of three stories on the lot, as soon as the city has finished discussing it. The neighbours have opinions about the character of the neighbourhood, and in the end everything is put back ---------- */
-const BUYER = Object.assign(stroller({row: 301, speed: 13, every: [40, 110], first: 15 + Math.random() * 45, ahead: 30}), {talks: -99}), SUIT = {h: 25, top: K.INK, leg: K.INK, skin: K.SKINA, hair: K.HONEY, lead: 1}, HELMET = {...SUIT, hat: K.GOLD, poses: null}, SENIOR = {h: 21, top: K.PLUM, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, slim: 1.1};
+const BUYER = Object.assign(stroller({row: 301, speed: 13, every: [40, 110], first: 15 + Math.random() * 45, ahead: 30}), {talks: -99}), SUIT = {h: 26, top: K.DENIM, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, lead: 1, slim: 1.12, tie: K.RED, shoe: K.BROWN}, HELMET = {...SUIT, hat: K.GOLD, poses: null}, SENIOR = {h: 21, top: K.PLUM, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, slim: 1.1};
 const SITE = closure(), DEAL = act(0, {}), LOT = {x: 211, y: 246}, PITCH = {x: 126, y: 288}, HOOK = 120;   // LOT: the middle of the house, and the ground it stands on. PITCH: where the machines stand, on the neighbour's lawn. HOOK: how high up the crane's is
 const SPIELS = ['I BUY HOUSES. ANY CONDITION.', 'CASH. NO INSPECTION. NO QUESTIONS.', 'ANYBODY OLD LIVE AROUND HERE?', 'THIS STREET HAS SO MUCH UNUSED SKY.'];
 const clipboard = drawing(7, 9, 3, 6, p => { p.box(-2, -5, 3, 2, K.BROWN, 4); p.box(-1, -4, 2, 1, K.SNOW, 7); p.box(0, -6, 1, -4, K.GREY, 6); }), suitcase = drawing(11, 10, 5, 8, p => { p.box(-4, -6, 5, 1, K.BROWN, 4.6); p.box(-4, -3, 5, -2, K.TAN, 5); p.box(-1, -8, 2, -7, K.INK, 3); });
@@ -20,8 +20,13 @@ const soldSign = drawing(40, 40, 20, 37, p => { p.box(-14, -34, -12, 2, K.SNOW, 
 const forLease = drawing(84, 24, 41, 22, p => { p.box(-40, -20, 41, 0, K.INK, 1); p.box(-39, -19, 40, -1, K.SNOW, 7); write(p, ['IF YOU LIVED HERE', 'YOU WOULD OWE $2M'], 0, -17, K.RED, 4, 8); for (const [x, y] of [[-39, -19], [38, -19], [-39, -3], [38, -3]]) p.box(x, y, x + 2, y + 2, K.GOLD, 6); });   // the banner on the new one
 // the Seattle process: nothing is ever decided, but it is discussed very thoroughly. [the city, he, the city], and what I have to say to that
 const PROCESS = [['6 TO 8 YEARS. AFTER THE STUDY.', 'WHAT STUDY?', 'THE STUDY ABOUT THE OTHER STUDY.'], ['DESIGN REVIEW MEETS IN MARCH.', 'WHICH MARCH?', 'THERE IS A COMMITTEE FOR THAT.'], ['FIRST, 90 DAYS OF PUBLIC COMMENT.', 'AND THEN?', 'THEN WE COMMENT ON THE COMMENTS.']];
-const MEANWHILE = ['THE LIGHT RAIL WILL BE HERE FIRST.', 'CONSENSUS FAILS TO CONVERGE.', 'LEARNING RATE: ONE PERMIT PER DECADE.'], CLERK = {h: 24, top: K.TEAL, leg: K.TAN, skin: K.SKINC, hair: K.INK, bag: K.BROWN, long: 1}, AGED = {...SUIT, hair: K.SNOW, poses: null}, WISE = {...HELMET, hair: K.SNOW, poses: null}, YEARS = 7;
-const beard = sheet(16, 30, 8, 22, (p, long) => { for (let v = 0; v < long; v++) { const w = 3 * Math.sqrt(1 - (v / (long + 1)) ** 2) + (v & 1 ? .4 : 0); p.box(-w + 1, -19 + v, w + 1, -18 + v, K.SNOW, 7 - (v % 3 === 2 ? 1.2 : 0)); } });   // longer every year
+const MEANWHILE = ['THE LIGHT RAIL WILL BE HERE FIRST.', 'CONSENSUS FAILS TO CONVERGE.', 'LEARNING RATE: ONE PERMIT PER DECADE.'], CLERK = {h: 24, top: K.TEAL, leg: K.TAN, skin: K.SKINC, hair: K.INK, bag: K.BROWN, long: 1}, AGED = {...SUIT, hair: K.GREY, poses: null}, WISE = {...HELMET, hair: K.GREY, poses: null}, YEARS = 7;
+const beard = sheet(18, 30, 8, 26, (p, long) => {       // longer every year: stubble, then a full one from ear to chin, and in the end it hangs down over the tie, with grey in it
+  const all = Math.min(13, Math.round(long * .78)); for (let v = 0; v < all; v++) {
+    const q = v / 13, [a, b] = v < 1 ? [3, 5] : v < 3 ? [0, 5] : v < 5 ? [1, 5] : v < 9 ? [1, 4] : v < 11 ? [2, 4] : [2, 3], sways = v > 7 ? Math.round(Math.sin(v * .9) * .6) : 0;
+    for (let u = a; u < b; u++) { const grey = long > 9 && u === 2 && v > 2 || long > 13 && v > 8; p.put(u - 1 + sways, -23 + v, grey ? K.GREY : K.BROWN, grey ? 5 - q : 4.6 - (u === a ? 1.6 : 0) - q); }
+  }
+});
 const landUse = sheet(80, 66, 40, 60, (p, year) => {   // the big white board that stands on every other corner in this town, sometimes for longer than the house that comes after it. A map, a lot of words, and the weather
   const old = (year - 1) / (YEARS - 1); for (const x of [-27, 25]) p.box(x, -54, x + 3, 2, K.TAN, 4.6 - old * 2); p.box(-35, -56, 36, -12, K.GREY, 3); p.box(-34, -55, 35, -13, K.SNOW, (x, y) => 7 - old * (.6 + noise(x * .12, y * .2) * 1.8));
   p.box(-34, -55, 35, -39, K.DENIM, 3 + old * 1.4); write(p, ['PROPOSED', 'LAND USE ACTION'], .5, -53, K.SNOW, 7);
@@ -87,6 +92,7 @@ const knocked = (hits, a) => hits.reduce((k, h) => k + smooth(h, h + .5, a) / 3,
 // on the hook: up from the lawn, over, and down. low: where it belongs. From how many seconds before it is there (LIFTS_UP)
 const LIFTS_UP = 2.2, onHook = (u, low) => [lerp(154, LOT.x, smooth(0, .55, u)), u < .5 ? lerp(264, low - 24, smooth(0, .5, u)) : lerp(low - 24, low, smooth(.6, 1, u))];
 const dusty = (x, y, a, big = 1) => { if (a < 0 || a > 2.4) return; for (let i = 0; i < 16; i++) { const q = a / 2.4, u = cell(i, 811) - .5; puff(x + u * (78 + q * 50) * big, y - 8 - (cell(i, 812) * 34 + q * 18) * big, (10 + q * 12) * big, (8 + q * 8) * big, ink(STONE, 5 + (i & 1)), 14 * smooth(0, .06, q) * (1 - q), i, 0); } };
+const NEWDRIVE = drawing(80, KERBROW - LOT.y + 1, 44, 0, p => layDriveway((x, y, q) => p.put(x - LOT.x + 32, y - LOT.y, WALK, q), LOT.y, [LOT.x - 32, LOT.x - 1], [LOT.x - 58, LOT.x - 23]));
 onto('houses', (t, L) => {
   const s = DEAL, a = t - s.at, on = !!s.T && playing(s, t), X = LOT.x - L, Y = LOT.y + oy; if (!on || a < s.T.hits[0]) { if (s.piece) { s.piece.back(); s.piece = null; vacate(false); } return; } const {T} = s;
   if (!s.piece && a < T.back) { s.piece = OLDHOUSE.lift(LOT.x, LOT.y); vacate(true); } if (s.piece && a >= T.back) { s.piece.back(); s.piece = null; vacate(false); sparkle(X, Y - 60, 26, [16, 44], [.8, 1.6]); }
@@ -106,17 +112,19 @@ onto('houses', (t, L) => {
     for (const h of [...T.hits, ...T.hits2]) dusty(X, Y, a - h); for (const f of T.floors) dusty(X, Y, a - f, .5); dusty(X, Y, a - T.back, .8);
   });
   // and a new driveway from the garage down to the sidewalk, poured as soon as the ground floor stands. It goes when the house goes
-  const poured = smooth(T.floors[0] + .6, T.floors[0] + 2.4, a) * (1 - smooth(T.gone - .6, T.gone + .8, a)); if (poured > 0) for (let v = 0; v < 27; v++) { if (v > poured * 27) break; const y = LOT.y + v, lean = v * .5, x0 = X - 32 - lean, wide = 31 + v * .25; lyingAt(y + oy, () => { fill(x0, x0 + wide, y + oy, y + oy + 1, ink(WALK, v % 9 === 8 ? 3 : 5)); fill(x0 + wide / 2, x0 + wide / 2 + 1, y + oy, y + oy + 1, ink(WALK, 3)); }); }
+const poured = smooth(T.floors[0] + .6, T.floors[0] + 2.4, a) * (1 - smooth(T.gone - .6, T.gone + .8, a)), rows = KERBROW - LOT.y + 1; if (poured > 0) lyingAt(Y, () => tucked(NEWDRIVE, LOT.x - 32 - L, Y, Y + Math.round(poured * rows), LUT));
   const blow = [...T.hits, ...T.hits2].filter(h => a > h).length; if (blow > s.dusts) { s.dusts = blow; spray(X - 20, Y - 40, 26, [-60, 60], [-70, -20], (blow > 3 ? [DARK, WHITE, SLATE] : [BUTTER, ROOF, TRIM]).map(m => ink(m, 5)), {g: 120, s: 2, life: 1.2}); }
 });
+// signs stand on the lawn, and whoever is on the sidewalk walks by in front of them
+const SIGNROW = 269, signUp = (art, x) => { throwShade(art, x, SIGNROW + oy, 1, 0); groundedAt(SIGNROW + oy, () => cast(art, x, SIGNROW + oy, 1)); };
 // a machine comes along the lawns, and later goes back the way it came
 const parkedAt = (a, comes, goes) => { const {T, from} = DEAL, inn = clamp((a - comes) / T.drive), out = clamp((a - goes) / T.drive); return a < comes || out === 1 ? null : lerp(from, PITCH.x, inn - out); };
 onto('lawn', (t, L) => {
   const s = DEAL; if (!s.T || !playing(s, t)) return; const {T} = s, a = t - s.at, y = PITCH.y + oy, rolls = x => x !== PITCH.x && t * 9 & 1, put_ = (art, name, x, high) => { throwShade(art, x - L, y, 1, L); groundedAt(y, () => cast(art, Math.round(x - L), y - rolls(x), 1)); zoneAt(name, x - L, y, 26, high, 0); if (x !== PITCH.x) rollsBy(x - 38, x + 38, PITCH.y + NARROW); };   // on its way people let it pass
   for (const [comes, goes, hits] of [[T.dig, T.flat + .6, T.hits], [T.again, T.gone + .2, T.hits2]]) { const x = parkedAt(a, comes, goes); if (x === null) continue; const down = Math.max(0, ...hits.map(h => a < h ? smooth(h - .3, h, a) : 1 - smooth(h + .25, h + .9, a))); put_(excavator(Math.round(down * 10)), 'excavator', x, 44); }
   for (const [comes, goes] of [[T.build, T.done + .8], [T.home, T.back + .8]]) { const x = parkedAt(a, comes, goes); if (x !== null) put_(crane(0), 'crane', x, 34); }
-  if (a > T.permit + .8 && a < T.build + 1) groundedAt(282 + oy, () => cast(landUse(clamp(1 + Math.floor((a - T.years) / 4.4 * YEARS), 1, YEARS)), 107 - L, 282 + oy, 1));
-  if (a > T.sold + .4 && a < T.flat + .4) groundedAt(280 + oy, () => cast(soldSign, 151 - L, 280 + oy, 1));
+  if (a > T.permit + .8 && a < T.build + 1) signUp(landUse(clamp(1 + Math.floor((a - T.years) / 4.4 * YEARS), 1, YEARS)), 107 - L);
+  if (a > T.sold + .4 && a < T.flat + .4) signUp(soldSign, 151 - L);
 });
 onto('road', (t, L) => {                             // the concrete comes by road, like it should
   const s = DEAL; if (GUEST.now === SITE && s.T && !s.walk && t > s.at + s.T.end) nextUp(roadTime(clock)); if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; const y = 332 + oy, X = Math.round(x - 46 - L), p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 42, 40, 0);
@@ -134,7 +142,7 @@ afoot(t => {
   const {T} = s, a = t - s.at, i = OLDHOUSE.door, d = DOORS[i], opens = (n, when) => { if (s.opened < n && a > when) { s.opened = n; openUp(i); } };
   // he: to the door, over to the side as soon as the machines come, and off at a run
   const aside = clamp((a - T.sold - 1) / 1.6), flees = a - T.fine, [hx, hy] = T.stands, X0 = lerp(hx, 176, aside), Y0 = lerp(hy, 301, aside), grown = Math.round(clamp((a - T.years) / 4.4) * 17 * (1 - smooth(T.build - 1.2, T.build, a)));   // the permit is here, so he shaves
-  const suit = a > T.dig && a < T.permit - .4 ? HELMET : a > T.build ? WISE : grown > 6 ? AGED : SUIT, withBeard = (X, Y, d) => { if (grown) blit(beard(grown), X + d * 2, Y, FLUT); board(X, Y, d); };
+  const suit = a > T.dig && a < T.permit - .4 ? HELMET : a > T.build ? WISE : grown > 6 ? AGED : SUIT, withBeard = (X, Y, d) => { if (grown) blit(beard(grown), X, Y, FLUT, d); board(X, Y, d); };
   if (X0 + Math.max(0, flees) * 64 < hi + 40) all.push({x: X0 + Math.max(0, flees) * 64, y: Y0, d: flees > 0 || aside === 1 ? 1 : -1, p: aside > 0 && aside < 1 ? striding(SUIT, aside * 40) : flees > 0 ? striding(WISE, flees * 64) : pose(suit, -1, person), name: 'developer', tall: 25, then: withBeard});
   // she: out on the step, off with a suitcase, and back again when it is over
   opens(1, T.knock + .9); opens(2, T.back + 2.8); const w = (a - T.sold - 1.2) * 30, r = T.leaves.long - (a - T.packs) * 48, bag = (X, Y, d) => blit(suitcase, X + d * 6, Y - 2, FLUT);

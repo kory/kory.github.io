@@ -125,8 +125,17 @@ const opening = (run, name = '') => {
   if (g) BEGUN.set(g.file, g);
   return playsPart(g?.file, name, () => gilded(1, 1, run));
 };
+const OPENED = { done: false };
 // spot: [x, y, under: the words go below it, glass: it is a spot on the screen, not in the world]
 const say = (text, name, wait = 0, dx = 0, dy = 0, spot = null, beside = 0) => { // beside: -1 puts the words to the left of it, 1 to the right
+  if (SCENE.opens?.[0] === name && !OPENED.done && text) { // first things first, and then whatever it was
+    OPENED.done = true;
+    const gold = golden;
+    golden = null;
+    say(SCENE.opens[1], name);
+    golden = gold;
+    wait += 3.4;
+  }
   sayings = sayings.filter((b) => b.name !== name || wait || b.t0 > clock);
   sayings.push({
     text,
@@ -182,7 +191,7 @@ const markOf = (b) => {
   if (!b.marked && !b.golden) return null;
   // somebody from another file who is in its cast belongs to it as well
   b.gag ??= GAGS.find((g) => g.cast?.includes(b.name) && g.on()) ?? BEGUN.get(b.file) ??
-    GAGS.find((g) => g.file === b.file && g.start && g.on?.()) ?? b.file;
+    GAGS.find((g) => g.file === b.file && (g.start && g.on?.() || g.colour && !g.start)) ?? b.file;
   let mine = WEARS.get(b.gag);
   const needed = (o) => o.seen <= clock && clock - o.seen <= FORGETS;
   if (!mine || !needed(mine)) {

@@ -96,6 +96,7 @@ const SCENE = {
   turning: ['ONE MOMENT. WRONG WAY.'], // what a vehicle says that has to turn round first
   cannot: ['NO ROOM FOR THAT JUST NOW.'], // what somebody says whose gag can't start from where they are (start gave false)
   busy: ['NOT NOW.'], // what somebody says who has a gag of their own, while another one is on
+  opens: null, // [who, what]: the very first thing that somebody says on every visit, whatever they are asked
   hosts: [],
   shy: /(?!)/, // hosts: who gives the hints, in order of preference. shy: names that don't glint or get mentioned
   mixed: /(?!)/, // whose lines come in any order rather than one after another
