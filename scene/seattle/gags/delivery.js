@@ -68,7 +68,7 @@ const brownout = t => { const a = t - DELIVERY.at; return !DELIVERY.hot && a > P
 // it only comes when it is sent for
 const CONVOY = {oneWay: true, wait: 18, speed: 58, draw: convoy, long: 319};
 onto('path', collection); onto('hands', myPrecious); onto('light', dimming);
-gag('kory', { colour: [104, 160, 0], dry: true, soaked: 'GPUS AND WATER? ONLY IF IT IS LIQUID COOLING.',
+gag('kory', { colour: [104, 160, 0],
   where: ['road', 'garden'],
   hint: `${TAP} THAT GUY 3 TIMES. HE NEEDS A GPU.`, clicks: 3, before: [speak], busy: speak, on: () => sentFor(CONVOY) || clock < DELIVERY.at + Math.max(DELIVERY.stay, PLUGGED + 5) || clock < MELT.at + MELT.stay,
   during(e) { if (GUEST.next.includes(CONVOY)) say('TRACKING SAYS: ANY SECOND NOW.', e.n); else if (!CONVOY.due && !playing(DELIVERY)) speak(e); },
@@ -76,7 +76,6 @@ gag('kory', { colour: [104, 160, 0], dry: true, soaked: 'GPUS AND WATER? ONLY IF
 });
 gag('gputruck', { 
   colour: [104, 160, 0], title: 'THE MORE YOU BUY', about: 'Kory orders a graphics card, and it arrives with a motorcade.', clue: `${TAP} THE GUY ON THE GARDEN PATH 3 TIMES. HE NEEDS A GPU.`, kinds: {dark: ['LIGHTS OUT', 'He plugs it in, and the lights go out on the whole street.', 'THE FIRST GPU IS HARD ON THE POWER GRID.'], hot: ['THERMAL THROTTLED SALMON', 'Two of them get so hot that the snow melts off the mountains, and the fishmonger grills salmon on them.', 'ONE GPU IS NEVER ENOUGH. MAKE HIM ORDER ANOTHER.']}, kind: () => DELIVERY.hot ? 'hot' : 'dark',
-  dry: true, soaked: 'WE DO NOT DO WATER COOLING THIS WAY.',
   where: ['road', 'garden'],
   rides: CONVOY, on: () => clock < DELIVERY.at + DELIVERY.stay, during: 'NOTHING TO SEE HERE. 24 GB OF NOTHING.',
   start({n, z}) {
