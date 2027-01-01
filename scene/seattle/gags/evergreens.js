@@ -77,8 +77,8 @@ onto('lawn', (t, L) => { const {glow} = SPECIALS[GREENERY.kind] || {}; if (!glow
 hintAt('evergreen', 4, 'THOSE EVERGREENS HAVE FOUR SECRETS.');
 const headless = ({i}) => !!SNAPPED.piece && SNAPPED.i === +i;   // that very one, and not one of the others
 gag('evergreen', {
-  title: 'EVERGREEN CONTENT', about: 'Each click on a big evergreen brings something else.', kinds: {christmas: ['CHRISTMAS, WHENEVER', 'The tree lights up for Christmas, whatever the month.'], war: ['SCALING LAWS', 'Two neighbors outdo each other with Christmas lights until the power gives out.'], timber: ['SPARSITY', 'A lumberjack swings his axe at the tree. One pine cone falls off.'], owls: ['WHO?', 'Five owls vote on what kind of tree this is.']}, kind: () => GREENERY.kind,
-  hello: 'SOMETHING IS UP HERE...', where: ['lawn'],
+  colour: 'green', title: 'EVERGREEN CONTENT', about: 'Each click on a big evergreen brings something else.', kinds: {christmas: ['CHRISTMAS, WHENEVER', 'The tree lights up for Christmas, whatever the month.'], war: ['SCALING LAWS', 'Two neighbors outdo each other with Christmas lights until the power gives out.'], timber: ['SPARSITY', 'A lumberjack swings his axe at the tree. One pine cone falls off.'], owls: ['WHO?', 'Five owls vote on what kind of tree this is.']}, kind: () => GREENERY.kind,
+  hello: 'SOMETHING IS UP HERE...', where: ({i}) => [around(FIRS[i].x, 268, 45)],
   hint: `BORED? ${TAP} A BIG EVERGREEN.`, hinted: {first: 3}, on: () => playing(GREENERY), when: e => !headless(e) && WEATHER.flood < .3, otherwise: e => takeTurns(e.n, headless(e) ? ['NOT NOW. I LOST MY HEAD.', 'I AM A STUB. SOMEBODY IMPLEMENT ME.'] : ['NOT NOW. I AM HOLDING ON.', 'I BEND. I DO NOT BREAK. USUALLY.'], 0, headless(e) ? 'stub' : 'windy'),
   always({x, y}) { burst(x, y, 14, () => ({x: x + rnd(-7, 7), y: y + rnd(-5, 5), vx: rnd(-8, 8), vy: rnd(-4, 6), g: 24, sway: 1, life: rnd(1, 1.9), c: ink(FIR, 3 + (Math.random() * 4 | 0))})); },   // a few needles
   start({i}) { do GREENERY.kind = ORDER[turn++ % ORDER.length]; while (SNAPPED.piece && GREENERY.kind === 'war'); GREENERY.tree = measure(FIRS[i]); GREENERY.at = clock; const {stay, start} = SPECIALS[GREENERY.kind]; GREENERY.stay = stay; hold(stay); start(GREENERY.tree); },
@@ -87,4 +87,4 @@ clicks({
   owl: lines('WHO?', 'WHO ASKED?', 'I VOTED.'),
   lumberjack: lines('I WORK ALL NIGHT AND I SLEEP ALL DAY.', 'SPARSE IS THE NEW DENSE.', 'I ONLY CUT WHAT NOBODY USES.'),
 });
-occupies(() => playing(GREENERY) && GREENERY.kind === 'war' ? [doorBy(GREENERY.tree.x), doorBy(rival(GREENERY.tree).x)] : null);
+occupies(() => playing(GREENERY) && [GREENERY.tree, ...GREENERY.kind === 'war' ? [rival(GREENERY.tree)] : []].map(T => doorBy(T.x)));

@@ -50,7 +50,7 @@ afoot(t => {
 });
 clicks({boomer: lines('I HAVE A PODCAST.', 'DO NOT FILM ME. I AM FILMING.', 'THE BIRDS ARE FINE. IT IS THE PLANES.', 'MY SOURCE? A MAN IN A TRUCK. WITH A MICROPHONE.')});
 gag('airliner', {
-  title: 'VANISHING GRADIENT', about: 'You clicked the tiny airliner, and it went down behind the mountains. All anybody saw was the glow.', where: ['sky'], dry: true, hint: `SEE THAT TINY PLANE WITH THE LONG TAIL? ${TAP} IT.`, hinted: {passing: true},
+  colour: 'slate', title: 'VANISHING GRADIENT', about: 'You clicked the tiny airliner, and it went down behind the mountains. All anybody saw was the glow.', where: ['sky'], dry: true, hint: `SEE THAT TINY PLANE WITH THE LONG TAIL? ${TAP} IT.`, hinted: {passing: true},
   on: () => playing(CRASH), during: 'THIS IS FINE.', busy: ['PLEASE REMAIN SEATED.', 'WE ARE NUMBER 7 FOR DISASTER.'],
   start({n}) {
     const j = AIRLINER, S = farShift(), {x} = jetSpot(clock), to = clamp(x + j.d * 34 - S, 14, W - 14) + S, top = topOfRange(to); Object.assign(j, {fell: clock, down: {x: to, top, y: top + 9}, next: Math.max(j.next, clock + TRAILS)}); CRASH.at = clock; GLOW.at = clock + SINKING + .1; hold(15.4);

@@ -8,9 +8,9 @@ const youngster = (o, near) => { const all = {...o, poses: null}, own = y => nea
 }; };
 const KIDS = [
   ...[0, 1].map(i => ({name: 'sister' + i, ...youngster(SISTERS[i], true), at: [262 + (i ? 15 : -13), 402], free: () => kidsOut() && !playing(ESCAPE) && !engaged(['garden'])})),
-  ...TEAM.map((o, i) => ({name: 'baseball' + i, far: true, ...youngster({h: 17, top: o.top, leg: K.SNOW, skin: K.SKINA, hair: K.BROWN, hat: o.cap}), at: [o.x, o.y + NARROW], free: () => GAME.kind !== 'smash' && !engaged(['lawn'])})),
-  {name: 'swing', far: true, ...youngster(BOY), at: [SWING.x, 278], free: () => SWING.home === 0 && !engaged(['lawn'])},
-  {name: 'lemonade', far: true, ...youngster(SELLER), at: [461, 306], free: () => !engaged(['lawn'])},
+  ...TEAM.map((o, i) => ({name: 'baseball' + i, far: true, ...youngster({h: 17, top: o.top, leg: K.SNOW, skin: K.SKINA, hair: K.BROWN, hat: o.cap}), at: [o.x, o.y + NARROW], free: () => GAME.kind !== 'smash' && !engaged([around(o.x, o.y + NARROW)])})),
+  {name: 'swing', far: true, ...youngster(BOY), at: [SWING.x, 278], free: () => SWING.home === 0 && !engaged([around(SWING.x, 278)])},
+  {name: 'lemonade', far: true, ...youngster(SELLER), at: [461, 306], free: () => !engaged([around(461, 306)])},
 ];
 const fetching = (name, t = clock) => { const now = timeOf(CONEKIDS, t); return TREATS.crowd.some(k => k.name === name && now >= k.sets && now < k.back); };   // they aren't where they usually are
 const ORDERS = ['ONE OF EVERY FLAVOR, PLEASE. IT IS CALLED SAMPLING.', 'CAN I GET THE LONG CONTEXT CONE?', 'I WANT WHAT THEY ARE HAVING. DISTILLATION!', 'SPRINKLES ARE JUST NOISE. ADD MORE NOISE.', 'IS THERE A FREE TIER?'],
@@ -36,7 +36,7 @@ const CONEKIDS = afoot(t => rainedOff(t) || TREATS.crowd.filter(k => t >= k.sets
   const [p, hx, hy] = runs ? k.runs(s, y) : got ? k.eats(t * 2.4 & 3, y) : k.waits(y); return {x, y, p, d: runs ? d : 1, name: k.name, tall: 20, then(X, Y, d) { if (got) blit(CONE, X + d * hx, Y + hy, FLUT); }};
 }));
 gag('car9', {
-  title: 'I SCREAM, YOU SCREAM', about: 'The ice cream truck stops, and kids come running from everywhere.',
+  colour: 'pink', title: 'I SCREAM, YOU SCREAM', about: 'The ice cream truck stops, and kids come running from everywhere.',
   where: ['road'], hint: 'LISTEN! THE ICE CREAM TRUCK!', hinted: {passing: true}, on: () => clock < TREAT.at + TREAT.stay, during: VENDOR,
   start({n, z, cx}) {
     const {M} = lookingAt(), x = z.x0, spot = (PITCHES.find(p => (ONROAD.turned ? p > x + M + brakingWay(72) : p < x + M - brakingWay(72)) && p - M > 4 && p - M + 100 < W) ?? x + M) - M, park = parkAt(TREAT, x, spot, 72, at => canReach(at).length === ATWINDOW.length); if (!park) return false;

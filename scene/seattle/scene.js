@@ -36,7 +36,7 @@ setting({
   pavements: [{y: 280, shade: 281, doorShade: 244}, {y: 364, shade: 346}], walk: [SOW - 60, SOWN + 120],
   // on foot. Both sides of the street are measured as on ours, so the other one is NARROW further up in the picture
   walkable: {
-    places: ['road', 'lawn', 'garden'],              // a gag in one of these is down here, among the trees
+    zones: ['lawn', 'farwalk', 'road', 'nearwalk', 'garden'],              // a gag in one of these is down here, among the trees
     area: [X0, 262, X0 + WORLD, 480], slide: y => smooth(345, 372, y),
     toll: (x, y) => y > 389 && y < 405 && Math.abs(x - 410) < 24 ? 14 : y < 290 && madeOf(mid.at(x, y - NARROW)) === HEDGE ? 20 : y < 274 ? DOORS.some(d => Math.abs(x - d.x - 4) < 8) ? 1 : 5 : Math.abs(y - 299) < 5 || y > 355 && y < 372 ? .7 : y > 322 && y < 346 ? 1.8 : 1,   // in front of the bird bath, not behind it; round the shrubs; straight out of the door; the sidewalks; the road
     sheets: () => [[mid, NARROW], [near, 0]], row: y => y - oy + NARROW,   // from a row of the screen to a row as on our side
@@ -46,10 +46,12 @@ setting({
       {layer: 'kerb', to: 361}, {layer: 'pavement', to: 374}, {layer: 'path', to: 391}, {layer: 'hands', to: 999}],
   },
   mind: (...who) => mindTheCar(...who), dress: (t, x, y) => ages(t, null, () => bowler(x, y)),   // hats in the 1920s
-  places: ['growhouse', 'road', 'lawn', 'garden', 'water', 'sky'],   // lawn: the houses across the street, and what is in front of them. garden: ours
+  // from the furthest to the nearest. Each goes all the way from left to right. lawn: the houses across the street, and what is in front of them. garden: ours. ground: everything below the sky
+  zones: {sky: [-1e4, 0, 1e4, 174], water: [-1e4, 174, 1e4, 210], growhouse: [-1e4, 210, 1e4, 236], lawn: [-1e4, 236, 1e4, 290], farwalk: [-1e4, 290, 1e4, 312], road: [-1e4, 312, 1e4, 345], nearwalk: [-1e4, 345, 1e4, 374], garden: [-1e4, 374, 1e4, 999], ground: [-1e4, 174, 1e4, 999]}, homes: 'lawn',
   road: {y: 317, from: 700, nearer: 3, kerb: {y: 304, gaps: long => gapsFor(long)}}, commuter: 'car10',
   book: 'seattle gags',
   ready: [`MY TURN! ${TAP} ME AGAIN.`, `THE STAGE IS FREE. ${TAP} ME!`, `OK, NOW! ${TAP} ME.`],
+  turning: ['WRONG WAY! HANG ON.', 'MISSED IT! TURNING AROUND.', 'U-TURN! NOBODY SAW THAT.', 'RECALCULATING. HANG ON.'],
   cannot: ['NO ROOM FOR THAT JUST NOW. TRY ME AGAIN IN A BIT.', 'I CANNOT DO IT FROM HERE. CATCH ME NEXT TIME.'],
   soaked: ['NOT IN THIS WEATHER.', 'HAVE YOU LOOKED UP?', 'RAIN CHECK. LITERALLY.', 'COME BACK WHEN IT HAS CONVERGED TO DRY.'],
   hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|greysky|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold, .tally',

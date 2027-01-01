@@ -17,7 +17,7 @@ const topiary = sheet(34, 44, 17, 40, (p, shape) => {   // big enough to cover t
 const mower = sheet(20, 18, 6, 15, (p, f) => { p.line(-5, -11, 1, -4, K.GREY, 4); p.box(-1, -6, 9, -2, K.RED, 5); p.box(1, -9, 6, -6, K.INK, 3); p.put(3, -10, K.GREY, 6); for (const x of [0, 8]) { p.ell(x, -1.4, 1.9, 1.9, K.INK, 2); p.put(x, -2 + (f & 1), K.GREY, 6); } });
 const trimmer = drawing(16, 8, 1, 5, p => { p.box(0, -3, 4, 1, K.GOLD, 5); p.box(4, -2, 14, 0, K.GREY, 6); for (let x = 5; x < 14; x += 2) p.put(x, -3, K.SNOW, 7); });
 function yardWork(x) {
-  const {M} = lookingAt(), near = LAWNS.filter(({door, mow, bush}) => [...mow, bush[0]].every(x => onScreen(x - M, -10)) && !visited(door)), o = near.length > 1 ? freshPick(LAWNS, l => near.includes(l) ? 1 : 0) : near[0]; if (!o) return false;
+  const {M} = lookingAt(), near = LAWNS.filter(({door, mow, bush}) => [...mow, bush[0]].every(x => onScreen(x - M, -10)) && freeHouse(door)), o = near.length > 1 ? freshPick(LAWNS, l => near.includes(l) ? 1 : 0) : near[0]; if (!o) return false;
   const [x0, x1] = o.mow, park = parkAt(YARDSTOP, x, clamp(((x0 + x1) / 2 - 84) - M, 6, W - 94), 70); if (!park) return false; const {at: truck, still} = park, back = [truck + fromNose(88 + INCLINE + 15), 326 - park.aside], more = [park.box], [bx, by] = o.bush, side = bx > (x0 + x1) / 2 ? -1 : 1, spot = [bx + side * 17, by + 3];
   const bed = {more, wide: 9, high: 12, clear: 15}, inside = [truck + fromNose(58), 326 - park.aside];
   const steps = [{way: wayTo(back, [x0, o.rows[0]], {...bed, out: inside}), doing: 'push'}]; o.rows.forEach((y, i) => {   // the mower stays between the ends of the row, and he goes round it to turn. If something stands in the way, he mows round that
@@ -49,12 +49,12 @@ function yard(t, L) {                                // the stripes he leaves, a
 }
 const TRIMMED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) < K.x || cell(AT.x * 7, AT.y * 5) > K.y) discard; solid(ink(v), v);`);   // from the ground up, and later leaf by leaf back into a bush
 onto('lawn', yard, -4);
-surprise(() => !HOMETIME.rain && summon(YARDTRUCK, x => yardWork(x), ['road', 'lawn']));
+surprise(() => !HOMETIME.rain && summon(YARDTRUCK, x => yardWork(x), ['road']));
 const KENSAYS = ['RANDOM FOREST? THAT IS EXTRA.', 'I ONLY DO REAL TREES. NOT DECISION TREES.', 'GRASS IS JUST A GREEN GRADIENT.', 'I MOW IN BATCHES.'];
 gag('yardtruck', { 
-  title: 'HEDGE FUND', about: 'The lawn guy mows a lawn and cuts a hedge into a shape.', kinds: {bunny: ['BUNNY', 'It became a bunny.'], llama: ['LLAMA', 'It became a llama.'], cube: ['CUBE', 'It became a cube.'], duck: ['DUCK', 'It became a duck.']}, kind: () => YARD.shape,
+  colour: 'lime', title: 'HEDGE FUND', about: 'The lawn guy mows a lawn and cuts a hedge into a shape.', kinds: {bunny: ['BUNNY', 'It became a bunny.'], llama: ['LLAMA', 'It became a llama.'], cube: ['CUBE', 'It became a cube.'], duck: ['DUCK', 'It became a duck.']}, kind: () => YARD.shape,
   dry: true, soaked: 'MOWING IN THIS? I WOULD NEED A BOAT.',
-  hello: 'PULLING OVER!', where: ['road', 'lawn'], hint: `THE LAWN GUY! ${TAP} THE TRUCK TWICE.`, hinted: {passing: true}, clicks: 2, on: () => clock < YARDSTOP.at + YARDSTOP.stay, before: [KENSAYS], during: KENSAYS, busy: KENSAYS,
+  hello: 'PULLING OVER!', where: ['road'], hint: `THE LAWN GUY! ${TAP} THE TRUCK TWICE.`, hinted: {passing: true}, clicks: 2, on: () => clock < YARDSTOP.at + YARDSTOP.stay, before: [KENSAYS], during: KENSAYS, busy: KENSAYS,
   start: ({z}) => yardWork(z.x0),
 });
 clicks({ken: lines('MIND THE CLIPPINGS.', 'DROPOUT IS JUST LEAF BLOWING.', 'I HAVE A GREEN THUMB AND A RED MOWER.')});

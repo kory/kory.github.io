@@ -20,12 +20,9 @@ function snapshot() {
   return out;
 }
 function devTools() {
-  // nobody plays in a place that doesn't exist
-  for (const name in CLICK) {
-    for (const place of CLICK[name].gag?.where || []) {
-      if (!SCENE.places.includes(place)) throw new Error(`${name} plays in '${place}', which is not one of SCENE.places`);
-    }
-  }
+  // nobody plays in a zone that doesn't exist: boxOfZone says so
+  for (const g of GAGS) if (Array.isArray(g.where)) g.where.forEach(boxOfZone);
+  if (DOORS.length && SCENE.homes) DOORS.forEach((_, i) => plotOf(i));
   // and nobody is drawn on a layer that the scene never draws: they would simply not be there
   if (window.SCENE_AT) clock = window.SCENE_AT;
   render(clock);

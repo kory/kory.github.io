@@ -8,12 +8,15 @@
      on: () => playing(JUMP),        is it on right now?
      during: 'VWOOOP!',              what it says while it is
      busy: 'NOT NOW.',               what it says when it would begin now, but another gag is on in the same place. Otherwise SCENE.busy
-     where: ['water'],               its places in the picture, out of SCENE.places. It only has to wait for a gag that shares one of them. Everywhere if left out
+     where: ['water'],               its zones, by name or as boxes of their own (stage.js), or a function that gives them. It only has to wait for a gag whose zones overlap. Everywhere if left out. The house it is at needn't be in there: occupies says that
+     weather: true,                  it is only up in the air: in nobody's way, and nobody is in its way. ends(): how it makes room as soon as other weather comes
      anytime: true,                  waits for nobody
      waits: () => ...,               something else that has to be over first, wherever it is: that gag
      rides: CONVOY,                  it is part of something that was sent for, so that isn't somebody else
      when: (e) => ..., otherwise,    only then is it a gag at all, and what to say if not
      cast: ['caller'],               who is in it besides, if they come from another file and have no line in the scene (inGag, stage.js)
+     colour: 'red',                  the colour of everything that is said in it (TINTS, speech.js). Any that is free if left out
+     ownWay: true,                   a vehicle that is about to leave the picture turns round first (road.js). This one looks after that itself
      cannot: 'NOT FROM HERE.',       what it says if it can't start just now. Otherwise SCENE.cannot
      always(e) {...},                goes with every click: feathers, sparks
      joins: (e) => ..., joinIn,      it has a part in somebody else's gag: when, and what
@@ -29,7 +32,7 @@
    Wherever words are asked for: a line, a list to go through by turns, or a function. e: see clicks ---------- */
 // the book: which gags have been seen, and in which variations. The engine watches what is on, so it doesn't matter who set it off, or whether it began all by itself. It is kept for the next visit, if the scene has a name for it (SCENE.book)
 const GAGWORDS = new Set(
-  'clicks apart start hello before on during busy where anytime waits rides when otherwise cannot cast always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts'
+  'clicks apart start hello before on during busy where anytime waits rides when otherwise cannot cast weather ends ownWay colour always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts'
     .split(' '),
 );
 const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
@@ -126,13 +129,19 @@ const heldUp = (g, e, words, by) => {
   }
   TOWAIT.set(e.n, { g, since: TOWAIT.get(e.n)?.since ?? clock });
 };
+// every other gag that is on. Weather doesn't count, nor do the small ones and those that wait for nobody
+const bigOnes = (g) => GAGS.filter((o) => o !== g && o.title && o.start && !o.minor && !o.weather && !o.anytime && o.on()),
+  crowdedOut = (g) => bigOnes(g).length >= SCENE.atOnce,
+  // where it is, or would be if it began now
+  zonesOf = (g, e) => g.weather ? [] : typeof g.where === 'function' ? g.where(e) : g.where,
+  mustWait = (g) => !g.anytime && !g.weather && (crowdedOut(g) || engaged(g.zones, g.rides));
 // which gag is it that is on there? One that has not been seen yet keeps its name to itself
 const onNow = (g) => {
-  const o = GAGS.find((o) => o !== g && o.title && o.start && !o.minor && !o.anytime && o.on() && meets(o.where, g.where));
-  return o && seenIn(o).length ? o.title : 'MY TURN';
+  const o = bigOnes(g).find((o) => meets(o.zones, g.zones));
+  return o ? seenIn(o).length ? o.title : 'MY TURN' : crowdedOut(g) ? 'A LITTLE LESS GOING ON' : 'MY TURN';
 };
 function whoseTurn(t) { // once a frame
-  const mine = MYTURN, held = (g) => g.dry && HOMETIME.rain || !!g.waits?.() || !g.anytime && engaged(g.where, g.rides);
+  const mine = MYTURN, held = (g) => g.dry && HOMETIME.rain || !!g.waits?.() || mustWait(g);
   if (t < mine.until) {
     if (!mine.g.on?.() && !held(mine.g)) return; // one after the other
     if (!mine.g.on?.()) TOWAIT.set(mine.n, { g: mine.g, since: t - HELDBACK }); // somebody else was clicked instead: back in line
@@ -156,12 +165,21 @@ function whoseTurn(t) { // once a frame
 const GAGS = [], dryGagOn = () => GAGS.some((g) => g.dry && g.on?.());
 const gag = (names, how) => {
   const g = { clicks: 1, before: [], where: null, ...how, counts: {} };
-  const begin = (part, e, from = 1) => acting(g.where, () => gilded(from, 1, () => part(e)));
+  const begin = (part, e, from = 1) => {
+    RUNS.set(g.file, g.zones);
+    BEGUN.set(g.file, g);
+    if (e.n === ONROAD.look?.name) ONROAD.file = g.file;
+    const done = acting(g.zones, () => from === null ? part(e) : gilded(from, 1, () => part(e)), g.file); // null: it has had its golden box already
+    if (g.weather && done !== false) { for (const o of GAGS) if (o !== g && o.weather && o.on()) o.ends?.(); }
+    return done;
+  };
   const closer = (count, words) => { // one click nearer: the box is as full as the count
+    BEGUN.set(g.file, g);
     const from = count.gold || 0;
-    gilded(from, count.gold = count.n / count.of, words);
+    gilded(from, count.gold = count.n / count.of, () => playsPart(g.file, '', words));
   };
   sighting([names].flat()[0], g);
+  g.zones = zonesOf({ ...g, where: typeof g.where === 'function' ? [] : g.where }); // a function can only say once it is clicked
   if (g.minor) { // no more than a click like any other, only that it is counted
     for (const name of [names].flat()) CLICK[name] = g.start;
     return;
@@ -170,14 +188,30 @@ const gag = (names, how) => {
     if (g.dry && HOMETIME.rain) return heldUp(g, e, g.soaked ?? SCENE.soaked, 'BETTER WEATHER');
     if (g.when && !g.when(e)) return remark(g.otherwise, e);
     g.always?.(e);
-    if (g.on?.()) return onStage(e.n) ? undefined : remark(g.during, e);
+    if (g.on?.()) return onStage(e.n) ? undefined : playsPart(g.file, e.n, () => remark(g.during, e));
     if (g.joins?.(e)) return begin(g.joinIn, e);
+    g.zones = zonesOf(g, e);
     const first = g.waits?.();
     if (first) return heldUp(g, e, g.busy ?? SCENE.busy, seenIn(first).length ? first.title : 'MY TURN');
-    const taken = !g.anytime && engaged(g.where, g.rides), // somebody else is on, in the same place
+    const taken = mustWait(g), // somebody else is on, in the same place
       count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks) };
     // it builds up as usual, whatever else is on. Only the last click has to wait for its turn
     if (taken && count.n + 1 >= count.of) return heldUp(g, e, g.busy ?? SCENE.busy, onNow(g));
+    // whoever is about to drive out of the picture turns round first, and then it begins
+    if (UTURN.then && e.n === ONROAD.look?.name) return remark(SCENE.turning, e);
+    if (count.n + 1 >= count.of && !g.ownWay && e.n === ONROAD.look?.name && tooFarAlong()) {
+      const from = count.of > 1 ? count.gold || 0 : 1,
+        after = () => {
+          const z = zoneOf(e.n);
+          if (!z) return;
+          const there = { ...e, z, cx: middle(z), cy: (z.y0 + z.y1) / 2, x: middle(z), y: (z.y0 + z.y1) / 2 };
+          if (begin(g.start, there, null) === false) remark(g.cannot ?? SCENE.cannot, there);
+        };
+      if (begin(() => turnRound(after) && (remark(SCENE.turning, e), true), e, from)) {
+        delete g.counts[g.apart ? e.n : ''];
+        return;
+      }
+    }
     if (++count.n >= count.of) {
       if (begin(g.start, e, count.of > 1 ? count.gold || 0 : 1) !== false) {
         delete g.counts[g.apart ? e.n : ''];
@@ -187,7 +221,7 @@ const gag = (names, how) => {
         if (late) {
           const [from] = late.golden;
           late.golden = null;
-          gilded(from, 1, () => remark(g.hello ?? SCENE.hello, e));
+          gilded(from, 1, () => acting(g.zones, () => remark(g.hello ?? SCENE.hello, e), g.file));
         }
         return;
       }

@@ -2,7 +2,7 @@
 const REWRITE = act(0, {tossed: Infinity, way: null, door: 0}), REGRETS = [['WAIT! TAKE MY OLD CODE TOO!', 'AGAIN?', 'CLAUDE REWROTE IT. THIRD TIME THIS WEEK.'], ['HOLD THE TRUCK! ONE MORE REPO!', 'DID WE NOT DO THIS ON TUESDAY?', 'CLAUDE REWROTE THE REWRITE.'], ['STOP! THIS IS LEGACY CODE NOW!', 'IT IS STILL WARM.', 'IT IS FROM THIS MORNING. CLAUDE REWROTE IT.']];
 const HURRIES = 46, HAULS = HOMES.map(o => ({...o, h: 22, push: 1, poses: null})), EMPTYHANDED = HOMES.map(o => ({...o, h: 22, poses: null}));
 const oldBox = drawing(16, 20, 8, 17, p => { p.box(-6, -8, 7, 2, K.TAN, (x, y) => 5.4 - y * -.06); p.box(-6, -8, 7, -7, K.TAN, 7); for (const [x, y, w] of [[-5, -12, 5], [-1, -14, 5], [2, -11, 4]]) { p.box(x, y, x + w, -8, K.SNOW, 7); for (let v = y + 1; v < -8; v += 2) p.box(x + 1, v, x + w - 1, v + 1, K.GREY, 5); } letters('V3', -4, -5, (x, y) => p.put(x, y, K.INK, 2)); });
-surprise(() => summon(HAULER, x => cleanUp(x, true), ['road', 'lawn']));
+surprise(() => summon(HAULER, x => cleanUp(x, true), ['road']));
 function oldCode(truck) {                            // truck: where it is going to stand
   const r = REWRITE, {body, code} = dumpster(), tail = truck + fromNose(code.tail), all = doorsInView(10); r.door = all.reduce((a, b) => Math.abs(DOORS[b].x - tail) < Math.abs(DOORS[a].x - tail) ? b : a, all[0] ?? 0); const d = DOORS[r.door];
   r.way = wayTo([d.x + 4, d.foot + NARROW], [tail, 330], {more: [[truck, 326, truck + body, 336]]});

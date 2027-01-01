@@ -24,9 +24,9 @@ function chopping(t, L) {
 onto('lawn', chopping, 2);
 const TODAY = () => oneOf(SAWING.deck, [true, false, false]);
 gag('garage', {
-  title: 'MEASURE ONCE, CUT TWICE', about: 'Somebody in the garage saws the same board again and again. It is still too short.', kind: () => playing(SAWING) ? '' : null,
-  hello: 'RATTLE RATTLE!', where: ['lawn'], hint: 'WONDER WHAT IS IN THAT GARAGE.', on: () => playing(SAWING) || playing(STANDOFF), during: e => say(playing(SAWING) ? 'VRRRRR!' : 'HONK HONK!', e.n),
-  when: () => playing(SAWING) || playing(STANDOFF) || !shutter.open && !GARAGE.out && !engaged(['lawn']) && TODAY(), otherwise: e => { shutter.secs = 10; rollOut(e); },
+  colour: 'brown', title: 'MEASURE ONCE, CUT TWICE', about: 'Somebody in the garage saws the same board again and again. It is still too short.', kind: () => playing(SAWING) ? '' : null,
+  hello: 'RATTLE RATTLE!', where: [[250, 236, 305, 290]], hint: 'WONDER WHAT IS IN THAT GARAGE.', on: () => playing(SAWING) || playing(STANDOFF), during: e => say(playing(SAWING) ? 'VRRRRR!' : 'HONK HONK!', e.n),
+  when: () => playing(SAWING) || playing(STANDOFF) || !shutter.open && !GARAGE.out && !engaged([[250, 236, 305, 290]]) && TODAY(), otherwise: e => { shutter.secs = 10; rollOut(e); },
   start() {
     Object.assign(SAWING, {at: clock}); Object.assign(shutter, {open: true, at: clock, secs: 23.6});   // the car is parked elsewhere for as long as it takes (chevy.js)
     play([['sawyer', 'MEASURE ONCE.', 4], ['chopsaw', 'VRRRRRRRRR!', CUTS[0] + .1], ['sawyer', 'CUT TWICE.', CUTS[0] + 2], ['chopsaw', 'VRRRRRRRRR!', CUTS[1] + .1], ['sawyer', 'CUT IT AGAIN.', CUTS[1] + 2], ['chopsaw', 'VRRRRRRRRR!', CUTS[2] + .1], ['sawyer', 'STILL TOO SHORT.', CUTS[2] + 2.1], ['kory', 'HE IS PRUNING. IT IS NOT GETTING BETTER.', CUTS[2] + 4.4], ['sawyer', 'IT IS A COASTER NOW.', CUTS[2] + 6.8]]);

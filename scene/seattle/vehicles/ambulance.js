@@ -56,15 +56,15 @@ function comingOut(x, y, u, bed, aboard) {          // only what is past the bac
   within(x + 89, W + 60, () => { cast(bed, u.cx, u.cy, 1); cast(medbot(u.bot), u.bx, u.by, 1); }); if (u.bx > x + 96) zoneAt('medbot', u.bx, u.by, 11, 28, 0); if (aboard && u.cx > x + 98) zoneAt('patient', u.cx - 4, u.cy, 13, 28, 0);
   if (u.dust > 0 && u.dust < 1) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) put(u.bx + s * (9 + u.dust * (5 + i * 2)), y - i * u.dust * 1.6, ink(WHITE, 5), (1 - u.dust) * 13 | 0);
 }
-const MEDICONE = {wait: 12, speed: 84, body: 97, draw: ambulance};
+const MEDICONE = {wait: 12, speed: 84, body: 97, draw: ambulance, siren: (x, y) => { if (onCall('medic')) { sheen(x, y - 38, 10, 8, SIREN, 9); beacon(x, y - 38, 115, [[1, .2, .16]], .88, y + 1); } }};
 // the whole little play. Another click, at any time, and there's another patient after this one
 const treat = wait => {
   MEDIC.stay = 14.4 + MEDIC.more * EPISODE; const [verdict, last] = nextLine(CASES, 'cases'); say('NEE-NAW! NEE-NAW!', 'ambulance'); say(verdict, 'medbot', wait + 3); say('CLEAR!', 'medbot', wait + 5.7); say(last, 'patient', wait + 7.1);
 };
 gag(['ambulance', 'medbot', 'patient'], {
-  title: 'IS THERE A DOCTOR IN THE CLUSTER', about: 'The ambulance, and the robot medic who comes with it.', kinds: {drill: ['WALK IT OFF', 'The robot medic treats a patient right beside the ambulance.', `${TAP} THE AMBULANCE. IT IS NOT ALWAYS A HOUSE CALL.`], call: ['HOUSE CALL', 'Somebody has collapsed on a lawn, and the robot medic comes to the rescue.', 'NOW AND THEN SOMEBODY REALLY FAINTS. KEEP TRYING THE AMBULANCE.']}, kind: () => onCall('medic') || CALLOUT.there === MEDIC.at ? 'call' : 'drill',
+  colour: 'red', title: 'IS THERE A DOCTOR IN THE CLUSTER', about: 'The ambulance, and the robot medic who comes with it.', kinds: {drill: ['WALK IT OFF', 'The robot medic treats a patient right beside the ambulance.', `${TAP} THE AMBULANCE. IT IS NOT ALWAYS A HOUSE CALL.`], call: ['HOUSE CALL', 'Somebody has collapsed on a lawn, and the robot medic comes to the rescue.', 'NOW AND THEN SOMEBODY REALLY FAINTS. KEEP TRYING THE AMBULANCE.']}, kind: () => onCall('medic') || CALLOUT.there === MEDIC.at ? 'call' : 'drill',
   hello: 'NEE-NAW! A REAL ONE!',
-  where: ['road', 'lawn'],
+  where: ['road'],
   hint: `QUICK! ${TAP} THE AMBULANCE!`, hinted: {passing: true}, cast: ['caller', 'patient', 'medbot'], on: () => onCall('medic') || clock < MEDIC.at + MEDIC.stay,
   during() {
     if (onCall('medic')) { say('NEE-NAW! REAL PATIENT!', 'ambulance'); return; } const a = clock - MEDIC.at; if (a < 0 || MEDIC.more > a / EPISODE) return;

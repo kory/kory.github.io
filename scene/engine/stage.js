@@ -25,21 +25,39 @@ const roadTime = (t) => {
       ? a - BRAKE / 2
       : stay - BRAKE - ease(clamp((stay - a) / BRAKE)));
 };
-// a gag has its part of the picture to itself: some of SCENE.places. Two that share none can go on at the same time. Whoever doesn't say where is everywhere (null), and gets in the way of all others
-// A scene (play) of two lines or more holds its place until the last one is over, and so does the road as long as somebody has pulled over or been sent for: a new gag gets this for free. One remark on its own never does, however late it comes. hold is for everything else
-// What starts by itself (byThemselves, onCue) only holds it softly: a click may break in, and then the rest of its lines are dropped. A gag that is clicked looks after that itself (gags.js), everything else asks showtime(), and waits until nothing at all is going on
-// Nowhere ([]) is in nobody's way, not even of whoever is everywhere
-const meets = (a, b) => (!a || !b || a.some((place) => b.includes(place))) && a?.length !== 0 && b?.length !== 0;
-const STAGE = { held: [], softly: -99, where: null, acts: false, reacting: null }, // held: [until when, where]. acts, where: a gag is just being started, or a car drawn, and its places. reacting: who has been clicked and is not a gag (only while building). They may not take the stage
-  hold = (secs, where = STAGE.where) => {
+/* who is in whose way? A gag takes up zones, and two gags can go on at the same time unless their zones overlap
+   A zone is a box on the ground, seen from above: [left, far, right, near], in the world, and in rows as on our side of the street (SCENE.walkable.row). What is far away is never in the way of what is near, however close they are in the picture
+   SCENE.zones has names for the usual ones: 'road', 'water'. A box of its own will do as well, and so will a house (plotOf). Zones may lie inside each other: 'lawn' is in the way of every house on it
+   where: a list of them. null: everywhere, in the way of all others. Nowhere ([]) is in nobody's way, not even of whoever is everywhere. Whoever only crosses a zone needn't mention it
+   What takes up its zones, for how long, all by itself:
+     a scene (play) of two lines or more, until the last one is over. One remark on its own never does, however late it comes
+     the road, and wherever else that gag plays, as long as somebody has pulled over or been sent for
+     the house that a gag says it is at (occupies, doors.js)
+   hold is for everything else. What starts by itself (byThemselves, onCue) only holds it softly: a click may break in, and then the rest of its lines are dropped. A gag that is clicked looks after that itself (gags.js), everything else asks showtime(), and waits until nothing at all is going on */
+const boxOfZone = (zone) => {
+    const box = typeof zone === 'string' ? SCENE.zones[zone] : zone;
+    if (DEV && !(box?.length === 4)) throw new Error(`There is no zone '${zone}' in SCENE.zones`);
+    return box;
+  },
+  overlap = ([a, b, c, d], [e, f, g, h]) => a < g && e < c && b < h && f < d,
+  meets = (a, b) => {
+    if (a?.length === 0 || b?.length === 0) return false;
+    return !a || !b || a.some((p) => b.some((q) => overlap(boxOfZone(p), boxOfZone(q))));
+  },
+  around = (x, y, room = 14) => [x - room, y - 4, x + room, y + 4]; // a box around one spot on the ground
+const STAGE = { held: [], softly: -99, where: null, acts: false, file: '', reacting: null }, // held: [until when, where]. acts, where, file: a gag is just being started, or a car drawn, its zones, and which gag it is. reacting: who has been clicked and is not a gag (only while building). They may not take the stage
+  RUNS = new Map(), // where the gag from that file is, or was last. A scene that it only begins later on takes up the same zones
+  actFile = () => STAGE.acts ? STAGE.file : PART.file,
+  whereNow = () => STAGE.acts ? STAGE.where : RUNS.get(PART.file) ?? null,
+  hold = (secs, where = whereNow()) => {
     if (DEV && STAGE.reacting) throw new Error(STAGE.reacting + ' takes the stage, so it has to be a gag (gags.js)');
     STAGE.held = [...STAGE.held.filter(([until]) => until > clock), [clock + secs, where]];
   },
-  acting = (where, run) => {
-    const { where: was, acts } = STAGE;
-    Object.assign(STAGE, { where, acts: true });
+  acting = (where, run, name = '') => {
+    const { where: was, acts, file } = STAGE;
+    Object.assign(STAGE, { where, acts: true, file: name });
     const done = run();
-    Object.assign(STAGE, { where: was, acts });
+    Object.assign(STAGE, { where: was, acts, file });
     return done;
   },
   // whoever stops or sends for a car takes up the road, and wherever else that gag plays, until the car has gone
@@ -49,12 +67,13 @@ const STAGE = { held: [], softly: -99, where: null, acts: false, reacting: null 
     // mine: whoever was sent for, or has pulled over, on your own account doesn't count
     STAGE.held.some(([until, place]) => clock < until && meets(place, where)) ||
     clock < road.stop.at + road.stop.stay && ![mine].flat().includes(road.stop) && meets(road.stop.where, where) ||
-    [hasPassed() ? null : GUEST.now, ...GUEST.next].some((c) => c && ![mine].flat().includes(c) && meets(c.where, where)),
-  // a gag is running down here (SCENE.walkable.places) right now, and not just waiting for its turn. onlyRoad: and it is about whatever is driving there
+    [hasPassed() ? null : GUEST.now, ...GUEST.next].some((c) => c && ![mine].flat().includes(c) && meets(c.where, where)) ||
+    !!where && OCCUPIED.some(({ doors, file }) => file !== PART.file && takenDoors(doors).some((i) => meets([plotOf(i)], where))), // your own house isn't in your way
+  // a gag is running down here (SCENE.walkable.zones) right now, and not just waiting for its turn. onlyRoad: and it is about whatever is driving there
   staged = (onlyRoad = false) => {
-    const { at, stay, staged: meant } = road.stop, { places } = SCENE.walkable;
-    return meant && clock >= at && clock < at + stay || !!GUEST.now && meets(GUEST.now.where, places) ||
-      !onlyRoad && STAGE.held.some(([until, place]) => clock < until && meets(place, places));
+    const { at, stay, staged: meant } = road.stop, { zones } = SCENE.walkable;
+    return meant && clock >= at && clock < at + stay || !!GUEST.now && meets(GUEST.now.where, zones) ||
+      !onlyRoad && STAGE.held.some(([until, place]) => clock < until && meets(place, zones));
   },
   // for whatever starts by itself: is something on? Or is somebody waiting for their turn (gags.js), who comes first?
   showtime = () => clock < STAGE.softly || engaged() || keptFree();
@@ -71,8 +90,8 @@ const playsPart = (file, name, draw) => {
       PART = was;
     }
   },
-  inGag = ({ file, name } = PART) => {
-    if (!staged()) return false;
+  // is a gag on that this file belongs to, or that has this somebody in its cast?
+  isRunning = (file, name) => {
     if (RUNNING.t !== clock) {
       const on = GAGS.filter((g) => g.start && !g.minor && g.on?.());
       Object.assign(RUNNING, {
@@ -81,9 +100,20 @@ const playsPart = (file, name, draw) => {
         names: new Set(on.flatMap((g) => g.cast || [])),
       });
     }
-    return RUNNING.files.has(file) || RUNNING.names.has(name) || clock < CAST.get(name);
-  };
+    return RUNNING.files.has(file) || RUNNING.names.has(name);
+  },
+  inGag = ({ file, name } = PART) => staged() && (isRunning(file, name) || clock < CAST.get(name));
 // a scene is a list of lines: [who, what, how many seconds in].
+// Somebody may have a part in two gags at once. Nobody says two things at a time: the second line waits until the first is over, and if that takes too long (LATE), it is left out
+const LATE = 4;
+const oneAtATime = (b, mayDrop) => {
+  let t = b.t0, other;
+  const inTheWay = (o) =>
+    o !== b && o.scripted && o.name === b.name && o.file !== b.file && o.t0 < t + b.life && o.t0 + o.life > t;
+  while (other = sayings.find(inTheWay)) t = other.t0 + other.life + .3;
+  if (t - b.t0 <= LATE || !mayDrop) b.t0 = t;
+  else sayings = sayings.filter((o) => o !== b);
+};
 const play = (script, wait = 0) => {
   if (script.length > 1 && clock < STAGE.softly) {
     sayings = sayings.filter((b) => b.show !== 'softly');
@@ -97,11 +127,13 @@ const play = (script, wait = 0) => {
     say(what, who, wait + at, ...where);
     const b = sayings[sayings.length - 1];
     b.scripted = script.length > 1; // part of a scene: a remark doesn't get in its way (onStage)
+    b.marked ||= b.scripted;
     if (first && at === opens) {
       b.golden = gold;
       first = false;
     }
     names.add(who);
+    if (b.scripted) oneAtATime(b, !b.golden);
     if (script.length > 1) hold(b.t0 + b.life - clock);
   }
   if (script.length < 2) return;

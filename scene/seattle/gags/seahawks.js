@@ -60,13 +60,13 @@ function kickOff() {
 }
 const TWELVELINES = ['GO HAWKS!', 'I\'M JUST HERE SO I WON\'T GET FINED.', 'YOU KNOW WHY I\'M HERE.', 'BEAST MODE!', 'WHY NOT US?', 'YOU MAD, BRO?', 'THE SEPARATION IS IN THE PREPARATION.', 'LEGION OF BOOM!', 'TAKE CARE OF Y\'ALL CHICKEN.', 'WE SHOULD HAVE RUN THE BALL.'];
 gag('flag1', { 
-  title: 'GO HAWKS', about: 'The Seahawks play football on the street.', kinds: {bomb: ['THE LONG BOMB', 'A very long pass for a touchdown.'], beast: ['BEAST MODE', 'The running back runs right through everybody.'], yard: ['ONE YARD LEFT', 'One yard to go, and they throw it anyway. It is intercepted, just like in the Super Bowl.']}, kind: () => GAMEDAY.kind,
+  colour: [72, 150, 20], title: 'GO HAWKS', about: 'The Seahawks play football on the street.', kinds: {bomb: ['THE LONG BOMB', 'A very long pass for a touchdown.'], beast: ['BEAST MODE', 'The running back runs right through everybody.'], yard: ['ONE YARD LEFT', 'One yard to go, and they throw it anyway. It is intercepted, just like in the Super Bowl.']}, kind: () => GAMEDAY.kind,
   dry: true,
-  where: ['road', 'garden'], rides: FIELD, clicks: [2, 4], hint: `IS THERE A GAME TODAY? ${TAP} THE 12.`, hinted: {name: 'flag1'}, on: () => playing(GAMEDAY) || sentFor(FIELD), during: ['GO HAWKS!', 'LEGION OF BOOM!', 'WHY NOT US?'],
+  where: ['road'], rides: FIELD, clicks: [2, 4], hint: `IS THERE A GAME TODAY? ${TAP} THE 12.`, hinted: {name: 'flag1'}, on: () => playing(GAMEDAY) || sentFor(FIELD), during: ['GO HAWKS!', 'LEGION OF BOOM!', 'WHY NOT US?'],
   always: ({cx, z}) => glitter(cx, z), before: [TWELVELINES], busy: TWELVELINES,
   start({n}) {
     const g = GAMEDAY; if (!g.deck.length) g.deck = shuffled(Object.keys(PLAYS)); g.kind = g.deck.pop();
-    say(busyRoad() ? 'GO HAWKS! AS SOON AS THAT CAR IS GONE.' : 'GO HAWKS!', n); close(FIELD, PLAYS[g.kind].stay + .5, kickOff, ['road', 'garden']);
+    say(busyRoad() ? 'GO HAWKS! AS SOON AS THAT CAR IS GONE.' : 'GO HAWKS!', n); close(FIELD, PLAYS[g.kind].stay + .5, kickOff, ['road']);
   },
 });
 clicks({

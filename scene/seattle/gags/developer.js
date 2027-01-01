@@ -77,7 +77,7 @@ function strikeDeal() {                              // he is at the door, and n
     [own, 'BEHOLD! THREE STORIES. ZERO PLOT.', T.done + .8], ['picnic', 'IT LOOKS LIKE A ROUTER.', T.done + 3.6], ['kory', 'A BLACK BOX MODEL. LITERALLY.', T.done + 6],
     ['picket0', 'WHAT DO WE WANT?', T.march], ['picket1', 'NEIGHBORHOOD CHARACTER!', T.march + 1.8], ['picket2', 'WHEN DO WE WANT IT?', T.march + 4], ['picket1', 'AFTER A PUBLIC COMMENT PERIOD!', T.march + 5.8], [own, 'IT HAS A ROOFTOP DECK!', T.march + 7.8], ['picket1', 'BOOOOO! IT HAS NO PORCH!', T.march + 10], [own, 'FINE! I AM PIVOTING TO DATA CENTERS.', T.march + 12.6],
     ['excavator', 'VRRRRRRRRR!', T.again + 1], ['crane', 'EASY... EASY...', T.back - 2], ['picket1', 'HOORAY!', T.back + .3], ['kory', 'GIT REVERT. WORKS EVERY TIME.', T.back + 1.4], [lady, 'HOME AGAIN! DID I LEAVE THE OVEN ON?', T.back + 4], [city, 'GOOD NEWS! YOUR COMPLAINT WILL BE HEARD IN 2041.', T.back + 7], ['picket0', 'THAT SOON?', T.back + 10]]);
-  hold(T.end, ['road', 'lawn']);
+  hold(T.end, buildingSite());
 }
 const vacate = gone => { DOORS[OLDHOUSE.door].gone = gone; vacant(OLDHOUSE.panes, gone); perches(gone ? 1 : 0); };
 // where the gull sits meanwhile, instead of on this roof and on the pole behind it. 0: as ever, 1: on the neighbour's, 2: on top of the new one, where the view is best
@@ -129,7 +129,7 @@ afoot(t => {
   }
   b.rest(t, 80, 160); if (s.walk) {   // off he goes. If something else is still going on over there, he waits at the door until it is over
     const {way, at, waits} = s.walk, q = (t - at) * 36; if (q < way.long) return [{...strides(way, q), p: striding(SUIT, q), name: 'developer', tall: 25, then: board}];
-    if (!engaged(['lawn'], SITE) && !visited(OLDHOUSE.door)) strikeDeal(); else { if (!waits && q > way.long + 60) { s.walk.waits = true; say('I WILL WAIT. LAND ONLY GOES UP.', 'developer'); } const {x, y} = way.at(1); return [{x, y, d: -1, p: pose(SUIT, -1, person), name: 'developer', tall: 25, then: board}]; }
+    if (!engaged([plotOf(OLDHOUSE.door)], SITE) && !visited(OLDHOUSE.door)) strikeDeal(); else { if (!waits && q > way.long + 60) { s.walk.waits = true; say('I WILL WAIT. LAND ONLY GOES UP.', 'developer'); } const {x, y} = way.at(1); return [{x, y, d: -1, p: pose(SUIT, -1, person), name: 'developer', tall: 25, then: board}]; }
   }
   const {T} = s, a = t - s.at, i = OLDHOUSE.door, d = DOORS[i], opens = (n, when) => { if (s.opened < n && a > when) { s.opened = n; openUp(i); } };
   // he: to the door, over to the side as soon as the machines come, and off at a run
@@ -151,14 +151,15 @@ afoot(t => {
 });
 const lotInView = () => onScreen(LOT.x - lookingAt().M, -24);
 gag('developer', {
-  title: 'OVERFIT TO THE LOT', about: 'A developer talks an old lady out of her house and puts a three-story box on the lot, after years of waiting for a permit. The neighbors picket until the old house is put back.', dry: true, where: ['lawn'], anytime: true,
+  colour: 'gold', title: 'OVERFIT TO THE LOT', about: 'A developer talks an old lady out of her house and puts a three-story box on the lot, after years of waiting for a permit. The neighbors picket until the old house is put back.', dry: true, where: () => buildingSite(), anytime: true,
   clicks: 3, before: [SPIELS], busy: SPIELS, hint: 'THE GUY WITH THE CLIPBOARD WANTS TO BUY A HOUSE. ASK HIM.', hinted: {passing: true}, on: () => !!DEAL.walk || playing(DEAL), kind: () => playing(DEAL) ? '' : null, during: ['IT IS ZONED FOR THIS.', 'YOU WILL LOVE IT. OR NOT. IT IS SOLD.', 'CHARACTER DOES NOT PAY BY THE SQUARE FOOT.'],
   when: () => lotInView() && !olden(clock) && !JUMP.asked, otherwise: ['TOO MANY RENTERS OVER HERE.', 'I LIKE THE YELLOW ONE BETTER.'], always() { BUYER.talks = clock; },
-  start({z, n}) { say('I KNOW JUST THE HOUSE.', n); setOff(middle(z) + lookingAt().M); close(SITE, 300, () => {}, ['road', 'lawn']); },   // nobody else begins anything over there from now on. The road is only needed for the concrete, and by then it is free
+  start({z, n}) { say('I KNOW JUST THE HOUSE.', n); setOff(middle(z) + lookingAt().M); close(SITE, 300, () => {}, buildingSite()); },   // nobody else begins anything over there from now on. The road is only needed for the concrete, and by then it is free
 });
 clicks({
   clerk: lines('PLEASE TAKE A NUMBER. THEN A SEAT. THEN A SURVEY.', 'WE ARE STILL COLLECTING FEEDBACK ON THE FEEDBACK.', 'I CAN NEITHER APPROVE NOR DENY. EVER.'),
   senior: lines('SUCH A POLITE YOUNG MAN.', 'I RAISED FOUR KIDS IN THAT HOUSE.', 'I AM MOVING IN WITH MY SISTER. SHE HAS A POOL.'), excavator: lines('MOVE FAST AND BREAK THINGS.', 'I AM JUST FOLLOWING THE GRADIENT.'), crane: lines('HEAVY LIFTING. LIGHT THINKING.', 'MIND YOUR HEAD.'), mixer: lines('MIXTURE OF EXPERTS.', 'STIR WELL. DEPLOY WET.'),
   picket: lines('I HAVE LIVED HERE SINCE THE NINETIES. SO, FOREVER.', 'I AM NOT AGAINST HOUSING. JUST THIS. AND THAT.', 'WHERE WILL I PARK?'),
 });
+const buildingSite = () => ['road', plotOf(OLDHOUSE.door)];
 occupies(() => DEAL.walk || playing(DEAL) ? OLDHOUSE.door : null);

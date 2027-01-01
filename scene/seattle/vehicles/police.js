@@ -13,18 +13,19 @@ const patrolArt = sheet(96, 46, 8, 40, (p, down, f) => {                        
   p.box(38, -34, 56, -32, K.INK, 2); p.box(39, -36, 47, -34, K.RED, on && f & 1 ? 7 : 3); p.box(48, -36, 56, -34, blue, on && !(f & 1) ? 7 : 3);
   tyres(p, [15, 62], -4.8, 5.6, [-6, 7.4, 7, 1.6], [2.8, K.INK, 4], [K.SNOW, 6]);
 });
+const blueLights = (x, y) => { const red = Math.floor(clock * 4) & 1; sheen(x + (red ? -5 : 4), y - 35, 22, 16, pack(red ? [255, 60, 60] : [80, 130, 255]), 11); beacon(x, y - 34, 130, [[1, .16, .14], [.2, .4, 1]], .93, y + 1); };
 function patrolCar(x, y, bump, L, busting) {      // busting: on a job for the ferry line. How far the window is down, then
   if (onCall('arrest')) answers(x, PATROL, L);
-  const a = clock - PATROL.at, down = busting ?? Math.round(during(a, PATROL.stay, .9) * 4), working = down || busting !== undefined, f = working ? Math.floor(clock * 4) & 3 : 0; beat(patrolArt(down, f), x, y, bump, L); if (!working) return;
-  const red = f & 1, c = pack(red ? [255, 60, 60] : [80, 130, 255]); sheen(x + (red ? 43 : 52), y + bump - 35, 22, 16, c, 11); beacon(x + 48, y - 34, 130, [[1, .16, .14], [.2, .4, 1]], .93, y + 1);   // red, blue. Each comes round twice a second, no faster: lights that flash can hurt people
+  const a = clock - PATROL.at, down = busting ?? Math.round(during(a, PATROL.stay, .9) * 4), working = down || busting !== undefined || onCall('arrest'), f = working ? Math.floor(clock * 4) & 3 : 0; beat(patrolArt(down, f), x, y, bump, L); if (!working) return;
+  blueLights(x + 48, y + bump);   // red, blue. Each comes round twice a second, no faster: lights that flash can hurt people
 }
-const PATROLCAR = {wait: 12, speed: 86, body: 79, draw: patrolCar};
+const PATROLCAR = {wait: 12, speed: 86, body: 79, draw: patrolCar, siren: (x, y) => { if (onCall('arrest')) blueLights(x, y); }};
 drives(PATROLCAR);
 const BEATLINES = ['EVENING! IS YOUR AI SAFE?', 'DO YOU KNOW HOW FAST YOU WERE TRAINING?', 'LICENSE AND MODEL WEIGHTS, PLEASE.', 'ANYTHING YOU SAY CAN AND WILL BE TRAINING DATA.', 'YOU WERE DOING 90 IN A RATE LIMITED ZONE.', 'PULL OVER! YOUR GRADIENT IS EXPLODING.', 'YOU HAVE THE RIGHT TO REMAIN DETERMINISTIC.', 'FREEZE! THE WEIGHTS, I MEAN.', 'STEP AWAY FROM THE PRODUCTION DATABASE.', 'SEND BACKUP. AND CHECKPOINTS.', 'RELAX, IT IS JUST A ROUTINE EVAL.', 'HAVE YOU BEEN PROMPTING TONIGHT?'];
 const waves = ({n}) => { if (!playing(PATROL)) hail(PATROL, 6); takeTurns(n, BEATLINES, .7); };   // it stops, and the officer waves. Nice, but not a gag
 gag('police', {
-  title: 'OPEN WEIGHTS, OPEN WINDOW', about: "A burglar is caught on somebody's lawn, and the police take them away.",
-  hello: ({n}) => say(CALLOUT.far ? 'WEE-OO! ONCE ROUND THE BLOCK!' : 'WEE-OO! WE HAVE A REAL ONE!', n), where: ['road', 'lawn'], hint: `${TAP} THE POLICE CAR TWICE. SAY HI!`, hinted: {passing: true}, clicks: 2, rides: [PATROLCAR, PATROL], cast: ['caller', 'burglar', 'officer'], on: () => onCall('arrest'),
+  colour: 'blue', title: 'OPEN WEIGHTS, OPEN WINDOW', about: "A burglar is caught on somebody's lawn, and the police take them away.",
+  hello: ({n}) => say(CALLOUT.turned !== ONROAD.turned ? 'WEE-OO! WRONG WAY! HANG ON!' : 'WEE-OO! WE HAVE A REAL ONE!', n), where: ['road'], hint: `${TAP} THE POLICE CAR TWICE. SAY HI!`, hinted: {passing: true}, clicks: 2, rides: [PATROLCAR, PATROL], cast: ['caller', 'burglar', 'officer'], on: () => onCall('arrest'),
   during: ({n}) => CALLOUT.coming ? say('WEE-OO! WEE-OO!', n) : takeTurns(n, BEATLINES), before: [waves], busy: ({n}) => takeTurns(n, BEATLINES),
-  start() { CALLOUT.far = !dispatched('arrest', 'police', true); if (CALLOUT.far && !emergencyCall('arrest', ONROAD.turned ? -280 : W + 80, lookingAt().M)) return false; if (playing(PATROL)) PATROL.stay = Math.min(PATROL.stay, Math.max(BRAKE, clock - PATROL.at) + BRAKE); },   // no time to wave
+  ownWay: true, start() { if (!dispatched('arrest', 'police', true)) return false; if (playing(PATROL)) PATROL.stay = Math.min(PATROL.stay, Math.max(BRAKE, clock - PATROL.at) + BRAKE); },   // no time to wave
 });

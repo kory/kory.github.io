@@ -10,8 +10,8 @@ setting({
   paint(t, view) { paintFar(t, view); paintNear(t, view); },
   ground: {top: LAWN, deep: 50, takes: kinds(GRASS, WALK, STREET)},   // shadows fall on these
   pavements: [{y: FOOTPATH, shade: FOOTPATH + 1}], road: {y: 322, from: 980},
-  walkable: {area: [0, LAWN + 4, 900, 338], sheets: () => [[land, 0]], toll: (x, y) => y > ROADSIDE ? 1.8 : Math.abs(y - FOOTPATH) < 5 ? .7 : 1, floors: [{layer: 'lawn', to: 999}], places: ['road', 'lawn']},   // for afoot
-  places: ['road', 'lawn'],                          // what a gag can take up
+  walkable: {area: [0, LAWN + 4, 900, 338], sheets: () => [[land, 0]], toll: (x, y) => y > ROADSIDE ? 1.8 : Math.abs(y - FOOTPATH) < 5 ? .7 : 1, floors: [{layer: 'lawn', to: 999}], zones: ['road', 'lawn']},   // for afoot
+  zones: {lawn: [-1e4, 200, 1e4, 300], road: [-1e4, 300, 1e4, 345]}, homes: 'lawn',   // what a gag can take up: [left, far, right, near]
   greetings: ['HELLO THERE!', 'NICE EVENING FOR IT.'], hosts: ['farmer'], shy: /sun|moon|window|door|cloud/,
 });
 WINDOWS.front = [217, 246]; Object.assign(SWARM, {n: 60, near: [250, 80], far: [236, 20]});
@@ -52,7 +52,7 @@ onto('lawn', (t, L) => {
   if (on) groundedAt(y, () => halo(x, y - 24, 16, 14, WARMTH, 9 * on, y));   // it shines, and lights up what is around it
 });
 gag('scarecrow', {
-  title: 'STRAW MAN', about: 'The scarecrow wakes up and makes an argument.', where: ['lawn'], clicks: 2, hint: `${TAP} THE SCARECROW TWICE.`, on: () => playing(AWAKE), during: 'I AM NOT FINISHED.', before: ['...'],
+  colour: 'orange', title: 'STRAW MAN', about: 'The scarecrow wakes up and makes an argument.', where: ['lawn'], clicks: 2, hint: `${TAP} THE SCARECROW TWICE.`, on: () => playing(AWAKE), during: 'I AM NOT FINISHED.', before: ['...'],
   start({n}) { AWAKE.at = clock; play([[n, 'I AM OUTSTANDING IN MY FIELD.', .3], ['farmer', 'IT TALKS?', 3], [n, 'I WAS TRAINED ON CROWS.', 5]]); },
 });
 

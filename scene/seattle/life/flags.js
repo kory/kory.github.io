@@ -52,7 +52,7 @@ clicks({
 // the other flag: gags/seahawks.js
 const ROCKETS = act(7);
 gag('flag0', { 
-  title: 'FREEDOM UNITS', about: 'You clicked the flag until there were fireworks.',
+  colour: 'red', title: 'FREEDOM UNITS', about: 'You clicked the flag until there were fireworks.',
   dry: true, on: () => playing(ROCKETS), during: 'LOOK UP!',
   hint: `FEELING PATRIOTIC? ${TAP} THE FLAG 3 TIMES.`, hinted: {name: 'flag0'}, clicks: 3, where: ['sky'], always() { SALUTE.at = clock; hush(); },
   before: [['MURICA!!!', 'WHAT THE HECK IS A KILOMETER?', 'CELSIUS? SORRY, I ONLY SPEAK FREEDOM UNITS.', 'THESE COLORS DO NOT RUN. THEY RENDER AT 60 FPS.', 'I MEASURE LATENCY IN BALD EAGLES PER FOOTBALL FIELD.', 'ONE NATION, UNDER 350 KILOBYTES.', 'WE HOLD THESE WEIGHTS TO BE SELF EVIDENT.', 'GIVE ME LIBERTY OR GIVE ME MORE GPUS!', 'LIFE, LIBERTY, AND THE PURSUIT OF LOWER LOSS.', 'WE WENT TO THE MOON WITH 4 KILOBYTES OF RAM.', 'FREE REFILLS ARE A CONSTITUTIONAL RIGHT.']],

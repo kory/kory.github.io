@@ -33,7 +33,7 @@ onto('light', t => {
   const z = zoneOf('waldo'); if (z) z.y0 = Math.min(z.y0, top);   // whatever he says goes above all of it
 });
 gag('waldo', {
-  title: 'OBJECT DETECTION', about: 'You found Waldo. He hides somewhere else every time.', clue: 'RED AND WHITE STRIPES. HE IS OUT THERE SOMEWHERE.',
+  colour: 'red', title: 'OBJECT DETECTION', about: 'You found Waldo. He hides somewhere else every time.', clue: 'RED AND WHITE STRIPES. HE IS OUT THERE SOMEWHERE.',
   kinds: {roof: ['HIGH RECALL', 'He was behind a roof.', 'LOOK UP.'], van: ['OCCLUSION', 'He was behind the white van.', 'LOOK BEHIND THE CARS.'], bed: ['EMBEDDED', 'He was in the back of the pickup.', 'CHECK THE GREEN PICKUP.'], angel: ['WINGMAN', 'He was behind the angel.', 'SOMEBODY HAS AN ANGEL ON THEIR SHOULDER.'], hedge: ['HIDDEN STATE', 'He was in our hedge.', 'THE HEDGE HAS GLASSES.']}, kind: () => WALDO.spot,
   anytime: true, on: () => clock - WALDO.found < BOXED, during: 'OK, OK! I SEE THE BOX.',
   start({n}) {                                       // no show: only the two of them, so it is in nobody's way

@@ -59,21 +59,21 @@ onto('air', () => {
 
 /* in the truck: x and everything behind it is to the right of that */
 const MAILTRUCK = {wait: 12, speed: 62, body: 68, long: 170, get often() { return MAIL.on || playing(MAILRUN) || isOlden() ? 0 : 1; }, draw(x, y, bump, L) {
-  driveBy('mailtruck', 33, cast, [68, -16])(mailTruck, x, y, bump, L); if (MAILRUN.kind !== 'truck' || MAILRUN.trip !== ONROAD.since) return;
+  driveBy('mailtruck', 33, cast, [68, -16])(mailTruck, x, y, bump, L); if (MAILRUN.kind !== 'truck' || MAILRUN.trip !== ONROAD.trip) return;
   const b = clock - MAILSTOP.at, away = b > MAILSTOP.stay - BRAKE, late = (W + 120) * (1 - smooth(.2, 4.4, b)) + smooth(MAILSTOP.stay - 1, MAILSTOP.stay + 2, b) * 9; if (b < 0) return;
   MAILDOGS.forEach((o, k) => { const X = x + 80 + k * DOGGAP + late, Y = y + 2 + (k & 1), hop = Math.round(Math.abs(Math.sin(clock * 9 + k * 2)) * 1.6), p = pose(o, footing(clock * 70 / (o.l * 1.35) + k * .3), dog); if (X > W + 40) return; throwShade(p, X, Y, -1, L); zoneAt('maildog' + k, X, Y, 8, 13, 1); cast(p, X, Y - hop, -1); }); if (away) letters_(x + 66, y - 18, -1);
 }};
 drives(MAILTRUCK);
 const BYDOGS = ['OH NO.', 'THEY FOUND ME.'];
 gag(['mailman', 'mailtruck'], {
-  title: 'TAIL LATENCY', about: 'Every dog in the neighborhood goes after the mail.', kinds: {foot: ['FETCH', 'He was on foot.', `CATCH THE MAILMAN ON THE SIDEWALK. ${TAP} HIM TWICE.`], truck: ['PREFETCH', 'He was in the truck. It did not help.', `CATCH THE MAIL TRUCK. ${TAP} IT TWICE.`]}, kind: () => MAILRUN.kind,
-  where: ['road', 'lawn', 'garden'], clicks: 2, hint: `THE DOGS DO NOT TRUST THE MAILMAN. ${TAP} HIM TWICE.`, hinted: {passing: true}, on: () => playing(MAILRUN), during: BYDOGS, hello: 'OH NO.',
+  colour: 'blue', title: 'TAIL LATENCY', about: 'Every dog in the neighborhood goes after the mail.', kinds: {foot: ['FETCH', 'He was on foot.', `CATCH THE MAILMAN ON THE SIDEWALK. ${TAP} HIM TWICE.`], truck: ['PREFETCH', 'He was in the truck. It did not help.', `CATCH THE MAIL TRUCK. ${TAP} IT TWICE.`]}, kind: () => MAILRUN.kind,
+  where: ({n}) => n === 'mailtruck' ? ['road'] : [MAIL.side ? 'nearwalk' : 'farwalk'], clicks: 2, hint: `THE DOGS DO NOT TRUST THE MAILMAN. ${TAP} HIM TWICE.`, hinted: {passing: true}, on: () => playing(MAILRUN), during: BYDOGS, hello: 'OH NO.',
   always: () => { MAIL.talks = clock; }, before: [({n}) => takeTurns(n, n === 'mailtruck' ? TRUCKTALK : MAILTALK)], busy: MAILTALK,
   start({n, z}) {
     const r = MAILRUN, {M} = lookingAt(), ends = streetEnds();
     if (n === 'mailtruck') {
       const park = parkAt(MAILSTOP, z.x0, ONROAD.turned ? W * .5 : W * .3, MAILTRUCK.speed); if (!park) return false; const {wait} = park, to = ONROAD.turned ? W - (park.at - M) : park.at - M + 68;
-      Object.assign(r, {at: clock, kind: 'truck', trip: ONROAD.since, stay: wait + MAILSTOP.stay + (to + 100) / MAILTRUCK.speed}); hold(r.stay);
+      Object.assign(r, {at: clock, kind: 'truck', trip: ONROAD.trip, stay: wait + MAILSTOP.stay + (to + 100) / MAILTRUCK.speed}); hold(r.stay);
       play([[n, 'WAIT. DO YOU HEAR THAT?', wait + .3], ['maildog0', 'WOOF! WOOF! WOOF!', wait + 3.2], [n, 'NOT THE DOGS! ANYTHING BUT THE DOGS!', wait + 4.6], ['maildog2', 'WE JUST WANT TO TALK!', wait + 6.6], ['kory', 'TAIL LATENCY IS UP AGAIN.', wait + 9.4]]); return;
     }
     const {x, y} = mailSpot(), d = x - M < W / 2 ? 1 : -1, side = MAIL.side, row = MAILROWS[side], out = [d > 0 ? ends[1] + 110 : ends[0] - 110, row], way = side ? route([[x, y], out]) : wayTo([x, y], out);

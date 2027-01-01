@@ -26,7 +26,7 @@ function patio(t, L) {
   const px = 157 - L, py = 400 + oy; fill(px - 4, px + 5, py + 1, py + 2, ink(SLATE, 6)); spun(COOKIES, px, py, 0);   // cookies
 }
 gag('patio', { 
-  title: 'ONE MORE EPOCH', about: 'The two on the patio have had far too much coffee.',
+  colour: 'brown', title: 'ONE MORE EPOCH', about: 'The two on the patio have had far too much coffee.',
   dry: true, soaked: ['THIS CUP IS HALF RAIN.', 'WE CAN SEE EVERYTHING FROM IN HERE, TOO.'],
   where: ['garden'],
   hint: 'THOSE TWO COULD USE 3 MORE COFFEES.', clicks: 3, on: () => playing(jitters), during: speak, before: [speak, 'OK, ONE MORE CUP.'],

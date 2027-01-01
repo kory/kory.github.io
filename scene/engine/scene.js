@@ -77,20 +77,23 @@ const SCENE = {
     row: (y) => y - oy, // from a row of the screen to one of these
     floors: [], // from the back to the front, [{layer, to, up}]: down to which row somebody is drawn together with that layer (drawOnto), and how much higher that part of the picture is drawn. Without any, nobody is drawn
     slide: () => 0, // slide(y): 0 if it moves like the middle ground there, 1 like the foreground
-    places: null, // in which places (below) a gag makes the leaves in front of it thin out
+    zones: null, // in which zones (below) a gag makes the leaves in front of it thin out
   },
   mind: () => '', // mind(t, x, d, ahead, y): 'wait' or 'hurry', if there is something of the scene's own to look out for, a driveway say. Asked by heeds (afoot.js)
   dress() {}, // (t, x, y): something for everybody's head
   road: null,
   commuter: 'car', // road: {y, from, nearer}: where cars drive, how much closer the other lane is, and the x where they appear, out of sight on the right. commuter: the name of an ordinary car
-  // the parts of the picture a gag can take up (where, in gags.js). Those that share none can go on at the same time. The engine itself only knows 'road'
-  places: ['road'],
+  // names for the parts of the world that a gag can take up (where, in gags.js): [left, far, right, near], see stage.js. The engine itself only knows 'road'. homes: in which of them the houses stand (plotOf, doors.js). atOnce: how many gags may go on at the same time, wherever they are, or nobody can follow
+  zones: { road: [-1e4, 300, 1e4, 340] },
+  homes: null,
+  atOnce: 3,
   // people and words
   greetings: ['HELLO!'],
   hello: ['ON IT!'], // what somebody says who has just been clicked into a gag that takes a while to begin
   soaked: ['NOT IN THIS RAIN.'], // what they say when it is too wet for what they do (dry, gags.js)
   book: '', // what the book of gags is kept under in the browser. Nothing: it is forgotten when the page is closed
   ready: ['MY TURN!'], // and what they say when that is over
+  turning: ['ONE MOMENT. WRONG WAY.'], // what a vehicle says that has to turn round first
   cannot: ['NO ROOM FOR THAT JUST NOW.'], // what somebody says whose gag can't start from where they are (start gave false)
   busy: ['NOT NOW.'], // what somebody says who has a gag of their own, while another one is on
   hosts: [],
@@ -107,7 +110,7 @@ const setting = (more) => {
     if (DEV) {
       const unknown = !(name in SCENE)
         ? name
-        : group && name !== 'pictures' && Object.keys(value).find((k) => !(k in was) && k !== 'high');
+        : group && !['pictures', 'zones'].includes(name) && Object.keys(value).find((k) => !(k in was) && k !== 'high');
       if (unknown) throw new Error(`setting: nothing is called '${unknown}'. See engine/scene.js`);
     }
     SCENE[name] = group ? Object.assign(was, value) : value;

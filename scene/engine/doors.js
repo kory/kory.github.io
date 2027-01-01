@@ -71,14 +71,25 @@ const answer = (i, silent) => {
   }
   return true;
 };
-// the doors that can be seen just now, where somebody is home and nobody is calling, in any order
-// a gag that plays at a house says which one: occupies(() => door). Nothing, or a list, will do as well. As long as it is on, nobody who is out for a walk goes calling there, and whoever is there already says goodbye (passers.js)
+// the doors that can be seen just now, where somebody is home, nobody is calling and no other gag is on, in any order
+// a gag that plays at a house says which one: occupies(() => door). Nothing, or a list, will do as well. As long as it is on, nobody who is out for a walk goes calling there, and whoever is there already says goodbye (passers.js). And its ground is taken: no other gag begins there (stage.js)
 const OCCUPIED = [],
   occupies = (doors) => {
-    OCCUPIED.push(doors);
+    OCCUPIED.push({ doors, file: FILE });
   },
-  occupied = (i) => DOORS[i].gone || OCCUPIED.some((doors) => [doors()].flat().includes(i));
+  occupied = (i) => DOORS[i].gone || OCCUPIED.some(({ doors }) => takenDoors(doors).includes(i)),
+  takenDoors = (doors) => [doors()].flat().filter((i) => DOORS[i]),
+  // the ground that belongs to a house, as a zone: halfway to the next door on either side
+  plotOf = (i) => {
+    const { x } = DOORS[i],
+      [a, far, b, near] = boxOfZone(SCENE.homes),
+      left = DOORS.filter((d) => d.x < x).map((d) => d.x),
+      right = DOORS.filter((d) => d.x > x).map((d) => d.x);
+    return [left.length ? (x + Math.max(...left)) / 2 : a, far, right.length ? (x + Math.min(...right)) / 2 : b, near];
+  },
+  // is that house free for a gag? Nobody is calling there, and no other gag is on its ground
+  freeHouse = (i) => !visited(i) && !engaged([plotOf(i)]);
 const doorsInView = (room = 8) =>
   shuffled(
-    DOORS.map((_, i) => i).filter((i) => onScreen(DOORS[i].x - lookingAt().M, -room) && !DOORS[i].empty?.() && !visited(i)),
+    DOORS.map((_, i) => i).filter((i) => onScreen(DOORS[i].x - lookingAt().M, -room) && !DOORS[i].empty?.() && freeHouse(i)),
   );

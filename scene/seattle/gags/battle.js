@@ -39,7 +39,7 @@ function bunnyRescue(t, x, y) {                           // the rocket that goe
 }
 onto('offshore', battle, 1); onto('offshore', goesUnder);   // all of it is as far out as the carrier: the water taxi and the ferry pass in front of it
 gag('carrier', { 
-  title: 'TOP GUN: OFF BY ONE', about: 'The aircraft carrier takes on a UFO.', kinds: {battle: ['WE COME IN PEACE', 'The carrier fights a UFO and shoots it down.'], rescue: ['SAVING PRIVATE BUNNY', 'The carrier saved a bunny while a UFO was stealing it.', `A UFO HAS A BUNNY? QUICK, ${TAP} THE CARRIER!`]}, kind: () => playing(BATTLE) ? 'battle' : 'rescue',
+  colour: 'navy', title: 'TOP GUN: OFF BY ONE', about: 'The aircraft carrier takes on a UFO.', kinds: {battle: ['WE COME IN PEACE', 'The carrier fights a UFO and shoots it down.'], rescue: ['SAVING PRIVATE BUNNY', 'The carrier saved a bunny while a UFO was stealing it.', `A UFO HAS A BUNNY? QUICK, ${TAP} THE CARRIER!`]}, kind: () => playing(BATTLE) ? 'battle' : 'rescue',
   dry: true,
   where: ['water', 'sky'],
   hint: `${TAP} THE CARRIER 3 TIMES. THEN LOOK UP.`, clicks: 3, on: () => playing(BATTLE) || clock - BATTLE.rescue < 3, during: 'WE ARE A LITTLE BUSY!',

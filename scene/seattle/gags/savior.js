@@ -44,8 +44,8 @@ const SERMONS = [
   [['christ', 'THOU SHALT HAVE NO OTHER GODS BEFORE ME!'], ['kory', 'I SAID THANK YOU TO A CHATBOT ONCE.'], ['christ', 'REPENT! AND READ YOUR BIBLE!']],
 ];
 gag('cross', {
-  title: 'CHRIST IS KING', about: 'Jesus comes down from the sky in golden light, and everybody who is alive bows. Even the trees.', clue: 'THERE IS A CHURCH BEHIND THE GREEN HOUSE. LOOK AT ITS ROOF.',
-  where: ['growhouse', 'road', 'lawn', 'garden', 'water'], busy: ['PATIENCE IS A VIRTUE.', 'MY HOUR HAS NOT YET COME.', 'I WAITED THREE DAYS. YOU CAN WAIT ONE MINUTE.'],   // whatever goes on in the sky, northern lights and all, doesn't keep him waiting
+  colour: 'gold', title: 'CHRIST IS KING', about: 'Jesus comes down from the sky in golden light, and everybody who is alive bows. Even the trees.', clue: 'THERE IS A CHURCH BEHIND THE GREEN HOUSE. LOOK AT ITS ROOF.',
+  where: ['ground'], busy: ['PATIENCE IS A VIRTUE.', 'MY HOUR HAS NOT YET COME.', 'I WAITED THREE DAYS. YOU CAN WAIT ONE MINUTE.'],   // whatever goes on in the sky, northern lights and all, doesn't keep him waiting
   on: () => playing(SAVIOR), during: 'HALLELUJAH!',
   start() {
     const storm = raining(clock) || WEATHER.rain > .3 || WEATHER.flood > .3; SAVIOR.at = clock; hail(HISSTOP); if (storm) { if (raining(clock)) DRIZZLE.at = clock - DRIZZLE.stay; WEATHER.calms = 2.6; }   // and there was a great calm

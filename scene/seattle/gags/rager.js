@@ -31,8 +31,8 @@ const COPS = {oneWay: true, wait: 16, speed: 66, draw: cops, long: 90, due: fals
 onto('lawn', rager, 1); onto('lawn', teenager, 2);
 function itIsOn() { Object.assign(RAGER, {at: clock, over: 0, sent: false}); comesOut(0, 9.6); play([['teen', 'OK. BUT JUST A FEW FRIENDS.'], ['guest3', 'WOOOOO!', 5], ['teen', 'THE GUEST LIST IS UNBOUNDED.', 7.2], ['door0', 'SOME OF US HAVE STANDUP AT 9!', 10.4], ['kory', 'IS THAT MUSIC, OR A FAN FAILING?', 13.2], ['guest5', 'TURN UP THE TEMPERATURE!', 16]]); hold(18); }
 gag('teen', {
-  title: 'JUST A FEW FRIENDS', about: 'The teenager throws a house party, until the police turn up.', clue: 'AFTER DARK, THAT TEENAGER IS PLANNING SOMETHING.',
-  where: ['lawn', 'road'],
+  colour: 'magenta', title: 'JUST A FEW FRIENDS', about: 'The teenager throws a house party, until the police turn up.', clue: 'AFTER DARK, THAT TEENAGER IS PLANNING SOMETHING.',
+  where: () => ['road', plotOf(partyHouse())],
   hint: 'THAT TEENAGER IS PLANNING SOMETHING.', clicks: 3, before: ['WHAT.', 'MY PARENTS ARE IN SPOKANE ALL WEEKEND.'], busy: 'NOT YET. TOO MANY WITNESSES.', start: itIsOn,
   on: () => playing(RAGER), during: ({n}) => say(RAGER.over ? 'THEY WERE HERE WHEN I GOT HOME.' : 'WHAT? I CANNOT HEAR YOU!', n),
 });

@@ -27,17 +27,18 @@ clicks({
   moon({n, z, cx}) { if (turnNight(false)) say('GOOD MORNING! SORT OF.', n); sparkle(cx, z.y0 + 12, 24, [18, 34], [1, 1.8]); },
 });
 gag('sun', {
-  // short, or nobody could go to bed while there is a show on
-  hint: `THE SUN LOOKS SLEEPY. ${TAP} IT 3 TIMES.`, hinted: {first: 2}, clicks: 3, anytime: true, on: () => NIGHT.on, during: 'GOODNIGHT!', before: ['GOOD EVENING.', 'ONE MORE AND I AM GOING TO BED.'],
+  colour: 'orange', // short, or nobody could go to bed while there is a show on
+  hint: `THE SUN LOOKS SLEEPY. ${TAP} IT 3 TIMES.`, hinted: {first: 2}, clicks: 3, weather: true, on: () => NIGHT.on, during: 'GOODNIGHT!', before: ['GOOD EVENING.', 'ONE MORE AND I AM GOING TO BED.'],
   always({cx, cy}) { sparkle(cx, cy + 2, 30, [22, 40], [1, 1.8], v => -Math.abs(v)); },
   start({n}) { turnNight(true); say('GOODNIGHT!', n); say('OOOH...', 'picnic', 3.5); },
 });
 const echo = ({n, x, y}) => { const at = [x, y]; say('HELLO!', n, 0, 0, 0, at); say('HELLO', n, .8, 26, -7, at); say('HELLO', n, 1.5, -28, -13, at); };
 gag('peaks', {
-  title: 'NORTHERN LIGHTS', about: 'Northern lights over the mountains.', clue: `${TAP} THE MOUNTAINS AFTER DARK.`,
-  hello: 'LIGHTS, PLEASE!', where: ['sky'],
+  colour: [16, 150, 104], title: 'NORTHERN LIGHTS', about: 'Northern lights over the mountains.', clue: `${TAP} THE MOUNTAINS AFTER DARK.`,
+  hello: 'LIGHTS, PLEASE!', weather: true, ends() { AURORA.stay = Math.min(AURORA.stay, clock - AURORA.at + 9); },   // they fade away behind the clouds
+ 
   hint: `PSST. ${TAP} THE MOUNTAINS. TRUST ME.`, hinted: {first: 1, again: true, when: () => NIGHT.level > .9 && AURORA.at < NIGHT.at}, when: () => NIGHT.on && NIGHT.level > .6 && !raining(clock), otherwise: echo, on: () => clock - AURORA.at <= AURORA.stay, during: echo,
-  start() { AURORA.at = clock; play([['picnic', 'THE NORTHERN LIGHTS!', 2.6], ['kory', 'WOW. AND ONLY ONE GPU REQUIRED.', 6]]); },
+  start() { Object.assign(AURORA, {at: clock, stay: 80}); play([['picnic', 'THE NORTHERN LIGHTS!', 2.6], ['kory', 'WOW. AND ONLY ONE GPU REQUIRED.', 6]]); },
 });
 CHEERS.push(...WISHERS);
 gag('star', {

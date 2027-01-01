@@ -22,7 +22,7 @@ const lampless = (lay) => {
 // on the road ahead, and on whoever is there: a long cone of light, the haze in it, and the lamp itself. It swells while the car is still out of the picture, or it would pop up at the edge
 // clear: how far it is to whoever drives in front. The haze ends there, softly, instead of running across them
 const headlamps = (x, y, [u, v] = [0, -8], clear = Infinity) => {
-  const n = NIGHT.lamps * smooth(0, 75, mirror ? mirror - x + 85 : W + 85 - x);
+  const n = NIGHT.lamps * smooth(0, 75, mirror ? mirror - x + 85 : W + 85 - x) * straight();
   if (!n) return;
   const X = x + u, Y = y + v, far = Math.min(130, clear - 1);
   torch(X, Y, 215, HEADLIGHT, 1.25 * n, y + 1);
@@ -75,6 +75,7 @@ let REARS = []; // where the cars in the same row end, those that have been draw
 const driveBy = (name, tall, lay = stamp, tail) => (art, x, y, bump, L) => {
     const top = y - Math.max(tall, art.oy - inked(art)[2]);
     zone(name, x, top, x + art.w - 12, y);
+    if (ONROAD.drawing) Object.assign(ONROAD, { parts: ONROAD.parts + 1, look: { name, top: y - top, art, lay } });
     throwShade(art, x, y - 2, 1, L);
     inBeat(x, () => {
       layCar(lay, art, x, y + bump);
@@ -113,7 +114,20 @@ const streetEnds = () => [Math.min(reach[0], Math.round(home - W / 2)), Math.max
 const staysFor = (c) => c.stays || Math.max(c.wait, (startOf(c) - streetEnds()[0] + (c.long || 120) + 30) / c.speed);
 // who is next: whoever has been sent for, or somebody by chance (freshPick), and never two ordinary cars in a row
 // They come from either side: turned means from left to right, and then everything about them is drawn back to front (facing, draw.js). shown: how much of it is in the picture already
-const ONROAD = { c: null, since: 0, stay: 0, plain: true, turned: false, shown: 0 },
+// file: the gag that it has been clicked into. trip: which drive it is, a number that stays the same until it has gone. look: what was drawn of it last, and parts: how many vehicles it consists of (turnRound)
+const ONROAD = {
+    c: null,
+    since: 0,
+    trip: 0,
+    stay: 0,
+    plain: true,
+    turned: false,
+    shown: 0,
+    look: null,
+    parts: 0,
+    drawing: false,
+    file: '',
+  },
   bodyOf = (c) => c.body ?? (c.art ? c.art.w - 10 : 80);
 // u dots behind the nose of the one that is on the road, measured from its left end
 const fromNose = (u) => ONROAD.turned ? bodyOf(ONROAD.c) - u : u;
@@ -121,7 +135,15 @@ const nextUp = (since) => {
   GUEST.now = GUEST.next.shift() || null;
   if (!GUEST.now) ONROAD.plain = ORDINARY.length && (!DRIVERS.length || !ONROAD.plain && Math.random() < .25);
   const c = GUEST.now || (ONROAD.plain ? everyday(freshPick(ORDINARY)) : freshPick(DRIVERS, (d) => d.often ?? 1));
-  Object.assign(ONROAD, { c, since, stay: staysFor(c), turned: GUEST.now ? c.turned : eitherWay(c) });
+  Object.assign(ONROAD, {
+    c,
+    since,
+    trip: since,
+    look: null,
+    file: '',
+    stay: staysFor(c),
+    turned: GUEST.now ? c.turned : eitherWay(c),
+  });
   c.due = !!GUEST.now;
 };
 // where a car's headlamp is: whatever is painted as a lamp at the very front of the drawing
@@ -159,7 +181,7 @@ const tails = new Map(),
   };
 const BRAKES = pack([255, 58, 44]);
 function tailLights(x, y, [u, v]) { // on whenever they drive, and brighter while somebody has pulled them over
-  const n = NIGHT.lamps;
+  const n = NIGHT.lamps * straight();
   const a = clock - road.stop.at,
     brake = a >= 0 ? during(a, road.stop.stay, .2, .3) : 0,
     on = .55 + .45 * brake,
@@ -170,11 +192,11 @@ function tailLights(x, y, [u, v]) { // on whenever they drive, and brighter whil
   if (brake > .5) put(X, Y, pack([255, 190, 170]));
   halo(X + 1, Y, 9 + 5 * n, 7 + 3 * n, BRAKES, (3 + 5 * n) * on);
 }
-// somebody can be sent for: they come next, and if the road is empty, at once. arrives(x): what happens as soon as they are in the picture. where: which places they take up, until they have gone
+// somebody can be sent for: they come next, and if the road is empty, at once. arrives(x): what happens as soon as they are in the picture. where: which zones they take up, until they have gone
 const GUEST = { next: [], now: null },
   eitherWay = (c) => !c.oneWay && Math.random() < .5,
   summon = (c, arrives = null, where = onRoad(), turned = eitherWay(c)) => {
-    Object.assign(c, { where, arrives, turned });
+    Object.assign(c, { where, arrives, turned, file: actFile() });
     GUEST.next.push(c);
   };
 // the road itself can be taken: a game, a march. It is sent for like a vehicle, only that there is nothing to see of it: it waits until the last car has gone (arrives), and as long as it stays, nobody drives there. close(...): for how long, and then as summon
@@ -255,6 +277,98 @@ const pulledIn = (t) => {
   const { at, stay, aside = 0 } = road.stop, a = t - at;
   return aside ? aside * smooth(.1, BRAKE, a) * (1 - smooth(stay - BRAKE, stay - .1, a)) : 0;
 };
+/* a vehicle turns round in the middle of the street: it brakes, swings its nose towards us and on to the other side, and drives back the way it came
+     turnRound(then)        do that now, and then what. False if it can't, because it is standing there for something else
+     tooFarAlong()          is the one on the road so close to the end of the picture that it couldn't stop in full view any more? Then it has to turn round first. A gag that is clicked does that by itself (gags.js)
+   Any vehicle can do it. What it looks like from the front is made from its side (frontOf) */
+const SWINGS = 1.5, UTURN = { stop: stops(BRAKE * 2 + SWINGS), then: null, done: true, was: false };
+const turnRound = (then = null) => {
+  if (!hail(UTURN.stop)) return false;
+  Object.assign(UTURN, { then, done: false, was: ONROAD.turned });
+  return true;
+};
+const comingRound = (t) => road.stop === UTURN.stop ? (t - UTURN.stop.at - BRAKE) / SWINGS : -9, // how far round it is: 0 to 1
+  // the headlights go down before that, and come up again behind it: a beam that jumps from one side to the other would be a flash
+  straight = () => {
+    const k = comingRound(clock);
+    return 1 - smooth(-.4, -.05, k) * (1 - smooth(1.05, 1.4, k));
+  };
+const tooFarAlong = () => {
+  const { c, parts, turned } = ONROAD, { car } = CROSSING;
+  if (!c?.speed || c.everywhere || c.oneWay || parts !== 1 || !car || clock - car.t > .3) return false;
+  const x = car.a - lookingAt().M, slows = brakingWay(c.speed);
+  return turned ? x + slows > W - bodyOf(c) - 4 : x - slows < 4;
+};
+// from the front, made from its side: as tall, in the colour that most of its nose has in every row. A windscreen goes where its windows are, and below that its lamps, a grille, a bumper and two tyres
+const FRONTS = new Map();
+const frontOf = (art, lay) => {
+  if (FRONTS.has(art)) return FRONTS.get(art);
+  const folks = lay === cast, dark = folks ? K.INK : DARK, [a, , top, bottom] = inked(art), tall = bottom - top + 1;
+  const wide = Math.round(clamp(tall * .74, 20, 30)),
+    half = Math.min(44, (art.w - a) * .5 | 0),
+    rows = [],
+    lamp = headOf(art, folks ? K.GLOW : LAMP)[1] + art.oy - top;
+  const p = new Sprite(wide, tall, wide / 2 | 0, art.oy - top),
+    set = (x, v, c) => {
+      if (x >= 0 && x < wide && v >= 0 && v < tall) p.d[v * wide + x] = c;
+    };
+  for (let v = 0; v < tall; v++) { // what there is in this row: how much of it, and the commonest paint that isn't black
+    const many = new Map();
+    let n = 0, black = 0;
+    for (let u = a; u < a + half; u++) {
+      const c = art.d[(v + top) * art.w + u];
+      if (!c) continue;
+      n++;
+      if (madeOf(c) === dark) black++;
+      else many.set(c, (many.get(c) || 0) + 1);
+    }
+    rows.push({ n, black, c: [...many].sort((p, q) => q[1] - p[1])[0]?.[0] || 0 });
+  }
+  const roof = Math.max(0, rows.findIndex((r) => r.n > half * .3)),
+    glass = rows.map((r, v) => v > roof && v < lamp - 2 && r.black > r.n * .22 ? v : -1).filter((v) => v >= 0);
+  const from = glass[0] ?? roof + 2, to = Math.max(from + 4, glass.at(-1) ?? 0), sill = tall - 6;
+  let c = rows.find((r, v) => v >= roof && r.c)?.c || dye(dark, 3);
+  for (let v = 0; v < sill + 2; v++) {
+    if (rows[v].c) c = rows[v].c;
+    const slim = v < roof ? 7 : v <= to ? Math.round(lerp(3, 1, clamp((v - roof) / (to - roof)))) : v === to + 1 ? 1 : 0;
+    if (v < roof && !rows[v].n) continue;
+    for (let x = slim; x < wide - slim; x++) set(x, v, x === slim || x === wide - 1 - slim ? c - Math.min(2, c - 1 & 7) : c);
+  }
+  for (let v = from; v <= to; v++) {
+    for (let x = 4; x < wide - 4; x++) set(x, v, dye(dark, x - v + from === 7 || x - v + from === 8 ? 4 : 2)); // and something shines in it
+  }
+  const at = clamp(lamp, to + 2, sill - 3);
+  for (let x = 7; x < wide - 7; x++) for (let v = at; v < at + 3; v++) set(x, v, dye(dark, v - at & 1 ? 3 : 1));
+  for (const u of [1, 2, 3, 4]) {
+    for (const x of [u, wide - 1 - u]) for (const v of [at, at + 1]) set(x, v, dye(folks ? K.GLOW : LAMP, 7));
+  }
+  for (let x = 0; x < wide; x++) for (const v of [sill, sill + 1]) set(x, v, dye(dark, v === sill ? 4 : 2));
+  for (let v = sill + 2; v < tall; v++) for (let u = 1; u < 6; u++) for (const x of [u, wide - 1 - u]) set(x, v, dye(dark, 1));
+  FRONTS.set(art, p);
+  return p;
+};
+// a long box that turns on the spot, seen from the side: one of its flanks gets shorter while its front gets wider, and then the other way round
+function swingRound(x, y, k) {
+  const { c, look: { name, top, art, lay } } = ONROAD, a = Math.PI * smooth(0, 1, k);
+  // what there is of it in the drawing, and where its middle is: that is not quite the same place once it is drawn back to front
+  const [left, right] = inked(art),
+    long = right - left + 1,
+    one = x - art.ox + left + long / 2,
+    other = 2 * x + bodyOf(c) - one,
+    mid = lerp(one, other, UTURN.was ? 1 - a / Math.PI : a / Math.PI);
+  const cos = Math.cos(a), sin = Math.sin(a), nose = (UTURN.was ? 1 : -1) * cos, front = frontOf(art, lay);
+  const inks = NIGHT.lamps > .1 ? lay === stamp ? LUT : FLUT : lampless(lay),
+    side = Math.sign(nose) || 1,
+    out = (front.w / 2 - 5) * sin; // they overlap a little: a nose is never quite flat
+  const from = mid - Math.abs(nose) * long / 2 - out, to = mid + Math.abs(nose) * long / 2 + out;
+  zone(name, from, y - top, to, y);
+  shade(mid, y, (to - from) / 2, 2);
+  if (Math.abs(nose) > .03) {
+    spun(readable(art, -side), mid - side * out + nose * (long / 2 - art.ox + left), y, 0, -nose, 1, inks);
+  }
+  if (sin > .06) spun(front, mid + nose * long / 2, y, 0, sin, 1, inks);
+  c.siren?.(mid, y);
+}
 // people and traffic look out for each other. A way across the street is worked out before anybody knows what will come along. So whoever is about to step onto the road waits at the kerb while something is passing (waitsAtKerb, afoot.js), and whatever drives brakes for everybody who is on the road already
 // car: where it was on the last frame, from a to b in the world, which way (d), how fast, in which row, and when. people: where somebody is crossing just now. go: how much of its speed it has, 0 to 1. stands: for how long it has been held up
 const CROSSING = { car: null, people: [], go: 1, stands: 0 }, PATIENT = 10;
@@ -280,12 +394,19 @@ function passing(t, L) {
   if (GUEST.next.length && !GUEST.now && (at > streetEnds()[1] + 60 || hasLeft(on.c, at))) nextUp(now);
   const c = on.c, q = now - on.since;
   // to the nearest 64th of a dot: seconds this fine tremble in their last decimals, and whatever has stopped on the edge between two dots would jump back and forth, words and all
+  const [lo, hi] = streetEnds(), body = bodyOf(c), k = comingRound(t);
+  if (!UTURN.done && k >= .5) { // halfway round: from here on it drives the other way, from the very same spot
+    const was = Math.round((startOf(c) - q * c.speed) * 64) / 64, at_ = on.turned ? lo + hi - body - was : was;
+    UTURN.done = true;
+    on.turned = !on.turned;
+    on.since = now - (startOf(c) - (on.turned ? lo + hi - body - at_ : at_)) / c.speed;
+    on.stay = staysFor(c);
+  }
   const { turned } = on,
-    [lo, hi] = streetEnds(),
-    body = bodyOf(c),
-    driven = Math.round((startOf(c) - q * c.speed) * 64) / 64,
+    driven = Math.round((startOf(c) - (now - on.since) * c.speed) * 64) / 64,
+    lane = k > 0 && k < 1 ? UTURN.was ? 1 - k : k : turned ? 1 : 0,
     x = (turned ? lo + hi - body - driven : driven) - L,
-    y = SCENE.road.y + oy + (turned ? SCENE.road.nearer || 0 : 0) - Math.round(pulledIn(t)),
+    y = SCENE.road.y + oy + Math.round(lane * (SCENE.road.nearer || 0)) - Math.round(pulledIn(t)),
     bump = Math.sin(t * 11) > .8 ? 1 : 0;
   on.shown = turned ? x + body : W - x;
   CROSSING.car = {
@@ -305,14 +426,26 @@ function passing(t, L) {
       arrives(x);
     }
     // groundedAt: whatever is painted or mounted on it stands where it stands, so the light sees one thing, and no edges around the lettering
+    if (k > 0 && k < 1 && on.look) {
+      ages(t, () => groundedAt(y, () => worthSeeing(y, () => swingRound(x, y, k), true)));
+      return;
+    }
     ages(t, () =>
       facing(turned, x, body, () =>
         inBeat(x, () =>
           groundedAt(y, () => {
             REARS = [];
+            Object.assign(on, { parts: 0, drawing: true });
             worthSeeing(y, () => c.draw(x, y, bump, L), true);
+            on.drawing = false;
           })))); // it does its own driving, and whatever is said on the way is said on the road
-  });
+  }, GUEST.now ? c.file : on.file);
+  // it has come round, and has been drawn, so that whatever happens next knows where it is
+  if (UTURN.then && clock >= UTURN.stop.at + UTURN.stop.stay) {
+    const { then } = UTURN;
+    UTURN.then = null;
+    then();
+  }
 }
 // who drives by now and then: how many seconds until the next one may come, the speed, how to draw it, and if need be how long it is (long), how much of that is the vehicle itself (body), how often it comes compared to the others (often), and whether it only ever comes from the right (oneWay)
 const DRIVERS = [],

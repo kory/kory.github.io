@@ -1,4 +1,5 @@
 /* ---------- somebody with blue hair and a coffee walks by every now and then. She has opinions, and a low opinion of yours. Ask often enough, and the whole street is a march. No car gets through ---------- */
+const MARCHES = ['farwalk', 'road', 'nearwalk'];     // they fill the whole street, and both sidewalks
 const ACTIVIST = {h: 27, top: K.PLUM, leg: K.INK, skin: K.SKINA, hair: K.DENIM, long: 1, bag: K.TAN, lead: 1}, HER = Object.assign(stroller({row: 366, speed: 12, every: [50, 140], first: 12 + Math.random() * 50}), {talks: -99});
 const PROTEST = act(0, {d: 1, middle: 0, half: 0, comes: 0, sets: 0, crowd: [], way: null, car: null}), BLOCKADE = stops(8);   // d: which way they march. middle, half: where the crowd stops, and how long it is. comes: when it has got there, sets: when it moves on
 const dyed = o => once(o.dyed ||= {}, o.f, () => { const p = person(o, o.f); for (let i = 0; i < p.d.length; i++) if (p.d[i] && madeOf(p.d[i]) === K.DENIM) p.d[i] = Math.min(8 + K.DENIM * 8, p.d[i] + 1); return p; }), herPose = f => { ACTIVIST.f = f; return dyed(ACTIVIST); };   // as blue as it gets
@@ -26,7 +27,7 @@ function rally(x) {
   const signs = shuffled(SIGNS.map((_, i) => i)); let n = 0, held = 0; Object.assign(p, {at: clock, d, middle, half, from, comes: 1 + Math.abs(middle - from) / JOGS, sets: Infinity, stay: Infinity, car: null, way: null});
   p.crowd = ROWS.flatMap(([y, size], row) => Array.from({length: columns}, (_, i) => { const r = cell(i * 5 + row, 670); if (r < .1) return null; const id = n++; return {o: CROWDED[size][(i * 3 + row * 5) % 8], off: ((i + .5) / columns - .5) * half * 2 + (r - .5) * 8 + (row & 1 ? 5 : 0), y: y + cell(i, 671 + row) * 3 - 1.5, late: cell(i, 690 + row) * .5, id, sign: (i * 2 + row * 3) % 9 < 2 ? signs[held++ % signs.length] : -1, tall: held % 3 * 7}; }).filter(Boolean));
   for (const [name, y, off] of [['marcher0', 356, .5], ['marcher1', 363, .1], ['marcher2', 349, .8]]) p.crowd.filter(c => !c.name && Math.abs(c.y - y) < 4).reduce((a, c) => Math.abs(c.off - off * half * d) < Math.abs(a.off - off * half * d) ? c : a).name = name;   // these three do the talking
-  p.way = wayTo([x, 366], [middle + d * (half + 12), 351]); summon(HEMMEDIN, null, ['road', 'garden', 'lawn'], d < 0); p.quarrel = freshPick(QUARRELS);
+  p.way = wayTo([x, 366], [middle + d * (half + 12), 351]); summon(HEMMEDIN, null, MARCHES, d < 0); p.quarrel = freshPick(QUARRELS);
   play([['picnic', 'ARE THEY MAD AT US?', p.comes - 3.4], ['kory', 'STATISTICALLY, YES.', p.comes - 1.2], ...nextLine(CHANTS, 'chants').map((s, i) => [i & 1 ? 'marcher' + (i >> 1) : 'activist', s, p.comes + .8 + i * 2.1])]); hold(p.comes + 12);
 }
 // how far the crowd is from the spot where it stops: it comes jogging, waits, and walks on
@@ -61,10 +62,10 @@ afoot(t => {
   return all;
 });
 gag('activist', {
-  title: 'MOSTLY PEACEFUL', about: 'A protest march blocks the street, and argues with the driver who is stuck behind it.', kind: () => playing(PROTEST) ? '' : null,
-  where: ['road', 'garden', 'lawn'], clicks: [4, 6], rides: [HEMMEDIN, MARCHROUTE], hint: 'THE ONE WITH THE BLUE HAIR HATES EVERYBODY. ASK HER WHY.', hinted: {passing: true}, on: () => playing(PROTEST) || sentFor(MARCHROUTE), during: ['LOUDER! THEY CAN STILL THINK!', 'ARE YOU FILMING? FILM MY GOOD SIDE.', 'CHECK YOUR PRIVILEGE. AND YOUR MIRRORS.'], always() { HER.talks = clock; }, before: [OPINIONS], busy: OPINIONS,
+  colour: 'sky', title: 'MOSTLY PEACEFUL', about: 'A protest march blocks the street, and argues with the driver who is stuck behind it.', kind: () => playing(PROTEST) ? '' : null,
+  where: MARCHES, clicks: [4, 6], rides: [HEMMEDIN, MARCHROUTE], hint: 'THE ONE WITH THE BLUE HAIR HATES EVERYBODY. ASK HER WHY.', hinted: {passing: true}, on: () => playing(PROTEST) || sentFor(MARCHROUTE), during: ['LOUDER! THEY CAN STILL THINK!', 'ARE YOU FILMING? FILM MY GOOD SIDE.', 'CHECK YOUR PRIVILEGE. AND YOUR MIRRORS.'], always() { HER.talks = clock; }, before: [OPINIONS], busy: OPINIONS,
   start({z, n}) {                                     // not before the last car has gone. She waits for that, and then the next one is theirs
-    const x = middle(z) + lookingAt().N; play([[n, 'THAT IS IT. EVERYBODY INTO THE STREET!'], ...(busyRoad() ? [[n, 'AFTER THIS CAR. SAFETY FIRST.', 2.8]] : [])]); close(MARCHROUTE, .5, () => rally(x), ['road', 'garden', 'lawn']);
+    const x = middle(z) + lookingAt().N; play([[n, 'THAT IS IT. EVERYBODY INTO THE STREET!'], ...(busyRoad() ? [[n, 'AFTER THIS CAR. SAFETY FIRST.', 2.8]] : [])]); close(MARCHROUTE, .5, () => rally(x), MARCHES);
   },
 });
 clicks({

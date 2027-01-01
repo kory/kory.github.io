@@ -70,15 +70,13 @@ const toots = (text, x, y, drift, q) => ({ n, z }) => {
   say(text, n, 0, 0, 0, null, z.x0 > 40 ? -1 : 1);
   spray(x(z), z.y0 + y, 12, drift, [-16, -5], [ink(SIDE, q)], { life: 2, s: 2 });
 };
-// a golden ticket: a gag has just begun. A gilt edge, warm paper, a star on the corner, and every few seconds a soft shine passes over it. Until then only a part of it is gold, from the left. K: how long it has been there, and how much of it is gold
-const GILT = pack([206, 142, 36]),
-  TICKETPAPER = pack([255, 232, 160]),
-  STARGLOW = pack([255, 250, 224]),
+// a golden ticket: a gag has just begun. An edge and paper in the colour of that gag, a star on the corner, and every few seconds a soft shine passes over it. Until then only a part of it is filled in, from the left. K: how long it has been there, and how much of it is filled in
+const STARGLOW = pack([255, 250, 224]),
   STAR = [[0, -2], [0, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [0, 1], [0, 2]],
   TICKET = brush(`
   ivec2 e = min(AT, BIG - 1 - AT); int edge = min(e.x, e.y); if (e.x + e.y < 2 || (float(AT.x) + bay(AT.x, AT.y) * 5. - 2.) / float(BIG.x) > K.y + (K.y >= 1. ? 1. : 0.)) discard; vec2 at = vec2(AT) / vec2(BIG);
   bool rim = edge == 0 || e.x + e.y == 2; float shine_ = K.y < 1. ? 0. : max(0., 1. - abs(float(AT.x) + float(AT.y) * .6 + 24. - mod(K.x * 34., 190.)) / 9.);
-  vec3 c = rim ? mix(vec3(.93, .7, .24), vec3(.74, .47, .1), at.y) : mix(vec3(1., .965, .8), vec3(1., .885, .56), floor(at.y * 4. + bay(AT.x, AT.y)) / 4.); solid(mix(c, vec3(1., 1., .94), shine_ * (rim ? .8 : .55)), 0);`);
+vec3 c = rim ? mix(mix(C, vec3(1.), .18), C * .82, at.y) : mix(mix(C2, vec3(1.), .5), mix(C2, C, .26), floor(at.y * 4. + bay(AT.x, AT.y)) / 4.); solid(mix(c, vec3(1., 1., .94), shine_ * (rim ? .8 : .55)), 0);`);
 let spokenAt = 0;
 // one of them. With a row, that is where they fly, and whatever stands nearer is in front of them. Without, they are in front of everything
 function spark(b, t) {
@@ -133,6 +131,8 @@ function reactions(t) {
     const s = b.beside,
       at = b.spot && [b.spot[3] ? onGlass(b.spot[0]) : b.spot[0] + moved(b, b.spot[1]), ...b.spot.slice(1)] ||
         [s ? s < 0 ? z.x0 + 5 : z.x1 - 5 : middle(z), z.under ? z.y1 + 4 : z.y0 + (s ? 3 : 0)],
+      tint = b.hint || b.waits ? null : markOf(b),
+      mark = b.marked ? tint : null,
       w = Math.max(...b.lines.map((l) => l.length)) * 4 + 5 + (b.hint || b.waits ? 8 : 0),
       tall = b.lines.length * 7 + (b.drains ? 8 : 4),
       pop = a < .12 ? 2 : 0;
@@ -152,7 +152,7 @@ function reactions(t) {
         }
       } // under the menu: beside whoever is talking, instead of above
     }
-    shown.push({ b, x, y, w, tall, at, under, aside, s, from: [x, y] });
+    shown.push({ b, x, y, w, tall, at, under, aside, s, mark, tint, from: [x, y] });
   }
   // if two boxes touch, the older one moves up out of the way, and stays up for as long as the other is there, even if its speaker walks off and comes back
   const free = shown.filter((o) => !o.b.dx && !o.b.spot && !o.s && !o.aside).sort((p, q) => q.b.t0 - p.b.t0),
@@ -178,26 +178,49 @@ function reactions(t) {
     o.x = o.from[0] + o.b.moved[0];
     o.y = Math.round(o.from[1] + o.b.moved[1]);
   }
-  for (const { b, x, y, w, tall, at, under, aside, s } of shown) {
+  for (const { b, x, y, w, tall, at, under, aside, s, mark, tint } of shown) {
     b.box = [x, y, x + w, y + tall];
-    const z = zoneOf(b.name), faint = b.dx ? 9 : 16, paper = b.hint ? HINTPAPER : b.waits ? WAITPAPER : plain;
-    const gold = b.golden ? still.matches ? b.golden[1] : lerp(...b.golden, smooth(.1, .8, t - b.t0)) : 0;
+    const z = zoneOf(b.name),
+      told = mark || b.hint || b.waits || b.golden,
+      faint = b.dx ? 9 : 16,
+      solid_ = told ? faint : Math.min(faint, 14),
+      paper = b.hint ? HINTPAPER : b.waits ? WAITPAPER : mark ? mark.paper : plain;
+    const gold = b.golden && tint ? still.matches ? b.golden[1] : lerp(...b.golden, smooth(.1, .8, t - b.t0)) : 0;
     if (gold < 1) {
-      fill(x + 1, x + w - 1, y, y + 1, paper, faint);
-      fill(x, x + w, y + 1, y + tall - 1, paper, faint);
-      fill(x + 1, x + w - 1, y + tall - 1, y + tall, paper, faint);
+      if (mark) { // a frame in its colour
+        fill(x, x + w, y - 1, y + tall + 1, mark.ink, faint);
+        fill(x - 1, x + w + 1, y, y + tall, mark.ink, faint);
+      }
+      fill(x + 1, x + w - 1, y, y + 1, paper, solid_);
+      fill(x, x + w, y + 1, y + tall - 1, paper, solid_);
+      fill(x + 1, x + w - 1, y + tall - 1, y + tall, paper, solid_);
     }
-    if (gold > 0) TICKET(x - 1, y - 1, w + 2, tall + 2, { k: [t - b.t0, gold, 0, 0] });
+    if (gold > 0) TICKET(x - 1, y - 1, w + 2, tall + 2, { c: tint.ink, c2: tint.paper, k: [t - b.t0, gold, 0, 0] });
     const at_ = clamp(at[0], x + 3, x + w - 5), left = x > z.x0;
     for (let j = 0; j < 3 && (aside || !b.dx); j++) { // the little tail, narrower and narrower: [x0, x1, y0, y1]
       const part = aside
         ? [left ? x - 3 + j : x + w + 2 - j, (left ? x - 3 + j : x + w + 2 - j) + 1, y + 6 - j, y + 7 + j]
         : [at_ + (s < 0 ? j : 0), at_ + (s < 0 ? 3 : 3 - j), under ? y - 1 - j : y + tall + j, under ? y - j : y + tall + j + 1];
-      const gilt = part[0] < x + w * gold;
+      const gilt = gold > 0 && part[0] < x + w * gold;
       if (gilt) {
-        fill(part[0] - (aside ? 0 : 1), part[1] + (aside ? 0 : 1), part[2] - (aside ? 1 : 0), part[3] + (aside ? 1 : 0), GILT);
+        fill(
+          part[0] - (aside ? 0 : 1),
+          part[1] + (aside ? 0 : 1),
+          part[2] - (aside ? 1 : 0),
+          part[3] + (aside ? 1 : 0),
+          tint.ink,
+        );
       }
-      fill(...part, gilt ? TICKETPAPER : paper);
+      if (!gilt && mark) {
+        fill(
+          part[0] - (aside ? 0 : 1),
+          part[1] + (aside ? 0 : 1),
+          part[2] - (aside ? 1 : 0),
+          part[3] + (aside ? 1 : 0),
+          mark.ink,
+        );
+      }
+      fill(...part, gilt ? tint.paper : paper, solid_);
     }
     b.lines.forEach((line, n) =>
       words(line, x + (b.hint || b.waits ? 11 : 3), y + 3 + n * 7, b.waits && n >= b.plain ? WAITINK : dark, faint)

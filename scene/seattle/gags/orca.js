@@ -25,7 +25,7 @@ const breach = ({z, cx}, pod) => {                   // towards the far end of t
   for (const [wait, u] of [[.15, 0], [1.8, d * FAR_]]) burst(x - lookingAt().L + u, z.y1 - 4, 22, () => ({t0: clock + wait, vx: rnd(-20, 20), vy: rnd(-34, -12), g: 70, life: 1, c: ink(WHITE, 7), s: 2}));
 };
 gag('orca', {
-  title: 'THE WHOLE POD', about: 'A whole pod of orcas jumps out of the water.', kind: () => ORCA.pod ? '' : null,
+  colour: 'navy', title: 'THE WHOLE POD', about: 'A whole pod of orcas jumps out of the water.', kind: () => ORCA.pod ? '' : null,
   hint: 'THAT ORCA HAS FRIENDS. 3 TIMES!', hinted: {passing: true}, clicks: 3, where: ['water'], on: () => clock - ORCA.at <= 2,
   before: [e => { breach(e, false); takeTurns(e.n, ['SPLOOOOSH!', 'WAIT TILL YOU MEET MY POD.'], .5); }], start(e) { breach(e, true); say('THE WHOLE POD IS UP!', e.n, .4); },
 });

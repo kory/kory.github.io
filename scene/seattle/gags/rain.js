@@ -38,7 +38,7 @@ onto('road', (t, L) => {
 // as long as it rains the whole sky is one big cloud. Two clicks on that, and it pours, every time
 const sayUpThere = (text, {n, x, y}) => say(text, n, 0, 0, 0, [x, y]);
 gag('greysky', {
-  where: ['sky'], anytime: true, clicks: 2, hint: `NOT ENOUGH RAIN? ${TAP} THE SKY TWICE.`, hinted: {when: () => raining(clock) === 1}, before: [e => sayUpThere('MORE? REALLY?', e)],
+  colour: 'slate', weather: true, clicks: 2, hint: `NOT ENOUGH RAIN? ${TAP} THE SKY TWICE.`, hinted: {when: () => raining(clock) === 1}, before: [e => sayUpThere('MORE? REALLY?', e)],
   on: () => DRIZZLE.pours && raining(clock), during: e => sayUpThere(nextLine(ARK), e),
   start(e) { Object.assign(DRIZZLE, {pours: true, told: false, at: clock, stay: 80}); sayUpThere('FINE. YOU ASKED FOR IT.', e); },
 });
@@ -56,7 +56,7 @@ sighting('sailor', {minor: true, title: 'RUBBER DUCK DEBUGGING', about: 'A rubbe
 sighting('soaked', {minor: true, title: 'FULL BATCH', about: 'A car drives through the flood and soaks somebody on the sidewalk.', clue: 'DO NOT WALK BESIDE A FLOODED STREET.', on: () => DRIZZLE.wet - clock > 10.5});
 sighting('forecast', {minor: true, title: 'I PREDICTED THIS', about: 'Everybody has something to say when it starts to rain.', clue: 'MAKE IT RAIN, AND LISTEN.', kinds: {everyone: ['SAME.', 'Somebody predicted the rain. So did everybody else.'], line: ['RETURN RAIN', "Kory's weather model always says rain. It is usually right."], called: ['LOOK AT MY ACCURACY', 'Somebody predicts rain every single day.'], app: ['TRAINED IN CALIFORNIA', 'The weather app promised sun.']}, on: () => clock - DRIZZLE.joked > 1.5 && clock - DRIZZLE.joked < 4, kind: () => ['everyone', 'line', 'called', 'app'][DRIZZLE.joke]});
 gag('cloud', {
-  where: ['sky'], waits: () => GAGS.find(g => (g.dry || g.name === 'cross') && g.on?.()), busy: ['IN A MINUTE. THERE IS A SHOW ON.', 'I DO NOT RAIN ON PARADES.'], on: () => !!raining(clock), hint: `SEATTLE TIP: ${TAP} A CLOUD.`,
+  colour: 'sky', weather: true, waits: () => GAGS.find(g => (g.dry || g.name === 'cross') && g.on?.()), busy: ['IN A MINUTE. THERE IS A SHOW ON.', 'I DO NOT RAIN ON PARADES.'], on: () => !!raining(clock), hint: `SEATTLE TIP: ${TAP} A CLOUD.`,
   start({n}) {
     Object.assign(DRIZZLE, {at: clock, began: clock, pours: Math.random() < RARELY, told: false}); DRIZZLE.stay = DRIZZLE.pours ? 80 : 50; say(DRIZZLE.pours ? 'OH, THIS ONE IS A BIG ONE.' : 'DRIP. DROP.', n);
     if (!showtime()) { const joke = freshPick(FORECASTS); Object.assign(DRIZZLE, {joke: FORECASTS.indexOf(joke), joked: clock}); byThemselves(joke()); }

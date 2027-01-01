@@ -110,7 +110,7 @@ function plotTrip(t) { if (WHEEL.at !== null) return;                           
   const a = t - (TRIP.at ??= FLIGHT.first); if (a > WHOLETRIP) { Object.assign(TRIP, {at: TRIP.at + WHOLETRIP, out: false, chosen: null}); return; } if (!FLIGHT.water) return; if (!TRIP.out && a > COMES) Object.assign(TRIP, {out: true, chosen: null});
   const now = lane(t), asked = TRIP.wish, {rain} = HOMETIME; if (!now) { if (rain && a > COMES && a < COMES + FLIGHT.behind) TRIP.at -= COMES + FLIGHT.behind - a; return; }   // nobody sees it turn round behind us, so in the rain it is done with that at once
   if ((rain || asked) && !TRIP.out && now.n >= TOONEAR && now.q < PASSESBY && clock - ROLL.begun > ROLL.takes) { turnsBack(t, now); return; }
-  TRIP.chosen ??= Math.random() < 1 / 6; if ((asked || rain || TRIP.chosen) && goodMoment(now) && landFrom(now) && asked) { CLICK.plane.gag.counts = {}; opening(() => say(SWIMS, 'plane')); }   // if a ship is in the way, it tries again until it is too late
+  TRIP.chosen ??= Math.random() < 1 / 6; if ((asked || rain || TRIP.chosen) && goodMoment(now) && landFrom(now) && asked) { CLICK.plane.gag.counts = {}; opening(() => say(SWIMS, 'plane'), 'plane'); }   // if a ship is in the way, it tries again until it is too late
 }
 const SWIMS = 'GOING DOWN FOR A SWIM!', goDown = () => { const now = lane(laneTime(clock)); if (goodMoment(now) && landFrom(now)) return true; TRIP.wish = true; return false; };
 function foamBehind(X, Y, {n, d, speed, u}) {        // white water behind it, more of it the faster it goes, and a little all round while it sits there
@@ -141,7 +141,7 @@ function drawPlane(t, L) {
 }
 const WHENDOWN = ({n}) => say(TRIP.wish ? clock - ROLL.begun < ROLL.takes ? 'OK. RIGHT AFTER THIS STUNT.' : lane(laneTime(clock))?.away ? 'OK. JUST A LITTLE FURTHER OUT.' : 'OK. LANDING AFTER THE NEXT TURN.' : stunt(clock), n);
 gag('plane', {
-  title: 'FLOATING POINT LANDING', about: 'The seaplane lands on the water, floats there for a while, and takes off again.',
+  colour: 'sky', title: 'FLOATING POINT LANDING', about: 'The seaplane lands on the water, floats there for a while, and takes off again.',
   where: ['sky'], anytime: true, clicks: 3, hint: `${TAP} THE PLANE 3 TIMES. IT CAN SWIM.`, hinted: {passing: true}, on: () => SWIM.on, during: ({n}) => say(nextLine(swimming(clock).afloat ? HOMETIME.rain ? GROUNDED : ONWATER : swimming(clock).up ? LEAVING : LANDING, n), n),
   before: [WHENDOWN], cannot: WHENDOWN, start({n}) { if (FLIGHT.water && !goDown()) return false; say(FLIGHT.water ? SWIMS : stunt(clock), n); },   // too late for this time: a promise, and the golden box when it is kept
 });

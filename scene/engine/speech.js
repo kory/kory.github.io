@@ -110,7 +110,7 @@ const signs = (t) => {
     ];
   });
 };
-// how much of the box of the next thing that is said is gold (gags.js): [from, to], from 0 to 1. It pours in from the left. Every click on the way to a gag adds its share, and when the gag begins, it is full.
+// how much of the box of the next thing that is said is a golden ticket (gags.js), which has the colour of that gag (markOf): [from, to], from 0 to 1. It pours in from the left. Every click on the way to a gag adds its share, and when the gag begins, it is full.
 // Only the first thing that is said gets it, and nothing after that. What starts by itself is never golden
 let golden = null;
 const gilded = (from, to, run) => {
@@ -119,7 +119,12 @@ const gilded = (from, to, run) => {
   golden = null;
   return done;
 };
-const opening = (run) => gilded(1, 1, run);
+// for a gag that begins by itself, or later than it was clicked. name: what was clicked for it
+const opening = (run, name = '') => {
+  const g = CLICK[name]?.gag;
+  if (g) BEGUN.set(g.file, g);
+  return playsPart(g?.file, name, () => gilded(1, 1, run));
+};
 // spot: [x, y, under: the words go below it, glass: it is a spot on the screen, not in the world]
 const say = (text, name, wait = 0, dx = 0, dy = 0, spot = null, beside = 0) => { // beside: -1 puts the words to the left of it, 1 to the right
   sayings = sayings.filter((b) => b.name !== name || wait || b.t0 > clock);
@@ -135,6 +140,55 @@ const say = (text, name, wait = 0, dx = 0, dy = 0, spot = null, beside = 0) => {
     seen: spot && !spot[3] && anchor(spot[1]),
     golden: text ? golden : null,
     beside,
+    file: actFile(),
+    marked: !!(STAGE.acts && STAGE.file) || isRunning(actFile(), name) || !!text && golden?.[1] >= 1, // it is part of a gag, and not just small talk (markOf)
   });
   if (text) golden = null;
+};
+/* whose words are these? Everything that belongs to one gag has the same colour: a frame, and paper with a little of it. Two gags that go on at the same time never look alike. It begins while you are still clicking: the box fills up in the colour of the gag to come (golden). Small talk has none, and is fainter
+   Nobody has to say anything for it: it is what a gag says as it starts, every line of a scene (play), and whatever is said from the same file, or by somebody in its cast, while it is on
+   colour: 'red'    a gag may say which one suits it, by name (TINTS) or as [red, green, blue], 0 to 255. Without that, or if another gag looks like that just now, it gets any of the others */
+const TINTS = {
+  red: [206, 48, 56],
+  orange: [214, 104, 20],
+  gold: [184, 134, 16],
+  lime: [104, 156, 12],
+  green: [26, 130, 66],
+  teal: [14, 138, 138],
+  sky: [32, 138, 200],
+  blue: [44, 84, 196],
+  navy: [34, 50, 104],
+  violet: [126, 78, 204],
+  magenta: [190, 44, 160],
+  pink: [222, 88, 138],
+  brown: [134, 86, 48],
+  slate: [92, 98, 120],
+};
+const WEARS = new Map(), // whose colour is which: {rgb, ink, paper, seen: when it was last needed}
+  BEGUN = new Map(), // which gag of a file has been clicked last
+  FORGETS = 5,
+  ALIKE = 75;
+const tintFor = (wanted, others) => {
+  const free = (rgb) => others.every((o) => Math.hypot(...rgb.map((v, i) => v - o.rgb[i])) > ALIKE);
+  let rgb = typeof wanted === 'string' ? TINTS[wanted] : wanted;
+  if (DEV && wanted && !rgb) throw new Error(`There is no colour '${wanted}'. See TINTS in engine/speech.js`);
+  if (!rgb || !free(rgb)) {
+    const all = Object.values(TINTS), left = all.filter(free);
+    rgb = (left.length ? left : all)[Math.random() * (left.length || all.length) | 0];
+  }
+  return { rgb, ink: pack(rgb), paper: pack(rgb.map((v) => Math.round(lerp(255, v, .15)))) };
+};
+const markOf = (b) => {
+  if (!b.marked && !b.golden) return null;
+  // somebody from another file who is in its cast belongs to it as well
+  b.gag ??= GAGS.find((g) => g.cast?.includes(b.name) && g.on()) ?? BEGUN.get(b.file) ??
+    GAGS.find((g) => g.file === b.file && g.start && g.on?.()) ?? b.file;
+  let mine = WEARS.get(b.gag);
+  const needed = (o) => o.seen <= clock && clock - o.seen <= FORGETS;
+  if (!mine || !needed(mine)) {
+    const others = [...WEARS].filter(([gag, o]) => gag !== b.gag && needed(o)).map(([, o]) => o);
+    WEARS.set(b.gag, mine = tintFor(b.gag.colour, others));
+  }
+  mine.seen = clock;
+  return mine;
 };
