@@ -7,14 +7,14 @@ function fishmonger(t, L) {
   if (gone > 700) return;
   if (HOMETIME.on && FISH.shut !== HOMETIME.at) { FISH.shut = HOMETIME.at; if (t - HOMETIME.at < 1) say(HOMETIME.rain ? 'THE FISH LOVE THIS. I DO NOT.' : 'SOLD OUT! GOODNIGHT!', 'monger', .8); } if (!onScreen(X, 24)) return;
   const away = cooking(timeOf(COOK, t)) > 0; if (gone && !away) { const f = t * 7 & 3; place(once(MONGER.poses, 'walk' + f, () => resident(MONGER, f, true)), X + 13, Y, 1, L); } else if (!away) place(once(MONGER.poses, a < 1.4 ? 1 : 0, () => resident(MONGER, 0, a >= 1.4)), X + 9, Y - 2, 1, L);
-  const bump = gone && t * 9 & 1 ? 1 : 0; place(ICE, X, Y, 1, L, (gone ? 1 : 0) + bump); if (gone) for (const u of [-6, 5]) fill(X + u, X + u + 2, Y - 1, Y + 1, folk(K.INK, 2)); if (!away) zoneAt('monger', X + 3, Y, 13, 23, 0);   // the ice chest has wheels, luckily
+  const bump = gone && t * 9 & 1 ? 1 : 0; place(ICE, X, Y, 1, L, (gone ? 1 : 0) + bump); if (gone) for (const u of [-6, 5]) fill(X + u, X + u + 2, Y - 1, Y + 1, ink(K.INK, 2)); if (!away) zoneAt('monger', X + 3, Y, 13, 23, 0);   // the ice chest has wheels, luckily
 }
 function flyingFish(t, L) {                          // over the traffic
   const X = 203 - L, Y = 293 + oy, a = t - FISH.at; if (a > .3 && a < 1.7 && FISH.to) { const k = (a - .3) / 1.4, [x1, y1] = FISH.to; salmon(lerp(X + 12, x1 - L, k), lerp(Y - 20, y1 + oy, k) - arch(k) * 34, a * 9); }
 }
 onto('farPavement', fishmonger, -2); onto('road', flyingFish, 1);
-hintAt('monger', 1, 'I HEAR THE FISH ARE FLYING TODAY.');
 gag('monger', {
+  hint: 'I HEAR THE FISH ARE FLYING TODAY.',
   minor: true, title: 'CATCH OF THE DAY', about: 'The fishmonger throws a salmon, and a gull gets it first.', on: () => clock - FISH.at < 2,
   start({n}) { if (cooking(timeOf(COOK)) > 0) { takeTurns(n, ['DO YOU MIND? I AM SEARING.', 'MEDIUM RARE IS 83 DEGREES. JUNCTION TEMPERATURE.', 'BEST GRILL I EVER HAD. IT ALSO WRITES EMAILS.'], 0, 'chef'); return; } if (packing(clock)) { say(HOMETIME.on ? HOMETIME.rain ? 'CLOSED! BACK WHEN IT DRIES UP. SO, JULY.' : 'CLOSED! EVEN THE FISH ARE ASLEEP.' : 'FRESH FISH IN A MINUTE!', n); return; } if (clock - FISH.at < 3) return; const i = Math.random() * 2 | 0; FISH.at = clock; FISH.to = GULLS[i].now; takeTurns(n, ['ONE KING SALMON, FLYING AWAY!', 'FRESH DATA, STRAIGHT FROM THE SOUND!', 'CATCH OF THE EPOCH!']); say('MINE!', 'gull' + i, 1.7); },
 });

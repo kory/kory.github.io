@@ -1,6 +1,6 @@
 const SIREN = pack([255, 80, 70]);
 /* ---------- a Seattle ladder truck, the long kind that bends in the middle, with a second driver steering the back wheels. Click it and it stops, up goes the ladder, and the firefighter at the top turns on the hose ---------- */
-const rescue = driveBy('firetruck', 42, cast, [191, -13]);
+const rescue = driveBy('firetruck', 42, [191, -13]);
 const ALARM = stops(12.6 + 2.2), SHOW = 7, engineArt = sheet(208, 58, 8, 50, (p, f) => {   // f: which of the lights is lit
   const shutter = (a, b, top = -24, foot = -9) => { p.box(a, top, b, foot, K.GREY, 5.4); for (let y = top + 1; y < foot; y += 2) p.box(a, y, b, y + 1, K.GREY, 3.4); p.box((a + b >> 1) - 1, foot - 2, (a + b >> 1) + 2, foot - 1, K.INK, 2); };
   const crew = (x, y) => { p.ell(x, y, 2.2, 2.4, K.SKINA, 5.4); p.box(x - 3, y - 4, x + 3, y - 2, K.GOLD, 6); p.box(x - 2, y - 5, x + 2, y - 4, K.GOLD, 7); eyes(p, [x - 1, x + .4], y); };
@@ -19,13 +19,13 @@ const LADDERSIGN = drawing(65, 8, 0, 0, p => { p.box(0, 0, 65, 7, K.RED, 4); p.b
 function ladderTruck(x, y, bump, L) {
   if (onCall('fire')) answers(x, ALARM, L); const f = clock * 5 & 1, Y = y + bump, real = onCall('fire') && !CALLOUT.coming; rescue(engineArt(f), x, y, bump, L);
   for (const [u, v] of [[f ? 8 : 16, -35], [f ? 182 : 176, -40]]) { sheen(x + u, Y + v, 9, 7, SIREN, 9); } for (const u of [12, 179]) beacon(x + u, y - 38, 110, [[1, .2, .16]], .88, y + 1);
-  const a = stoodFor(ALARM), up = during(a, standsFor(ALARM), 1.7, 1.5), lean = -up * 1.12, long = 112 + up * 34, rail = folk(K.SNOW, 6), rung = folk(K.GREY, 5), px = x + 54, py = Y - 29, cos = Math.cos(lean), sin = Math.sin(lean), at = (u, w) => [px + cos * u + sin * w, py + sin * u - cos * w];   // the ladder lies back over the trailer, and swings up from the turntable. u along it, w across
+  const a = stoodFor(ALARM), up = during(a, standsFor(ALARM), 1.7, 1.5), lean = -up * 1.12, long = 112 + up * 34, rail = ink(K.SNOW, 6), rung = ink(K.GREY, 5), px = x + 54, py = Y - 29, cos = Math.cos(lean), sin = Math.sin(lean), at = (u, w) => [px + cos * u + sin * w, py + sin * u - cos * w];   // the ladder lies back over the trailer, and swings up from the turntable. u along it, w across
   for (const w of [0, 5]) streak(...at(0, w), ...at(long, w), rail); for (let u = 0; u <= long; u += 6) streak(...at(u + (up > .5 ? 0 : 1), 1), ...at(u + (up > .5 ? 0 : 4), 4), rung); spun(LADDERSIGN, ...at(26, 6), lean);   // the sign on its side, which goes up with it
   if (up < .03) return;
   const [X, V] = at(long, 2), wet = a - 2.2, wave = clock * 6 & 1, block = (u0, u1, v0, v1, c) => fill(X + u0, X + u1 + 1, V + v0, V + v1 + 1, c); zoneAt('firefighter', X, V, 9, 9, 8);
-  block(-2, 2, 0, 5, folk(K.GOLD, 4)); block(-2, 2, 2, 2, folk(K.SNOW, 7)); block(-1, 1, -4, -1, folk(K.SKINA, 6)); for (const u of [-1, 1]) put(X + u, V - 3, folk(K.INK, 1)); block(-3, 3, -5, -5, folk(K.GOLD, 5)); block(-2, 2, -7, -6, folk(K.GOLD, 7));
-  if (wet < 0 || wet > SHOW) { dots(X, V, [[3, 1], [4, 0 - wave], [5 - wave, -2 - wave]], folk(K.GOLD, 5)); put(X + 5 - wave, V - 3 - wave, folk(K.SKINA, 6)); }   // hello up there
-  dots(X, V, [[-3, 1], [-4, 1], [-5, 0], [-4, 0]], folk(K.GOLD, 5)); dots(X, V, [[-6, 0], [-7, 0], [-8, -1], [-9, -1], [-10, -1], [-8, 0], [-9, 0]], folk(K.INK, 3)); dots(X, V, [[-11, -1], [-11, -2], [-11, 0]], folk(K.RED, 6)); streak(X + 1, V + 5, X - 9, V + 24, folk(K.CREAM, 5));   // the nozzle in both hands, and the hose trailing down the ladder
+  block(-2, 2, 0, 5, ink(K.GOLD, 4)); block(-2, 2, 2, 2, ink(K.SNOW, 7)); block(-1, 1, -4, -1, ink(K.SKINA, 6)); for (const u of [-1, 1]) put(X + u, V - 3, ink(K.INK, 1)); block(-3, 3, -5, -5, ink(K.GOLD, 5)); block(-2, 2, -7, -6, ink(K.GOLD, 7));
+  if (wet < 0 || wet > SHOW) { dots(X, V, [[3, 1], [4, 0 - wave], [5 - wave, -2 - wave]], ink(K.GOLD, 5)); put(X + 5 - wave, V - 3 - wave, ink(K.SKINA, 6)); }   // hello up there
+  dots(X, V, [[-3, 1], [-4, 1], [-5, 0], [-4, 0]], ink(K.GOLD, 5)); dots(X, V, [[-6, 0], [-7, 0], [-8, -1], [-9, -1], [-10, -1], [-8, 0], [-9, 0]], ink(K.INK, 3)); dots(X, V, [[-11, -1], [-11, -2], [-11, 0]], ink(K.RED, 6)); streak(X + 1, V + 5, X - 9, V + 24, ink(K.CREAM, 5));   // the nozzle in both hands, and the hose trailing down the ladder
   if (wet > SHOW + 1.2) return;
   if (real) { const [u, v] = middleOf(CALLOUT.pane); hose(X - 12, V - 1, X - 12 - across(u - L), v + oy - V + 1, 12, wet, .55); } else hose(X - 12, V - 1, 128 + Math.sin(clock * .8) * 16, y - 6 - V, 34, wet);
 }
@@ -41,7 +41,7 @@ function hose(x, y, far, fall, high, wet, much = 1) {                     // one
   if (front < 1) return; const [u, v] = path(1), full = Math.min(1, front - 1, Math.max(0, 1.12 - back) * 3); if (full <= 0) return;
   stream(clock, 150, 1.7, (q, i) => { const a = -.35 - cell(i, 93) * 2.45, r = (8 + cell(i, 94) * 26) * much; if (cell(i, 95) < full * much) put(u + Math.cos(a) * r * q * 1.3, v + Math.sin(a) * r * q + 20 * q * q, ink(i % 3 ? WHITE : SLATE, 7), 15 - q * 9 | 0); }, 92);
   puff(u, v - 6, 34 * much, 18, ink(WHITE, 6), 4 * full);
-  RAINBOW(u - 44, v - 40, 89, 45, {row: FLUT, l: full * 6 * (1 - NIGHT.level) * clearSky()});   // it takes the sun
+  RAINBOW(u - 44, v - 40, 89, 45, {row: LUT, l: full * 6 * (1 - NIGHT.level) * clearSky()});   // it takes the sun
 }
 const LADDERTRUCK = {wait: 13, speed: 84, body: 193, draw: ladderTruck, long: 210};
 drives(LADDERTRUCK);

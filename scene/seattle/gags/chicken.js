@@ -25,12 +25,12 @@ function chicken(t, L) {
   const hop = cross ? arch(a / .8) * 5 : walking ? t * 9 & 1 : 0, f = cross || playing(HEN, t) ? 2 + (t * 14 & 1) : !walking && t % 1.9 < .9 && t * 5 & 1 ? 1 : 0, p = littleHen(f); named('chicken', () => place(p, X, HEN.y + oy, d, L, hop));
 }
 function revenge(t, L) {                             // out of nowhere, from both sides, straight at whoever is nearest
-  if (!playing(HEN, t)) return; const prey = zoneOf('kory') || zoneOf('picnic'), tx = prey && onScreen(middle(prey), -8) ? middle(prey) : W / 2, ty = prey ? prey.y0 + 8 : H * .7, inks = FLUT;
+  if (!playing(HEN, t)) return; const prey = zoneOf('kory') || zoneOf('picnic'), tx = prey && onScreen(middle(prey), -8) ? middle(prey) : W / 2, ty = prey ? prey.y0 + 8 : H * .7, inks = LUT;
   for (let i = 0; i < FLOCK; i++) {
     const a = t - HEN.at - .9 - cell(i, 221) * (HEN.stay - 4), d = i & 1 ? 1 : -1, k = a / (1.5 + cell(i, 222)); if (k < 0 || k > 1) continue; const x0 = d > 0 ? -16 : W + 16, x1 = d > 0 ? W + 16 : -16, mid = clamp((tx - x0) / (x1 - x0), .15, .85);
     const y0 = ty - 90 + cell(i, 223) * 130, y1 = ty - 100 + cell(i, 224) * 120, aim = ty + (cell(i, 225) - .5) * 34, y = k < mid ? lerp(y0, aim, smooth(0, 1, k / mid)) : lerp(aim, y1, smooth(0, 1, (k - mid) / (1 - mid)));
-    blit(henArt(2 + (t * 15 + i & 1)), Math.round(lerp(x0, x1, k)), Math.round(y + Math.sin(t * 9 + i) * 3), inks, d);
-    if (cell(i, 226) > .5) { const q = a * .7 % 1; put(lerp(x0, x1, k) - d * 10 - Math.sin(q * 9) * 3, y + q * 22, folk(K.SNOW, 6), 15 - q * 12 | 0); }   // feathers
+    blit(henArt(2 + (t * 15 + i & 1)), Math.round(lerp(x0, x1, k)), Math.round(y + Math.sin(t * 9 + i) * 3), d, inks);
+    if (cell(i, 226) > .5) { const q = a * .7 % 1; put(lerp(x0, x1, k) - d * 10 - Math.sin(q * 9) * 3, y + q * 22, ink(K.SNOW, 6), 15 - q * 12 | 0); }   // feathers
   }
 }
 onto('farPavement', chicken, 1); onto('air', revenge);
@@ -38,7 +38,7 @@ gag('chicken', {
   colour: 'gold', title: 'THE LEGEND OF THE HEN', about: 'You bothered the chicken once too often, and she came back with the whole flock.',
   dry: true,
   where: () => [around(HEN.x, HEN.y + NARROW, 40), 'garden'],
-  hint: 'DO NOT ANNOY THAT CHICKEN.', clicks: 5, on: () => playing(HEN), during: 'TOO LATE.', before: ['BAWK.', 'I AM NOT A STOCHASTIC PARROT.', 'STOP THAT. I HAVE FRIENDS.', 'LAST WARNING.'],
-  always({z, cx}) { if (!playing(HEN)) spray(cx, z.y0 + 5, 9, [-14, 14], [-22, -6], [folk(K.SNOW, 6)], {g: 22}); },
+  hint: 'DO NOT ANNOY THAT CHICKEN.', clicks: 5, on: HEN, during: 'TOO LATE.', before: ['BAWK.', 'I AM NOT A STOCHASTIC PARROT.', 'STOP THAT. I HAVE FRIENDS.', 'LAST WARNING.'],
+  always({z, cx}) { if (!playing(HEN)) spray(cx, z.y0 + 5, 9, [-14, 14], [-22, -6], [ink(K.SNOW, 6)], {g: 22}); },
   start({n}) { HEN.at = clock; play([[n, 'BAWK BAWK BA-GAWWWWK!!!'], ['kory', 'NOT AGAIN!', 2.2], ['kory', 'THIS IS WHY WE HAVE RATE LIMITS!', 5], [n, 'AND THAT IS THE LEGEND.', HEN.stay + .4]]); },
 });

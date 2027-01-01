@@ -14,6 +14,8 @@ const TALLNESS = [21, 25, 30, 35], sizedAt = (o, y) => { const at = stageOf(y); 
 const HEDGEROWS = [[X0, 376, 443, 389], [489, 373, X0 + WORLD, 392]];
 const moonX = () => Math.round(home + W * .055), arrow = document.querySelector('.more svg'); let nudged = '';
 
+// what lamps run on around here, and how much of it is out. null: that never fails
+const POWER = sources({GRID: t => Math.max(overloaded(t), powerless(t)), BATTERY: null, FLAME: null, ENGINE: null});
 setting({
   left: X0, wide: WORLD, tall: TALL, horizon: HORIZON, water: SEA, drift: [SOW, SOWN],
   zoom(w, h, narrow, sharp) {
@@ -29,6 +31,7 @@ setting({
   paint(t, view) { paintFar(t, view); paintNear(t, view); },
   eachFrame() { const nudge = `translateY(${(clock * 1.25 & 1) * 6 - 3}px)`; if (arrow && nudge !== nudged) arrow.style.transform = nudged = nudge; },   // the arrow on the button below
   sunlight: {colour: [1, .56, .22], strong: 1.5, gilt: .55, fronts: .16, halo: 115},          // more red: more like a fire. gilt: how golden every edge gets
+  defaultPower: POWER.GRID,
   raining: t => raining(t), smooth: [STREET, WALK], floods: [STREET], haze: [190, 1150], lost: /^(sun|moon|star|peaks|cloud)\d*$/, gap: () => sunBreak(),      // fog up to the second row of houses. Of the ships only shadows are left
   sun: () => SUN, moon: () => [moonX(), (W > H ? 52 : 118) - oy], mood: t => ({warp: playing(dream, t) ? trippy : null}),
   ground: {top: 244, deep: 40, near: 372, takes: kinds(GRASS, WALK, HEDGE, STREET, TULIP, DAFF, BLOOM, LILAC, LEAF)},
@@ -59,4 +62,4 @@ setting({
   thinks(name) { if (name === 'baby') poked.baby = clock; },
   missed(x, y) { if (y === undefined || y >= HORIZON + oy - 62 || raining(clock)) return false; SHOOTING.at = clock; burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); return true; },   // empty sky: a shooting star
 });
-Object.assign(WINDOWS, {dim: t => brownout(t), front: [217, 246], nobody: l => potted(l) || l === CALLOUT.pane || CALLOUT.kind && l[0] === CALLOUT.pane?.[0] || (playing(RAGER) || TEEN.out) && atTheParty(l) || playing(BROKEN) && l === LIGHTS[BROKEN.pane]}); SUNSET.rise = 36; FLIGHT.water = {row: () => HORIZON + oy, free: x => freeWater(x)}; Object.assign(SWARM, {near: [346, 62], far: [252 + NARROW, 22]});
+setting({windows: {front: [217, 246], nobody: l => potted(l) || l === CALLOUT.pane || CALLOUT.kind && l[0] === CALLOUT.pane?.[0] || (playing(RAGER) || TEEN.out) && atTheParty(l) || playing(BROKEN) && l === LIGHTS[BROKEN.pane]}, sunset: {rise: 36}, flight: {water: {row: () => HORIZON + oy, free: x => freeWater(x)}}, swarm: {near: [346, 62], far: [252 + NARROW, 22]}});

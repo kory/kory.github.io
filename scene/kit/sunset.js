@@ -1,6 +1,6 @@
 /* ---------- a photograph of a sunset, kept alive: the sky folds slowly, the water below it glitters, and the sun sits in front. Needs three things in scene.json: the photo's own colours (__PAL__), and the picture ---------- */
 // sun: where it is, in the world. rise: how many rows higher the photo sits. picture: the photo itself
-const SUN = [0, 0], SUNSET = {rise: 0, picture: null};
+const SUN = [0, 0], SUNSET = SCENE.sunset = {rise: 0, picture: null};
 const PAL = '__PAL__'.split(',').map(h => rgb(parseInt(h, 16))), PACKED = PAL.map(c => { const g = (c[0] + c[1] + c[2]) / 3, q = mix(c.map(v => clamp((g + (v - g) * 1.1) * 1.03, 0, 255)), [255, 190, 200], .05); return pack(q); }), CUBE = new Uint8Array(32768);
 for (let i = 0; i < 32768; i++) { const r = (i >> 10) * 8 + 4, g = (i >> 5 & 31) * 8 + 4, b = (i & 31) * 8 + 4; let m = 1e9; PAL.forEach((c, k) => { const d = (c[0] - r) ** 2 * .9 + (c[1] - g) ** 2 * 1.3 + (c[2] - b) ** 2 * .8; if (d < m) { m = d; CUBE[i] = k; } }); }
 fadesAtNight('sky', PACKED, midnight);

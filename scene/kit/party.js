@@ -1,6 +1,6 @@
 /* ---------- the old cheat code, and everybody dances ---------- */
 function confetti(t) {
-  if (t - party < 14 && t - party > 0) for (let i = 0; i < 70; i++) { const y = (cell(i, 123) * H + (t - party) * (26 + cell(i, 124) * 30)) % H; const x = onGlass(cell(i, 125) * W + Math.sin(t * 3 + i) * 5), m = [K.PINK, K.GOLD, K.TEAL, K.PLUM][i & 3]; put(x, y, folk(m, 6)); put(x + 1, y, folk(m, 4)); }   // confetti
+  if (t - party < 14 && t - party > 0) for (let i = 0; i < 70; i++) { const y = (cell(i, 123) * H + (t - party) * (26 + cell(i, 124) * 30)) % H; const x = onGlass(cell(i, 125) * W + Math.sin(t * 3 + i) * 5), m = [K.PINK, K.GOLD, K.TEAL, K.PLUM][i & 3]; put(x, y, ink(m, 6)); put(x + 1, y, ink(m, 4)); }   // confetti
 }
 // up, up, down, down, left, right, left, right, B, A; or five quick clicks on the name
 const CHEERS = [];                                   // [who shouts, after how many seconds]

@@ -36,7 +36,7 @@ const hearts = (x, y) =>
     x,
     y,
     5,
-    () => ({ x: x + rnd(-9, 9), y: y - rnd(0, 5), vy: rnd(-18, -11), vx: rnd(-3, 3), life: 1.6, c: folk(K.PINK, 6), heart: 1 }),
+    () => ({ x: x + rnd(-9, 9), y: y - rnd(0, 5), vy: rnd(-18, -11), vx: rnd(-3, 3), life: 1.6, c: ink(K.PINK, 6), heart: 1 }),
   );
 // solid below 1 lets it dissolve
 const HEART = drawing(

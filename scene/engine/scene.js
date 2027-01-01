@@ -54,6 +54,7 @@ const SCENE = {
   },
   mood: () => ({}), // mood(t): warp, a function that changes every colour
   nightfallen() {}, // the colours have just changed
+  defaultPower: null, // what a lamp runs on that doesn't say anything else: one of the scene's own sources (fixtures.js)
   // the weather (weather.js). raining(t): is it? 2 is a downpour, and then what is made of floods (a street, say) is under water before long. smooth: the materials that shine when they are wet, by number. haze: how many metres away things begin to fade in the rain, and where only shadows are left of them
   raining: () => false,
   windy: () => WEATHER.rain * (1 + WEATHER.flood * .5), // (t): how hard the wind blows. 0 is a breeze, 1 a gale, and 1.5 a storm: that is what comes with a flood
@@ -105,15 +106,33 @@ const SCENE = {
   missed() {}, // (name): somebody has just thought out loud. (x, y): a click on nothing at all; true if something came of it all the same
 };
 // whatever is a group of settings is filled in one by one, so you need to say only what is different. A word it doesn't know is a mistake, and while building it says so
+// what a road and its like may consist of, because there is none until a scene says so. A file of the kit adds its own group: const SWARM = SCENE.swarm = {...}
+const WORDSIN = {
+  road: { y: 0, from: 0, nearer: 0, kerb: { y: 0, gaps: 0 } },
+  sunlight: { high: 0 },
+  pavements: [{ y: 0, shade: 0, doorShade: 0 }],
+  walkable: { floors: [{ layer: '', to: 0, up: 0 }] },
+};
+const isGroup = (v) => v?.constructor === Object;
+// the first word in there that nobody knows, or nothing
+const misspelled = (value, known, shape) => {
+  if (Array.isArray(shape)) {
+    return Array.isArray(value) ? value.map((v) => misspelled(v, null, shape[0])).find(Boolean) : undefined;
+  }
+  if (!isGroup(value) || !isGroup(known) && !isGroup(shape)) return;
+  for (const [k, v] of Object.entries(value)) {
+    if (!(k in (known || {})) && !(k in (shape || {}))) return k;
+    const inside = shape?.[k] && misspelled(v, null, shape[k]);
+    if (inside) return inside;
+  }
+};
 const setting = (more) => {
   for (const [name, value] of Object.entries(more)) {
-    const was = SCENE[name], group = was?.constructor === Object && value?.constructor === Object;
+    const was = SCENE[name];
     if (DEV) {
-      const unknown = !(name in SCENE)
-        ? name
-        : group && !['pictures', 'zones'].includes(name) && Object.keys(value).find((k) => !(k in was) && k !== 'high');
+      const unknown = !(name in SCENE) ? name : !['pictures', 'zones'].includes(name) && misspelled(value, was, WORDSIN[name]);
       if (unknown) throw new Error(`setting: nothing is called '${unknown}'. See engine/scene.js`);
     }
-    SCENE[name] = group ? Object.assign(was, value) : value;
+    SCENE[name] = isGroup(was) && isGroup(value) ? Object.assign(was, value) : value;
   }
 };

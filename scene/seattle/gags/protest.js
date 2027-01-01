@@ -48,7 +48,7 @@ function argue(x) {
 }
 afoot(t => {
   const h = HER, p = PROTEST, on = playing(p, t), a = t - p.at, [lo, hi] = streetEnds(), all = [];
-  const latte = (X, Y, d) => { const chats = t - h.talks < 4.5, [hx, hy] = herPose(-1).hand, sip = chats && (t - h.talks) % 3 > 2.2 ? 1 : 0; blit(LATTE, X + d * (hx + 1 - sip * 3), Y + hy + 1 - sip * 6, FLUT); stream(t, 3, .7, (q, i) => put(X + d * hx + Math.sin(q * 6 + i) * 1.4, Y + hy - 5 - q * 7, folk(K.SNOW, 7), 7 * (1 - q) | 0)); };
+  const latte = (X, Y, d) => { const chats = t - h.talks < 4.5, [hx, hy] = herPose(-1).hand, sip = chats && (t - h.talks) % 3 > 2.2 ? 1 : 0; blit(LATTE, X + d * (hx + 1 - sip * 3), Y + hy + 1 - sip * 6); stream(t, 3, .7, (q, i) => put(X + d * hx + Math.sin(q * 6 + i) * 1.4, Y + hy - 5 - q * 7, ink(K.SNOW, 7), 7 * (1 - q) | 0)); };
   if (!on) {                                          // just out for a walk
     const o = h.walk(t, !olden(t), t - h.talks < 4.5 || sentFor(MARCHROUTE) || inLine('activist'));
     return o ? [{x: o.x, y: 366, d: o.d, p: herPose(o.stands ? -1 : footing(o.s / stride(27))), name: 'activist', tall: 27, then: latte}] : [];
@@ -57,13 +57,13 @@ afoot(t => {
   all.push({x: going ? p.way.at(1).x + gone : at.x, y: at.y, d: q < 1 ? at.d : p.d, p: herPose(q < 1 ? footing(q * p.way.long / stride(27)) : going ? footing(Math.abs(gone) / stride(27)) : -1), name: 'activist', tall: 27, hop: there && !going ? Math.abs(Math.sin(t * 5)) * 2 : 0, then: latte});
   for (const c of p.crowd) {
     const u = crowdAt(t, there && !going ? 0 : c.late), x = p.middle + c.off + u; if (x < lo - 60 || x > hi + 60) continue; const moving = u !== 0, hop = moving ? 0 : Math.max(0, Math.sin(t * 5.2 + c.id * 1.7)) * 3, art = pose(c.o, moving ? footing(Math.abs(u) / stride(c.o.h) + c.id * .37) : -1, person);
-    all.push({x, y: c.y, d: p.d, p: art, name: c.name, tall: c.o.h, hop, then: c.sign < 0 ? undefined : (X, Y, d) => { const [hx, hy] = pose(c.o, -1, person).hand; blit(placard(c.sign, c.tall), X + d * hx, Y + hy + (t * 2.6 + c.id & 1), FLUT); }});
+    all.push({x, y: c.y, d: p.d, p: art, name: c.name, tall: c.o.h, hop, then: c.sign < 0 ? undefined : (X, Y, d) => { const [hx, hy] = pose(c.o, -1, person).hand; blit(placard(c.sign, c.tall), X + d * hx, Y + hy + (t * 2.6 + c.id & 1)); }});
   }
   return all;
 });
 gag('activist', {
   colour: 'sky', title: 'MOSTLY PEACEFUL', about: 'A protest march blocks the street, and argues with the driver who is stuck behind it.', kind: () => playing(PROTEST) ? '' : null,
-  where: MARCHES, clicks: [4, 6], rides: [HEMMEDIN, MARCHROUTE], hint: 'THE ONE WITH THE BLUE HAIR HATES EVERYBODY. ASK HER WHY.', hinted: {passing: true}, on: () => playing(PROTEST) || sentFor(MARCHROUTE), during: ['LOUDER! THEY CAN STILL THINK!', 'ARE YOU FILMING? FILM MY GOOD SIDE.', 'CHECK YOUR PRIVILEGE. AND YOUR MIRRORS.'], always() { HER.talks = clock; }, before: [OPINIONS], busy: OPINIONS,
+  where: MARCHES, clicks: [4, 6], rides: [HEMMEDIN, MARCHROUTE], hint: 'THE ONE WITH THE BLUE HAIR HATES EVERYBODY. ASK HER WHY.', hinted: {passing: true}, on: [PROTEST, MARCHROUTE], during: ['LOUDER! THEY CAN STILL THINK!', 'ARE YOU FILMING? FILM MY GOOD SIDE.', 'CHECK YOUR PRIVILEGE. AND YOUR MIRRORS.'], always() { HER.talks = clock; }, before: [OPINIONS], busy: OPINIONS,
   start({z, n}) {                                     // not before the last car has gone. She waits for that, and then the next one is theirs
     const x = middle(z) + lookingAt().N; play([[n, 'THAT IS IT. EVERYBODY INTO THE STREET!'], ...(busyRoad() ? [[n, 'AFTER THIS CAR. SAFETY FIRST.', 2.8]] : [])]); close(MARCHROUTE, .5, () => rally(x), MARCHES);
   },

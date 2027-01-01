@@ -35,7 +35,7 @@ function baseball(t, L) {
   TEAM.forEach((o, i) => { const X = (i === 2 ? X2 : o.x) - L, Y = Math.round((i === 2 ? Y2 : o.y) + oy), p = player(i, poses[i], i === 2 ? step : 0); if (!onScreen(X, 16)) return; const d = i ? -1 : 1; field(p, i, X, Y, d, L); });
   const fly = (from, x0, y0, x1, y1, start, end, high) => { if (from) { const k = clamp((a - start) / (end - start)); return [lerp(x0, x1, k), lerp(y0, y1, k) - arch(k) * high]; } };
   const ball = fly(a >= 1.3 && a < 1.9, 443, 252, 461, 255, 1.3, 1.9, 2) || (kind === 'miss' ? fly(a >= 1.9 && a < 3.4, 461, 255, 486, 262, 1.9, 2.5, 0) : fly(a >= 1.9 && a < (kind === 'smash' ? lands : 3.7), 459, 255, ...target, 1.9, lands, kind === 'smash' ? 7 : 34)) || fly(kind === 'hit' && a >= 4.2 && a < 4.9, to[0] + 6, to[1] - 10, 440, 255, 4.2, 4.9, 9);
-  if (ball) { const [x, y] = ball; fill(x - L, x - L + 2, y + oy, y + oy + 2, folk(K.SNOW, 7)); put(x - L + 1, y + oy + 1, folk(K.SNOW, 5)); }
+  if (ball) { const [x, y] = ball; fill(x - L, x - L + 2, y + oy, y + oy + 2, ink(K.SNOW, 7)); put(x - L + 1, y + oy + 1, ink(K.SNOW, 5)); }
 }
 const k3 = i => i % 3 ? WHITE : LAMP;
 const MEND = 11;                                     // seconds until the window puts itself back together

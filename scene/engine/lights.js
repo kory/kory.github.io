@@ -4,7 +4,7 @@
      light(x, y, reach, colour, strong, row)          the same without the glow. row: where on the ground it is, if not just below. {inside: true}: in a car, say. A line of light, like a trail of fire, is many of them (gags/timejump.js)
      torch(x, y, reach, colour, strong, row, way)      one that shines in one direction: way is -1 for left, 1 for right
      beacon(x, y, reach, [colours], strong, row)      one that turns
-     lamp(x, y, reach, strong, row)                   a homely one, after dark only
+     a lamp of any kind: fixture (fixtures.js). It switches itself off when the power is out
      casts((t, L) => [{x, colour, strong, ...}])      endlessly far away: the sun, the moon, fireworks. All it can say is at FARLIGHT
    In glow.js: sheen is a halo that doesn't light its surroundings, for whatever blinks, because light must never flash; beam is a headlamp. Glows are laid over the picture afterwards and never lit themselves. puff is smoke and steam, which is paint.
    Say it again on every frame. A colour is a packed one, or [red, green, blue] from 0 to 1 ---------- */
@@ -21,6 +21,7 @@ function light(x, y, reach, colour, strong = 1, row = y + 5, { way = 0, inside =
     x = mirror - x;
     way = -way;
   }
+  strong *= share;
   if (veil) strong *= veil.share(x, y); // it dissolves together with whatever carries it
   if (!(strong >= lerp(.35, .02, Math.min(1, NIGHT.lamps * 5)))) return; // by day the faint ones make no difference. Written like this, it also stops what isn't a number at all: one of those would spread over the whole picture
   if (!onScreen(x, reach)) return;
@@ -132,7 +133,6 @@ const beacon = (x, y, reach, colours, strong = 1, row) =>
     )
   );
 const torch = (x, y, reach, colour, strong = 1, row, way = -1) => light(x, y, reach, colour, strong, row, { way });
-const lamp = (x, y, reach, strong = 1, row) => light(x, y, reach, WARMTH, strong * NIGHT.lamps, row);
 // a light endlessly far away. Say x, colour ([red, green, blue], 0 to 1) and strong, and whatever else should be different. The sun and the moon have the same words for it (sunlight, scene.js)
 const FARLIGHT = {
     lights: .06, // how much of it gets round to the fronts of things

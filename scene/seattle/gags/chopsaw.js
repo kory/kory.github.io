@@ -1,4 +1,5 @@
 /* ---------- every third time or so there is no Bel Air in the garage door, but somebody with a chop saw and a plan ---------- */
+const SHOPBULB = fixture({light: [44, .9], colour: [1, .78, .48]});
 const SAWYER = {h: 18, top: K.RED, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, silver: 1, slim: 1.2, push: 1}, SAWING = act(25.2, {deck: [], cut: 0}), CUTS = [6, 10.2, 14.4], CUTTING = 1.7, PLANK = 20;
 // where he works: just outside the garage. As on the far side of the street
 const BENCH = [283, 250], OUTDOORS = route([[258, 242], [286, 242], [283, 250]]);
@@ -11,14 +12,14 @@ const sawArt = sheet(24, 22, 10, 19, (p, down) => {   // a stand with crossed le
 function chopping(t, L) {
   const s = SAWING, a = t - s.at; if (!playing(s, t)) return; const out = smooth(1.2, 3.6, a) * (1 - smooth(21.4, 23.6, a)), moving = out > 0 && out < 1; if (out <= 0) return;
   const at = OUTDOORS.at(out), inside = at.leg === 1, x = at.x - L, y = Math.round(at.y) + oy, now = CUTS.findIndex(c => a >= c && a < c + CUTTING), q = now < 0 ? 0 : (a - CUTS[now]) / CUTTING, down = now < 0 ? 0 : Math.round(3 * smooth(0, .3, q) * (1 - smooth(.75, 1, q))), done = CUTS.filter(c => a > c + CUTTING * .72).length, bench = Math.round(x) + 11;   // he wheels it out in front of him
-  if (NIGHT.lamps) light(288 - L, 230 + oy, 44, [1, .78, .48], .9 * out * NIGHT.lamps, y + 2);   // the bulb in the garage
+  SHOPBULB.shine(288 - L, 230 + oy, y + 2, {much: out});   // the bulb in the garage
   const man = pose(inside ? stooped(SAWYER) : SAWYER, moving ? footing(t * 1.1) : -1, person), draw = () => {
-    place(man, x, y, a > 12 && moving && !inside ? 1 : a > 12 && moving ? -1 : 1, L, down && t * 22 & 1 ? 1 : 0); groundedAt(y + 1, () => blit(sawArt(down), bench, y + 1, FLUT));
-    if (!moving && a < 21) { const left = PLANK - done * 4; groundedAt(y + 1, () => { fill(bench - left + 3, bench + 3, y - 9, y - 8, folk(K.TAN, 6)); fill(bench - left + 3, bench + 3, y - 8, y - 7, folk(K.TAN, 3)); }); }   // what is left of the plank
+    place(man, x, y, a > 12 && moving && !inside ? 1 : a > 12 && moving ? -1 : 1, L, down && t * 22 & 1 ? 1 : 0); groundedAt(y + 1, () => blit(sawArt(down), bench, y + 1));
+    if (!moving && a < 21) { const left = PLANK - done * 4; groundedAt(y + 1, () => { fill(bench - left + 3, bench + 3, y - 9, y - 8, ink(K.TAN, 6)); fill(bench - left + 3, bench + 3, y - 8, y - 7, ink(K.TAN, 3)); }); }   // what is left of the plank
   };
   if (inside) inGarage(L, draw); else draw();
-  if (!moving) CUTS.forEach((c, i) => { const f = a - c - CUTTING * .72; if (f < 0 || a > 21.6) return; const fall = Math.min(1, f / .35), X = bench + 4 + i * 4 + fall * 3, Y = lerp(y - 8, y + 1 + i % 2, fall * fall); fill(X, X + 4, Y - 1, Y, folk(K.TAN, 6)); fill(X, X + 4, Y, Y + 1, folk(K.TAN, 3)); });   // and what isn't
-  if (down > 1) stream(t, 26, .8, (k, i) => put(bench + 2 + k * (6 + cell(i, 731) * 10), y - 9 - arch(k) * (3 + cell(i, 732) * 8) + k * k * 10, folk(K.TAN, 5 + (i & 1)), 15 * (1 - k) | 0), 730);   // sawdust
+  if (!moving) CUTS.forEach((c, i) => { const f = a - c - CUTTING * .72; if (f < 0 || a > 21.6) return; const fall = Math.min(1, f / .35), X = bench + 4 + i * 4 + fall * 3, Y = lerp(y - 8, y + 1 + i % 2, fall * fall); fill(X, X + 4, Y - 1, Y, ink(K.TAN, 6)); fill(X, X + 4, Y, Y + 1, ink(K.TAN, 3)); });   // and what isn't
+  if (down > 1) stream(t, 26, .8, (k, i) => put(bench + 2 + k * (6 + cell(i, 731) * 10), y - 9 - arch(k) * (3 + cell(i, 732) * 8) + k * k * 10, ink(K.TAN, 5 + (i & 1)), 15 * (1 - k) | 0), 730);   // sawdust
   zoneAt('sawyer', x, y, 5, 18, 1); if (!inside) zone('chopsaw', bench - 6, y - 19, bench + 8, y + 1);
 }
 onto('lawn', chopping, 2);
@@ -26,7 +27,7 @@ const TODAY = () => oneOf(SAWING.deck, [true, false, false]);
 gag('garage', {
   ends() { const a = clock - SAWING.at; if (a > 3.6 && a < 21.4) { SAWING.at = clock - 21.4; shutter.at = SAWING.at; } },   // he packs up, and down comes the door
   colour: 'brown', title: 'MEASURE ONCE, CUT TWICE', about: 'Somebody in the garage saws the same board again and again. It is still too short.', kind: () => playing(SAWING) ? '' : null,
-  hello: 'RATTLE RATTLE!', where: [[250, 236, 305, 290]], hint: 'WONDER WHAT IS IN THAT GARAGE.', on: () => playing(SAWING) || playing(STANDOFF), during: e => say(playing(SAWING) ? 'VRRRRR!' : 'HONK HONK!', e.n),
+  hello: 'RATTLE RATTLE!', where: [[250, 236, 305, 290]], hint: 'WONDER WHAT IS IN THAT GARAGE.', on: () => isOn(SAWING, STANDOFF), during: e => say(playing(SAWING) ? 'VRRRRR!' : 'HONK HONK!', e.n),
   when: () => playing(SAWING) || playing(STANDOFF) || !shutter.open && !GARAGE.out && !SPIN.asked && !engaged([[250, 236, 305, 290]]) && TODAY(), otherwise: garageDoor,
   start() {
     Object.assign(SAWING, {at: clock}); Object.assign(shutter, {open: true, at: clock, secs: 23.6});   // the car is parked elsewhere for as long as it takes (chevy.js)

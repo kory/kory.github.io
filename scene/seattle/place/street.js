@@ -2,7 +2,10 @@
 // the street and the houses; and our own garden, in front of it. The houses all stand on one line, whatever grows in front of them
 const ROOFS = kinds(ROOF), GARDENFLOOR = kinds(FIR, HEDGE, LEAF, SAGE, BUTTER, WHITE, STONE, SIDE, TRIM, LILAC, BLOOM, TULIP, DAFF).map((v, i) => i && !v);
 const mid = paintedSheet({open: 244, stands: (v, x, y, foot) => y > 250 ? foot : LEAFY[v] ? y > 214 ? Math.min(foot, 262) : 214 : y < 206 && x > 140 && !ROOFS[v] ? 240 : 246}), near = paintedSheet({lies: GARDENFLOOR});
-const STEEPLE = {x: 21, y: 169, foot: 212, lit: t => Math.min(NIGHT.level, NIGHT.lamps) * (1 - WINDOWS.dim(t))};   // only at night, not on a grey day, and not when the power is out
+const NEONSIGN = fixture(), STEEPLE = {x: 21, y: 169, foot: 212, lit: () => Math.min(NIGHT.level, NIGHT.lamps) * NEONSIGN.on};   // only at night, and not on a grey day
+// the lantern beside the steps of the yellow house, and the one in our garden. Where they shine: night.js
+const YARDLIGHT = fixture({glow: [24, 21, on => 2.5 + 7 * on], light: [96, 1], flicker: t => 1 + Math.sin(t * 1.1 + 2) * .05});
+const GARDENLAMP = fixture();
 onto('houses', (t, L) => neonCross(STEEPLE.x - L, STEEPLE.y + oy, STEEPLE.lit(t), STEEPLE.foot + oy)); onto('light', t => neonMist(STEEPLE.x - lookingAt().M, STEEPLE.y + oy, STEEPLE.lit(t)));
 const strip = (y0, y1, m, shade) => grid(X0, X0 + WORLD, y0, y1, (x, y) => mid.put(x, y, m, shade(x, y)));   // right across the picture: lawns, pavements, the street
 
@@ -52,9 +55,14 @@ function rock(p, R, x, y, a, b, m) {                 // rough and angular: a dar
   blobs(mid, [[153, 213, 7, 6, HEDGE], [161, 216, 8, 5, LEAF], [156, 221, 9, 6, HEDGE]], 1950, 3); { const R = seeded(31); scatter(R, 16, 157, 213, 8, 5, (x, y) => mid.put(x, y, BLOOM, 5 + R() * 2)); }
 }
 const WIRES = [[-96, 168], [53, 176], [202, 166], [381, 159], [445, 169], [566, 165], [668, 169]];   // where the power line hangs from
+// the poles: where, and how high up they end. Every one of them has a transformer, a grey can on its side
+const POLES = [[-96, 163], [53, 171], [202, 161], [372, 167], [381, 154], [445, 164], [566, 160], [668, 164]], hangsCan = (p, x, y) => { p.box(x, y, x + 4, y + 7, SLATE, 3); p.box(x, y, x + 1, y + 7, SLATE, 5); p.box(x, y, x + 4, y + 1, SLATE, 6); p.put(x + 1, y - 1, DARK, 2); p.put(x + 3, y - 1, DARK, 2); };
+let DOWNLINE;
 { // telephone poles
-  for (const [x, t] of [[53, 171], [202, 161], [372, 167], [381, 154], [445, 164], [-96, 163], [566, 160], [668, 164]]) { mid.box(x, t, x + 1.4, 205, WOOD, 1.4); mid.box(x - 4, t + 5, x + 5, t + 6, WOOD, 1.4); if (cell(x, 2) > .4) mid.box(x + 2, t + 9, x + 4, t + 14, DARK, 2); }
-  const wire = (x0, y0, x1, y1, sag = 5) => { along(x0, y0, x1, y1, Math.max(x1 - x0, Math.abs(y1 - y0)), (x, y, q) => mid.put(Math.round(x), y + arch(q) * sag, DARK, 2)); }; WIRES.reduce((a, b) => (wire(...a, ...b), b)); wire(372, 172, 445, 175); wire(372, 172, 381, 159, 2);   // the short pole's own lines: on to the next, and up to its tall neighbour
+  const pole = (x, t) => { mid.box(x, t, x + 1.4, 205, WOOD, 1.4); mid.box(x - 4, t + 5, x + 5, t + 6, WOOD, 1.4); hangsCan(mid, x + 2, t + 9); }; for (const at of POLES) if (at[0] !== 202) pole(...at);
+  const wire = (x0, y0, x1, y1, sag = 5) => { along(x0, y0, x1, y1, Math.max(x1 - x0, Math.abs(y1 - y0)), (x, y, q) => mid.put(Math.round(x), y + arch(q) * sag, DARK, 2)); }; WIRES.reduce((a, b) => (a[0] !== 202 && b[0] !== 202 && wire(...a, ...b), b));
+  DOWNLINE = removable(mid, [50, 155, 384, 206], () => { pole(202, 161); wire(...WIRES[1], ...WIRES[2]); wire(...WIRES[2], ...WIRES[3]); });   // this one comes down in a storm: gags/outage.js
+  wire(372, 172, 445, 175); wire(372, 172, 381, 159, 2);   // the short pole's own lines: on to the next, and up to its tall neighbour
 }
 conifer(mid, 139, 207, 61, 5, FIR, .66); { const R = seeded(8); for (let i = 0; i < 900; i++) { const t = Math.pow(R(), .7), y = 147 + t * 56, w = 4 + 15 * Math.pow(t, .7); mid.put(139 + (R() - .5) * 2 * w, y, FIR, 1 + R() * 2.4); } }   // the great dark tree
 dutchColonial(mid); garage(mid, NAVY); craftsman(mid, SAGE, CEDAR, BRICK); const panesBefore = LIGHTS.length, doorsBefore = DOORS.length, OLDHOUSE = removable(mid, [155, 180, 273, 249], () => bungalow(mid, 0, 1, BUTTER, CLAY, NAVY)); Object.assign(OLDHOUSE, {panes: LIGHTS.slice(panesBefore), door: doorsBefore}); rambler(mid);   // somebody is after the yellow one: gags/developer.js
@@ -96,7 +104,7 @@ function layDriveway(put, y0, [a0, b0], [a1, b1], flare = 7) {
   const R = seeded(31); blobs(mid, [[156, 236, 14, 13], [136, 240, 9, 8], [98, 246, 12, 8], [170, 249, 8, 5], [238, 243, 10, 7], [309, 237, 9, 10], [247, 267, 6, 5], [331, 245, 9, 6], [366, 248, 11, 5], [12, 246, 16, 12], [130, 258, 11, 9], [474, 245, 12, 5], [500, 250, 16, 7], [-30, 246, 15, 9], [-150, 246, 13, 8], [-190, 243, 14, 10], [560, 247, 12, 8], [640, 246, 14, 9], [700, 248, 14, 9]], 900); 
   for (let i = 0; i < 26; i++) { const x = SOW + R() * SOWN, y = 266 + R() * 4, wide = 5 + R() * 6, high = 2.4 + R() * 2; if (!DOORS.some(d => Math.abs(d.way(y) - x) < wide + 10) && Math.abs(driveMiddle(y) - x) > wide + 18) blob(mid, x, y, wide, high, i, HEDGE, 2); }   // never on somebody's path, or on the driveway
   mid.standing(p => {                                // a lantern beside the steps of the yellow house. Its light: yardLantern (night.js)
-    const [x, foot] = YARDLAMP; p.box(x, foot - 16, x + 2, foot, DARK, 3); p.box(x - 1, foot - 1, x + 3, foot + 1, DARK, 2); p.box(x - 3, foot - 24, x + 5, foot - 15, DARK, 3); p.box(x - 2, foot - 23, x + 4, foot - 16, LAMP, 6.6); p.box(x - 2, foot - 20, x + 4, foot - 19, LAMP, 4.6);
+    const [x, foot] = YARDLAMP; p.box(x, foot - 16, x + 2, foot, DARK, 3); p.box(x - 1, foot - 1, x + 3, foot + 1, DARK, 2); p.box(x - 3, foot - 24, x + 5, foot - 15, DARK, 3); YARDLIGHT.paint(p, () => { p.box(x - 2, foot - 23, x + 4, foot - 16, LAMP, 6.6); p.box(x - 2, foot - 20, x + 4, foot - 19, LAMP, 4.6); });
     p.box(x - 4, foot - 25, x + 6, foot - 24, DARK, 5); p.box(x - 2, foot - 27, x + 4, foot - 25, DARK, 4); p.box(x, foot - 28, x + 2, foot - 27, DARK, 5);
   }, 'yardlamp');
 }
@@ -118,7 +126,7 @@ strip(357, 378, WALK, (x, y) => (y === 357 ? 5.4 : 3.8) + noise(x * .1, y * .4 +
   for (let y = 371; y < TALL; y++) { const c = pathC(y), w = 15 + (y - 371) * .06; for (let x = c - w - 2; x < c + w + 2; x++) { const e = Math.abs(x - c); if (e > w) P.put(x, y, CLAY, 5.6 - (y % 3 === 0 ? 2.4 : 0)); else P.put(x, y, WALK, y < 376 ? 6 - (y === 375 ? 3 : 0) : 3.4 + cell(Math.floor((x - c + 40 + (Math.floor(y / 4) & 1) * 3) / 6), y >> 2) * 2.4 - (y % 4 === 0 || Math.floor(x - c + 40 + (Math.floor(y / 4) & 1) * 3) % 6 === 0 ? 1.8 : 0)); } }
   tuft(P, R, 446, 388, 13, 13, BUTTER, .7); for (let i = 0; i < 70; i++) { const y = 380 + R() * 34, x = pathC(y) + 19 + R() * 11; P.ell(x, y, 1.4 + R() * 2, 1.2 + R() * 1.2, [SIDE, WALK, SLATE][i % 3], 4 + R() * 2); }
   blob(P, 534, 384, 25, 15, 81, SAGE, 3.4); scatter(R, 300, 534, 383, 25, 15, (x, y) => { if (P.is(x, y, SAGE)) { P.put(x, y, LILAC, 4 + R() * 3); P.put(x, y - 1, LILAC, 6); } }); blob(P, 520, 408, 18, 8, 82, HEDGE, 3.2); blob(P, 556, 404, 16, 9, 83, HEDGE, 2.8);
-  P.standing(P => { const x = 431; P.box(x, 361, x + 2, 398, DARK, (a) => 4 - (a - x) * 2); P.box(x - 4, 366, x + 6, 367, DARK, 4); P.box(x - 3, 351, x + 5, 361, LAMP, 6.6); P.box(x - 3, 351, x - 2, 361, DARK, 4); P.box(x + 4, 351, x + 5, 361, DARK, 3); P.box(x, 351, x + 1, 354, DARK, 4); P.box(x - 4, 349, x + 6, 351, DARK, 5); P.box(x - 2, 347, x + 4, 349, DARK, 5); P.box(x, 345, x + 2, 347, DARK, 5); P.box(x - 2, 360, x + 4, 362, DARK, 3); P.box(x - 2, 396, x + 4, 399, DARK, 3); }, 'lamp');   // the lamp post
+  P.standing(P => { const x = 431; P.box(x, 361, x + 2, 398, DARK, (a) => 4 - (a - x) * 2); P.box(x - 4, 366, x + 6, 367, DARK, 4); GARDENLAMP.paint(P, () => P.box(x - 3, 351, x + 5, 361, LAMP, 6.6)); P.box(x - 3, 351, x - 2, 361, DARK, 4); P.box(x + 4, 351, x + 5, 361, DARK, 3); P.box(x, 351, x + 1, 354, DARK, 4); P.box(x - 4, 349, x + 6, 351, DARK, 5); P.box(x - 2, 347, x + 4, 349, DARK, 5); P.box(x, 345, x + 2, 347, DARK, 5); P.box(x - 2, 360, x + 4, 362, DARK, 3); P.box(x - 2, 396, x + 4, 399, DARK, 3); }, 'lamp');   // the lamp post
   P.standing(P => { const x = 212, y = 377; for (const k of [-1, 1]) { P.ell(x + k * 6.5, y + 11, 4, 6, WHITE, 3.8); for (let i = 0; i < 4; i++) P.tube(x + k * (4 + i * 1.7), y + 10, x + k * (4.6 + i * 2), y + 20 - i * 2, 1.2, .7, WHITE, 2.6 + (i & 1) * 1.8); } P.poly([[x - 3, y + 5], [x + 3, y + 5], [x + 5.5, y + 30], [x - 5.5, y + 30]], WHITE, (a) => 4.6 - (a - x) * .3 + Math.sin(a * 1.6) * .7); P.box(x - 1, y + 3, x + 2, y + 7, WHITE, 3.4); P.ell(x + 1, y + 1.4, 3.1, 3.5, WHITE, 5.6); P.ell(x + .6, y, 3.4, 2.2, WHITE, 4); P.tube(x - 3, y + 8, x + 1, y + 10, 1.3, 1.2, WHITE, 6); P.tube(x + 3, y + 8, x, y + 11, 1.3, 1.2, WHITE, 5); for (const k of [-.4, 2]) P.put(x + k, y + 2, WHITE, 2); P.box(x - 7, y + 30, x + 7, y + 33, WALK, 4); }, 'angel');   // the stone angel
 }
 const flower = (p, x, y, m, h) => { for (let i = 0; i < h; i++) p.put(x, y - i, LEAF, 3); p.put(x - 1, y - 1, LEAF, 4); p.put(x, y - h, m, 3.4); p.put(x + 1, y - h, m, 2.4); p.put(x, y - h - 1, m, 4.6); p.put(x + 1, y - h - 1, m, 3.4); };

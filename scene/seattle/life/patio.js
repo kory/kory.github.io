@@ -18,7 +18,7 @@ afoot(t => {
   const s = SIPPING, dt = tick(s, t), rain = HOMETIME.rain;
   return PATIO.flatMap((o, i) => {
     const way = patioDoor(o), {long} = way; o.in = clamp((o.in || 0) + (rain ? t - DRIZZLE.began > 6.5 + i * 1.2 ? 26 : 0 : -26) * dt, 0, long); if (!o.in || o.in === long) return [];
-    const {x, y, d} = strides(way, o.in, !rain); return [{x, y, d, p: striding(STOOD_UP[i], o.in), name: 'patio' + i, tall: 32}];
+    return [{...strides(way, o.in, !rain), moving: true, who: STOOD_UP[i], name: 'patio' + i, tall: 32}];
   });
 });
 function patio(t, L) {
@@ -30,6 +30,6 @@ gag('patio', {
   colour: 'brown', title: 'ONE MORE EPOCH', about: 'The two on the patio have had far too much coffee.',
   dry: true, soaked: ['THIS CUP IS HALF RAIN.', 'WE CAN SEE EVERYTHING FROM IN HERE, TOO.'],
   where: ['garden'],
-  hint: 'THOSE TWO COULD USE 3 MORE COFFEES.', clicks: 3, on: () => playing(jitters), during: speak, before: [speak, 'OK, ONE MORE CUP.'],
+  hint: 'THOSE TWO COULD USE 3 MORE COFFEES.', clicks: 3, on: jitters, during: speak, before: [speak, 'OK, ONE MORE CUP.'],
   start() { jitters.at = clock; play([['patio0', 'ONE MORE EPOCH!'], ['patio1', 'I CAN SEE THROUGH TIME.', 1.4], ...(PARCEL.home < 2 ? [['patio1', 'DO NOT BUY THE SECOND GPU.', 4.8], ['kory', 'SO THE THIRD ONE IS FINE?', 7.6]] : [['patio1', 'DO NOT BUY THE SECOND GPU.', 4.8], ['kory', 'YOU COULD HAVE SAID THAT EARLIER.', 7.6], ['patio1', 'I DID. TOMORROW.', 10.6]])]); },
 });

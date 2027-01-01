@@ -16,9 +16,9 @@ const endArt = sheet(12, 20, 6, 11, (p, thing) => ENDS[thing](p));
 const thingArt = sheet(36, 20, 18, 11, (p, thing) => THINGS[thing][1](p));
 function moveIn(x) {
   const {M} = lookingAt(), door = doorsInView(20)[0]; if (door === undefined) return false; const d = DOORS[door], turned = ONROAD.turned, park = parkAt(UNLOADING, x, clamp(d.x - M + (turned ? 30 : -134), 6, W - 128) , 64, (at, aside) => [318, 326].every(y => roomFor(at + fromNose(104 + INCLINE + 20), y - aside, 27))); if (!park) return false;
-  const {at: truck, still} = park, back = [truck + fromNose(104 + INCLINE + 20), 326 - park.aside], front = [d.x + 4, d.foot + NARROW + 6], way = wayTo(back, front, {more: [park.box], wide: 27, out: [truck + fromNose(74), 326 - park.aside], high: 9, clear: 20}), at = still + .6, slow = {way, speed: 21};
+  const {at: truck, still} = park, back = [truck + fromNose(104 + INCLINE + 20), 326 - park.aside], front = doorstep(door, 0, 6), way = wayTo(back, front, {more: [park.box], wide: 27, out: [truck + fromNose(74), 326 - park.aside], high: 9, clear: 20}), at = still + .6, slow = {way, speed: 21};
   const plan = errand([{...slow, to: .55, doing: 'carry'}, {at: Object.values(way.at(.55)).slice(0, 2), secs: 4.2, doing: 'drop'}, {...slow, from: .55, doing: 'on'}, {at: front, secs: 2.5, doing: 'bonk'}, {at: front, secs: 1.3, doing: 'turn'}, {at: front, secs: 2.4, doing: 'tall'}, {at: front, secs: 1.8, doing: 'lay'}, {at: front, secs: 2.6, doing: 'shove'}, {at: front, secs: 3.6, doing: 'proud'}, {way, from: 1, to: 0, speed: 52, doing: 'run'}]), thing = freshPick(Object.keys(THINGS));
-  Object.assign(HAUL, {plan, way, thing, door, at, stay: plan.secs, opened: false, popped: false, fell: false}); UNLOADING.stay = at + plan.secs - UNLOADING.at + 1.4; const t = doing => at - clock + plan.when(doing), name = 'door' + door;
+  Object.assign(HAUL, {plan, way, thing, door, at, stay: plan.secs, popped: false}); leavesAt(UNLOADING, at + plan.secs + .1); const t = doing => at - clock + plan.when(doing), name = 'door' + door;
   play([['boxtruck', 'SPECIAL DELIVERY! 70 BILLION PARAMETERS!', park.wait + .5], ['mover0', 'LEFT. NO, MY LEFT.', at - clock + 1], ['furniture', THINGS[thing][0], t('drop') + .3], ['mover1', 'MY FOOT! MY OTHER FOOT!', t('drop') + .9], ['mover0', 'RELAX. IT HAS REDUNDANCY.', t('drop') + 2.8], ['furniture', 'BONK! BONK!', t('bonk') + .2], ['mover0', 'DIMENSION MISMATCH!', t('bonk') + 1.2], ['mover1', 'TRY TRANSPOSING IT!', t('turn') - .1], ['mover0', 'NOW IT IS TOO TALL!', t('tall') + .7], ['mover1', 'THE LONG WAY! END FIRST!', t('lay') - .1], ['mover0', 'PUUUUSH!', t('shove') + .2], [name, 'I ORDERED A LAMP.', t('proud') + .9], ['mover1', 'DRIVE. DRIVE!', t('run') + .1]]); return true;
 }
 // how far open the back of a truck is, from shortly before the first of them comes out until shortly after the last one is in
@@ -29,14 +29,14 @@ afoot(t => {
   const fall = dn === 'drop' ? clamp(since / .25) * (1 - smooth(3.4, 4, since)) : 0, wobble = walks ? Math.sin(t * 5) * .1 + Math.sin(t * 2.3) * .08 : dn === 'drop' ? .12 * fall : 0, tip = dn === 'turn' ? smooth(0, 1, k) : dn === 'tall' ? 1 : dn === 'lay' ? 1 - smooth(0, .5, k) : 0, yaw = dn === 'lay' ? smooth(.5, 1, k) : dn === 'shove' ? 1 : 0, knock = dn === 'bonk' || dn === 'tall' ? Math.abs(Math.sin(since * 5)) * 4 : 0;   // tip: stood on its end. yaw: turned to go in end first
   if (!gone) all.push({x, y: y + .2, carried: true, then(X, Y) {   // the thing itself, with one of them at either end
     const [l, r] = [-19, 19].map(u => heightAt(x + u, y)), slant = Math.atan2(l - r, 38), V = Y - (l + r) / 2 - lerp(13, 7, fall) - tip * 5 - knock + (walks && t * 5 & 1 ? 1 : 0); zone('furniture', X - 12, V - 10, X + 12, V + 8);
-    if (yaw < .75) { spun(thingArt(h.thing), X, V, slant + wobble + tip * TURN / 4, 1 - yaw * .95); if (fall > .9 && since < .9) for (const s of [-1, 1]) stream(since, 6, .8, (q, i) => puff(X + s * (12 + q * 14), Y - 2 - q * 6 * cell(i, 651), 2 + q * 4, 2 + q * 3, folk(K.SNOW, 5), 9 * (1 - q)), 650); return; }
+    if (yaw < .75) { spun(thingArt(h.thing), X, V, slant + wobble + tip * TURN / 4, 1 - yaw * .95); if (fall > .9 && since < .9) for (const s of [-1, 1]) stream(since, 6, .8, (q, i) => puff(X + s * (12 + q * 14), Y - 2 - q * 6 * cell(i, 651), 2 + q * 4, 2 + q * 3, ink(K.SNOW, 5), 9 * (1 - q)), 650); return; }
     // end first: a few shoves, each a bit further in, and then it slides off to one side in there
-    const D = DOORS[h.door].x - lookingAt().M, q = dn === 'shove' ? k : 0, into = Math.floor(clamp(q / .6) * 3 + .001) / 3 * 6 + (q < .6 ? Math.sin(q / .2 * TURN) * .6 : 0), off = clamp((q - .68) / .32) ** 1.4 * 14, draw = () => blit(endArt(h.thing), D + 4 + off, V - into, FLUT); if (into > 2) within(D, D + 8, draw); else draw();
+    const D = DOORS[h.door].x - lookingAt().M, q = dn === 'shove' ? k : 0, into = Math.floor(clamp(q / .6) * 3 + .001) / 3 * 6 + (q < .6 ? Math.sin(q / .2 * TURN) * .6 : 0), off = clamp((q - .68) / .32) ** 1.4 * 14, draw = () => blit(endArt(h.thing), D + 4 + off, V - into); if (into > 2) within(D, D + 8, draw); else draw();
   }});
-  if (atDoor && !h.opened) { h.opened = true; openUp(h.door); } if (dn === 'lay') DOORS[h.door].at = Math.max(DOORS[h.door].at, t - 1);   // it stays open for as long as it takes
+  if (atDoor) openUp(h.door);   // it stays open for as long as it takes
   if (dn === 'proud' && !h.popped) { h.popped = true; const D = DOORS[h.door].x + 4 - lookingAt().M; sparkle(D, y - NARROW + oy - 12, 14, [14, 34], [.5, .9]); }
   MOVERS.forEach((m, i) => {
-    const s = i ? 1 : -1, close = Math.max(tip * 7, yaw * 9) + (gone ? 4 : 0), hurt = dn === 'drop' && i && since < 3, U = dn === 'run' ? x + s * 6 : x + s * (19 - close), step = o.moving ? footing(o.s / stride(m.h) * (dn === 'run' ? 1 : 1.6) + i * .3) : walks ? 0 : -1, art = pose(gone || hurt ? IDLERS[i] : m, step, person);
+    const s = i ? 1 : -1, close = Math.max(tip * 7, yaw * 9) + (gone ? 4 : 0), hurt = dn === 'drop' && i && since < 3, U = dn === 'run' ? x + s * 6 : x + s * (19 - close), step = o.moving ? footing(o.walked / stride(m.h) * (dn === 'run' ? 1 : 1.6) + i * .3) : walks ? 0 : -1, art = pose(gone || hurt ? IDLERS[i] : m, step, person);
     all.push({x: U, y: y + (i ? 1.2 : .6) + (atDoor ? 2 : 0), p: art, d: dn === 'run' ? o.d : dn === 'proud' ? s : -s, name: 'mover' + i, tall: m.h, hop: hurt ? Math.abs(Math.sin(since * 9)) * 5 : dn === 'shove' && t * 12 & 1 ? 1 : 0});
   });
   return all;
@@ -45,8 +45,8 @@ surprise(() => summon(BOXTRUCK, x => moveIn(x), ['road'], false));   // from the
 const HAULERSAY = ['DO YOU KNOW HOW MUCH A COUCH WEIGHTS?', 'WE ARE MOVING IT TO THE CLOUD. BY TRUCK.', 'FRAGILE? IT ALL IS, IF YOU TRY.', 'WE ALSO DO DATA MIGRATIONS.'];
 gag('boxtruck', {
   colour: 'orange', title: 'DIMENSION MISMATCH', about: 'Two movers try to get furniture through a door that is too small for it.', kinds: {sofa: ['SOFA', 'It was a sofa.'], piano: ['PIANO', 'It was a piano.'], bed: ['BED', 'It was a bed.']}, kind: () => HAUL.thing,
-  hello: 'THIS IS THE PLACE!', where: ['road'], hint: `SOMEBODY IS GETTING A COUCH. ${TAP} THE TRUCK.`, hinted: {passing: true}, on: () => clock < UNLOADING.at + UNLOADING.stay, during: HAULERSAY, busy: HAULERSAY,
+  hello: 'THIS IS THE PLACE!', where: ['road'], hint: `SOMEBODY IS GETTING A COUCH. ${TAP} THE TRUCK.`, hinted: {passing: true}, on: UNLOADING, during: HAULERSAY, busy: HAULERSAY,
   start: ({z}) => moveIn(z.x0),
 });
 clicks({mover: lines('LIFT WITH YOUR LEGS. OR HIS.', 'PIVOT! LIKE A STARTUP!', 'I HAVE A DEGREE IN THIS. IN PHILOSOPHY.'), furniture: lines('CREAK.', 'SQUEAK.')});
-occupies(() => clock < UNLOADING.at + UNLOADING.stay ? HAUL.door : null);
+occupies(() => HAUL.door, UNLOADING);

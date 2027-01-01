@@ -5,7 +5,7 @@
      start(e) {...},                 the gag itself. Whatever is said first gets the golden box (on the way there, every click fills it a little further). If it can't start after all, it says nothing and returns false (cannot)
      hello: 'STOP REQUESTED!',       if the first line of it comes later than in a second: what it answers at once, in the golden box. Otherwise SCENE.hello
      before: ['HM.', 'I SAID HM.'],  what it says until then, click by click; the last one repeats
-     on: () => playing(JUMP),        is it on right now?
+     on: JUMP,                       is it on right now? The act, the stop, the closure or the vehicle that it is about, a list of them, or a function (isOn, stage.js)
      during: 'VWOOOP!',              what it says while it is
      busy: 'NOT NOW.',               what it says when it would begin now, but another gag is on in the same place. Otherwise SCENE.busy
      where: ['water'],               its zones, by name or as boxes of their own (stage.js), or a function that gives them. It only has to wait for a gag whose zones overlap. Everywhere if left out. The house it is at needn't be in there: occupies says that
@@ -56,6 +56,13 @@ const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. ne
     const odd = DEV && Object.keys(what).find((k) => !GAGWORDS.has(k));
     if (odd) throw new Error(`${name}: a gag knows no '${odd}'. What it knows is at the top of engine/gags.js`);
     if (DEV && what.title && !what.on) throw new Error(name + ' has a title, but nobody can tell when it is on');
+    if (what.on && typeof what.on !== 'function') {
+      const its = [what.on].flat();
+      if (DEV && !its.every((it) => typeof it === 'function' || it && ('stay' in it && 'at' in it || 'speed' in it))) {
+        throw new Error(`${name}: on has to be an act, a stop, a closure, a vehicle or a function`);
+      }
+      what.on = () => isOn(its);
+    }
     GAGS.push(Object.assign(what, { name, file: FILE }));
   };
 // whoever wants no hints gets none, neither from the book nor from anybody on the street (clicks.js). That is kept as well, on its own, so that forgetting all gags doesn't change it
@@ -213,8 +220,12 @@ const gag = (names, how) => {
   };
   sighting([names].flat()[0], g);
   g.zones = zonesOf({ ...g, where: typeof g.where === 'function' ? [] : g.where }); // a function can only say once it is clicked
+  const hints = () => g.hint && hintAt(g.hinted?.name || [names].flat()[0], g.clicks, g.hint, { ...g.hinted, gag: g });
+  const useless = DEV && g.minor && ['clicks', 'before', 'during', 'busy', 'where', 'dry', 'waits', 'when'].find((k) => k in how);
+  if (useless) throw new Error(`${g.name}: a minor gag happens at any time and at the first click, so '${useless}' does nothing`);
   if (g.minor) { // no more than a click like any other, only that it is counted
     for (const name of [names].flat()) CLICK[name] = g.start;
+    hints();
     return;
   }
   const click = (e) => {
@@ -283,5 +294,5 @@ const gag = (names, how) => {
   };
   click.gag = g;
   for (const name of [names].flat()) CLICK[name] = click;
-  if (g.hint) hintAt(g.hinted?.name || [names].flat()[0], g.clicks, g.hint, { ...g.hinted, gag: g });
+  hints();
 };

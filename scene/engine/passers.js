@@ -160,7 +160,7 @@ function walkers(side, t, L) {
         throwShade(q, dx, y, dw, L);
         zone('dog' + id, dx - pet.l * .8, y - pet.l * 1.1, dx + pet.l * .9, y + 1);
         cast(q, dx, y, dw);
-        const [hx, hy] = bowed(p, x, y, way, p.hand), [nx, ny] = bowed(q, dx, y, dw, q.neck), slack = folk(K.INK, 3);
+        const [hx, hy] = bowed(p, x, y, way, p.hand), [nx, ny] = bowed(q, dx, y, dw, q.neck), slack = ink(K.INK, 3);
         streak(hx, hy, nx, ny, slack, 16, 16, 1, d ? 2 : 1);
       }
       if (!visit && !far.stand) wades('person' + (id * 10 + k), x + L, y, L, o.h < 18 ? 1.6 : 1); // the little ones splash the most

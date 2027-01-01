@@ -14,7 +14,7 @@ setting({
   zones: {lawn: [-1e4, 200, 1e4, 300], road: [-1e4, 300, 1e4, 345]}, homes: 'lawn',   // what a gag can take up: [left, far, right, near]
   greetings: ['HELLO THERE!', 'NICE EVENING FOR IT.'], hosts: ['farmer'], shy: /sun|moon|window|door|cloud/,
 });
-WINDOWS.front = [217, 246]; Object.assign(SWARM, {n: 60, near: [250, 80], far: [236, 20]});
+setting({windows: {front: [217, 246]}, swarm: {n: 60, near: [250, 80], far: [236, 20]}});
 
 /* ---------- what stands still: painted once, on one big sheet ---------- */
 const land = paintedSheet(), R = seeded(5);
@@ -38,7 +38,7 @@ talks({farmer: ['THE CORN IS IN THE CLOUD NOW.', 'I STILL PREFER MY SEEDS RANDOM
 const NEIGHBOR = {h: 23, top: K.PINK, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, long: 1}, POSTBOX = {trip: null}, mailbox = drawing(12, 20, 5, 18, p => { p.box(0, -12, 2, 1, K.BROWN, 4); p.box(-4, -17, 6, -11, K.GREY, 6); p.box(5, -19, 6, -14, K.RED, 6); });
 afoot(t => {
   const way = () => wayTo([402, 264], [486, 335]), plan = POSTBOX.trip ||= (w => errand([{at: [402, 264], secs: 5}, {way: w}, {at: [486, 335], secs: 4, d: 1}, {way: w, from: 1, to: 0}]))(way()), now = plan.now(mod(t, plan.secs));
-  return [{...now, p: now.moving ? striding(NEIGHBOR, now.s) : pose(NEIGHBOR, -1, person), name: 'neighbor', tall: 23}];
+  return [{...now, who: NEIGHBOR, name: 'neighbor', tall: 23}];
 });
 onto('lawn', (t, L) => place(mailbox, 496 - L, 336 + oy, 1, L));
 talks({neighbor: ['STILL NO MAIL. ONLY GRADIENTS.', 'I TAKE THE SHORTEST PATH. ROUND THE ROCK.']});
@@ -52,7 +52,7 @@ onto('lawn', (t, L) => {
   if (on) groundedAt(y, () => halo(x, y - 24, 16, 14, WARMTH, 9 * on, y));   // it shines, and lights up what is around it
 });
 gag('scarecrow', {
-  colour: 'orange', title: 'STRAW MAN', about: 'The scarecrow wakes up and makes an argument.', where: ['lawn'], clicks: 2, hint: `${TAP} THE SCARECROW TWICE.`, on: () => playing(AWAKE), during: 'I AM NOT FINISHED.', before: ['...'],
+  colour: 'orange', title: 'STRAW MAN', about: 'The scarecrow wakes up and makes an argument.', where: ['lawn'], clicks: 2, hint: `${TAP} THE SCARECROW TWICE.`, on: AWAKE, during: 'I AM NOT FINISHED.', before: ['...'],
   start({n}) { AWAKE.at = clock; play([[n, 'I AM OUTSTANDING IN MY FIELD.', .3], ['farmer', 'IT TALKS?', 3], [n, 'I WAS TRAINED ON CROWS.', 5]]); },
 });
 

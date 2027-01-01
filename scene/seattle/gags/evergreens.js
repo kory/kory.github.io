@@ -1,4 +1,5 @@
 /* ---------- the big evergreens. Click one, and one of four things happens. They take turns, in an order that is drawn when the page opens ---------- */
+const LIGHTSTRINGS = fixture();
 const FIRS = [{x: -3, side: 27}, {x: 139, side: 21}, {x: 499, side: 27}], GREENERY = act(0, {tree: FIRS[1], kind: ''}), SPECIALS = {};
 const isFir = (x, y) => mid.is(x, y, FIR) && !!mid.at(x, y);
 function measure(T) {                                // where the needles are: the top, how wide it is at every height, and the place of every bulb, from the ground up
@@ -50,7 +51,7 @@ SPECIALS.timber = {stay: 17, start(T) {
   play([['lumberjack', 'THIS MODEL NEEDS PRUNING.', 1.2], ['lumberjack', 'TIMBERRRRR!', 6.6], ['picnic', 'EVERYBODY RUN!', 7.6], ['lumberjack', 'REMOVED 0.0001% OF THE WEIGHTS.', 11], ['kory', 'NO LOSS IN ACCURACY.', 13.4]]);
 }, draw(T, L, t, a) {
   const d = 1, foot = measure(T), at = T.x - d * 25, y = Math.max(180, foot.roof(at) || 200) + 1, up = during(a, 16.6, .9, .8, .2), swinging = a > 2.8 && a < 6.2, beat = (a - 2.8) / .85 % 1, f = swinging ? beat < .55 ? 0 : 1 : a > 6.4 && a < 8.4 ? 2 : a > 10.6 ? 3 : 0; if (up <= 0) return;
-  const p = lumberjack(f), X = at - L, Y = Math.round(y + oy + (1 - up) * 36); tucked(p, X, Y, y + oy, FLUT, d);   // up from behind the roof
+  const p = lumberjack(f), X = at - L, Y = Math.round(y + oy + (1 - up) * 36); tucked(p, X, Y, y + oy, d);   // up from behind the roof
   zoneAt('lumberjack', X, y + oy, 9, 30, 0); if (swinging && beat > .55) stream(t, 8, 2.4, (q, i) => put(X + d * (15 + (cell(i, 401) - .7) * 14 * q), y + oy - 15 - Math.sin(q * 3) * 7 * cell(i, 402) + q * q * 12, ink(SAND, 6), (1 - q) * 16 | 0), 400);   // chips
   const b = a - FALLS; if (b < 0 || a > 16) return; const x0 = T.x - d * 12, fall = foot.roof(x0 - d * 6) || 205, h0 = fall - T.top - 16, down = .75, x = b < down ? x0 - d * 4 * b : x0 - d * (3 + 1 * Math.min(1, (b - down) / 1.1)), h = b < down ? h0 * (1 - (b / down) ** 2) : b < down + .6 ? arch((b - down) / .6) * 13 : b < down + 1 ? arch((b - down - .6) / .4) * 4 : 0;   // one pine cone. Tok. Tok-tok
   const Yc = Math.round(Math.min(fall, foot.roof(Math.round(x)) || fall) + oy - 1 - h); spun(PINECONE, x - L, Yc, 0); if (b > down && b < down + .5) for (const u of [-3, 4]) put(x - L + u, Yc - 2 + h, ink(WHITE, 7), 12);
@@ -66,20 +67,20 @@ SPECIALS.owls = {stay: 19, start() {
   play([...BALLOT.map((what, i) => ['owl' + i, what, 1.6 + i * 2]), ['kory', 'IT IS A RANDOM FOREST. BROCCOLI WINS.', 11.8], ['owl4', 'WHO?', 15]]);
 }, draw(T, L, t, a) {
   const {rows, top, foot} = measure(T); PERCHES.forEach(([u, v], i) => { const up = during(a - .7 - i * 2, 17.4 - i * 1.8, .35, .4); if (up <= 0) return; const y = Math.round(lerp(top, foot, v)), row = rows.find(r => r[0] >= y) || rows[0], x = Math.round((row[1] + row[2]) / 2 + u * (row[2] - row[1]) / 2) - L, Y = y + oy, p = owl(t * .9 + i * 1.7 | 0 ? (t + i * 1.7) % 3.1 < .15 ? 2 : (t * .5 + i * .37) % 1 < .3 ? 1 : 0 : 0);
-    tucked(p, x, Y + Math.round((1 - up) * 14), Y + 1, NIGHT.level ? OWLISH ||= FLUT.map((c, v) => madeOf(v) === K.GOLD ? DAY.folk[v] : c) : FLUT); for (const k of [0, 1]) fill(x - 5 + k, x + 6, Y + 1 + k, Y + 2 + k, ink(FIR, 3 + k));   // out of the needles
+    tucked(p, x, Y + Math.round((1 - up) * 14), Y + 1, 1, NIGHT.level ? OWLISH ||= LUT.map((c, v) => madeOf(v) === K.GOLD ? DAY.paints[v] : c) : LUT); for (const k of [0, 1]) fill(x - 5 + k, x + 6, Y + 1 + k, Y + 2 + k, ink(FIR, 3 + k));   // out of the needles
     zoneAt('owl' + i, x, Y, 5, 14, 1); });
 }};
 
 const ORDER = shuffled(Object.keys(SPECIALS)); let turn = 0;
 onto('trees', (t, L) => { FIRS.forEach((T, i) => { measure(T); for (let n = 0; n < 5; n++) { const part = T.rows.slice(n * T.rows.length / 5 | 0, (n + 1) * T.rows.length / 5 | 0); spotAt('evergreen' + i, L, Math.min(...part.map(r => r[1])), part[0][0], Math.max(...part.map(r => r[2])), part[part.length - 1][0] + 1); } }); });   // five steps, narrow at the top
-onto('houses', (t, L) => { if (playing(GREENERY, t)) SPECIALS[GREENERY.kind].draw(GREENERY.tree, L, t, t - GREENERY.at); }, 1);
+onto('houses', (t, L) => { if (playing(GREENERY, t)) LIGHTSTRINGS.carries(() => SPECIALS[GREENERY.kind].draw(GREENERY.tree, L, t, t - GREENERY.at)); }, 1);
 onto('lawn', (t, L) => { const {glow} = SPECIALS[GREENERY.kind] || {}; if (!glow || !playing(GREENERY, t)) return; for (const T of GREENERY.kind === 'war' ? [GREENERY.tree, rival(GREENERY.tree)] : [GREENERY.tree]) light(T.x - L, 200 + oy, 96, [1, .74, .42], glow(t - GREENERY.at), 268 + oy); });   // and the houses around it glow along
 hintAt('evergreen', 4, 'THOSE EVERGREENS HAVE FOUR SECRETS.');
 const headless = ({i}) => !!SNAPPED.piece && SNAPPED.i === +i;   // that very one, and not one of the others
 gag('evergreen', {
   colour: 'green', title: 'EVERGREEN CONTENT', about: 'Each click on a big evergreen brings something else.', kinds: {christmas: ['CHRISTMAS, WHENEVER', 'The tree lights up for Christmas, whatever the month.'], war: ['SCALING LAWS', 'Two neighbors outdo each other with Christmas lights until the power gives out.'], timber: ['SPARSITY', 'A lumberjack swings his axe at the tree. One pine cone falls off.'], owls: ['WHO?', 'Five owls vote on what kind of tree this is.']}, kind: () => GREENERY.kind,
   hello: 'SOMETHING IS UP HERE...', where: ({i}) => [around(FIRS[i].x, 268, 45)],
-  hint: `BORED? ${TAP} A BIG EVERGREEN.`, hinted: {first: 3}, on: () => playing(GREENERY), when: e => !headless(e) && WEATHER.flood < .3, otherwise: e => takeTurns(e.n, headless(e) ? ['NOT NOW. I LOST MY HEAD.', 'I AM A STUB. SOMEBODY IMPLEMENT ME.'] : ['NOT NOW. I AM HOLDING ON.', 'I BEND. I DO NOT BREAK. USUALLY.'], 0, headless(e) ? 'stub' : 'windy'),
+  hint: `BORED? ${TAP} A BIG EVERGREEN.`, hinted: {first: 3}, on: GREENERY, when: e => !headless(e) && WEATHER.flood < .3, otherwise: e => takeTurns(e.n, headless(e) ? ['NOT NOW. I LOST MY HEAD.', 'I AM A STUB. SOMEBODY IMPLEMENT ME.'] : ['NOT NOW. I AM HOLDING ON.', 'I BEND. I DO NOT BREAK. USUALLY.'], 0, headless(e) ? 'stub' : 'windy'),
   always({x, y}) { burst(x, y, 14, () => ({x: x + rnd(-7, 7), y: y + rnd(-5, 5), vx: rnd(-8, 8), vy: rnd(-4, 6), g: 24, sway: 1, life: rnd(1, 1.9), c: ink(FIR, 3 + (Math.random() * 4 | 0))})); },   // a few needles
   start({i}) { do GREENERY.kind = ORDER[turn++ % ORDER.length]; while (SNAPPED.piece && GREENERY.kind === 'war'); GREENERY.tree = measure(FIRS[i]); GREENERY.at = clock; const {stay, start} = SPECIALS[GREENERY.kind]; GREENERY.stay = stay; hold(stay); start(GREENERY.tree); },
 });

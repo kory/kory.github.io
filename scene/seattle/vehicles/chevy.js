@@ -1,4 +1,5 @@
 /* ---------- the garage: up goes the door, and there sits a red 1957 Chevrolet, nose out ---------- */
+const GARAGEBULB = fixture({light: [48, .9]}), CABLIGHT = fixture({power: POWER.ENGINE, light: [48, .9]});
 const shutter = hinge(10), CHEVY = drawing(18, 14, 0, 0, p => {
   const row = (y, x0, x1, m, s) => { for (let x = x0; x <= x1; x++) p.put(x, y, m, s); }, both = (x, y, m, s) => { p.put(x, y, m, s); p.put(17 - x, y, m, s); };
   row(0, 5, 12, WHITE, 7); row(1, 4, 13, WHITE, 5); for (const y of [2, 3]) { row(y, 4, 13, GLASS, 1.6); both(3 + (y < 3), y, WHITE, 7); } p.put(6, 3, SLATE, 6); p.put(7, 2, SLATE, 6);      // white roof, wraparound glass
@@ -46,8 +47,8 @@ function chevyGarage(t, L) {
   INSIDE(x0 - L, y0 + oy, 18, 17, {art: GARAGEHOLE, row: LUT, c: WARMTH, k: [up, rev, g.out || busy || gone ? 0 : 1, 0]});
   const e = smooth(0, 1, g.out), wide = Math.round(lerp(18, 31, e)), k = wide / 31, cx0 = Math.round(lerp(287, driveMiddle(248), e)) - L, foot = Math.round(lerp(241, 248, e)) + oy;
   if (g.out) {                                       // rolling out towards us, and a little bigger all the way
-    shade(cx0, foot, wide * .55, 3); lamp(cx0, foot - 12, 48, .9 * e, foot + 3); const hop = g.out < 1 && t * 9 & 1 && e > .1 ? 1 : 0;
-    spun(BELAIR, cx0, foot - hop, 0, k, k, litInks('things', 5 * NIGHT.level));
+    shade(cx0, foot, wide * .55, 3); GARAGEBULB.shine(cx0, foot - 12, foot + 3, {much: e}); const hop = g.out < 1 && t * 9 & 1 && e > .1 ? 1 : 0;
+    spun(BELAIR, cx0, foot - hop, 0, k, k, litInks(5 * NIGHT.level));
     zone('garage', cx0 - wide / 2, foot - 21 * k, cx0 + wide / 2, foot);
   }
   if (on) light(cx0, foot - 4, 50, HEADLIGHT, NIGHT.level, foot - 4);   // from its lamps, so not on itself
@@ -64,10 +65,10 @@ const goesCruising = () => {
 onto('road', (t, L) => {
   const s = SPIN, g = GARAGE, dt = tick(s, t); if (s.asked && t - s.at > .5 && t - s.at < .9 && s.waits > 0 && (somebodyAt(CURB - 30, CURB + 30, 298) || outNow.all.some(o => o.y > 288 && o.y < 306 && Math.abs(o.x - CURB) < 32))) { s.at += dt; s.waits -= dt; }   // it stops before the sidewalk while somebody is there
   const u = t - s.at; if (g.away && t > g.home && !g.door) g.away = false; if (!s.asked || u < 0) return;
-  const lane = SCENE.road.y + (s.d > 0 ? SCENE.road.nearer : 0), v = u - ROLLDOWN - ROUNDS, inks = NIGHT.lamps > .1 ? LUT : lampless(stamp);
+  const lane = SCENE.road.y + (s.d > 0 ? SCENE.road.nearer : 0), v = u - ROLLDOWN - ROUNDS, inks = NIGHT.lamps > .1 ? LUT : lampless();
   if (u < ROLLDOWN) {                                // down to the street, slowly, and whoever is on the sidewalk lets it pass
     const q = smooth(0, 1, u / ROLLDOWN), down = lerp(248, lane, q), x = Math.round(driveMiddle(down)) - L, y = Math.round(down) + oy, k = lerp(1, 1.08, q); rollsBy(CURB - 20, CURB + 20, y - oy + NARROW);
-    worthSeeing(y, () => groundedAt(y, () => { shade(x, y, 17 * k, 3); spun(BELAIR, x, y - (t * 9 & 1 && q < .95 ? 1 : 0), 0, k, k, inks); }), true); if (NIGHT.lamps) { lamp(x, y - 12, 48, .9, y + 3); for (const e of [-1, 1]) sheen(x + e * 10, y - 9, 6, 6, BEAM, 9 * NIGHT.lamps); } zone('belair', x - 17, y - 22, x + 17, y); return;
+    worthSeeing(y, () => groundedAt(y, () => { shade(x, y, 17 * k, 3); spun(BELAIR, x, y - (t * 9 & 1 && q < .95 ? 1 : 0), 0, k, k, inks); }), true); if (NIGHT.lamps) { CABLIGHT.shine(x, y - 12, y + 3); for (const e of [-1, 1]) sheen(x + e * 10, y - 9, 6, 6, BEAM, 9 * NIGHT.lamps); } zone('belair', x - 17, y - 22, x + 17, y); return;
   }
   const y = lane + oy, [left, right] = inked(BELAIRSIDE), long = right - left + 1;
   if (v < 0) { worthSeeing(y, () => groundedAt(y, () => { const [a, b] = turningBox(BELAIRSIDE, BELAIR, CURB - L, y, TURN / 4 * (1 + smooth(0, 1, (u - ROLLDOWN) / ROUNDS)), s.d < 0, inks); zone('belair', a, y - 22, b, y); }), true); return; }

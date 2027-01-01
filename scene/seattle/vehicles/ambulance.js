@@ -1,6 +1,6 @@
 /* ---------- the ambulance: click it, and Claude wheels out a software engineer whose career has flatlined ---------- */
 const HEARTBEAT = brush(`const int BEAT[9] = int[9](4, 4, 4, 2, 6, 3, 4, 4, 4); if (AT.y + 1 != (K.y > 0. ? BEAT[(AT.x + 1 + int(K.x)) % 9] : 4)) discard; solid(C, 0);`);
-const clinic = driveBy('ambulance', 36, cast, [88, -16]);
+const clinic = driveBy('ambulance', 36, [88, -16]);
 const EPISODE = 14.2, UNLOADED = 2.7, CARE = 7, NOBODY = -2, MEDIC = {...stops(0), more: 0}, CASES = [["HI, I'M CLAUDE. WHERE DOES IT HURT?", "MY JOB SECURITY."], ["WE'RE LOSING THIS CAREER!", "WAIT! I CAN STILL REVIEW YOUR PULL REQUESTS!"], ["ENGINEER DOWN. ACUTE AUTOCOMPLETE.", "TELL MY KIDS I WROTE IT BY HAND."], ["NO PULSE. JUST VIBE CODING.", "WHO WROTE THIS? IT'S BEAUTIFUL."], ["CAUSE: REPLACED BY A 40 LINE PROMPT.", "GREAT. NOW I'M A MANAGER."], ["GOOD NEWS. IT STILL NEEDS A HUMAN.", "...TO CLICK 'APPROVE'?"]];
 const ambulanceArt = sheet(116, 52, 8, 44, (p, f, open) => {                     // Seattle's own, from a photo. f: which light is lit; open: the back doors, 0 shut, 1 on their way, 2 wide open
   p.box(26, -38, 88, -6, K.RED, 4.6); p.box(26, -39, 88, -30, K.SNOW, 6.4); p.box(26, -40, 88, -38, K.SNOW, 7); letters('SEATTLE FIRE', 33, -37, (x, y) => p.put(x, y, K.RED, 4)); p.box(83, -38, 88, -32, K.GREY, 3);
@@ -49,7 +49,7 @@ function ambulance(x, y, bump, L) {
   const px = u.cx, rolling = up > 0 && up < 1, py = y + 1 - up * 17 - (up > .3 && up < .45 ? 1 : 0), hop = zap ? 5 : stance === 2 ? Math.max(0, Math.sin((a - 6.7) * 5) * 3 * Math.exp((6.7 - a) * 2)) : 0, bx = px + 32;
   named('patient', () => cast(patient(stance, 2, -1), px, py - hop, 1)); named('medbot', () => cast(medbot(zap || a > 5.5 && a < 6.2 ? PADDLES : rolling ? Math.floor(clock * 9) & 3 : stance === 2 ? PLEASED : a % 2.4 < .14 ? 9 : 8), bx, py, 1));
   // the heart monitor: flat, until it isn't
-  if (out === 1) { fill(px - 27, px - 10, py - 43, py - 34, folk(K.GREY, 6)); fill(px - 26, px - 11, py - 42, py - 35, folk(K.INK, 0)); HEARTBEAT(px - 26, py - 42, 15, 7, {c: ink(stance === 2 ? LEAF : TAIL, 7), k: [Math.floor(clock * 14) % 9, stance === 2, 0, 0]}); }
+  if (out === 1) { fill(px - 27, px - 10, py - 43, py - 34, ink(K.GREY, 6)); fill(px - 26, px - 11, py - 42, py - 35, ink(K.INK, 0)); HEARTBEAT(px - 26, py - 42, 15, 7, {c: ink(stance === 2 ? LEAF : TAIL, 7), k: [Math.floor(clock * 14) % 9, stance === 2, 0, 0]}); }
   if (zap) { sheen(px - 6, py - 14, 30, 22, pack([255, 250, 190]), 15); for (let k = 0; k < 4; k++) { let u = px + 18, v = py - 14; for (let i = 0; i < 7; i++) { const U = u - 5, V = py - 14 + (cell(i + k * 9, clock * 24 | 0) - .5) * 16; streak(u, v, U, V, ink(LAMP, 7)); u = U; v = V; } } }
 }
 function comingOut(x, y, u, bed, aboard) {          // only what is past the back of the van can be seen

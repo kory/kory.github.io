@@ -40,12 +40,12 @@ const CUP = drawing(4, 6, 1, 5, p => { p.box(-1, -4, 2, 0, K.SNOW, 7); p.box(-1,
 const sipping = o => o.h > 20 && !o.push && !o.run && once(o, 'sips', () => Math.random() < (o.lead ? .35 : .65));
 const holdsCoffee = ({o, x, y, d}) => {
   if (!sipping(o)) return;
-  const Y = y - Math.round(o.h * .5), near = x + d * 2, hand = x + d * 5; fill(Math.min(near, hand), Math.max(near, hand) + 1, Y - 1, Y + 1, folk(o.top, 4)); fill(hand, hand + 1, Y - 1, Y + 1, folk(o.skin, 6)); blit(CUP, hand + d, Y, FLUT);
+  const Y = y - Math.round(o.h * .5), near = x + d * 2, hand = x + d * 5; fill(Math.min(near, hand), Math.max(near, hand) + 1, Y - 1, Y + 1, ink(o.top, 4)); fill(hand, hand + 1, Y - 1, Y + 1, ink(o.skin, 6)); blit(CUP, hand + d, Y);
 };
 clicks({
   door({i}) { answer(i); },
   person: speak,
-  baby({n, z, cx}) { speak({n}); spray(cx, z.y0 + 4, 16, [-26, 26], [-48, -24], [K.PINK, K.GOLD, K.TEAL, K.SNOW].map(m => folk(m, 6)), {g: 70, s: 2}); },
+  baby({n, z, cx}) { speak({n}); spray(cx, z.y0 + 4, 16, [-26, 26], [-48, -24], [K.PINK, K.GOLD, K.TEAL, K.SNOW].map(m => ink(m, 6)), {g: 70, s: 2}); },
   twin() { const [one, other] = nextLine(TWINTALK, 'twins'); for (const n of ['twin0', 'twin1']) poked[n] = clock; say(one, 'twin0'); say(other, 'twin1', 1.9); hush(); },
   dog: dearly('WOOF!', 'I SMELL HAM. I ALWAYS SMELL HAM.', 'THAT TREE IS MINE. SO IS THAT ONE.'),
 });

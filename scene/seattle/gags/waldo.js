@@ -19,7 +19,7 @@ afoot(t => {
   const h = HIDINGS[w.spot], till = w.found > w.at ? w.found + BOXED : w.at + STAYS - POPS, up = smooth(0, POPS, t - w.at) * (1 - smooth(0, POPS * 2, t - till)); if (up <= 0) return [];
   const wave = w.found > w.at && boxed < BOXED - 1 ? 1 + (t * 5 & 1) : 0, down = Math.round((1 - up) * 17 * h.size), sway = Math.sin(t * .5) > .93 ? 1 : 0;   // now and then he looks round the corner
   return [{x: h.x, y: h.y, today: true, then(X, Y) {
-    const top = Y + h.rim - h.y, art = striped(h.size, wave); tucked(art, X + sway, top + down, top + 1, FLUT); if (up === 1) zone('waldo', X - 5 * h.size, top - 16 * h.size, X + 6 * h.size, top + 1);
+    const top = Y + h.rim - h.y, art = striped(h.size, wave); tucked(art, X + sway, top + down, top + 1); if (up === 1) zone('waldo', X - 5 * h.size, top - 16 * h.size, X + 6 * h.size, top + 1);
   }}];
 });
 // the detector: its box is much too big at first, and closes in on him. [x0, y0, x1, y1] on the screen, with the label on top of it

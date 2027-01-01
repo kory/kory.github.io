@@ -18,7 +18,7 @@ function bigfoot(t, L) {
   const way = h.top ? 1 : Math.sign(h.to - h.from), d = !look && (seen || q >= 5.6) ? -way : way, x = h.top ? h.to + (look ? 0 : Math.sin(t * 3)) : lerp(h.from, h.to, out), y = h.top ? h.top + 38 - Math.round(h.tall * smooth(0, 1, out)) : h.y, p = bigfootArt(look || h.top ? 4 : Math.floor(x / 3.2) & 3);
   if (!h.top && out > .5) throwShade(p, x - L, y + oy, d, L);
   // where he really stands: behind the roof or the fence, not out on the water behind him
-  groundedAt((h.top ? 236 : h.y) + oy, () => { if (h.top) tucked(p, x - L, y + oy, h.top + oy, FLUT, d); else within(...h.shows.map(u => u - L), () => tucked(p, x - L, y + oy, 999, FLUT, d)); });
+  groundedAt((h.top ? 236 : h.y) + oy, () => { if (h.top) tucked(p, x - L, y + oy, h.top + oy, d); else within(...h.shows.map(u => u - L), () => tucked(p, x - L, y + oy, 999, d)); });
   if (out > .35) zoneAt('bigfoot', x + d * 3 - L, (h.top || y) + oy, 12, h.top ? h.top - y + 38 : 36, 0);
 }
 onto('houses', bigfoot);

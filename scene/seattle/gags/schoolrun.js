@@ -8,21 +8,21 @@ function busStop(x) {                                // home: it is evening, and
   const {at: bus, wait, still} = park, doors = doorsInView(), many = doors.length ? Math.min(2 + (Math.random() * 3 | 0), [0, 1, 2, 3].filter(i => canBoard(bus, i)).length) : 0;
   boardedBefore(); const free = LOAD.seats.flatMap((o, n) => o ? [] : [n]);
   SCHOOLRUN.home = home; SCHOOLRUN.nearDoor = ONROAD.turned; SCHOOLRUN.on = shuffled(PUPILS).slice(0, many).map((o, i) => {
-    const door = doors[i % doors.length], d = DOORS[door], way = wayTo([d.x + 4, d.foot + NARROW], boarding(bus, i), {more: [park.box]}), takes = way.long / TROT, late = !home && i === many - 1 ? 3.4 : 0;   // nobody steps in front of it before it stands still. And there is always one who is late
+    const door = doors[i % doors.length], d = DOORS[door], way = wayTo(doorstep(door), boarding(bus, i), {more: [park.box]}), takes = way.long / TROT, late = !home && i === many - 1 ? 3.4 : 0;   // nobody steps in front of it before it stands still. And there is always one who is late
     return {o, i, door, way, seat: free[i], sets: home ? still + .8 + i * .9 : Math.max(clock + .3 + i * .8, still + (ONROAD.turned ? 2.4 : .4) + i * .5 - takes) + late, takes};
   });
-  LOAD.run = SCHOOLRUN.on; const last = Math.max(still + 2, ...SCHOOLRUN.on.map(k => home ? k.sets + 1.2 : k.sets + k.takes)); BUSSTOP.stay = last - BUSSTOP.at + .9 + BRAKE; const [one] = SCHOOLRUN.on, end = SCHOOLRUN.on[many - 1], at = t => t - clock; if (!one) { say('NOBODY AT THIS STOP. EMPTY BATCH.', 'schoolbus'); return; }
+  LOAD.run = SCHOOLRUN.on; const last = Math.max(still + 2, ...SCHOOLRUN.on.map(k => home ? k.sets + 1.2 : k.sets + k.takes)); leavesAt(BUSSTOP, last + .9); const [one] = SCHOOLRUN.on, end = SCHOOLRUN.on[many - 1], at = t => t - clock; if (!one) { say('NOBODY AT THIS STOP. EMPTY BATCH.', 'schoolbus'); return; }
   play(home ? [['schoolbus', 'END OF EPOCH! EVERYBODY OUT!', wait + .4], ['pupil' + one.i, 'I LEARNED SO MUCH TODAY!', at(one.sets) + 1], ['door' + one.door, 'LIKE WHAT?', at(one.sets) + 3.2], ['door' + one.door, 'I FORGOT.', at(one.sets) + 5.2], ['kory', 'CATASTROPHIC FORGETTING.', at(one.sets) + 7.2]]
     : [['schoolbus', 'ALL ABOARD! BATCH SIZE: ' + many + '.', wait + .4], ['door' + one.door, 'DID YOU PACK YOUR CONTEXT?', at(one.sets) + .8], ['pupil' + end.i, 'WAIT! CLAUDE ATE MY HOMEWORK!', at(end.sets) + .5], ['schoolbus', 'NEXT STOP: SUPERVISED LEARNING.', at(last) + .7]]);
 }
 afoot(t => SCHOOLRUN.on.flatMap(k => {
-  const {home} = SCHOOLRUN, a = t - k.sets, s = (home ? k.takes - a : a) * TROT, front = home ? k.sets + k.takes - .5 : k.sets - .3; if (t > front && k.opened !== k.sets) { k.opened = k.sets; openUp(k.door); } const step = SCHOOLRUN.nearDoor ? .6 : 0, up = a < 0 ? -a / step : (a - k.takes) / step; if (home ? a < -step || a > k.takes : a < 0 || a > k.takes + step) return [];   // the last bit is up the step, or down it
-  const {x, y, d} = strides(k.way, s, home); return [{x, y, d, p: striding(k.o, a * TROT), name: 'pupil' + k.i, tall: k.o.h, hop: up > 0 ? up * 7 : a * 5 & 1}];
+  const {home} = SCHOOLRUN, a = t - k.sets, s = (home ? k.takes - a : a) * TROT, step = SCHOOLRUN.nearDoor ? .6 : 0, up = a < 0 ? -a / step : (a - k.takes) / step; if (!home && a < 0 && a > -.5) return [comesOutOf(k.door)]; if (home ? a < -step || a > k.takes : a < 0 || a > k.takes + step) return [];   // the last bit is up the step, or down it
+  return [{...strides(k.way, s, home), moving: true, walked: a * TROT, who: k.o, door: k.door, name: 'pupil' + k.i, hop: up > 0 ? up * 7 : a * 5 & 1}];
 }));
 gag('schoolbus', {
   colour: 'gold', title: 'SUPERVISED LEARNING', about: 'The school bus stops for the neighborhood kids.', kinds: {there: ['ALL ABOARD', 'By day it picks them up.', 'TRY THE SCHOOL BUS BY DAY.'], home: ['END OF EPOCH', 'After dark it brings them home.', 'TRY THE SCHOOL BUS AFTER DARK.']}, kind: () => SCHOOLRUN.home ? 'home' : 'there',
-  hello: 'STOP REQUESTED!', where: ['road'], hint: 'HERE COMES THE SCHOOL BUS!', hinted: {passing: true}, on: () => clock < BUSSTOP.at + BUSSTOP.stay, during: ['HI! HI! HI!', 'HI KORY!', 'WE LEARNED LONG DIVISION!'], always: ({cx, z}) => hearts(cx, z.y0),
+  hello: 'STOP REQUESTED!', where: ['road'], hint: 'HERE COMES THE SCHOOL BUS!', hinted: {passing: true}, on: BUSSTOP, during: ['HI! HI! HI!', 'HI KORY!', 'WE LEARNED LONG DIVISION!'], always: ({cx, z}) => hearts(cx, z.y0),
   start: ({z}) => busStop(z.x0),
 });
 clicks({pupil: lines('I TRADED MY LUNCH FOR A LIZARD.', 'THE BUS SMELLS LIKE A SECRET.', 'MY HOMEWORK HALLUCINATED.')});
-occupies(() => clock < BUSSTOP.at + BUSSTOP.stay ? SCHOOLRUN.on.map(k => k.door) : null);
+occupies(() => SCHOOLRUN.on.map(k => k.door), BUSSTOP);

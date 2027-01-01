@@ -20,7 +20,7 @@ const facing = (turned, x, w, draw) =>
 // where a spot on the screen is for whatever is being drawn just now: the same place, unless it all comes out back to front
 const across = (x) => mirror ? mirror - x : x;
 // and a drawing with words on it has a second version for that, or they couldn't be read
-const readable = (p, d = 1) => (d < 0) !== (mirror > 0) && p.redraw ? p.other ||= p.redraw() : p;
+const readable = (p, d = 1) => asPowered((d < 0) !== (mirror > 0) && p.redraw ? p.other ||= p.redraw() : p);
 let veil = null; // while it is set, only some of the dots are painted: for dissolving one thing into another (eras.js)
 // when there's a party, everybody and everything dances: each to their own beat, by where they are. inBeat keeps whatever is drawn in there together, a car and its lights, say; a drawing by itself (blit) needs nothing
 let party = -99, hop = 0, inStep = false;
@@ -59,14 +59,14 @@ const lyingAt = (row, draw) =>
     FOOT = deepAt(row, 1);
     draw();
   });
-const blit = (p, x, y, inks, d = 1) => { // d = -1 lays it down mirrored
+const blit = (p, x, y, d = 1, inks = LUT) => { // d = -1 lays it down mirrored
   if (!inStep && partyOn()) {
-    inBeat(x, () => blit(p, x, y, inks, d));
+    inBeat(x, () => blit(p, x, y, d, inks));
     return;
   }
   // whatever has words on it wants to be read
   if (p.redraw && !watched && !(FOOT && isFlat(FOOT)) && inGag()) {
-    return worthSeeing(FOOT ? rowOf(FOOT) : y, () => blit(p, x, y, inks, d));
+    return worthSeeing(FOOT ? rowOf(FOOT) : y, () => blit(p, x, y, d, inks));
   }
   p = readable(p, d);
   const { w, h, ox, oy: foot } = p, was = FOOT;
@@ -86,12 +86,11 @@ const blit = (p, x, y, inks, d = 1) => { // d = -1 lays it down mirrored
   } else stroke(PICTURED, left, top, w, h, 0, 16, NOTHING, 0, at.u, at.v, row, d < 0, false);
   FOOT = was;
 };
-// people and animals; things
-const cast = (p, x, y, d) => {
-    if (!inStep && partyOn() && clock * 3.5 & 1 && Math.abs(p.w / 2 - p.ox) < p.w * .2) d = -d;
-    blit(p, x, y, FLUT, d);
-  }, // and at a party, whoever is about as wide on both sides turns round and round
-  stamp = (p, x, y) => blit(p, x, y, LUT);
+// somebody, and not something
+const cast = (p, x, y, d, inks) => {
+  if (!inStep && partyOn() && clock * 3.5 & 1 && Math.abs(p.w / 2 - p.ox) < p.w * .2) d = -d;
+  blit(p, x, y, d, inks);
+}; // at a party, whoever is about as wide on both sides turns round and round
 // finished paint (image, gpu.js), with its corner at left, top
 // a picture may know how far away each of its dots is: afar(colour, steps), from 0 to 58 steps of two kilometres. It is ground, only that it slopes. All of it is further than anything on the ground or in the air. Then the light finds every ridge in it by itself. Any other is as far away as the sky
 const afar = (c, steps) => (c & 0xffffff | steps + 1 << 24) >>> 0;

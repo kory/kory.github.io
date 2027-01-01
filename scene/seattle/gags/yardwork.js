@@ -25,7 +25,7 @@ function yardWork(x) {
     if (i) steps.push({way: route([[right ? x0 + MOWER : x1 - MOWER, o.rows[i - 1]], a]), speed: 26, doing: 'turn'}); steps.push({way: free ? route([a, b]) : wayTo(a, b, {more, wide: 9}), speed: 34, doing: 'mow', row: i});
   });
   const facing_ = o.rows.length & 1 ? 1 : -1, last = [facing_ > 0 ? x1 - MOWER : x0 + MOWER, o.rows[o.rows.length - 1]]; steps.push({way: wayTo(last, spot), doing: 'walk'}, {at: spot, secs: 5, d: -side, doing: 'trim'}, {at: spot, secs: 4.4, d: -side, doing: 'admire'}, {way: wayTo(spot, last), doing: 'walk'}, {way: wayTo(last, back, {...bed, into: inside}), speed: 40, doing: 'push'});
-  const plan = errand(steps), shape = freshPick(Object.keys(SHAPES)), [ask, reply] = SHAPES[shape], at = still + .8, till = plan.secs; Object.assign(YARD, {plan, way: steps[0].way, shape, at, lawn: o, left: last, faces: facing_, waited: 0, seen: clock, stay: till + GROWSBACK}); YARDSTOP.stay = at + till - YARDSTOP.at + 2;
+  const plan = errand(steps), shape = freshPick(Object.keys(SHAPES)), [ask, reply] = SHAPES[shape], at = still + .8, till = plan.secs; Object.assign(YARD, {plan, way: steps[0].way, shape, at, lawn: o, left: last, faces: facing_, waited: 0, seen: clock, stay: till + GROWSBACK}); leavesAt(YARDSTOP, at + till + .7);
   const t = doing => at - clock + plan.when(doing), door = 'door' + o.door; openUp(o.door);
   play([['yardtruck', 'KEN HERE. I HEAR SOMETHING IS OVERGROWN.', park.wait + .6], [door, 'JUST A LIGHT TRIM, PLEASE.', at - clock + 2.4], ['ken', 'PRUNING. IT IS WHAT I DO.', t('mow') + 1.6], [door, ask, t('admire') - .6], ['ken', reply, t('admire') + 1.6], ['kory', 'CAN KEN DO MY CODEBASE NEXT?', t('admire') + 4.4]]); return true;
 }
@@ -36,9 +36,9 @@ afoot(t => {
   const dt = tick(y, t); if (y.waited < 14 && taken(pushes_(t - y.at + .7)) && !taken(pushes_(t - y.at))) { y.at += dt; y.waited += dt; YARDSTOP.stay += dt; }
   const o = y.plan?.now(t - y.at); if (!o || t - y.at > y.plan.secs) return []; const pushing = ['push', 'mow', 'turn'].includes(o.doing), a = t - y.at, all = [], shakes = o.doing === 'trim' ? t * 14 & 1 : 0;
   if (!pushing) all.push({x: y.left[0] + y.faces * 13, y: y.left[1] - .5, d: y.faces, p: mower(0)});
-  all.push({x: o.x, y: o.y, d: o.d, p: pose(KEN, o.moving || o.doing === 'mow' ? footing(o.s / stride(KEN.h)) : -1, person), name: 'ken', tall: 25, pushes: pushing ? MOWER : 0, then(X, Y, d) {
+  all.push({...o, moving: o.moving || o.doing === 'mow', who: KEN, name: 'ken', tall: 25, pushes: pushing ? MOWER : 0, then(X, Y, d) {
     if (pushing) { cast(mower(t * 12), X + d * 13, Y + heightAt(o.x, o.y) - heightAt(o.x + d * 13, o.y) + (o.doing === 'mow' && t * 16 & 1 ? -1 : 0), d); if (o.doing === 'mow') stream(t, 16, 1.5, (q, i) => put(X + d * (6 - q * 16) + (cell(i, 641) - .5) * 6, Y - 3 - arch(q) * (4 + cell(i, 642) * 9), ink(LEAF, 5 + (i & 1)), 15 * (1 - q) | 0), 640); }
-    if (o.doing === 'trim') { blit(trimmer, X + d * 8, Y - 14 - Math.sin(a * 1.7) * 6 + shakes, FLUT, d); stream(t, 26, 1.3, (q, i) => { const [bx] = y.lawn.bush, L = lookingAt().M; put(bx - L + (cell(i, 644) - .5) * 24 + Math.sin(q * 8 + i) * 3, Y - 26 * (1 - q) * cell(i, 645) - 3, ink(i & 1 ? LEAF : HEDGE, 6), 15 * (1 - q * .6) | 0); }, 643); }
+    if (o.doing === 'trim') { blit(trimmer, X + d * 8, Y - 14 - Math.sin(a * 1.7) * 6 + shakes, d); stream(t, 26, 1.3, (q, i) => { const [bx] = y.lawn.bush, L = lookingAt().M; put(bx - L + (cell(i, 644) - .5) * 24 + Math.sin(q * 8 + i) * 3, Y - 26 * (1 - q) * cell(i, 645) - 3, ink(i & 1 ? LEAF : HEDGE, 6), 15 * (1 - q * .6) | 0); }, 643); }
   }});
   return all;
 });
@@ -54,7 +54,7 @@ const KENSAYS = ['RANDOM FOREST? THAT IS EXTRA.', 'I ONLY DO REAL TREES. NOT DEC
 gag('yardtruck', { walks: true, 
   colour: 'lime', title: 'HEDGE FUND', about: 'The lawn guy mows a lawn and cuts a hedge into a shape.', kinds: {bunny: ['BUNNY', 'It became a bunny.'], llama: ['LLAMA', 'It became a llama.'], cube: ['CUBE', 'It became a cube.'], duck: ['DUCK', 'It became a duck.']}, kind: () => YARD.shape,
   dry: true, soaked: 'MOWING IN THIS? I WOULD NEED A BOAT.',
-  hello: 'PULLING OVER!', where: ['road'], hint: `THE LAWN GUY! ${TAP} THE TRUCK.`, hinted: {passing: true}, on: () => clock < YARDSTOP.at + YARDSTOP.stay, during: KENSAYS, busy: KENSAYS,
+  hello: 'PULLING OVER!', where: ['road'], hint: `THE LAWN GUY! ${TAP} THE TRUCK.`, hinted: {passing: true}, on: YARDSTOP, during: KENSAYS, busy: KENSAYS,
   start: ({z}) => yardWork(z.x0),
 });
 clicks({ken: lines('MIND THE CLIPPINGS.', 'DROPOUT IS JUST LEAF BLOWING.', 'I HAVE A GREEN THUMB AND A RED MOWER.')});

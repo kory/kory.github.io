@@ -2,7 +2,7 @@
 const KRAKEN = act(14.5), GLOWWORM = pack([130, 255, 220]);
 const armsUp = a => { const k = clamp((a - 1) / 1.5), over = k < 1 ? 1 - (1 - k) ** 3 * Math.cos(k * 5) : 1; return over * (1 - smooth(8.6, 11.8, a)); }, headUp = a => smooth(2.3, 4, a) * (1 - smooth(8.6, 11.4, a)), squeeze = a => during(a - 3.6, 5.2, .8, .9);
 // its skin, in four lights one after the other: 6 the usual, 10 on the bright side, 3 and 2 around the eyes. After dark it keeps some of its colour
-const skins = () => [6, 10, 3, 2].flatMap(lit => [...litInks('folk', lit * NIGHT.level).slice(dye(K.PLUM), dye(K.PLUM, 8))]); let SKINS = [];
+const skins = () => [6, 10, 3, 2].flatMap(lit => [...litInks(lit * NIGHT.level).slice(dye(K.PLUM), dye(K.PLUM, 8))]); let SKINS = [];
 // one arm: a curve from the water up, thinner and thinner, round like a hose. The card follows the curve for every dot, and whatever is nearer the tip lies on top
 // K: how long, how it bends, how tightly the tip curls in, and where it is in its swaying. K2: how thick, how far it sways, where it begins, above the bottom of the box, which is the surface, and to which side it leans (1 or -1)
 const ALONGARM = (each) => `
@@ -27,13 +27,13 @@ const HEAD = brush(`                                      // broad and domed, bl
   vec2 p = vec2(AT) - vec2(5, 5); if (p.y > K.w) discard; float brow = p.x * K.x * -.42; if (floor(-2. + brow) == p.y) { solid(ink(25), 0); return; }
   if (length(p / vec2(5, 4. * K.y)) > 1.) discard; solid(ink(p.y < -1.4 - brow ? 18 : abs(p.x - K.z) < 1.2 ? 40 : 32 + (p.y < 1. ? 7 : 5)), 0);`);
 function krakenBehind(t, L, wtop) {
-  if (!playing(KRAKEN, t)) return; SKINS = [...skins(), NIGHT.level > .4 ? GLOWWORM : folk(K.PINK, 7)]; const a = t - KRAKEN.at, [X, y] = kraken(t, L, wtop), up = armsUp(a), head = headUp(a), dark = during(a, KRAKEN.stay, 1.2, 2.6);
+  if (!playing(KRAKEN, t)) return; SKINS = [...skins(), NIGHT.level > .4 ? GLOWWORM : ink(K.PINK, 7)]; const a = t - KRAKEN.at, [X, y] = kraken(t, L, wtop), up = armsUp(a), head = headUp(a), dark = during(a, KRAKEN.stay, 1.2, 2.6);
   puff(X, y + 1, 78, 13, pack([14, 12, 40]), 10 * dark); for (let i = 0; i < 48 * dark; i++) { const q = (t * (1.2 + cell(i, 270)) + cell(i, 271)) % 1; put(X + (cell(i, 272) - .5) * 148, y + 7 - cell(i, 273) * 13 - q * 3, ink(WHITE, 7), (1 - q) * 14 | 0); }                          // a shadow, and the water starting to boil
   if (up > .001) for (const [u, long, thick, side, bend, curl, lag] of [[-54, 54, 4.2, 1, .5, 5.4, 0], [54, 56, 4.2, -1, .4, 5.6, 1.2]]) arm(X + u, y - 2, long * up, thick, side, bend, curl, .5, t, lag, up);
   if (head > .001) {                                  // the head, broad and domed, with two unblinking eyes. Well, nearly unblinking
     const cy = y + 24 - head * 50 + Math.sin(t * 1.7) * 1.2, rx = 18, ry = 21; HEAD(X - rx - 1, cy - ry, rx * 2 + 3, 65, {row: SKINS, k: [y + 2 - cy + ry, 0, 0, 0]});
     // the eyes are gone before the hull stops hiding them, so they never show under the boat
-    const wink = t % 3.7 < .16 ? .15 : 1, look = Math.sin(t * .9) * 1.4; for (const s of [-1, 1]) { const ex = X + s * 8.5, ey = Math.round(cy + 1); if ((NIGHT.level || head > .6) && ey < y - 20) halo(ex, ey, 10, 8, pack([255, 214, 90]), (3 + 6 * NIGHT.level) * head); EYE(ex - 5, ey - 5, 11, 10, {row: [...SKINS.slice(0, 32), ...DAY.folk.slice(dye(K.GOLD), dye(K.GOLD, 8)), DAY.folk[dye(K.INK)]], k: [s, wink, look, y - 14 - ey]}); }   // scowling
+    const wink = t % 3.7 < .16 ? .15 : 1, look = Math.sin(t * .9) * 1.4; for (const s of [-1, 1]) { const ex = X + s * 8.5, ey = Math.round(cy + 1); if ((NIGHT.level || head > .6) && ey < y - 20) halo(ex, ey, 10, 8, pack([255, 214, 90]), (3 + 6 * NIGHT.level) * head); EYE(ex - 5, ey - 5, 11, 10, {row: [...SKINS.slice(0, 32), ...DAY.paints.slice(dye(K.GOLD), dye(K.GOLD, 8)), DAY.paints[dye(K.INK)]], k: [s, wink, look, y - 14 - ey]}); }   // scowling
     zone('kraken', X - rx, cy - ry, X + rx, Math.min(y - 18, cy + 10));
   }
 }
@@ -54,7 +54,7 @@ function overboard(t, L, wtop) {
     if (k < 1) { spun(crates(m), x, lerp(wtop + 4, row, k) - high - 14 * q + 23 * q * q, o.way * q * 5); continue; }
     const a = q - falls, sinks = smooth(AFLOAT - 9 - falls, AFLOAT - 2 - falls, a) * 4, y = row + (Math.sin(t * 1.3 + o.i * 2) > .4 ? 1 : 0);
     if (a < 1.5) for (let i = 0; i < 22; i++) { const s = (cell(i, 820 + o.i) - .5) * 40, h = (16 + cell(i, 830) * 22) * a - 46 * a * a; if (h > 0) put(x + s * a, row - h, ink(WHITE, 7), 15 - a * 8); }
-    groundedAt(row, () => within(-99, W + 99, () => tucked(crates(m), x, y + sinks - 1, y + 1, FLUT, 1))); speckle(x - 4, row + 1, 9, ink(WHITE, 7), {gaps: [.5, .5], l: [11, 5], seed: o.i * 9, tick: t * 3 | 0});
+    groundedAt(row, () => within(-99, W + 99, () => tucked(crates(m), x, y + sinks - 1, y + 1, 1))); speckle(x - 4, row + 1, 9, ink(WHITE, 7), {gaps: [.5, .5], l: [11, 5], seed: o.i * 9, tick: t * 3 | 0});
     zoneAt('cargo', x, row, 6, 5, 3);
   }
 }
@@ -64,7 +64,7 @@ gag('freighter', {
   finishes: true,
   colour: 'violet', title: 'SUPPLY CHAIN ISSUES', about: 'A kraken grabs the container ship, and containers go overboard.',
   where: ['water'],
-  hint: `NEVER ${TAP} THE CONTAINER SHIP 3 TIMES.`, hinted: {first: 4}, clicks: 3, on: () => playing(KRAKEN), during: 'A LITTLE HELP HERE?',
+  hint: `NEVER ${TAP} THE CONTAINER SHIP 3 TIMES.`, hinted: {first: 4}, clicks: 3, on: KRAKEN, during: 'A LITTLE HELP HERE?',
   before: [e => { horn(e); takeTurns(e.n, ['BWOOOOOOMP!', 'THESE ARE THE ORIGINAL CONTAINERS.', 'IT WORKED ON MY SHIP.', 'YOUR PACKAGE IS IN HERE. SOMEWHERE.', 'NO, WE DO NOT RUN DOCKER. WE ARE THE DOCKER.']); }, e => { horn(e); say('SOMETHING MOVED DOWN THERE.', e.n); }],
   start({n}) {
     KRAKEN.at = clock; const from = OVERBOARD.length, some = Math.min(LOOSE.length - from, Math.random() < .7 ? 2 : 1); for (let k = 0; k < some; k++) OVERBOARD.push({i: from + k, at: clock + 4.5 + k * .9, way: (from + k) & 1 ? -1 : 1});   // one or two containers, as long as there are any

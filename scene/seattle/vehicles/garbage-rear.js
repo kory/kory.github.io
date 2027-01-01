@@ -19,7 +19,7 @@ const rearLoaderArt = sheet(150, 66, 6, 56, (p, f, full, blade) => {      // one
     p.line(108, -36, tx, ty, K.GREY, 5, 2); p.line(tx - 2, ty, tx + 1, ty, K.SNOW, 6, 2); p.line(105, -35, (108 + tx) / 2, (ty - 36) / 2, K.SNOW, 6); }
   p.box(106, -9, 108, -5, K.INK, 2); p.box(106, -7, 131, -6, K.GREY, 5); p.box(106, -6, 131, -5, K.INK, 2); p.line(122, -21, 122, -31, K.GOLD, 6);                                                                                // a step to ride on, and a rail to hold
   p.poly([[14, -7], [16, -12], [21, -14], [26, -12], [29, -7]], K.INK, 2.6); tyres(p, [22, 79, 95], -5.2, 6.2, null, [3.4, K.GREY, 6], [K.INK, 1.6]); for (const x of [22, 79, 95]) p.ell(x, -5.2, 1.4, 1.4, K.INK, 2);
-}), rearLoader = driveBy('garbage', 45, cast, [120, -19]);
+}), rearLoader = driveBy('garbage', 45, [120, -19]);
 // a wheeled bin, hung from its lip. k: how far it has been tipped, 0 to 12. lid: how wide it hangs open
 const hungBin = sheet(56, 56, 24, 34, (p, m, k, lid) => {
   const a = k / 12 * 2.35, q = swung(a); p.poly([q(0, 0), q(0, 11), q(15, 9.4), q(15, 1.4)], m, (x, y) => 4.4 - (x * Math.cos(a) - y * Math.sin(a)) * .16); for (const w of [3, 6]) p.line(...q(4, w), ...q(12, w), m, 2.4);
@@ -38,13 +38,13 @@ function byHand(a, x, y, t, real, edge) {                       // everything th
   if (real > from && real < 14) for (const b of HANDBINS) {
     if (real > b.home + 2.6) continue; const tip = tipped(a, b), shaking = a > b.hook + .75 && a < b.hook + 1.55, u = real < b.push ? lerp(edge - spot, b.park, settle(clamp((real - from) / (1.7 - from)))) : a < b.home && a > 0 ? lerp(b.park, 124, smooth(b.push, b.hook - .05, a)) : lerp(124, edge - spot, clamp((real - b.home) / 2.6) ** 1.5);
     const rolling = real < 1.6 || real > b.push && real < b.hook || real > b.home, k = clamp(Math.round(tip * 12) + (shaking && t * 14 & 1 ? -1 : 0), 0, 12), bx = spot + u - tip * 3, by = y - 15 - tip * 9 - (rolling && t * 12 & 1 ? 1 : 0);
-    if (tip) { streak(x + 114, y - 12, bx, by + 1, folk(K.GOLD, 3)); streak(x + 114, y - 13, bx, by, folk(K.GOLD, 6)); } else throwShade(hungBin(b.m, 0, 0), bx, y + 1, 1, 0); cast(hungBin(b.m, k, tip > .55 ? shaking && t * 11 & 1 ? 2 : 3 : tip > .3 ? 1 : 0), bx, by, 1);
+    if (tip) { streak(x + 114, y - 12, bx, by + 1, ink(K.GOLD, 3)); streak(x + 114, y - 13, bx, by, ink(K.GOLD, 6)); } else throwShade(hungBin(b.m, 0, 0), bx, y + 1, 1, 0); cast(hungBin(b.m, k, tip > .55 ? shaking && t * 11 & 1 ? 2 : 3 : tip > .3 ? 1 : 0), bx, by, 1);
     // bags, papers, somebody's side project: out of the mouth of the bin, down inside the black opening, and gone behind its lower edge
     const out = swung(k / 12 * 2.35), sill = y - 21;
     for (let i = 0; i < 34; i++) {
       const q = (a - b.hook - .62 - cell(i, 280) * .75) / .38; if (q < 0 || q > 1) continue;
       const [m, l] = LITTER[i % 6], big = i % 5 === 0 ? 3 : i & 1 ? 2 : 1, [mx, my] = out(0, 2 + cell(i, 281) * 7), px = Math.round(lerp(bx + mx - 2, x + 106 + cell(i, 282) * 10, q)), py = Math.round(lerp(by + my, sill, q * q));
-      for (let w = 0; w < big && py + w < sill; w++) fill(px, px + big, py + w, py + w + 1, folk(m, clamp(l - w, 0, 7)));
+      for (let w = 0; w < big && py + w < sill; w++) fill(px, px + big, py + w, py + w + 1, ink(m, clamp(l - w, 0, 7)));
     }
   }
   // hop down, fetch one, fetch the other, pull the lever, hop back on
@@ -54,7 +54,7 @@ function byHand(a, x, y, t, real, edge) {                       // everything th
 }
 function loadedByHand(x, y, bump, L) {           // DUMP.again: when the blade has to come down once more
   const a = clock - DUMP.at, busy = a >= 0 && a < DUMP.stay, sweep = busy ? clamp((a - (a > DUMP.again - .7 ? DUMP.again : 9.5)) / 1.3) : 0, blade = Math.round((sweep < .8 ? sweep / .8 : (1 - sweep) / .2) * 8), full = !busy || sweep >= .8 ? 0 : a > HANDBINS[1].hook + 1.1 ? 2 : a > HANDBINS[0].hook + 1.1 ? 1 : 0, shudder = sweep > 0 && sweep < 1 && clock * 16 & 1 ? 1 : 0;
-  rearLoader(rearLoaderArt(busy ? clock * 5 & 1 : 0, full, blade), x, y, bump - shudder, L); if (sweep > 0 && sweep < 1) stream(clock, 12, .9, (q, i) => { puff(x + 21 + q * 9 + cell(i, 285) * 3, y - 37 - q * 17, 2 + q * 4, 2 + q * 3, folk(K.GREY, 3), 6 * (1 - q)); }, 284);   // the engine working for it
+  rearLoader(rearLoaderArt(busy ? clock * 5 & 1 : 0, full, blade), x, y, bump - shudder, L); if (sweep > 0 && sweep < 1) stream(clock, 12, .9, (q, i) => { puff(x + 21 + q * 9 + cell(i, 285) * 3, y - 37 - q * 17, 2 + q * 4, 2 + q * 3, ink(K.GREY, 3), 6 * (1 - q)); }, 284);   // the engine working for it
   const van = VAN.x + 44 - L; byHand(busy ? a : 0, x, y + bump, clock, a, mirror ? mirror + 40 : van > x + 150 && van < W ? van : W + 40);   // out from behind the white van, or from wherever nobody can see
 }
 const REARLOADER = {body: 131, stay: 12, room: 178, draw: loadedByHand, code: {after: 9.4, tail: 148, hopper: 113, high: 22, arc: 26, secs: .7}};

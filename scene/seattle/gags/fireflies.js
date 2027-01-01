@@ -23,7 +23,7 @@ afoot(t => {
   return j.crowd.flatMap(k => {
     const a = t - k.at, o = k.plan.now(a); if (!o) return []; const grabs = o.doing === 'catch', n = caughtBy(k, {a}), [p, hx, hy] = grabs ? k.eats(1, o.y) : k.runs(o.s, o.y);
     return [{x: o.x, y: o.y, d: o.moving ? o.d : 1, p, name: k.name, tall: 20, hop: grabs ? arch(clamp((o.since - REACH * .35) / (REACH * .45))) * 7 : 0, then(X, Y, d) {
-      const x = X + d * hx, y = Y + hy + 3; blit(jarArt, x, y, FLUT); if (!n) return; halo(x, y - 3, 3 + n * 1.6, 3 + n * 1.6, GLOWFLY, 3 + n * 2.4); for (let i = 0; i < n; i++) put(x - 1 + Math.round(1 + Math.sin(t * (2 + i) + i * 2) * 1.4), y - 2 - Math.round(1.4 + Math.cos(t * (1.7 + i * .6) + i) * 1.4), HOTFLY);   // and they fly about in there
+      const x = X + d * hx, y = Y + hy + 3; blit(jarArt, x, y); if (!n) return; halo(x, y - 3, 3 + n * 1.6, 3 + n * 1.6, GLOWFLY, 3 + n * 2.4); for (let i = 0; i < n; i++) put(x - 1 + Math.round(1 + Math.sin(t * (2 + i) + i * 2) * 1.4), y - 2 - Math.round(1.4 + Math.cos(t * (1.7 + i * .6) + i) * 1.4), HOTFLY);   // and they fly about in there
     }}];
   });
 });

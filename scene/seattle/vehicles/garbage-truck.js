@@ -14,6 +14,6 @@ function cleanUp(x, rewrite) {
 gag('garbage', {
   colour: 'green', title: 'CLAUDE REWROTE IT', about: 'Somebody runs after the garbage truck to throw out their old code. Claude has rewritten it.', clue: `${TAP} THE GARBAGE TRUCK A FEW TIMES. SOMEBODY HAS OLD CODE.`, kind: () => REWRITE.at > DUMP.called ? '' : null,
   hello: 'BACKING UP! BEEP. BEEP.', where: ['road'],
-  hint: 'GOT ANY OLD CODE TO DUMP?', hinted: {passing: true}, on: () => clock < DUMP.at + DUMP.stay, during: ({n}) => clock < DUMP.at ? say('STILL LOOKING FOR PARKING.', n) : takeTurns(n, RUBBISH),
+  hint: 'GOT ANY OLD CODE TO DUMP?', hinted: {passing: true}, on: DUMP, during: ({n}) => clock < DUMP.at ? say('STILL LOOKING FOR PARKING.', n) : takeTurns(n, RUBBISH),
 start: ({z}) => cleanUp(z.x0, Math.random() < .3),
 });

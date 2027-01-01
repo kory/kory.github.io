@@ -1,4 +1,5 @@
 /* ---------- when the little ones are in bed, somebody older comes out of the baseball house and looks at a phone. The parents are away. Three clicks, and it gets out of hand ---------- */
+const PARTYLIGHTS = fixture();
 const TEEN = {h: 22, top: K.PLUM, leg: K.INK, skin: K.SKINB, hair: K.INK, slim: .9}, RAGER = act(60, {over: 0, sent: false}), RAID = stops(12), PHONE = pack([170, 215, 255]), DISCO = packed([255, 70, 170], [70, 220, 255], [190, 110, 255]), partyHouse = () => DOORS.findIndex(d => d.x === 343);
 const CROWD = Array.from({length: 13}, (_, i) => ({h: 19 + cell(i, 500) * 4, top: [K.RED, K.TEAL, K.GOLD, K.PINK, K.MOSS, K.SNOW, K.DENIM][i % 7], leg: i % 3 ? K.DENIM : K.INK, skin: [K.SKINA, K.SKINB, K.SKINC, K.SKIND, K.SKINE][i % 5], hair: [K.INK, K.BROWN, K.BLOND, K.AUBURN][i % 4], long: i & 1, x: 318 + (i * 37 % 104), y: 253 + cell(i, 502) * 15, late: 1.6 + i * .55}));
 function teenager(t, L) {
@@ -15,7 +16,7 @@ const partying = t => playing(RAGER, t) ? smooth(1.5, 3.5, t - RAGER.at) * (RAGE
 function rager(t, L) {
   if (!playing(RAGER, t)) return; const a = t - RAGER.at, on = partying(t), {over} = RAGER; if (a > 17 && !RAGER.sent) { RAGER.sent = true; COPS.due = true; summon(COPS); } if ((a > 50 || !NIGHT.on || raining(t)) && !over) RAGER.over = t;
   // three colours, taking turns slowly, out of every window and over the lawn. The light does the rest
-  DISCO.forEach((c, i) => { const l = on * Math.max(0, Math.sin(t * 2.2 + i / 3 * TURN)); light(318 + i * 34 - L, 230 + oy, 125, c, l, 252 + oy); light(310 + i * 42 - L, 238 + oy, 90, c, l * .8, 268 + oy); for (const w of LIGHTS) if (atTheParty(w)) stencil(w.glass, w[0] - L, w[1] + oy, c, l * 12); });
+  PARTYLIGHTS.carries(() => DISCO.forEach((c, i) => { const l = on * Math.max(0, Math.sin(t * 2.2 + i / 3 * TURN)); light(318 + i * 34 - L, 230 + oy, 125, c, l, 252 + oy); light(310 + i * 42 - L, 238 + oy, 90, c, l * .8, 268 + oy); for (const w of LIGHTS) if (atTheParty(w)) stencil(w.glass, w[0] - L, w[1] + oy, c, l * 12); }));
   if (on > .3) stream(t, 9, .3, (q, i) => { const x = 304 + cell(i, 503) * 92 + Math.sin(q * 7 + i) * 4 - L, y = 224 - q * 46 + oy, c = DISCO[i % 3], l = (1 - q) * 16 | 0; dots(x, y, [[0, 0], [1, 0], [0, 1], [1, 1], [2, -4], [2, -3], [2, -2], [2, -1], [2, 0], [3, -4], [4, -3]], c, l); });
   [...CROWD.entries()].sort(([, p], [, q]) => p.y - q.y).forEach(([i, o]) => {
     const side = i & 1 ? 1 : -1, gate = streetEnds()[side > 0 ? 1 : 0] + side * 40, long = Math.abs(gate - o.x), k = clamp((a - o.late) / (long / 82)), away = over ? clamp((t - over - cell(i, 504) * .9) / (long / 105)) : 0, q = k * (1 - away); if (q <= 0) return;
@@ -34,9 +35,9 @@ gag('teen', {
   colour: 'magenta', title: 'JUST A FEW FRIENDS', about: 'The teenager throws a house party, until the police turn up.', clue: 'AFTER DARK, THAT TEENAGER IS PLANNING SOMETHING.',
   where: () => ['road', plotOf(partyHouse())],
   hint: 'THAT TEENAGER IS PLANNING SOMETHING.', clicks: 3, before: ['WHAT.', 'MY PARENTS ARE IN SPOKANE ALL WEEKEND.'], busy: 'NOT YET. TOO MANY WITNESSES.', start: itIsOn,
-  on: () => playing(RAGER), during: ({n}) => say(RAGER.over ? 'THEY WERE HERE WHEN I GOT HOME.' : 'WHAT? I CANNOT HEAR YOU!', n),
+  on: RAGER, during: ({n}) => say(RAGER.over ? 'THEY WERE HERE WHEN I GOT HOME.' : 'WHAT? I CANNOT HEAR YOU!', n),
 });
 clicks({
   guest: lines('WOOOOO!', 'WHO LIVES HERE?', 'I WAS TOLD THERE WOULD BE SNACKS.', 'THIS PARTY DOES NOT SCALE!'),
 });
-occupies(() => playing(RAGER) ? partyHouse() : null);
+occupies(() => partyHouse(), RAGER);

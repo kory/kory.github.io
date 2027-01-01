@@ -13,10 +13,10 @@ onto('houses', (t, L) => {
   if (s.grows === Infinity && fairWeather() && a > 12) s.grows = t + 4; const up = clamp((t - s.grows) / REGROWTH);
   if (up === 1) { back(); s.piece = null; EAGLE.tops = null; if (onScreen(X, 0) && !showtime()) say('PRUNED. RETRAINED. GOOD AS NEW.', 'evergreen' + i); return; }
   groundedAt(213 + oy, () => { for (const [u, high] of [[-2, 1], [-1, 4], [0, 2], [1, 5], [2, 2]]) fill(X + u, X + u + 1, Y - high * (1 - up), Y + 2, ink(WOOD, u & 1 ? 7 : 5)); });   // what is left, and splintered
-  if (up > 0) groundedAt(213 + oy, () => tucked(art, X, Y + Math.round((1 - up) * art.h), Y + 1, LUT));
+  if (up > 0) groundedAt(213 + oy, () => tucked(art, X, Y + Math.round((1 - up) * art.h), Y + 1));
   // it hangs on for a moment, and then goes over, faster and faster, and down
   const falls = Math.max(0, a - 1.5), angle = Math.min(2.3, .1 * Math.min(1, a * 3) + .62 * a * a), y = Y + falls * falls * 120 - Math.min(1, a) * 2; if (a > 2.9) return;
-  behindNearer(() => groundedAt(213 + oy, () => spun(art, X + Math.sin(Math.min(1.6, angle)) * 5 + falls * 22, y, angle, 1, 1, LUT)));
+  behindNearer(() => groundedAt(213 + oy, () => spun(art, X + Math.sin(Math.min(1.6, angle)) * 5 + falls * 22, y, angle, 1, 1)));
   if (falls > .85 && !s.fell) { s.fell = true; if (onScreen(X, 0)) s.seen = t; if (onScreen(X, 0)) burst(X + 26, 206 + oy, 34, () => ({x: X + 26 + rnd(-22, 22), y: 200 + oy + rnd(-6, 6), vx: rnd(-10, 34), vy: rnd(-44, -14), g: 60, sway: 1, life: rnd(1, 2.2), c: ink(FIR, 3 + (Math.random() * 4 | 0))})); }
 });
 sighting('snapped', {title: 'RANDOM FOREST, PRUNED', about: 'The storm broke the top off one of the big evergreens.', clue: 'THE BIG EVERGREENS DO NOT LIKE FLOODS.', on: () => clock - SNAPPED.seen < 1});   // only once it has gone down, and only if it could be seen

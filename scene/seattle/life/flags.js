@@ -16,13 +16,13 @@ function flags(t, L) {
 // a storm is too much for them: first one and then the other tears off and is gone, over the roofs. When it is calm again, a new one goes up
 const TORN = 1.3, FAREWELLS = ['FREEDOM!', 'GOING LONG!'];
 function flag(o, i, t, L) {
-    if (!i && DOORS[OLDHOUSE.door].gone) return;   // it hangs on that house
+    const homeless = !i && DOORS[OLDHOUSE.door].gone; if (homeless && o.off === undefined) o.off = t;   // it hangs on that house: when that comes down, off it goes
     const {x, y} = o, X = x - L, Y = y + oy, cloth = i ? TWELVES : STARSANDSTRIPES, [wide, high] = i ? [27, 21] : [31, 25];
-    if (o.off === undefined && WIND.speed > TORN + i * .1 && wind(x, t) > 2.2) { o.off = t; if (onScreen(X, 0) && !showtime()) say(FAREWELLS[i], 'flag' + i); } if (o.off !== undefined && WIND.speed < .3) { o.off = undefined; o.up = t; }
-    const a = t - o.off, u = X + 3 + a * 34 + a * a * 40, v = Y - 22 - a * 30 + Math.sin(a * 4) * 5; if (a > .6 && a < 2 && onScreen(u, 0)) FLAGS.seen = t; if (a >= 0 && u < W + 40) { groundedAt(300 + oy, () => cloth(u, v, wide, high, {row: FLUT, k: [airTime(t) * 1.6, 3, -.6 + Math.sin(a * 5) * .8, 0]})); zone('flag' + i, u, v, u + wide, v + high); }
-    if (!onScreen(X + 12, 20)) return; const cheer = ago('flag' + i) < 2 ? 2 : 1, up = 1 - smooth(0, 1.6, t - (o.up ?? -99));
-    streak(X, Y, X + 9, Y - 18, folk(K.TAN, 3)); put(X + 9, Y - 18, folk(K.TAN, 7));   // the pole, leaning out from the porch
-    if (o.off !== undefined) return; groundedAt(246 + oy, () => cloth(X + 3 - up * 6, Y - 22 + up * 13, wide, high, {row: FLUT, k: [...flagInWind(x, t, cheer), 0]}));
+    if (o.off === undefined && WIND.speed > TORN + i * .1 && wind(x, t) > 2.2) { o.off = t; if (onScreen(X, 0) && !showtime()) say(FAREWELLS[i], 'flag' + i); } if (!homeless && o.off !== undefined && WIND.speed < .3) { o.off = undefined; o.up = t; }
+    const a = t - o.off, u = X + 3 + a * 34 + a * a * 40, v = Y - 22 - a * 30 + Math.sin(a * 4) * 5; if (!homeless && a > .6 && a < 2 && onScreen(u, 0)) FLAGS.seen = t; if (a >= 0 && u < W + 40) { groundedAt(300 + oy, () => cloth(u, v, wide, high, {row: LUT, k: [airTime(t) * 1.6, 3, -.6 + Math.sin(a * 5) * .8, 0]})); zone('flag' + i, u, v, u + wide, v + high); }
+    if (homeless || !onScreen(X + 12, 20)) return; const cheer = ago('flag' + i) < 2 ? 2 : 1, up = 1 - smooth(0, 1.6, t - (o.up ?? -99));
+    streak(X, Y, X + 9, Y - 18, ink(K.TAN, 3)); put(X + 9, Y - 18, ink(K.TAN, 7));   // the pole, leaning out from the porch
+    if (o.off !== undefined) return; groundedAt(246 + oy, () => cloth(X + 3 - up * 6, Y - 22 + up * 13, wide, high, {row: LUT, k: [...flagInWind(x, t, cheer), 0]}));
     zone('flag' + i, X, Y - 19, X + (i ? 25 : 33), Y - 1);
 }
 
@@ -54,7 +54,7 @@ const ROCKETS = act(7);
 gag('flag0', {
   ends() { ROCKETS.at = -99; },   // what is up in the air still goes off 
   colour: 'red', title: 'FREEDOM UNITS', about: 'You clicked the flag until there were fireworks.',
-  dry: true, on: () => playing(ROCKETS), during: 'LOOK UP!',
+  dry: true, on: ROCKETS, during: 'LOOK UP!',
   hint: `FEELING PATRIOTIC? ${TAP} THE FLAG 3 TIMES.`, hinted: {name: 'flag0'}, clicks: 3, where: ['sky'], always() { SALUTE.at = clock; hush(); },
   before: [['MURICA!!!', 'WHAT THE HECK IS A KILOMETER?', 'CELSIUS? SORRY, I ONLY SPEAK FREEDOM UNITS.', 'THESE COLORS DO NOT RUN. THEY RENDER AT 60 FPS.', 'I MEASURE LATENCY IN BALD EAGLES PER FOOTBALL FIELD.', 'ONE NATION, UNDER 350 KILOBYTES.', 'WE HOLD THESE WEIGHTS TO BE SELF EVIDENT.', 'GIVE ME LIBERTY OR GIVE ME MORE GPUS!', 'LIFE, LIBERTY, AND THE PURSUIT OF LOWER LOSS.', 'WE WENT TO THE MOON WITH 4 KILOBYTES OF RAM.', 'FREE REFILLS ARE A CONSTITUTIONAL RIGHT.']],
   start({n, cx, z}) {

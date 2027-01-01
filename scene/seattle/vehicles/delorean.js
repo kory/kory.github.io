@@ -1,4 +1,5 @@
 /* ---------- in the driveway: something in stainless steel. It is one model in three dimensions, whether it is parked, reversing or up in the air. Every face: what it is made of, how light, and its corners [toward the nose, up, to its left], 60 long ---------- */
+const FLUXGLOW = fixture({power: POWER.ENGINE, light: [62, .7]});
 const CARBODY = (() => {
   const out = [], face = (m, q, ...pts) => out.push([m, q, pts]), both = (m, q, ...pts) => { for (const d of [-1, 1]) face(m, q - (d > 0 ? .5 : 0), ...pts.map(([f, y, s]) => [f, y, s * d])); }, across = (m, q, [f0, y0, s0], [f1, y1, s1]) => face(m, q, [f0, y0, -s0], [f0, y0, s0], [f1, y1, s1], [f1, y1, -s1]), G = K.GREY, I = K.INK;
   across(G, 6.6, [30, 8, 13], [12, 11.4, 13]); across(G, 7, [2, 17.8, 9.4], [-7, 18, 9.4]); across(I, 1.6, [-7, 18, 9.4], [-25, 13.4, 11.6]); across(G, 5.6, [-25, 13.4, 13], [-30, 13, 13]);   // bonnet, roof, louvres, tail
@@ -26,7 +27,7 @@ function carParts(steer, doors, lit, flux) {
   return out;
 }
 // the car in the road, or in the air. yaw: 0 faces us, a quarter turn has the nose to the right. pitch: nose up. k: how big. tilt: how much we look down on it, more when it is close
-const drawCar = (x, y, how, inks = FLUT) => model([...CARBODY, ...carParts(how.steer || 0, how.doors || 0, how.lit || 0, how.flux || 0)], x, y, how, inks, K.GREY);
+const drawCar = (x, y, how, inks = LUT) => model([...CARBODY, ...carParts(how.steer || 0, how.doors || 0, how.lit || 0, how.flux || 0)], x, y, how, inks, K.GREY);
 // parked: a little aslant, the way the driveway goes
 const GULLWING = hinge(9), HOME = {x: 86, y: 394, k: 1.27, yaw: -.14, tilt: .34};
 // at night, the blue glow it has about it: the same whether it is parked or on its way. y is where the middle of the car touches the ground
@@ -37,7 +38,7 @@ function fluxGlow(X, y, how, t) {
 }
 function driveway(t, L) {
   const X = HOME.x - L, Y = 407 + oy; if (driven(t) || !onScreen(X, 50)) return; const open = Math.round(ajar(GULLWING, t, 1.3, 1, .1) * 12), hot = idling(t) ? 1 : 0, f = open > 4 || hot ? t * 9 & 1 : 0, n = NIGHT.level, on = n * clamp((open - 2) / 6);
-  zoneAt('delorean', X - 4, Y, 26, open ? 46 : 36, 1); if (on) { lamp(X, Y - 6, 62, .7 * on, Y + 8); }
+  zoneAt('delorean', X - 4, Y, 26, open ? 46 : 36, 1); if (on) FLUXGLOW.shine(X, Y - 6, Y + 8, {much: on});
   drawCar(X, HOME.y + oy - (hot && t * 16 & 1), {...HOME, doors: open / 12, lit: +(on > 0 || hot && n > 0), flux: open > 4 || hot ? 2 + f : 0}); if (hot) steaming(t, X + 8, Y - 38); if (playing(JUMP, t) && t - JUMP.at >= LANDED) steaming(t, X, Y - 26);
   if (n) { for (const s of [-1, 1]) if (on) halo(X + s * 17, Y - 7, 17, 12, BEAM, 10 * on); fluxGlow(X, HOME.y + oy, HOME, t); }   // the blue glow of something that isn't entirely a car
   if (open > 4) halo(X + 4, Y - 24, 30, 16, pack([120, 240, 255]), 5 + f * 2);

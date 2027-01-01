@@ -165,10 +165,11 @@ const strides = (way, s, home) => {
     y: here.y,
     d: Math.abs(dx) > .3 ? Math.sign(dx) : here.d * (home ? -1 : 1),
     moving: s > 0 && s < way.long,
+    walked: home ? way.long - s : s, // for their feet: it only ever grows, or they would walk backwards on the way home
   };
 };
 // several things in a row. steps: {way, speed, from, to} to walk (part of) a way, with to < from for backwards, or {at: [x, y], secs, d} to stay somewhere; doing: any name for it
-// now(a), a seconds in: where they are {x, y, d, moving, s}, what they are doing, how far along that is (k) and for how long already (since), or nothing once it is over. when(doing): when that begins
+// now(a), a seconds in: where they are {x, y, d, moving, walked, s}, what they are doing, how far along that is (k) and for how long already (since), or nothing once it is over. when(doing): when that begins
 const errand = (steps) => {
   let secs = 0;
   const all = steps.map((o) => {
@@ -212,8 +213,8 @@ const rampDown = (way, open) => {
     slope: way.ramp,
     then(X, Y) {
       const long = Math.round(INCLINE * open);
-      if (ahead > 0) within(X - 4, X + long, () => blit(rampArt(high), X, Y, FLUT));
-      else within(X - long, X + 4, () => blit(rampArt(high), X - 1, Y, FLUT, -1));
+      if (ahead > 0) within(X - 4, X + long, () => blit(rampArt(high), X, Y));
+      else within(X - long, X + 4, () => blit(rampArt(high), X - 1, Y, -1));
     },
   }];
 };
@@ -240,6 +241,26 @@ const PEDESTRIANS = [],
   },
   // what time it is for them: while they wait at the kerb, theirs stands still (waitsAtKerb). For anything else that has to know how far they have got: const COOK = afoot(...), and then timeOf(COOK, t)
   timeOf = (who, t = clock) => t - (KERBS.get(who)?.lag || 0);
+// who: what somebody looks like, instead of a drawing (p). Then they walk if they are moving, and stand if they aren't, and nobody has to think of their legs
+// walked: how far they have come, as strides and errand say it. late: part of a step, so that not everybody is in step
+const onFoot = (o) =>
+  !o.who || o.p ? o : {
+    ...o,
+    p: pose(o.who, o.moving ? footing((o.walked || 0) / stride(o.who.h) + (o.late || 0)) : -1, person),
+    tall: o.tall ?? o.who.h,
+  };
+// door: the front door that is theirs. It opens as they come near, and when they come out of it
+// comesOutOf(door): instead of somebody, for a moment before they come out, so that it is open by then
+const COMES_NEAR = 22,
+  opensFor = ({ x, y, door, inside = 0 }) => {
+    if (door === undefined || inside >= 1) return;
+    const [dx, dy] = doorstep(door);
+    if (Math.hypot(x - dx, y - dy) < COMES_NEAR) openUp(door);
+  };
+const comesOutOf = (door) => {
+  const [x, y] = doorstep(door);
+  return { x, y, door };
+};
 let outNow = { t: NaN, all: [], slopes: [] };
 // is something being pushed along right in front of somebody who walks at x, in that row?
 // a machine that drives along where people walk, from a to b in the world, in that row (say it again on every frame): whoever it is in front of stops and lets it pass
@@ -267,7 +288,7 @@ const somebodyAt = (a, b, y) =>
 const KERBS = new Map(), KERBTIME = 8;
 function waitsAtKerb(who, t) {
   if (!KERBS.has(who)) KERBS.set(who, { lag: 0, held: 0, last: [] });
-  const o = KERBS.get(who), { car } = CROSSING, dt = tick(o, t), now = who(t - o.lag) || [];
+  const o = KERBS.get(who), { car } = CROSSING, dt = tick(o, t), now = (who(t - o.lag) || []).map(onFoot);
 
   if (!now.length) {
     o.lag = o.held = 0;
@@ -314,6 +335,7 @@ function whoIsOut(t) {
   const all = PEDESTRIANS.flatMap((who) =>
     (unlessBroken(who, waitsAtKerb, [who, t]) || []).map((o) => ({ ...o, file: who.file }))
   );
+  all.forEach(opensFor);
   outNow = { t, all, slopes: all.filter((o) => o.slope).map((o) => o.slope) };
 }
 function drawAfoot(o, up, t) { // up: how much higher that part of the picture is drawn
@@ -341,7 +363,7 @@ function drawAfoot(o, up, t) { // up: how much higher that part of the picture i
 // the door swings open and shut again, and whoever comes out of it can only be seen in the opening
 const throughCarDoor = (X, Y, inside, draw) => {
   const wide = Math.round(13 * Math.min(1, 4 * inside, 4 - 4 * inside));
-  fill(X - 6, X - 6 + wide, Y - 22, Y - 8, folk(K.INK, 1));
+  fill(X - 6, X - 6 + wide, Y - 22, Y - 8, ink(K.INK, 1));
   within(X - 6, X + 8, draw);
-  fill(X - 6 + wide, X - 4 + wide, Y - 23, Y - 6, folk(K.GREY, 3));
+  fill(X - 6 + wide, X - 4 + wide, Y - 23, Y - 6, ink(K.GREY, 3));
 };

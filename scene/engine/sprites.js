@@ -69,7 +69,37 @@ class Sprite { // a sheet of paint; coordinates may be shifted so that a drawing
   box(x0, y0, x1, y1, m, s) {
     this.poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], m, s);
   }
+  // whatever draw paints is the lit part of a lamp (only for fixtures.js). When its source fails, it is dark glass instead. lamps: source -> which dots, and what is painted there
+  lit(draw, source) {
+    const was = this.d, mine = this.d = new Uint16Array(was.length);
+    draw(this);
+    this.d = was;
+    mine.forEach((v, i) => {
+      if (v) was[i] = v;
+    });
+    this.lamp(mine, source);
+  }
+  lamp(dots, source) { // only remembers where it is
+    this.lamps ||= new Map();
+    if (!this.lamps.has(source)) this.lamps.set(source, new Uint16Array(this.d.length));
+    const all = this.lamps.get(source);
+    dots.forEach((v, i) => {
+      if (v) all[i] = v;
+    });
+  }
 }
+// what becomes of a dot without power: nothing, if it isn't part of a lamp, or if something else has been painted over that
+const darkened = (v, lamp) => lamp && madeOf(v) === madeOf(lamp) ? dye(SLATE, Math.max(0, shadeIn(v) - 4)) : v,
+  // a drawing as it looks just now
+  asPowered = (p) => {
+    if (!p.lamps) return p;
+    const failed = [...p.lamps.keys()].filter(isOut);
+    if (!failed.length) return p;
+    return (p.unlit ||= {})[failed.map((it) => it.name)] ||= Object.assign(new Sprite(p.w, p.h, p.ox, p.oy), {
+      d: p.d.map((v, i) => failed.reduce((now, it) => darkened(now, p.lamps.get(it)[i]), v)),
+      alive: p.alive,
+    });
+  };
 // for things that always look the same
 // redraw: if there are words on it, the same again with the words back to front, for when it is laid down the other way round (readable, draw.js)
 let spelled = false, backwards = false;

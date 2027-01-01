@@ -1,4 +1,5 @@
 /* ---------- the van's sliding door: click to open, click to close, and it shuts itself if forgotten ---------- */
+const VANLIGHT = fixture({power: POWER.ENGINE, light: [34, 1.1]});
 
 const slider = hinge(13), CABIN = drawing(19, 21, 0, 0, p => {              // the inside of the van, and a car seat for one large teddy
   grid(0, 19, 0, 21, (x, y) => p.put(x, y, K.GREY, 2.6 - y * .05)); p.box(0, 0, 19, 1, K.INK, 1); p.box(6, 1, 11, 2, K.GLOW, 7); p.box(0, 19, 19, 21, K.INK, 2.4);
@@ -19,20 +20,20 @@ function teddyTime(t, vx, vy, warm) {                // asleep, awake, a wave, d
   const move = big ? [1, 1, 0, 0] : ROUTINE[mod(step, ROUTINE.length)], bounce = big ? Math.abs(Math.sin((a - 8.8) * 5.2)) * 7 : Math.abs(arch(beat)) * 2, sway = big ? 0 : Math.round(Math.sin(beat * Math.PI / 4) * 5);
   const x = Math.round(lerp(42, 42 + sway, e)) + vx, y = Math.round(lerp(-7, 6, e) - arch(e) * 9 - (e === 1 ? bounce : 0)) + vy, wave = open && a > 1.5 && a <= 2.6 || a > 10.5 && a < 11.6, jolt = open && a > 1 && a < 1.25 ? 2 : 0;
   const pose = e === 1 ? [...move, 1] : e > 0 ? [1, 1, 0, 0, 1] : [-1, wave ? t * 6 & 1 : -1, 3, 0, open && a > 1 && a < 12 ? 1 : 0]; if (e === 1) { shade(x, vy + 6, 5.4, 1.5); }
-  blit(teddy(...pose), x, y - jolt, warm, e === 1 && move[3] === 1 && step & 2 ? -1 : 1); if (e > 0) zoneAt('teddy', x, y, 6, 15, 1);
+  blit(teddy(...pose), x, y - jolt, e === 1 && move[3] === 1 && step & 2 ? -1 : 1, warm); if (e > 0) zoneAt('teddy', x, y, 6, 15, 1);
   const note = (q, u, v, m) => stencil(NOTE, x + u + Math.sin(q * 6 + u) * 2, vy - 8 - q * 16 + v, warm[dye(m, 6)], (1 - q) * 16 | 0);
-  if (e === 1) for (const [k, u, m] of [[0, -13, K.PINK], [.33, 12, K.TEAL], [.66, -9, K.GOLD]]) note((a * .7 + k) % 1, u, 0, m); if (big && !T.party) { T.party = 1; burst(x, vy - 8, 40, (k, r) => ({vx: Math.cos(r) * rnd(12, 40), vy: Math.sin(r) * rnd(10, 30) - 24, g: 60, life: rnd(1.1, 1.9), c: folk([K.PINK, K.GOLD, K.TEAL, K.SNOW][k & 3], 7), s: k & 1 ? 2 : 1})); }
-  if (open && a < 1) for (let k = 0; k < 2; k++) { const q = (a * .8 + k * .5) % 1; words('Z', vx + 46 + q * 4, vy - 20 - q * 5, folk(K.SNOW, 7), (1 - q) * 14); }   // zzz
+  if (e === 1) for (const [k, u, m] of [[0, -13, K.PINK], [.33, 12, K.TEAL], [.66, -9, K.GOLD]]) note((a * .7 + k) % 1, u, 0, m); if (big && !T.party) { T.party = 1; burst(x, vy - 8, 40, (k, r) => ({vx: Math.cos(r) * rnd(12, 40), vy: Math.sin(r) * rnd(10, 30) - 24, g: 60, life: rnd(1.1, 1.9), c: ink([K.PINK, K.GOLD, K.TEAL, K.SNOW][k & 3], 7), s: k & 1 ? 2 : 1})); }
+  if (open && a < 1) for (let k = 0; k < 2; k++) { const q = (a * .8 + k * .5) % 1; words('Z', vx + 46 + q * 4, vy - 20 - q * 5, ink(K.SNOW, 7), (1 - q) * 14); }   // zzz
 }
 let VANDOOR = null; const SLIDING = brush(`int v = sprite(AT); if (v == 0 || length(vec2(AT) + K.xy - vec2(63.6, -4.1)) < 6.8) discard; solid(ink(AT.x == 0 && AT.y > 0 ? ${dye(DARK, 1)} : v), 0);`);   // the door, behind the back wheel, with a dark gap in front of it
 function slideDoor(t, vx, vy) {
   const o = ajar(slider, t, .8); if (o < .01) return;
   const x0 = 33, w = 18, y0 = -26, y1 = -5, s = Math.round(o * 17);
-  const warm = litInks('folk', 16 * NIGHT.level, WARMTH, 3);
-  groundedAt(vy, () => within(vx + x0, vx + x0 + Math.min(w, s), () => blit(CABIN, vx + x0, vy + y0, warm)));   // the ceiling light is on
+  const warm = litInks(16 * NIGHT.level, WARMTH, 3);
+  groundedAt(vy, () => within(vx + x0, vx + x0 + Math.min(w, s), () => blit(CABIN, vx + x0, vy + y0, 1, warm)));   // the ceiling light is on
   const inside = TEDDY.out < .3; if (inside) teddyTime(t, vx, vy, warm);
   VANDOOR ||= drawing(w, y1 - y0, 0, 0, p => grid(0, w, y0, y1, (x, y) => { p.d[(y - y0) * w + x] = vanArt.at(x0 + x, y); })); SLIDING(vx + x0 + s, vy + y0, w, y1 - y0, {art: VANDOOR, row: LUT, k: [x0 + s, y0, 0, 0]});
-  lamp(vx + x0 + s / 2, vy - 7, 34, o * 1.1, vy - 1);   // light spilling onto the street
+  VANLIGHT.shine(vx + x0 + s / 2, vy - 7, vy - 1, {much: o});   // light spilling onto the street
   if (!inside) teddyTime(t, vx, vy, warm);
 }
 const vanArt = drawing(88, 40, 4, 34, p => { odyssey(p, 79); });

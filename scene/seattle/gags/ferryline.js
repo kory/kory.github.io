@@ -16,7 +16,7 @@ const SCENES = shuffled(['police', 'delorean']);
 const REMARKS = ['TOOOT!', 'STANDING ROOM ONLY.', 'NEXT SAILING: EVENTUALLY.', 'WE ARE ON TIME. BY FERRY STANDARDS.', 'PLEASE RETURN TO YOUR CAR. NO, THE OTHER DECK.', 'WHOEVER IS SETTING OFF THAT CAR ALARM: WE ALL HATE YOU.', 'ONE BOAT IS IN THE SHOP. SO IS THE OTHER ONE.', 'THE GALLEY IS OUT OF EVERYTHING BUT CLAM CHOWDER.', 'THE JIGSAW PUZZLE IS MISSING ONE PIECE. IT HAS BEEN SINCE 1998.', 'DO NOT FEED THE GULLS. THEY HAVE A UNION.', 'VASHON WANTS A BRIDGE? VASHON DOES NOT WANT A BRIDGE.', 'BIG WAVE FOR THE TOURISTS ON THE TOP DECK!'];
 function stuckAt0(x, y, a, bump, L) {                // it revs, creeps forward, and bumps the car in front
   const rev = during(a - 7.4, 3.2, .5, .3), creep = Math.round(4 * (smooth(8, 10.4, a) - smooth(11, 12.4, a))), X = x - creep; zone('stuckcar', X, y - 23, X + 66, y); inBeat(X, () => { groundedAt(y, () => drawCar(X + 33, y + (rev && clock * 20 & 1 ? 1 : bump), WAITING)); tailLights(X, y, [65, -10]); headlamps(X, y); });
-  if (rev) { stream(clock, 10, 1.8, (q, i) => puff(X + 58 + q * 24, y - 2 - q * 9 * cell(i, 413), 2 + q * 5, 1 + q * 4, folk(K.SNOW, 5), 7 * (1 - q) * rev)); sparks(clock, X + 34, y - 10, 39, 13, rev * .5); light(X + 34, y - 9, 70, FLUX, rev * .8, y + 2); }
+  if (rev) { stream(clock, 10, 1.8, (q, i) => puff(X + 58 + q * 24, y - 2 - q * 9 * cell(i, 413), 2 + q * 5, 1 + q * 4, ink(K.SNOW, 5), 7 * (1 - q) * rev)); sparks(clock, X + 34, y - 10, 39, 13, rev * .5); light(X + 34, y - 9, 70, FLUX, rev * .8, y + 2); }
 }
 const tooSlow = () => play([['inline1', 'WE LEFT AT 5 AM.', 1.4], ['stuckcar', 'I ONLY NEED TO HIT 88 MPH.', 3.4], ['inline1', 'WE ARE DOING ZERO.', 5.8], ['stuckcar', '1 MPH... 2 MPH...', 8], ['inline0', 'HEY! WATCH THE PAINT!', 10.6], ['stuckcar', '86 TO GO.', 13], ['inline1', 'WHAT IS THE HURRY?', 15], ['stuckcar', 'I AM LATE FOR YESTERDAY.', 17.2], ['ferry', 'SORRY, WE ARE FULL. NEXT BOAT IN 90 MINUTES.', 20], ['stuckcar', 'I HAVE A TIME MACHINE AND I AM WAITING FOR A BOAT.', 23], ['inline1', 'I LOVE LIVING HERE.', 27.6]]);
 const uproar = () => {
@@ -27,7 +27,7 @@ const remarks = e => toot(playing(KRAKEN) ? 'WE SAW NOTHING. FULL SPEED AHEAD.' 
 gag('ferry', {
   colour: 'teal', title: 'THE FERRY LINE', about: 'The whole street is full of cars waiting for the ferry.', clue: `${TAP} THE FERRY. THEN LOOK AT THE STREET.`, kinds: {police: ['NO CUTTING', 'Somebody cuts the line, and the police take them away.'], delorean: ['A SHORTCUT', 'A DeLorean is stuck in the line. It cannot get up to 88 miles per hour.']}, kind: () => LINE.scene,
   where: ['road'],                                       // calls the cars
-  clicks: 3, before: [remarks], on: () => sentFor(LINE), during: remarks, busy: remarks,
+  clicks: 3, before: [remarks], on: LINE, during: remarks, busy: remarks,
   start(e) { INLINE.splice(0, 7, ...someCars(7)); LINE.long = lineLong(); LINE.art = INLINE[INLINE.length - 1]; LINE.told = false; LINE.scene = SCENES[LINE.round = (LINE.round ?? -1) + 1 & 1]; summon(LINE); toot('ALL CARS: LINE UP ON THE STREET!', e); const who = somebody(); if (who) say('UH OH. LOOK AT THE STREET. FERRY LINE!', who, 2); },
 });
 clicks({

@@ -1,4 +1,5 @@
 /* ---------- the girl next door: down the steps, along the pavement, up the tree, out on the big branch, and all the way home again. After dark her mother comes out to fetch her ---------- */
+const CAMPLIGHT = fixture({power: POWER.BATTERY, light: [44, .7]}), HEADTORCH = fixture({power: POWER.BATTERY, light: [40, .9]});
 const GIRL = {h: 20, top: K.GOLD, leg: K.DENIM, skin: K.SKIND, hair: K.INK, run: 1, bare: 1, shoe: K.PINK, slim: .78, pony: 1}, CLIMBER = {q: 0, last: 0, home: 0};
 const girlHair = (p, x, y) => { p.ell(x, y - 1, 2.5, 2.1, K.INK, 1.6); p.put(x - 1, y - 3, K.INK, 4); };
 const climbing = sheet(20, 32, 10, 28, (p, f) => {   // seen from behind, hand over hand
@@ -37,8 +38,8 @@ const TORCHLIGHT = brush(`float q = (float(AT.y) - K.y) / (K.w - K.y), u = (floa
 function climber(t, L, garden) {                     // drawn twice: with the street, and again with the garden, which the steps belong to
   if (!garden) CLIMBER.now = climberNow(t); const {x, y, how, d} = CLIMBER.now, X = x - L, Y = Math.round(y + oy), run = how === 'run', m = CALLER;
   if (m.mode !== 'in') { const o = fromDoor(m.g), MX = o.x - L, MY = Math.round(o.y + oy); if (garden === o.y > 371 && onScreen(MX, 20)) { const p = pose(MOM, m.moving ? footing(m.walked / stride(26)) : -1, person); throwShade(p, MX, MY, m.d, L); const n = NIGHT.level, hx = MX + m.d * 6, hy = MY - 11, up = m.at && !m.moving && how === 'sit';
-    if (n) { lamp(MX, MY - 12, 44, .7, MY + 5); if (up) { lamp(X, Y - 6, 40, .9, 360 + oy); { const x0 = Math.min(hx, X) - 10, y0 = Math.min(hy, Y - 4); groundedAt(MY, () => TORCHLIGHT(x0, y0, Math.abs(X - hx) + 21, Math.abs(Y - 4 - hy) + 1, {c: BEAM, l: 5 * n, k: [hx - x0, hy - y0, X - x0, Y - 4 - y0]})); } } else light(hx + m.d * 14, MY - 5, 26, HEADLIGHT, 1.1 * n, MY + 2); }                          // her torch: on the pavement ahead, or up into the tree
-    cast(p, MX, MY, m.d); if (n) { put(hx, hy, BEAM, 16 * n | 0); put(hx, hy + 1, folk(K.INK, 3)); halo(hx, hy, 7, 7, BEAM, 8 * n); } zoneAt('mom', MX, MY, 7, 26, 1); } }
+    if (n) { CAMPLIGHT.shine(MX, MY - 12, MY + 5); if (up) { HEADTORCH.shine(X, Y - 6, 360 + oy); { const x0 = Math.min(hx, X) - 10, y0 = Math.min(hy, Y - 4); groundedAt(MY, () => TORCHLIGHT(x0, y0, Math.abs(X - hx) + 21, Math.abs(Y - 4 - hy) + 1, {c: BEAM, l: 5 * n, k: [hx - x0, hy - y0, X - x0, Y - 4 - y0]})); } } else light(hx + m.d * 14, MY - 5, 26, HEADLIGHT, 1.1 * n, MY + 2); }                          // her torch: on the pavement ahead, or up into the tree
+    cast(p, MX, MY, m.d); if (n) { put(hx, hy, BEAM, 16 * n | 0); put(hx, hy + 1, ink(K.INK, 3)); halo(hx, hy, 7, 7, BEAM, 8 * n); } zoneAt('mom', MX, MY, 7, 26, 1); } }
   if (garden !== y > 371 || CLIMBER.home >= 1 || !onScreen(X, 20)) return;
   const p = run ? pose(GIRL, footing(t * (m.mode === 'follow' ? 26 : 36) / (stride(20) * 1.5)), person) : how === 'climb' ? climbing(t * 4 & 1) : how === 'sit' ? perched([0, 1, 2, 1][t * 3 & 3], t % 3.4 < 1.5 ? 1 + (t * 5 & 1) : 0) : pose(GIRL, -1, person);
   if (run || how === 'wait') throwShade(p, X, Y, d, L); groundedAt((how === 'sit' || how === 'climb' ? 357 : y) + oy, () => cast(p, X, Y - (how === 'wait' && t * 2.4 % 1 < .3 ? 2 : 0), run ? d : 1)); zoneAt('girl', X, how === 'sit' ? Y + 6 : Y, 7, 21, 1);

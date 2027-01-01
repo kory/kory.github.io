@@ -1,10 +1,11 @@
 /* ---------- the near end of the garden, seen from the porch, which only phones and other tall screens reach ---------- */
+const PATHLIGHT = fixture();
 { // left to right, as it really is: shrubs, the sunken driveway, the brick path, the lawn with its border of rocks, the paver path down to the pink steps, more shrubs
   const FROM = 417, sheet = drawing(WORLD, TALL, -X0, 0, P => {   // painted on its own sheet, and only the rows from here down are used: ordinary screens end above it
     P.d.set(near.d); const R = seeded(123), between = ranged(R), pathX = y => 456 - (y - FROM) * .25, pathW = y => 18 + (y - FROM) * .35, border = x => 421 + Math.pow(clamp((x - 206) / 212), 1.7) * 8;
     const shrub = (x, y, a, b, m, tips, n) => { blob(P, x, y, a, b, x + 400 | 0, m, 2.8); scatter(R, n, x, y - 1, a, b, (u, v) => P.put(u, v, tips, between(3.6, 6.4))); };
     const fern = (x, y, r) => { for (let i = 0; i < 13; i++) { const a = -Math.PI * (i + .5) / 13, q = r * between(.75, 1.05); for (let k = 0; k < q; k++) P.put(x + Math.cos(a) * k, y + Math.sin(a) * k * .8 + k * k * .03, LEAF, 2.6 + k / q * 3.4); } };
-    const light = (x, y) => { P.box(x, y - 7, x + 1, y + 1, DARK, 1); P.box(x - 1, y - 8, x + 2, y - 6, LAMP, 7); P.box(x - 3, y - 9, x + 4, y - 8, DARK, 2); P.box(x - 2, y - 10, x + 3, y - 9, SLATE, 3); };   // along the edge of a path, and nowhere else
+    const light = (x, y) => { P.box(x, y - 7, x + 1, y + 1, DARK, 1); PATHLIGHT.paint(P, () => P.box(x - 1, y - 8, x + 2, y - 6, LAMP, 7)); P.box(x - 3, y - 9, x + 4, y - 8, DARK, 2); P.box(x - 2, y - 10, x + 3, y - 9, SLATE, 3); };   // along the edge of a path, and nowhere else
 
     // the lawn, from the brick path round to the pavers
     for (let y = FROM; y < TALL; y++) for (let x = Math.ceil(patioX(y) + patioHalf(y) + 2); x < pathX(y) - pathW(y) - 3; x++) if (x > 200 && y > border(x)) P.put(x, y, GRASS, 2.4 + noise(x * .12, y * .3) * 2.4 + (cell(x, y) - .5) * 1.5 + (y - FROM) * .02);

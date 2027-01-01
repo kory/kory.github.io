@@ -3,6 +3,7 @@
 // one dot of it. l: how strong, 0 to 16, and anything in between
 const GLEAM = brush(`shine(C, L);`),
   gleam = (x, y, c, l) => {
+    l *= share;
     if (l >= .1) GLEAM(x, y, 1, 1, { c, l: Math.min(l, 16) });
   };
 // round
@@ -10,6 +11,7 @@ const SHEEN = brush(
   `vec2 q = (vec2(AT) + floor(-K.xy) - SLIDE) / K.xy; float near = 1. - dot(q, q); if (near <= 0.) discard; shine(C, near * near * K.z);`,
 );
 const sheen = (x, y, rx, ry, c, strong) => {
+  strong *= share;
   const a = Math.floor(-rx), b = Math.floor(-ry);
   if (strong > .1 && rx > 0 && ry > 0) {
     SHEEN(x + a, y + b, Math.floor(rx) - a + 2, Math.floor(ry) - b + 2, { c, k: [rx, ry, strong, 0] });

@@ -9,7 +9,8 @@ const swell = a => smooth(0, .24, a) * (1 - smooth(.26, 1.3, a));   // how a bur
 casts(t => still.matches ? [] : FLARES.filter(f => !f.reach && t >= f.t0 && t - f.t0 < 1.3).map(({x, tint, strong, t0}) => ({x, colour: tint, strong: swell(t - t0) * strong * .85})));
 const openWater = (x, L) => (nearestOpen(x + L, [HORIZON + 2, HORIZON + 9]) ?? x + L) - L;   // where no tree or chimney is in front of it, as near as possible to where it would have come down anyway
 // for a landing: nothing in front of it, no ship near it (the big ones are much further out), and nobody fighting there
-const freeWater = x => { const {L} = lookingAt(), ships = ZONES.filter(z => /^(ferry|watertaxi|sail|kraken)/.test(z.name)); return playing(BATTLE) || playing(KRAKEN) ? null : nearestOpen(x, [2, 8, 12].map(v => HORIZON + v), {half: 12, far: W * .45, step: 5, ok: at => !ships.some(z => { const room = /sail/.test(z.name) ? 10 : 22; return at - L > z.x0 - room && at - L < z.x1 + room; })}); };
+const freeWater = (x, half = 12, rows = [2, 8, 12]) => {   // half: how wide it is, to either side
+  const {L} = lookingAt(), ships = ZONES.filter(z => /^(ferry|watertaxi|sail|kraken)/.test(z.name)); return playing(BATTLE) || playing(KRAKEN) ? null : nearestOpen(x, rows.map(v => HORIZON + v), {half, far: W * .45, step: 5, ok: at => !ships.some(z => { const room = (/sail/.test(z.name) ? -2 : 10) + half; return at - L > z.x0 - room && at - L < z.x1 + room; })}); };
 // from the moment it is hit (b: seconds since), all in one motion: down in an arc, into the water with all the speed it has, up again like a cork, rocking, and then slowly under. fall: from where, and where it comes to rest, in the world
 const STRUCK = 5.6, PLUNGES = 1.79, wreckAt = (b, wtop) => {
   const {x, y, rest} = BATTLE.fall, glide = 2.5, splash = x + (rest - x) / (1 + 1 / (PLUNGES * glide)), deep = wtop + 8, s = b - PLUNGES, rock = q => Math.sin((STRUCK + q) * 15) * 5; if (s < 0) return [lerp(x, splash, b / PLUNGES), lerp(y, deep, (b / PLUNGES) ** 2), rock(b)];
@@ -49,4 +50,4 @@ gag('carrier', {
   joins: () => clock - UFO.at > .5 && clock - UFO.at < 7,   // somebody is stealing a bunny
   joinIn({n}) { BATTLE.rescue = clock; BATTLE.hit = 0; play([[n, 'HANDS OFF OUR BUNNY!'], ['ufo', 'FINE! KEEP YOUR RABBIT!', 1.9], ['bunny1', 'THANK YOU FOR YOUR SERVICE.', 4.2]]); },
 });
-sighting('jet', {minor: true, title: 'GRADIENT ASCENT', about: 'A jet takes off from the aircraft carrier.', clue: `${TAP} THE CARRIER. ONCE.`, on: () => playing(JET)});
+sighting('jet', {minor: true, title: 'GRADIENT ASCENT', about: 'A jet takes off from the aircraft carrier.', clue: `${TAP} THE CARRIER. ONCE.`, on: JET});

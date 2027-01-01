@@ -14,17 +14,17 @@ const burglar = sheet(24, 30, 12, 27, (p, how, f) => { // facing us, in stripes 
 const prowling = (o, t) => o.home.lies[0] + Math.sin(Math.max(0, Math.min(t, o.there) - o.at - 1.8) * 1.1) * 17;
 function arrested(o, stop, wait, ask, reply) {
   o.way = wayTo([o.spot + fromNose(BEHINDCAR), stop.aside ? 309 : 324], [prowling(o, o.there), o.home.lies[1] + NARROW + 2], {more: [groundOf(o.spot, 80, stop.aside)]}); o.trip = (o.way.long - 13) / ONFOOT; const back = o.way.long / ONFOOT + .9, seen = wait + STEPSOUT + o.trip;
-  o.over = o.there + STEPSOUT + o.trip + CUFFING + back; stop.stay = o.over - stop.at + 1.6; const soon = Math.max(wait, o.at + 3.2 - clock);
+  o.over = o.there + STEPSOUT + o.trip + CUFFING + back; leavesAt(stop, o.over + .3); const soon = Math.max(wait, o.at + 3.2 - clock);
   play([['police', 'SEATTLE POLICE! FREEZE!', soon + .3], ['officer', ask, Math.max(seen - .4, soon + 2.2)], ['burglar', reply, Math.max(seen - .4, soon + 2.2) + 2.3], ['burglar', nextLine(GOODBYES, 'goodbyes'), seen + CUFFING + .5], ['caller', 'FIVE STARS. WOULD CALL AGAIN.', seen + CUFFING + back - .6]]);
 }
 // has the officer got out, and isn't back in yet?
 const officerOut = t => { const o = CALLOUT, b = t - o.there - STEPSOUT; return o.kind === 'arrest' && !o.coming && b > 0 && !!o.way && b < o.trip + CUFFING + o.way.long / ONFOOT; };
 afoot(t => {
-  const o = CALLOUT; if (o.kind !== 'arrest' || t - o.at < .1) return []; const a = t - o.at, b = t - o.there - STEPSOUT, d = DOORS[o.home.door], there = b > 0 && o.way, back = there ? b - o.trip - CUFFING : -1, long = there ? o.way.long : 0, s = back > 0 ? long - back * ONFOOT : long; if (s <= 0 && there) return [];
+  const o = CALLOUT; if (o.kind !== 'arrest' || t - o.at < .1) return []; const a = t - o.at, b = t - o.there - STEPSOUT, d = DOORS[o.home.door], there = b > 0 && o.way, back = there ? b - o.trip - CUFFING : -1, long = there ? o.way.long : 0, s = back > 0 ? long - back * ONFOOT : long; if (s <= 0 && there) { PATROL.caught = ONROAD.trip; return []; }   // in the back of the car, until it has gone
   const all = [], k = clamp(a / 1.8), c = back > 0 ? strides(o.way, s, true) : {x: lerp(d.x + 4, prowling(o, t), k), y: lerp(d.foot, o.home.lies[1], k) + NARROW}, frozen = t > o.there, how = there && back > -.8 ? 'cuffed' : frozen ? 'up' : 'sack', walks = back > 0 || !frozen;
   if (frozen && back <= 0) all.push({x: c.x + 13, y: c.y + 1, p: swag});
-  all.push({x: c.x, y: c.y, p: burglar(how, walks ? Math.floor(t * (back > 0 ? 7 : 9)) & 3 : how === 'up' ? t * 2 & 1 : 0), name: 'burglar', then(X, Y) { if (how === 'sack') blit(swag, X + 6, Y - 9, FLUT); }});
-  if (there) { const q = Math.min(long - 13, back > 0 ? s + 13 : b * ONFOOT), going = back > 0 ? s + 13 < long - 13 : b < o.trip, at = strides(o.way, q, back > 0); all.push({...at, p: pose(OFFICER, going ? footing(q / stride(OFFICER.h)) : -1, person), d: going ? at.d : Math.sign(c.x - at.x) || 1, name: 'officer', tall: 23, then(X, Y, d) { if (back > 0) blit(swag, X - d * 6, Y - 5, FLUT); }}); }
+  all.push({x: c.x, y: c.y, p: burglar(how, walks ? Math.floor(t * (back > 0 ? 7 : 9)) & 3 : how === 'up' ? t * 2 & 1 : 0), name: 'burglar', then(X, Y) { if (how === 'sack') blit(swag, X + 6, Y - 9); }});
+  if (there) { const q = Math.min(long - 13, back > 0 ? s + 13 : b * ONFOOT), going = back > 0 ? s + 13 < long - 13 : b < o.trip, at = strides(o.way, q, back > 0); all.push({...at, who: OFFICER, moving: going, d: going ? at.d : Math.sign(c.x - at.x) || 1, name: 'officer', tall: 23, then(X, Y, d) { if (back > 0) blit(swag, X - d * 6, Y - 5); }}); }
   return all;
 });
 clicks({burglar: lines('NOTHING TO SEE HERE. ZERO TOKENS.', 'I AM JUST THE GARDENER.', 'IT IS CALLED DISTILLATION!'), officer: lines('MOVE ALONG. NOTHING TO TRAIN ON.', 'WE HAVE A WARRANT AND A REGEX.')});

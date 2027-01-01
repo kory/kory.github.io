@@ -1,24 +1,15 @@
 /* ---------- the road: what a car looks like by day and by night, who drives by, who gets sent for, and where they stop ---------- */
 // everything on the road is drawn by this: where to click it, its shadow, the thing itself, and its tail lights. tail: where the light is, if it can't be found on the drawing
 const HEADLIGHT = [1, .88, .6];
-const parkedInks = (inks = LUT) => {
-  const out = inks.slice();
-  for (let s = 0; s < 8; s++) out[dye(LAMP, s)] = LUT[dye(SLATE, Math.max(0, s - 1))];
-  return out;
-};
-// headlights are for the dark: by day the lamps are plain glass, on whatever is driving too
+// headlights are for the dark: by day, and on a parked car, the lamps are plain glass
+const parkedInks = (inks = LUT) =>
+  inks.map((c, i) => {
+    const m = madeOf(i), s = shadeIn(i);
+    return m === LAMP ? LUT[dye(SLATE, Math.max(0, s - 1))] : m === K.GLOW ? inks[dye(K.SNOW, 5)] : c;
+  });
 let DAYLAMPS = null;
-const lampless = (lay) => {
-    DAYLAMPS ||= {
-      things: parkedInks(DAY.things),
-      folk: DAY.folk.map((c, i) => madeOf(i) === K.GLOW ? DAY.folk[dye(K.SNOW, 5)] : c),
-    };
-    return lay === stamp ? DAYLAMPS.things : DAYLAMPS.folk;
-  },
-  layCar = (lay, art, x, y, d = 1) => {
-    if (NIGHT.lamps > .1 || clock - party < 14 || NIGHT.warp) lay(art, x, y, d);
-    else blit(art, x, y, lampless(lay), d);
-  };
+const lampless = () => DAYLAMPS ||= parkedInks(DAY.paints),
+  layCar = (art, x, y, d = 1) => cast(art, x, y, d, NIGHT.lamps > .1 || clock - party < 14 || NIGHT.warp ? LUT : lampless());
 // on the road ahead, and on whoever is there: a long cone of light, the haze in it, and the lamp itself. It swells while the car is still out of the picture, or it would pop up at the edge
 // clear: how far it is to whoever drives in front. The haze ends there, softly, instead of running across them
 const headlamps = (x, y, [u, v] = [0, -8], clear = Infinity) => {
@@ -72,18 +63,18 @@ function splashes(art, x, y, L) {
   });
 }
 let REARS = []; // where the cars in the same row end, those that have been drawn so far
-const driveBy = (name, tall, lay = stamp, tail) => (art, x, y, bump, L) => {
+const driveBy = (name, tall, tail) => (art, x, y, bump, L) => {
     const top = y - Math.max(tall, art.oy - inked(art)[2]);
     zone(name, x, top, x + art.w - 12, y);
-    if (ONROAD.drawing) Object.assign(ONROAD, { parts: ONROAD.parts + 1, look: { name, top: y - top, art, lay } });
+    if (ONROAD.drawing) Object.assign(ONROAD, { parts: ONROAD.parts + 1, look: { name, top: y - top, art } });
     throwShade(art, x, y - 2, 1, L);
     inBeat(x, () => {
-      layCar(lay, art, x, y + bump);
+      layCar(art, x, y + bump);
       tailLights(x, y + bump, tail || tailOf(art));
       headlamps(
         x,
         y + bump,
-        headOf(art, lay === cast ? K.GLOW : LAMP),
+        headOf(art),
         x - Math.max(-Infinity, ...REARS.filter((rear) => rear < x + 8)),
       );
       REARS.push(x + art.w - 12);
@@ -148,13 +139,15 @@ const nextUp = (since) => {
 };
 // where a car's headlamp is: whatever is painted as a lamp at the very front of the drawing
 const heads = new Map(),
-  headOf = (art, paint) => {
+  headOf = (art) => {
     if (heads.has(art)) return heads.get(art);
     const { w, d, ox, oy } = art, dots = [];
     let front = w;
     for (let i = 0; i < d.length; i++) if (d[i] && (i / w | 0) < oy - 4) front = Math.min(front, i % w);
     for (let i = 0; i < d.length; i++) {
-      if (d[i] && madeOf(d[i]) === paint && i % w < front + 9 && (i / w | 0) > oy - 26) dots.push([i % w, i / w | 0]);
+      if (d[i] && [LAMP, K.GLOW].includes(madeOf(d[i])) && i % w < front + 9 && (i / w | 0) > oy - 26) {
+        dots.push([i % w, i / w | 0]);
+      }
     }
     const at = dots.length
       ? [Math.min(...dots.map(([x]) => x)) - ox, Math.round(dots.reduce((a, [, y]) => a + y, 0) / dots.length) - oy]
@@ -210,8 +203,9 @@ const closure = () => ({
       return home - SCENE.road.from;
     },
   }),
+  // secs: or the act it is for. Then it is free again as soon as that is over
   close = (c, secs, begins, where) => {
-    c.stays = secs;
+    Object.assign(c, { stays: secs.stay === undefined ? secs : Infinity, act: secs.stay === undefined ? null : secs });
     summon(c, begins, where, false);
   },
   // is somebody driving there just now?
@@ -349,6 +343,7 @@ function passing(t, L) {
   if (UTURN.trip !== on.trip) Object.assign(UTURN, { then: null, due: false });
   backingIn(t);
   while (!UTURN.due && now - on.since >= on.stay) nextUp(on.since + on.stay);
+  if (GUEST.now?.act && !GUEST.now.arrives && !isOn(GUEST.now.act)) nextUp(now);
   const at = startOf(on.c) - (now - on.since) * on.c.speed; // in the world: it isn't gone just because nobody is looking
   if (GUEST.next.length && !GUEST.now && !UTURN.due && (at > streetEnds()[1] + 60 || hasLeft(on.c, at))) nextUp(now);
   const c = on.c, q = now - on.since;

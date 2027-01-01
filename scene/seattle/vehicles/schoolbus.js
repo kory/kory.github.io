@@ -20,7 +20,7 @@ const busArt = sheet(160, 58, 4, 53, (p, open, f) => {                          
   p.ell(26, -18.6, 3, 3, K.RED, 5); p.box(25, -19, 28, -18, K.SNOW, 7); if (open) p.box(f & 1 ? 26 : 139, -51, f & 1 ? 30 : 143, -49, K.RED, 7);   // stop sign, and red lights taking turns
   tyres(p, [14, 119], -5.6, 6.8, null, [3.3, K.GREY, 5], [K.INK, 2], .8);
 });
-const pupils = (...at) => driveBy('schoolbus', 48, cast, [148, -12])(...at);
+const pupils = (...at) => driveBy('schoolbus', 48, [148, -12])(...at);
 // who is on it, seat by seat. In the morning it comes half empty, and whoever gets in sits down at a free window; in the evening it is nearly full, and they leave their seats one by one
 const LOAD = {trip: null, seats: [], run: []};
 function boardedBefore() {                           // another trip, other children
@@ -30,10 +30,10 @@ function boardedBefore() {                           // another trip, other chil
 const inSeat = (n, t) => { const here = LOAD.seats[n], {home} = SCHOOLRUN, k = LOAD.run.find(k => home ? k.o === here : k.seat === n); return !k ? here : home ? t < k.sets - .4 ? here : null : t > k.sets + k.takes + .6 ? k.o : null; };
 function schoolBus(x, y, bump, L) {
   const a = stoodFor(BUSSTOP), open = during(a, standsFor(BUSSTOP), .7), down = Math.round(open * 4), f = down ? Math.floor(a * 4) & 3 : 0; boardedBefore(); pupils(busArt(down, f), x, y, bump, L);
-  for (let i = 0; i < SEATS; i++) { const o = inSeat(i, clock), wound = WAVERS.includes(i) ? down : 0; if (o) layCar(cast, passenger(o.hair, o.top, o.skin, wound, wound ? f + i & 3 : 0), x + windowAt(i), y + bump); }
-  if (mirror) { const wide = Math.round(open * 5); blit(BUSDOOR, x + 21, y + bump, FLUT); fill(x + 27 - wide, x + 27 + wide, y - 38, y - 8, folk(K.INK, 0)); fill(x + 23, x + 31, y - 10, y - 8, folk(K.GREY, 5), 16 * open); return; }   // this side has the door, which folds open from the middle
+  for (let i = 0; i < SEATS; i++) { const o = inSeat(i, clock), wound = WAVERS.includes(i) ? down : 0; if (o) layCar(passenger(o.hair, o.top, o.skin, wound, wound ? f + i & 3 : 0), x + windowAt(i), y + bump); }
+  if (mirror) { const wide = Math.round(open * 5); blit(BUSDOOR, x + 21, y + bump); fill(x + 27 - wide, x + 27 + wide, y - 38, y - 8, ink(K.INK, 0)); fill(x + 23, x + 31, y - 10, y - 8, ink(K.GREY, 5), 16 * open); return; }   // this side has the door, which folds open from the middle
   if (a < 0 || !down) return;
-  const out = Math.round(open * 7); streak(x + 28 - out, y - 18, x + 28, y - 18, folk(K.GREY, 5)); blit(STOPSIGN, x + 26 - out, y - 18, FLUT);   // it swings out, and everybody waits
+  const out = Math.round(open * 7); streak(x + 28 - out, y - 18, x + 28, y - 18, ink(K.GREY, 5)); blit(STOPSIGN, x + 26 - out, y - 18);   // it swings out, and everybody waits
 }
 const BUSDOOR = drawing(12, 37, 0, 41, p => { p.box(0, -40, 11, -7, K.GOLD, 4); for (const x of [1, 6]) { p.box(x, -39, x + 4, -8, K.INK, 2.6); p.line(x, -30, x + 3, -37, K.DENIM, 6); p.box(x, -21, x + 4, -20, K.GOLD, 5); } });
 const STOPSIGN = drawing(9, 9, 4, 4, p => { p.poly([[-2, -4], [2, -4], [4, -2], [4, 2], [2, 4], [-2, 4], [-4, 2], [-4, -2]], K.RED, 5); p.box(-3, -1, 4, 1, K.SNOW, 7); });

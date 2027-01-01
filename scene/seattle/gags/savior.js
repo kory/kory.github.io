@@ -35,7 +35,7 @@ onto('light', t => {                                 // after all the other ligh
   wash(HEAVENWASH, {AT0: [x, y - 34], T: t, K: k}); const ring = pack([255, 226, 110]);
   sheen(x, y - 26, 34, 46, pack([255, 250, 226]), 13 * k);
   for (let i = 0; i < 40; i++) { const u = i * TURN / 40; fill(Math.round(x + Math.cos(u) * 10), Math.round(x + Math.cos(u) * 10) + 1, Math.round(y - 41 + Math.sin(u) * 10), Math.round(y - 41 + Math.sin(u) * 10) + 1, ring); }
-  blit(saviorArt(t * 2.4 & 3, a > HOVERS && a < RISES - 1), x, Math.round(y), DAY.folk, 1);  zoneAt('christ', x, Math.round(y), 10, 48, 0); BOW.deep = was;
+  blit(saviorArt(t * 2.4 & 3, a > HOVERS && a < RISES - 1), x, Math.round(y), 1, DAY.paints);  zoneAt('christ', x, Math.round(y), 10, 48, 0); BOW.deep = was;
 });
 const SERMONS = [
   [['christ', 'I AM THE WAY, THE TRUTH, AND THE LIFE.'], ['kory', 'SO YOU ARE THE GROUND TRUTH.'], ['christ', 'NO ONE COMES TO THE FATHER EXCEPT THROUGH ME!']],
@@ -47,7 +47,7 @@ gag('cross', {
   colour: 'gold', title: 'CHRIST IS KING', about: 'Jesus comes down from the sky in golden light, and everybody who is alive bows. Even the trees.', clue: 'THERE IS A CHURCH BEHIND THE GREEN HOUSE. LOOK AT ITS ROOF.',
   clicks: 3, before: ['BONG.', 'BONG! SOMEBODY UP THERE HEARD THAT.'],
   where: ['ground'], busy: ['PATIENCE IS A VIRTUE.', 'MY HOUR HAS NOT YET COME.', 'I WAITED THREE DAYS. YOU CAN WAIT ONE MINUTE.'],   // whatever goes on in the sky, northern lights and all, doesn't keep him waiting
-  on: () => playing(SAVIOR), during: 'HALLELUJAH!',
+  on: SAVIOR, during: 'HALLELUJAH!',
   start() {
     const storm = raining(clock) || WEATHER.rain > .3 || WEATHER.flood > .3; SAVIOR.at = clock; hail(HISSTOP); if (storm) { if (raining(clock)) DRIZZLE.at = clock - DRIZZLE.stay; WEATHER.calms = 2.6; }   // and there was a great calm
     const s = nextLine(SERMONS, 'sermons');

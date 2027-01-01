@@ -2,7 +2,7 @@
    What an artist draws once, while loading or the first time it is needed, is a Sprite (sprites.js). These are for whatever changes from frame to frame
      fill(x0, x1, y0, y1, c, l)                 a box                        oval(x, y, rx, ry, c, l)            an oval; shade(...) is one of shadow
      streak(x0, y0, x1, y1, c, l, l2, wide)     a line, fading from l to l2; it can hang (sag)  speckle(x, y, w, c, ...)            foam, glitter: a row of dots that come and go
-     tucked(art, x, y, row, inks, d)            only what is above a row
+     tucked(art, x, y, row, d, inks)            only what is above a row
      stencil(art, x, y, c, l)                   a drawing in one colour      words(text, x, y, c, l)             the little font
      spun(art, x, y, angle, sx, sy, inks)       a drawing, turned and stretched
      pen(x, y, inks)                            tube, ell, poly, line, put: the same as a Sprite has, but straight onto the screen ---------- */
@@ -59,17 +59,20 @@ const SPECKLE = brush(`
 const STENCIL = brush(`if (sprite(AT) == 0) discard; ${TINTED}`),
   stencil = (art, x, y, c, l = 16) => {
     art = readable(art);
+    l *= share;
     if (l >= 1) STENCIL(x - art.ox, y - art.oy, art.w, art.h, { art, c, l: Math.min(16, l | 0) });
   };
 const TUCKED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) >= K.x) discard; solid(ink(v), v);`),
-  tucked = (art, x, y, row, inks = FLUT, d = 1) =>
+  tucked = (art, x, y, row, d = 1, inks = LUT) => {
     // only what is above that row can be seen: somebody behind a roof
+    art = asPowered(art);
     TUCKED(d > 0 ? x - art.ox : x + art.ox - art.w + 1, y - art.oy, art.w, art.h, {
       art,
       row: inks,
       flip: d < 0,
       k: [Math.ceil(row - y + art.oy), 0, 0, 0],
     });
+  };
 const WORDS = new Map(),
   textArt = (text, paint = 1) => {
     const key = paint + text;
@@ -91,7 +94,7 @@ const boundsOf = (points) => {
 const SPUN = brush(`
   vec2 at = vec2(AT) + .5; ivec2 p = ivec2(floor(vec2(dot(at, K.xy), dot(at, K.zw)) + K2.xy)), big = ivec2(K2.zw);
   if (p.x < 0 || p.y < 0 || p.x >= big.x || p.y >= big.y) discard; int v = sprite(p); if (v == 0) discard; solid(ink(v), v);`),
-  spun = (art, x, y, angle, sx = 1, sy = 1, inks = FLUT) => {
+  spun = (art, x, y, angle, sx = 1, sy = 1, inks = LUT) => {
     art = readable(art);
     const c = Math.cos(angle),
       s = Math.sin(angle),
@@ -119,7 +122,7 @@ const TUBE = brush(`
   float y = float(AT.y) + .5; bool in_ = false; vec2 p[4] = vec2[4](K.xy, K.zw, K2.xy, K2.zw);   // the corners
   for (int i = 0; i < 4; i++) { vec2 a = p[i], b = p[i + 1 & 3]; if ((b.y <= y) != (a.y <= y) && floor(a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x) + .5) <= float(AT.x)) in_ = !in_; }
   if (!in_) discard; solid(tone(L + (bay(AT.x, AT.y) - .5) * .8), 0);`);
-const pen = (X, Y, inks = FLUT) => ({
+const pen = (X, Y, inks = LUT) => ({
   put: (x, y, m, s) => put(X + Math.floor(x), Y + Math.floor(y), inks[dye(m, clamp(Math.round(s), 0, 7))]),
   line: (x0, y0, x1, y1, m, s) => {
     const fx = X - Math.floor(X), fy = Y - Math.floor(Y);

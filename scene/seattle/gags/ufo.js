@@ -5,7 +5,7 @@ const SAUCER = drawing(29, 9, 14, 6, p => { const row = (v, w, m, q) => { for (l
   TAKEN = brush(`float v = float(AT.y) + 5., w = 5. + v * .16, u = (float(AT.x) - 14. - SLIDE.x) / w; if (abs(u) >= 1.) discard; u = 1. - u * u; shine(C, u * u * (K.x + sin(v * .5 - K.y * 9.)) * K.z);`);   // the beam: a little wider further down, and light running along it
 function saucer(x, y, t, tilt = 0, water = 999) {     // water: the row where the sea begins, once it is going under
   const n = NIGHT.level * (1 - smooth(water, water + 9, y)); if (n) { halo(x, y - 1, 34, 20, PLASMA, 7 * n); halo(x, y + 5, 20, 9, PLASMA, 9 * n); }   // it brings its own light, which goes out slowly under water
-  SHEARED(x - 14, y - 14, 29, 26, {art: SAUCER, row: litInks('folk', 14 * n), k: [tilt / 14, water - y + 14, 0, 0]}); for (let i = -2; i < 3; i++) { const v = y + i * 5 / 14 * tilt, c = DAY.folk[1 + [K.RED, K.GOLD, K.TEAL][mod(i + (t * 6 | 0), 3)] * 8 + 7]; if (v >= water) continue; put(x + i * 5, v, c); if (n) sheen(x + i * 5, v + 1, 4, 3, c, 5 * n); }
+  SHEARED(x - 14, y - 14, 29, 26, {art: SAUCER, row: litInks(14 * n), k: [tilt / 14, water - y + 14, 0, 0]}); for (let i = -2; i < 3; i++) { const v = y + i * 5 / 14 * tilt, c = DAY.paints[1 + [K.RED, K.GOLD, K.TEAL][mod(i + (t * 6 | 0), 3)] * 8 + 7]; if (v >= water) continue; put(x + i * 5, v, c); if (n) sheen(x + i * 5, v + 1, 4, 3, c, 5 * n); }
 }
 function ufo(t, L) {
   if (!HOMETIME.rain) onCue(UFO, t); const a = t - UFO.at; if (a < 0 || a > 11) return; const o = BUNNIES[1], here = smooth(0, 1.8, a), gone = smooth(9.4, 11, a), x = o.now - L + (1 - here) * 260 - gone * 420 + Math.sin(a * 2) * 2, y = o.y + oy - 62 - (1 - here) * 60 - gone * 130 + Math.sin(a * 3) * 1.5, beam = during(a - 1.8, 7.4, .5);

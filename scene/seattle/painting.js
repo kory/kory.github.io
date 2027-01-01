@@ -10,13 +10,14 @@ function paintFar(t, {L, M, midShift, living: s}) {
   for (const z of ZONES) z.behind = M;                // so far it has all been behind the houses, and a click on a house is not a click on the boat
   drawOnto('trees', t, M); LIGHTS.forEach(({0: x0, 1: y0, 2: x1, 3: y1, gone}, i) => { if (!gone) spotAt('window' + i, M, x0 - 1, y0 - 1, x1, y1); }); FLEET.forEach(c => spotAt('car' + c.id, M, c.x, c.y - c.h, c.x + c.w, c.y));
   layer(mid, midShift, t); for (const c of FLEET) parkedShade(c, M);
-  lamps(t, M); ages(t, () => indoors(s, M)); chevyGarage(t, M); drawOnto('houses', t, M); gulls(s, M);
+  lamps(t, M); ages(t, () => indoors(s, M)); chevyGarage(t, M); gulls(s, M); drawOnto('houses', t, M);   // whatever a crane carries past them is nearer than the birds on the roofs
+ 
 }
 // and everything that stands on the street and in our garden, or moves about there. In what order it is said here makes no difference: the engine paints it from the furthest to the nearest (inDepth, gpu.js)
 function paintNear(t, view) { const s = view.living; inDepth(() => theStreet(t, s, view)); oy -= NARROW; layer(near, view.nearShift, t); inDepth(() => theGarden(t, s, view)); }   // s: the time for whoever is alive
 // each on its own (apart, gpu.js): nobody gets to stand where their neighbour does
 function theStreet(t, s, {M, N, midShift, nearShift}) {
-  const unlit = parkedInks(), parked = (c, inks) => facing(c.turned, c.x - M, c.w, () => inBeat(c.x, () => { blit(c.art, c.x - M, c.y + oy, inks); if (c.moves) c.moves(t, c.x - M, c.y + oy); }));
+  const unlit = parkedInks(), parked = (c, inks) => facing(c.turned, c.x - M, c.w, () => inBeat(c.x, () => { blit(c.art, c.x - M, c.y + oy, 1, inks); if (c.moves) c.moves(t, c.x - M, c.y + oy); }));
   // across the street
   apart(() => paperclips(t, oy, FAR), () => flags(t, M), () => eagle(s, M), () => yardLantern(t, M), () => doors(t, M), () => drawOnto('lawn', s, M), () => walkers(0, t, M), () => drawOnto('farPavement', s, M), () => drawOnto('verge', s, M), () => drawTree(TREES[3], midShift, t),
     ...FLEET.map(c => () => { ages(t, () => parked(c, unlit), () => antique(c, M, c.id)); if (ago('car' + c.id) < 1.25) facing(c.turned, c.x - M, c.w, () => carZone(c.id, c.x - M, c.y + oy, c.w, c.h * .9)); }),
@@ -26,12 +27,12 @@ function theStreet(t, s, {M, N, midShift, nearShift}) {
   oy -= NARROW;
   for (const c of PARKED) parkedShade(c, M);
   apart(...PARKED.map(c => () => ages(t, () => { parked(c, c.id === 7 && playing(dream, t) ? parkedInks(PURPLE()) : unlit); facing(c.turned, c.x - M, c.w, () => carZone(c.id, c.x - M, c.y + oy, c.w, c.h)); }, () => antique(c, M, c.id))),
-    () => { throwShade(bikeArt, 410 - M, 354 + oy, 1, M); stamp(bikeArt, 410 - M, 354 + oy); spotAt('bike0', M, 402, 341, 418, 356); },
+    () => { throwShade(bikeArt, 410 - M, 354 + oy, 1, M); blit(bikeArt, 410 - M, 354 + oy); spotAt('bike0', M, 402, 341, 418, 356); },
     () => bunnies(0, s, M), () => drawOnto('kerb', s, M), () => drawTree(TREES[0], nearShift, t), () => paperclips(t, oy + NARROW, PAVEMENT), () => climber(s, N, false), () => walkers(1, t, N), () => drawOnto('pavement', s, N));
   oy += NARROW;
 }
 function theGarden(t, s, {N, nearShift}) {
-  apart(() => { if (lampOn) { lantern(t, N); lamp(432 - N, 356 + oy, 104, .85, 397 + oy); } else groundedAt(398 + oy, () => spun(LANTERNOFF, 429 - N, 351 + oy, 0, 1, 1, LUT)); },
+  apart(() => { if (lampOn) lantern(t, N); else groundedAt(398 + oy, () => spun(LANTERNOFF, 429 - N, 351 + oy, 0, 1, 1)); },
     () => climber(s, N, true), () => tableLights(t, N), () => inBeat(HOME.x, () => driveway(t, N)), () => bunnies(1, s, N), () => patio(s, N), () => cat(s, N), () => picnic(s, N), () => tableLamps(t, N));
   if (!BED.mom) { zone('picnic', spot[0] - 36, spot[1] - 27, spot[0] + (seated() ? 8 : 34), spot[1] + 6); if (!kidsOut()) ZONES[ZONES.length - 1].head = spot[0]; } if (seated()) zoneAt('kory', spot[0] + 16, spot[1], 7, 27, 1);
   apart(...[1, 2, 4].map(i => () => drawTree(TREES[i], nearShift, t)), () => birds(s, N, true), () => drawOnto('path', s, N), () => { if (!petting(t)) kory(s, N); }, () => pupRun(s, N), () => { if (petting(t)) kory(s, N); }, () => birdhouse(t, N), () => birds(s, N, false),
@@ -42,7 +43,7 @@ function theGarden(t, s, {N, nearShift}) {
 const FALLING = [[4, 484, 584, 338, 368, 58], [1, 319, 405, 298, 336, 90]];
 function petals(t, L) {
   for (let i = 0; i < 40; i++) {
-    const q = (t * (.035 + cell(i, 60) * .03) + cell(i, 61)) % 1; if (q >= .9) continue; const [tree, x0, x1, y0, y1, drop] = FALLING[i & 1], c = q => i & 1 ? ink(WHITE, q) : folk(K.PINK, q);
+    const q = (t * (.035 + cell(i, 60) * .03) + cell(i, 61)) % 1; if (q >= .9) continue; const [tree, x0, x1, y0, y1, drop] = FALLING[i & 1], c = q => i & 1 ? ink(WHITE, q) : ink(K.PINK, q);
     const x = lerp(x0, x1, cell(i, 62)) + q * drop * adrift() * (.6 + cell(i, 63)) + Math.sin(t * 1.3 + i) * 5 - L, y = lerp(y0, y1, cell(i, 64)) + q * drop + oy;
     groundedAt(TREES[tree].y + 1 + oy, () => { put(x, y, c(6)); if (Math.sin(t * 4 + i) > 0) put(x + 1, y, c(5)); });
   }

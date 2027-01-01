@@ -43,13 +43,13 @@ gag('greysky', {
   start(e) { Object.assign(DRIZZLE, {pours: true, told: false, at: clock, stay: 80}); sayUpThere('FINE. YOU ASKED FOR IT.', e); },
 });
 const ARK = ['ANY MORE AND YOU WILL NEED AN ARK.', 'THIS IS THE MAXIMUM. EVEN FOR SEATTLE.', 'RATE LIMIT REACHED.'];
-hintAt('sunbreak', 1, `SEE THAT HOLE IN THE CLOUDS? ${TAP} IT.`, {first: 0, again: true});
 clicks({
   sailor: lines('FLOATING POINT, AT LAST.', 'I HAVE TRAINED FOR THIS IN A BIRDBATH.', 'QUACK. STREAMING NOW.', 'WHICH WAY TO THE SOUND?'),
 });
 sighting('weather', {title: 'SEATTLE WEATHER', about: 'You made it rain, or it did that all by itself.', clue: `SEATTLE TIP: ${TAP} A CLOUD.`, kinds: {rain: ['DRIP. DROP.', 'Just rain.', `${TAP} A CLOUD.`], flood: ['BUFFER OVERFLOW', 'So much rain that the street is under water.', `NOT ENOUGH RAIN? ${TAP} THE GRAY SKY TWICE.`]}, on: () => raining(clock), kind: () => WEATHER.flood > .5 ? 'flood' : raining(clock) === 1 && WEATHER.rain > .9 ? 'rain' : null});
 const clearsUp = () => Object.assign(DRIZZLE, {at: clock - DRIZZLE.stay, cleared: clock});
 gag('sunbreak', {
+  hint: `SEE THAT HOLE IN THE CLOUDS? ${TAP} IT.`, hinted: {first: 0, again: true},
   minor: true, title: 'FOUR MINUTES OF SUMMER', about: 'You clicked the gap in the clouds, and the rain stopped.', on: () => clock - DRIZZLE.cleared < 2,
   start({n, cx, cy}) { clearsUp(); say('SUN BREAK!', n); sparkle(cx, cy + 6, 26, [16, 40], [1, 1.8]); if (!showtime()) byThemselves([['kory', nextLine(['EVERYBODY OUT! WE HAVE FOUR MINUTES.', 'FINALLY. SOME VITAMIN D REINFORCEMENT.', 'THE SKY HAS CONVERGED.']), 1.8]]); },
 });

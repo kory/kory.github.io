@@ -1,4 +1,5 @@
 /* ---------- one graphics card, delivered: two black cars, an armoured truck, two men in sunglasses, a velvet cushion and a leather jacket ---------- */
+const COURIERLIGHT = fixture({power: POWER.BATTERY, light: [40, .5]});
 const DELIVERY = stops(18), PARCEL = {x: 0, home: 0, at: -99}, CHIP = pack([122, 255, 132]), HANDOVER = 8.4, PLUGGED = 20.6;
 const escort = portrait(92, 36, p => suburban(p, 88, DARK)), armoured = drawing(112, 58, 4, 50, p => {   // boxy, riveted, and far too big for what's in it
   p.poly([[0, -8], [0, -20], [4, -23], [10, -36], [26, -36], [26, -8]], K.GREY, (x, y) => 2.6 - (y + 20) * .03); p.poly([[6, -24], [11, -34], [16, -34], [16, -24]], K.INK, 2); p.box(18, -34, 25, -24, K.INK, 2); p.line(8, -26, 13, -33, K.SNOW, 4); p.box(17, -36, 18, -8, K.INK, 1); p.box(20, -20, 23, -19, K.SNOW, 5); p.box(-1, -16, 2, -12, K.GLOW, 7); p.box(-2, -10, 28, -6, K.INK, 2);
@@ -17,21 +18,21 @@ const founder = sheet(32, 46, 13, 42, (p, f) => {      // face to face: short si
   ['...gsggs...', '..gsgsgsgg.', '.dgsggsggsd', '.dggdgdggdd', '.dgffffffgd', '.dffffffffd', '.frrrffrrrf', 'kflelrrlelf', 'kfgggffgggk', '.ffffkkffff', '.ffwwwwwwf.', '..ffffffff.', '...kffffk..'].forEach((row, y) => [...row].forEach((c, x) => { if (inkBy[c]) p.put(x - 5, y - 38, ...inkBy[c]); }));
 });
 function parcel(x, y, strong) {                      // five dots wide. It hums
-  const n = NIGHT.level; halo(x, y - 2, 15 + 8 * strong, 12 + 6 * strong, CHIP, 4 + 5 * strong + 3 * n + Math.sin(clock * 3)); fill(x - 3, x + 3, y - 5, y, folk(K.INK, 2)); for (const u of [-2, 1]) fill(x + u, x + u + 1, y - 4, y - 1, CHIP); fill(x - 1, x + 1, y - 5, y - 4, CHIP);
+  const n = NIGHT.level; halo(x, y - 2, 15 + 8 * strong, 12 + 6 * strong, CHIP, 4 + 5 * strong + 3 * n + Math.sin(clock * 3)); fill(x - 3, x + 3, y - 5, y, ink(K.INK, 2)); for (const u of [-2, 1]) fill(x + u, x + u + 1, y - 4, y - 1, CHIP); fill(x - 1, x + 1, y - 5, y - 4, CHIP);
 }
 // if it was ordered, it knows the address, and stops by itself.
-const guarded = driveBy('gputruck', 31), hauled = driveBy('gputruck', 45, cast, [104, -16]);
+const guarded = driveBy('gputruck', 31), hauled = driveBy('gputruck', 45, [104, -16]);
 // a little flag on either side of the nose, as if it were the president. It streams backwards, and ripples from the pole outwards. K.x: how far the ripples are
 const FENDERFLAG = brush(`
   if (AT.x == 0) { int v = AT.y == 0 ? ${dye(K.GOLD, 6)} : ${dye(K.GREY, 6)}; solid(ink(v), v); return; } int u = AT.x - 1, r = AT.y - 1 - int(floor(sin(K.x - float(u) * .8) * min(.9, float(u) * .2) + .5)); if (r < 0 || r > 5) discard;
   int v = u < 3 && r < 3 ? ${dye(K.DENIM, 3)} : (r & 1) == 1 ? ${dye(K.SNOW, 7)} : ${dye(K.RED, 5)}; solid(ink(v), v);`);
-const fenderFlag = (x, y, seed) => FENDERFLAG(x, y - 11, 8, 11, {row: FLUT, k: [(clock * 7 + seed) % TURN, 0, 0, 0]});
+const fenderFlag = (x, y, seed) => FENDERFLAG(x, y - 11, 8, 11, {row: LUT, k: [(clock * 7 + seed) % TURN, 0, 0, 0]});
 const ESCORTED = [0, 226];                            // where in the line the two black ones are. The truck is in between
 function convoy(x, y, bump, L) {
   PARCEL.x = x + L; zone('gputruck', x, y - 40, x + ESCORTED[1] + 88, y); if (CONVOY.due && x < W - 20) { CONVOY.due = false; CLICK.gputruck({n: 'gputruck', z: zoneOf('gputruck')}); }
   const a = clock - DELIVERY.at, blink = clock * 1.4 & 1; for (const at of ESCORTED) { guarded(escort, x + at, y, bump, L); fenderFlag(x + at + 11, y - 21 + bump, at + 2); fenderFlag(x + at + 2, y - 19 + bump, at); }
   hauled(armoured, x + 96, y, -bump, L); tailDoor(x + 200, y, 43, during(a - .8, 17, .5)); for (const [k, at] of ESCORTED.entries()) { const u = at + 34; const c = blink ^ k ? CHIP : BEAM; dots(x + u, y - 32 + bump, [[0, 0], [1, 0], [2, 0]], c); sheen(x + u + 1, y - 32, 8, 6, c, 5 + 4 * NIGHT.level); }
-  stencil(NVIDIA, x + 150, y - 37 - bump, LOGO); words('NVIDIA', x + 147, y - 25 - bump, NIGHT.level ? pack([236, 244, 236]) : folk(K.SNOW, 7)); if (NIGHT.level) halo(x + 158, y - 31, 24, 14, LOGO, 5 * NIGHT.level);
+  stencil(NVIDIA, x + 150, y - 37 - bump, LOGO); words('NVIDIA', x + 147, y - 25 - bump, NIGHT.level ? pack([236, 244, 236]) : ink(K.SNOW, 7)); if (NIGHT.level) halo(x + 158, y - 31, 24, 14, LOGO, 5 * NIGHT.level);
 }
 // the three of them: over to the path and back
 afoot(t => rampDown(DELIVERY.planned === DELIVERY.at && DELIVERY.ways[0], during(stoodFor(DELIVERY, t), 16.5, .5)));
@@ -41,10 +42,10 @@ afoot(t => {
   if (DELIVERY.planned !== DELIVERY.at) { DELIVERY.planned = DELIVERY.at; DELIVERY.ways = ERRANDS.map(([, , ex, ey]) => wayTo([x0 + 200 + INCLINE, 326], [ex, ey], {more: [groundOf(x0, 199), [x0 + 227, 326, x0 + 315, 336]], wide: 4, out: [x0 + 170, 326], high: 9})); }   // out from between the last two
   return ERRANDS.flatMap(([who, late, , , look], i) => {
     const out = clamp((a - 1.8 - late) / 3.6), back = clamp((a - 13 - late * .5) / 3.6), q = out - back, way = DELIVERY.ways[i]; if (q <= 0) return []; const s = q * way.long, at = strides(way, s, back > 0), {x, y} = at, o = who || COURIER[Math.max(1, stageOf(y)) - 1], stands = q === 1;
-    const d = stands ? (i === 1 ? look : look * (Math.sin(t * 1.1 + i * 2) > -.3 ? 1 : -1)) : at.d, p = !stands ? striding(o, s) : i === 1 ? founder(t % 3.7 < .16 ? 2 : a < HANDOVER ? 0 : 1) : pose(o, -1, person);
+    const d = stands ? (i === 1 ? look : look * (Math.sin(t * 1.1 + i * 2) > -.3 ? 1 : -1)) : at.d, p = !stands ? striding(o, at.walked) : i === 1 ? founder(t % 3.7 < .16 ? 2 : a < HANDOVER ? 0 : 1) : pose(o, -1, person);
     return {x, y, p, d, name: i === 1 ? 'courier' : 'agent' + i, tall: o.h, then(X, Y, d) {
-      if (i !== 1) return; lamp(X, Y - 13, 40, .5, Y + 6); if (a >= HANDOVER) return;
-      const hx = stands ? X + 7 : X + d * p.hand[0] + d * 2, hy = stands ? Y - 18 : Y + p.hand[1]; for (const v of [0, 1, 2]) fill(hx - 4, hx + 5, hy + v, hy + v + 1, folk(K.RED, 5 - v)); put(hx - 4, hy + 3, folk(K.GOLD, 7)); put(hx + 4, hy + 3, folk(K.GOLD, 7)); parcel(hx, hy, 0);
+      if (i !== 1) return; COURIERLIGHT.shine(X, Y - 13, Y + 6); if (a >= HANDOVER) return;
+      const hx = stands ? X + 7 : X + d * p.hand[0] + d * 2, hy = stands ? Y - 18 : Y + p.hand[1]; for (const v of [0, 1, 2]) fill(hx - 4, hx + 5, hy + v, hy + v + 1, ink(K.RED, 5 - v)); put(hx - 4, hy + 3, ink(K.GOLD, 7)); put(hx + 4, hy + 3, ink(K.GOLD, 7)); parcel(hx, hy, 0);
     }};
   });
 });
@@ -58,13 +59,14 @@ function myPrecious(t, L) {                          // the new one floats over,
   if (up > .5) for (let i = 0; i < 9; i++) { const r = i / 9 * TURN + t * .35; streak(x + Math.cos(r) * 9, y - 22 + Math.sin(r) * 9, x + Math.cos(r) * 25, y - 22 + Math.sin(r) * 25, CHIP, 4.6 * up, 0); }
   });
 }
-const DIMMED = shader(`uniform sampler2D PICTURE; uniform vec2 FROM; uniform float CALM, OUT; void main() { vec2 d = vec2(P) - FROM; float far = clamp((length(d * vec2(1, 1.1)) - 24.) / 46., 0., 1.), k = 1. - max(CALM * far, OUT); if (k > .992) discard; retouch(texelFetch(PICTURE, P, 0).rgb * vec3(k, k, min(1., k + .055))); }`);
-function dimming(t, L) {                              // the world goes quiet and dark around the two of you while you hold it, and darker still when you plug it in. Slowly, both times
-  const a = t - DELIVERY.at, calm = a > 0 && a < 16 ? during(a - 7, 7.2, 1.2, 1.4) * .6 : 0, out = brownout(t) * .68; if (calm < .01 && out < .01) return; const x0 = 461 - L, y0 = 372 + oy - NARROW;
-  wash(DIMMED, {FROM: [x0, y0], CALM: calm, OUT: out});
+const DIMMED = shader(`uniform sampler2D PICTURE; uniform sampler2D DEEP; uniform vec2 FROM; uniform float CALM, OUT; uniform int SHORE; void main() { vec2 d = vec2(P) - FROM; float far = clamp((length(d * vec2(1, 1.1)) - 24.) / 46., 0., 1.), k = 1. - max(CALM * far, rowOf(deepOf(texelFetch(DEEP, P, 0))) > SHORE ? OUT : 0.); if (k > .992) discard; retouch(texelFetch(PICTURE, P, 0).rgb * vec3(k, k, min(1., k + .055))); }`);
+function dimming(t, L) {                              // the world goes quiet and dark around the two of you while you hold it. Slowly
+  const a = t - DELIVERY.at, calm = a > 0 && a < 16 ? during(a - 7, 7.2, 1.2, 1.4) * .6 : 0, out = Math.max(overloaded(t) * .68, powerless(t) * .5 * NIGHT.level); if (calm < .01 && out < .01) return; const x0 = 461 - L, y0 = 372 + oy - NARROW;
+  wash(DIMMED, {DEEP: LAYER.now.depth, FROM: [x0, y0], CALM: calm, OUT: out, SHORE: HORIZON + 24 + oy});   // what stands on this side of the water. The moon has its own power
 }
 const receiving = t => t - DELIVERY.at > 2 && t - DELIVERY.at < 16;   // no time for the dog just now
-const brownout = t => { const a = t - DELIVERY.at; return !DELIVERY.hot && a > PLUGGED && a < PLUGGED + 5 ? during(a - PLUGGED, 4.4, .5, 1.4) : overloaded(t); };   // and then he plugs it in
+// and then he plugs it in: the first one is too much for the transformer (outage.js)
+const overdraws = t => { const d = DELIVERY, a = t - d.at; if (d.hot || d.drew === d.at || a < PLUGGED || a > PLUGGED + 1) return false; d.drew = d.at; return true; };
 // it only comes when it is sent for
 const CONVOY = {oneWay: true, wait: 18, speed: 58, draw: convoy, long: 319};
 onto('path', collection); onto('hands', myPrecious); onto('light', dimming);
@@ -75,12 +77,12 @@ gag('kory', { colour: [104, 160, 0],
   start({n}) { summon(CONVOY); say(PARCEL.home ? 'ONE MORE GPU. FOR THE KIDS.' : 'OK, FINE. I ORDERED A GPU.', n); hush(); },
 });
 gag('gputruck', { 
-  colour: [104, 160, 0], title: 'THE MORE YOU BUY', about: 'Kory orders a graphics card, and it arrives with a motorcade.', clue: `${TAP} THE GUY ON THE GARDEN PATH 3 TIMES. HE NEEDS A GPU.`, kinds: {dark: ['LIGHTS OUT', 'He plugs it in, and the lights go out on the whole street.', 'THE FIRST GPU IS HARD ON THE POWER GRID.'], hot: ['THERMAL THROTTLED SALMON', 'Two of them get so hot that the snow melts off the mountains, and the fishmonger grills salmon on them.', 'ONE GPU IS NEVER ENOUGH. MAKE HIM ORDER ANOTHER.']}, kind: () => DELIVERY.hot ? 'hot' : 'dark',
+  colour: [104, 160, 0], title: 'THE MORE YOU BUY', about: 'Kory orders a graphics card, and it arrives with a motorcade.', clue: `${TAP} THE GUY ON THE GARDEN PATH 3 TIMES. HE NEEDS A GPU.`, kinds: {dark: ['LIGHTS OUT', 'He plugs it in, and the transformer blows. The whole street is dark until City Light has fixed it.', 'THE FIRST GPU IS HARD ON THE POWER GRID.'], hot: ['THERMAL THROTTLED SALMON', 'Two of them get so hot that the snow melts off the mountains, and the fishmonger grills salmon on them.', 'ONE GPU IS NEVER ENOUGH. MAKE HIM ORDER ANOTHER.']}, kind: () => DELIVERY.hot ? 'hot' : 'dark',
   where: ['road', 'garden'],
-  rides: CONVOY, on: () => clock < DELIVERY.at + DELIVERY.stay, during: 'NOTHING TO SEE HERE. 24 GB OF NOTHING.',
+  rides: CONVOY, on: DELIVERY, during: 'NOTHING TO SEE HERE. 24 GB OF NOTHING.',
   start({n, z}) {
     const you = zoneOf('kory'), wait = pullUp(DELIVERY, z.x0, you ? middle(you) - 184 : 40, 58), first = DELIVERY.first = !DELIVERY.first, hot = DELIVERY.hot = PARCEL.home % 2 === 1; say('MAKE WAY! GPU COMING THROUGH!', n);
-    play([['pup', 'WOOF! WOOF! WOOF!', .4], ['agent0', 'SECTOR CLEAR.', 1.7], ['pup', 'IS IT FOR ME? IS IT FOR ME?', 3.7], ['agent0', 'DOG NOT CLEAR. REPEAT: DOG NOT CLEAR.', 8], ['pup', 'WOOF! WOOF!', 12.6], ['courier', first ? 'THE MORE YOU BUY, THE MORE YOU SAVE.' : 'BACK SO SOON? THE MORE YOU BUY...', 5.8], ['kory', first ? 'ONLY 14 MONTHS LATE. IT IS BEAUTIFUL.' : 'THIS ONE IS FOR WORK.', 10.6], ['agent2', 'THE PACKAGE IS HOME. MOVE OUT.', 14.4], ['kory', 'OK. PLUGGING IT IN...', 18.4], ...(hot ? [] : [[kidsVoice(), 'DAAAD! THE LIGHTS!', PLUGGED + 1.2], ['kory', 'WORTH IT.', PLUGGED + 4.2]])], wait); if (hot) tooMany(wait + PLUGGED);   // the first one takes the lights out, the second one the snow
+    play([['pup', 'WOOF! WOOF! WOOF!', .4], ['agent0', 'SECTOR CLEAR.', 1.7], ['pup', 'IS IT FOR ME? IS IT FOR ME?', 3.7], ['agent0', hiding(4.2, 3.4) ? 'RAIN NOT CLEAR. REPEAT: RAIN NOT CLEAR.' : 'DOG NOT CLEAR. REPEAT: DOG NOT CLEAR.', 8], ['pup', 'WOOF! WOOF!', 12.6], ['courier', first ? 'THE MORE YOU BUY, THE MORE YOU SAVE.' : 'BACK SO SOON? THE MORE YOU BUY...', 5.8], ['kory', first ? 'ONLY 14 MONTHS LATE. IT IS BEAUTIFUL.' : 'THIS ONE IS FOR WORK.', 10.6], ['agent2', 'THE PACKAGE IS HOME. MOVE OUT.', 14.4], ['kory', 'OK. PLUGGING IT IN...', 18.4], ...(hot ? [] : [[kidsVoice(), 'DAAAD! THE LIGHTS!', PLUGGED + 1.2], ['kory', 'WORTH IT.', PLUGGED + 4.2]])], wait); if (hot) tooMany(wait + PLUGGED);   // the first one takes the lights out, the second one the snow
   },
 });
 clicks({

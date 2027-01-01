@@ -30,6 +30,7 @@ const SHEETS = [],
           p.upright[i] = foot;
         }
       });
+      q.lamps?.forEach((dots, source) => p.lamp(dots, source));
     };
     SHEETS.push(p);
     return p;
@@ -132,8 +133,13 @@ const removable = (p, box, paint) => {
   paint();
   const mine = now(), with_ = mine.map((v, k) => v || under[k]);
   put_(with_);
+  // is this dot still the one that was painted here? Along its upper edges the light may have made it brighter since
+  const same = (i, was) => {
+    const v = p.d[i];
+    return v === was || v && !p.d[i - p.w] && madeOf(v) === madeOf(was) && shadeIn(v) > shadeIn(was);
+  };
   const lift = (x, y) => {
-    const piece = liftOut(p, box, (i, k) => mine[k] && p.d[i] === mine[k], x, y, under);
+    const piece = liftOut(p, box, (i, k) => mine[k] && same(i, mine[k]), x, y, under);
     mine.forEach((v, k) => piece.art.d[k] = v); // all of it, also what a bush in front of it was hiding
     return piece;
   };
@@ -178,8 +184,36 @@ void main() {
   paint(texelFetch(INKS, ivec2(v, 0), 0).rgb, 1.);
   DEPTH = depthOf((int(here.g * 255. + .5) | (int(here.b * 255. + .5) & 15) << 8) + MORE, vec2(SLIDE, 0), v);
 }`);
+// the lamps painted on a sheet go out, or on again: all that run on the same source
+function switchLamps(p, source) {
+  p.switched ||= new Map();
+  let it = p.switched.get(source);
+  if (!it) {
+    const dots = [];
+    p.lamps.get(source).forEach((lamp, i) => {
+      const off = darkened(p.d[i], lamp);
+      if (off !== p.d[i]) dots.push([i, p.d[i], off]);
+    });
+    const xs = dots.map(([i]) => i % p.w), ys = dots.map(([i]) => Math.floor(i / p.w));
+    it = { out: false, dots, around: [Math.min(...xs), Math.min(...ys), Math.max(...xs) + 1, Math.max(...ys) + 1] };
+    p.switched.set(source, it);
+  }
+  it.out = isOut(source);
+  if (!it.dots.length) return;
+  for (const [i, on, off] of it.dots) {
+    const v = p.d[i] = it.out ? off : on;
+    p.bytes[i * 4] = v & 255;
+    p.bytes[i * 4 + 2] = p.bytes[i * 4 + 2] & 15 | v >> 8 << 4;
+  }
+  const [x0, y0, x1, y1] = it.around, w = x1 - x0, part = new Uint8Array(w * (y1 - y0) * 4);
+  for (let y = y0; y < y1; y++) part.set(p.bytes.subarray((y * p.w + x0) * 4, (y * p.w + x1) * 4), (y - y0) * w * 4);
+  update(p.sheet, x0, y0, w, y1 - y0, part);
+}
 function layer(p, shift, t) { // foliage rustles in small clumps; everything else holds still
   if (!p.sheet) bake(p);
+  p.lamps?.forEach((_, source) => {
+    if (isOut(source) !== !!p.switched?.get(source)?.out) switchLamps(p, source);
+  });
   p.top = oy; // the row where it begins
   const left = Math.round(cx - W / 2) - dotAt(-shift) + p.ox;
   flush();
@@ -215,8 +249,8 @@ function layer(p, shift, t) { // foliage rustles in small clumps; everything els
   lookAgain();
 }
 /* ---------- trees: a list of joints, bent by the wind (the card works that out), and thousands of dots that each belong to one of them ---------- */
-// the paint of a dot says two more things: whether it is a leaf, and whether it is from the colours of people (folk), which have a pink
-const FOLKBIT = 4096, LEAFBIT = 8192;
+// the paint of a dot says one more thing: whether it is a leaf
+const LEAFBIT = 8192;
 // once: where every joint sits in still air, which bough it moves with, and all its dots. One dot: joint, how far along it, how far to the side; or bough, x, y; and its paint
 function rest(T) {
   const dots = [],
@@ -231,8 +265,7 @@ function rest(T) {
           Math.max(box[3], y + 1),
         ];
       }
-    },
-    folks = FOLKBIT;
+    };
   T.forEach((b, i) => {
     const p = T[b.par];
     b.sx = p ? p.ex : 0;
@@ -257,7 +290,7 @@ function rest(T) {
         c = (v) => {
           const s = clamp(Math.round(v + (T.lush || 0)), 0, 7);
           return T.pink && petal === BLOOM
-            ? folks + dye(K.PINK, s)
+            ? dye(K.PINK, s)
             : 1 + (T.maple && cell(id >> 1, 47) < (-20 - b.ey) / 30 ? CLAY : petal) * 8 + s;
         }; // the maple next door: coral at the top, still green below
       dot(b.limb, true, x, y, c(up));
@@ -321,12 +354,12 @@ vec2 inTheWind() {
 void dotAt_(vec2 at) { gl_PointSize = 1.; gl_Position = vec4((at + .5) / vec2(VIEW) * 2. - 1., 0, 1); }`;
 const TREE = shader(
   `
-flat in int PAINT; uniform sampler2D INKS, FOLKS; uniform int DEEP; uniform float SLIDE;
+flat in int PAINT; uniform sampler2D INKS; uniform int DEEP; uniform float SLIDE;
 void main() {
-  int v = PAINT & ${
-    FOLKBIT - 1
-  }; bool folk = (PAINT & ${FOLKBIT}) != 0; paint(texelFetch(INKS, ivec2(v, 0), 0).rgb, 1.); if (folk) paint(texelFetch(FOLKS, ivec2(v, 0), 0).rgb, 1.);
-  DEPTH = depthOf(DEEP, vec2(SLIDE, 0), folk ? ${dye(BLOOM)} : v);
+  int v = PAINT & ${LEAFBIT - 1}; paint(texelFetch(INKS, ivec2(v, 0), 0).rgb, 1.);
+  DEPTH = depthOf(DEEP, vec2(SLIDE, 0), (v - 1) >> 3 == ${K.PINK} ? ${
+    dye(BLOOM)
+  } : v);   // to the light, a pink blossom is a blossom like any other
 }`,
   `${INTHEWIND}
 layout(location = 1) in float LAYERS; uniform sampler2D SPARE; uniform int FOOTROW, SPAREAT, SPARECELL; uniform ivec2 FROM; flat out int PAINT;
@@ -383,7 +416,6 @@ function treeAt(T, X, Y, shift, t) {
     WIND: wind(T.x, t),
     GALE: WIND.speed,
     INKS: liveInks(LUT),
-    FOLKS: liveInks(FLUT),
     FROM: [X, Y],
     DEEP: deepAt(Y),
     SLIDE: pastDot(-shift),

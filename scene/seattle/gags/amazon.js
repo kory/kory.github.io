@@ -15,7 +15,7 @@ const parcelVan = portrait(100, 50, p => {             // the electric one, from
 }), THROWER = {h: 25, top: K.DENIM, leg: K.INK, skin: K.SKINC, hair: K.INK, hat: K.INK, push: 1}, SHOPPER = {top: K.RED, leg: K.DENIM, skin: K.SKINB, hair: K.BROWN, long: 1};
 const cartonArt = sheet(12, 6, 0, 6, (p, wide) => {   // cardboard, tape, and the same smile
   grid(0, wide, -6, 0, (u, v) => p.put(u, v, K.TAN, v === -6 ? 6 : u === wide - 1 ? 2 : v === -1 ? 3 : 5)); const mid = wide >> 1; p.put(mid, -6, K.CREAM, 5); p.put(mid, -5, K.CREAM, 4); for (let u = 1; u < wide - 2; u++) p.put(u, -3 + (u > 1 && u < wide - 3 ? 1 : 0), K.BROWN, 3);
-}), carton = (x, y, wide) => blit(cartonArt(wide), x - wide / 2, y, FLUT);
+}), carton = (x, y, wide) => blit(cartonArt(wide), x - wide / 2, y);
 const onLawn = (b, a) => a >= b.out + FLIGHT_OF_BOX && a < b.back;
 function boxPile(t, L) {                             // on the neighbour's lawn, up to the roof
   const a = stoodFor(AMAZON, t); if (a < 1 || a > AMAZON.stay || !onScreen(PILE.x - L, 50)) return; let top = PILE.y; const X = PILE.x - L;
@@ -24,7 +24,7 @@ function boxPile(t, L) {                             // on the neighbour's lawn,
   if (top < PILE.y) zone('shopper', X - 34, top + oy - (up > 0 ? 14 : 0), X + 34, PILE.y + oy);
 }
 function amazon(x, y, bump, L) {
-  driveBy('amazon', 42, stamp, [95, -24])(parcelVan, x, y, bump, L); const a = stoodFor(AMAZON); if (a < .3 || a > standsFor(AMAZON)) return;
+  driveBy('amazon', 42, [95, -24])(parcelVan, x, y, bump, L); const a = stoodFor(AMAZON); if (a < .3 || a > standsFor(AMAZON)) return;
   const hx = x + 108, busy = CARTONS.some(b => a > b.out - .1 && a < b.out + .2 || a > b.back + FLIGHT_OF_BOX - .2 && a < b.back + FLIGHT_OF_BOX + .1), p = pose(THROWER, -1, person); named('thrower', () => place(p, hx, y + 3, 1, L, busy ? clock * 12 & 1 : 0));
   for (const b of CARTONS) for (const [q, home] of [[(a - b.out) / FLIGHT_OF_BOX, 0], [(a - b.back) / FLIGHT_OF_BOX, 1]]) if (q >= 0 && q < 1) { const k = home ? 1 - q : q; carton(lerp(hx + 6, across(b.x - L), k), lerp(y - 12, b.y + oy, k) - arch(k) * 26, b.wide); }
 }
@@ -33,9 +33,9 @@ onto('lawn', boxPile);
 gag('amazon', {
   colour: 'orange', title: 'SAME DAY REGRET', about: 'The Amazon van unloads a mountain of boxes at one house, and then takes it all back.',
   hello: 'YOUR PACKAGE IS 1 STOP AWAY.', where: ['road'],
-  hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: () => clock < AMAZON.at + AMAZON.stay, during: 'PLEASE SIGN FOR ALL OF IT.',
+  hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: AMAZON, during: 'PLEASE SIGN FOR ALL OF IT.',
   start({n, z}) {
-    const park = parkAt(AMAZON, z.x0, ONROAD.turned ? beforeVan(3, W * .3) : beforeVan(124, W * .1), 76, (at, aside) => !aside || roomFor(at + fromNose(108), 329 - aside, 6)); if (!park) return false; AMAZON.stay = 29 + AMAZON.backs;
+    const park = parkAt(AMAZON, z.x0, ONROAD.turned ? beforeVan(3, W * .3) : beforeVan(124, W * .1), 76, (at, aside) => !aside || roomFor(at + fromNose(108), 329 - aside, 6)); if (!park) return false; leavesAt(AMAZON, park.still + 26.4);
     play([[n, 'DELIVERY!'], ['thrower', 'ONE...', 1.7], ['thrower', 'TWO...', 3.4], ['thrower', 'UH. MANY.', 5.6], ['kory', 'DID THEY NOT GET A VAN YESTERDAY?', 8.4], ['shopper', 'IT WAS ALL ON SALE!', 12.4], ['thrower', 'DO YOU NEED ANY OF IT?', 14.5], ['shopper', '...NO. TAKE IT BACK.', RETURNS - 1.8], ['thrower', 'SEE YOU TOMORROW.', RETURNS + 5], ['door1', 'OOH! A LIGHTNING DEAL!', RETURNS + 6.8]], park.still - clock);
   },
 });
@@ -43,4 +43,4 @@ clicks({
   shopper: lines('I ORDERED IT ALL AT 2 AM.', 'SHIPPING WAS FREE! I BASICALLY MADE MONEY.', 'I CAN QUIT ANY TIME I WANT.'),
   thrower: lines('I DO NOT ASK QUESTIONS.', 'THIS IS JUST THE FIRST VAN.', 'IS THERE A BACK DOOR?'),
 });
-occupies(() => clock < AMAZON.at + AMAZON.stay ? DOORS.findIndex(d => Math.abs(d.x - PILE.x) < 40) : null);
+occupies(() => DOORS.findIndex(d => Math.abs(d.x - PILE.x) < 40), AMAZON);

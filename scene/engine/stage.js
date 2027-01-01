@@ -1,6 +1,11 @@
 /* ---------- the stage: what is going on, who says what, and the sparks that fly ---------- */
 // everything that happens for a while: when it began, and how long it lasts
 const act = (stay, more) => ({ at: -99, stay, ...more }), playing = (a, t = clock) => t >= a.at && t - a.at < a.stay;
+// is any of these on, or planned already? An act or a stop counts from the moment it is set, even if it only begins later: a car is still on its way to where it stops. A closure (road.js), or a vehicle, counts as soon as it is sent for. Anything else says so itself: () => ...
+const isOn = (...its) =>
+  its.flat().some((it) =>
+    typeof it === 'function' ? it() : 'stay' in it ? it.at !== Infinity && clock < it.at + it.stay : sentFor(it)
+  );
 // whatever pulls over when you click it, as often as you like. The road's own clock waits meanwhile, so whoever comes next is never early
 const BRAKE = 1.3, stops = act, road = { lost: 0, stop: stops(BRAKE) };
 // for how many seconds it has been standing still. Before that it is still braking: nobody gets out, no door opens and nothing is unloaded until this is more than 0. And it drives off again at standsFor
@@ -16,6 +21,13 @@ const hail = (stop, stay = stop.stay) => {
   stop.where = onRoad();
   stop.staged = STAGE.acts; // for a gag, and not just to say hello
   return true;
+};
+// it drives off again then, and not before. when: on the clock
+const leavesAt = (stop, when) => {
+  if (DEV && when < stop.at + BRAKE + (stop.backs || 0)) {
+    throw new Error('leavesAt: it would have to leave before it has even stopped');
+  }
+  stop.stay = when - stop.at + BRAKE;
 };
 const roadTime = (t) => {
   const { at, stay } = road.stop, a = t - at, ease = (u) => BRAKE * (u ** 3 - u ** 4 / 2);

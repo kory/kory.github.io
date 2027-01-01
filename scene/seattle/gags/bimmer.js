@@ -23,9 +23,9 @@ const FACE_ = night => [...night ? [[1, -25, K.SNOW, 7], [2, -25, K.INK, 1], [4,
 const jerkAt = t => t - JERK.at;
 function bimmer(x, y, bump, L) {
   const a = jerkAt(clock), mine = JERK.trip === ONROAD.trip, stands = mine && a > -.4 && a < BACKIN + 1; driveBy('bimmer', 25)(bimmerArt, x, y, bump, L);
-  if (!mine || a < JERKOUT || a > BACKIN) { fill(x + 34, x + 38, y - 21 + bump, y - 17 + bump, folk(K.SKINA, 5)); fill(x + 33, x + 36, y - 20 + bump, y - 19 + bump, folk(K.INK, 1)); }                     // that is him
+  if (!mine || a < JERKOUT || a > BACKIN) { fill(x + 34, x + 38, y - 21 + bump, y - 17 + bump, ink(K.SKINA, 5)); fill(x + 33, x + 36, y - 20 + bump, y - 19 + bump, ink(K.INK, 1)); }                     // that is him
   if (stands) for (const [u, v] of [[5, -10], [75, -13]]) { const on = Math.max(0, Math.sin(clock * 4)); sheen(x + u, y + v, 6, 5, pack([255, 150, 40]), 11 * on); light(x + u, y + v, 34, [1, .6, .2], .5 * on * lerp(.4, 1, NIGHT.lamps), y + 2); }   // the lights that say: I may park anywhere. They swell slowly
-  if (mine && a > LANDS) { const c = folk(K.SNOW, 7), run = Math.min(3, (a - LANDS) * .8) | 0; fill(x + HOOD - 3, x + HOOD + 4, y - 17 + bump, y - 15 + bump, c); fill(x + HOOD - 1, x + HOOD + 2, y - 18 + bump, y - 17 + bump, c); for (const [u, n] of [[-2, 1], [0, 3], [3, 2]]) fill(x + HOOD + u, x + HOOD + u + 1, y - 15 + bump, y - 15 + Math.min(n, run) + bump, c); put(x + HOOD, y - 17 + bump, folk(K.INK, 4)); }
+  if (mine && a > LANDS) { const c = ink(K.SNOW, 7), run = Math.min(3, (a - LANDS) * .8) | 0; fill(x + HOOD - 3, x + HOOD + 4, y - 17 + bump, y - 15 + bump, c); fill(x + HOOD - 1, x + HOOD + 2, y - 18 + bump, y - 17 + bump, c); for (const [u, n] of [[-2, 1], [0, 3], [3, 2]]) fill(x + HOOD + u, x + HOOD + u + 1, y - 15 + bump, y - 15 + Math.min(n, run) + bump, c); put(x + HOOD, y - 17 + bump, ink(K.INK, 4)); }
 }
 const BIMMER = {wait: 11, speed: 112, body: 78, long: 100, often: .8, draw: bimmer};
 drives(BIMMER);
@@ -37,24 +37,24 @@ const EGOS = [
 const inTheOpen = x => !TREES.some(q => q.y > 318 && Math.abs(q.x - x) < 10) && !PARKED.some(c => x > c.x - 6 && x < c.x + c.w + 6);   // he wants to be seen: not behind a tree, and not behind a parked car
 function showsOff(x) {
   const park = parkAt(BMWSTOP, x, W * .42, BIMMER.speed, at => inTheOpen(at + fromNose(6))); if (!park) return false; const j = JERK, out = [park.at + fromNose(36), 339], front = [park.at + fromNose(6), 342];
-  Object.assign(j, {at: park.still, stay: BACKIN + 1.4, trip: ONROAD.trip, x: park.at + fromNose(HOOD), way: route([out, front]), d: ONROAD.turned ? 1 : -1}); BMWSTOP.stay = park.still + BACKIN + 1 + BRAKE - BMWSTOP.at; const s = park.still - clock, [[who, one], [him, two]] = nextLine(EGOS, 'egos');
+  Object.assign(j, {at: park.still, stay: BACKIN + 1.4, trip: ONROAD.trip, x: park.at + fromNose(HOOD), way: route([out, front]), d: ONROAD.turned ? 1 : -1}); leavesAt(BMWSTOP, park.still + BACKIN + 1); const s = park.still - clock, [[who, one], [him, two]] = nextLine(EGOS, 'egos');
   play([['bimmer', 'I CAN STOP HERE. IT IS A BMW.', s + .2], ['baldguy', 'DO YOU KNOW WHO I AM?', s + 2.8], [who, one, s + 5.4], [him, two, s + 8.2], ['jerkgull', 'SQUAWK!', s + DROPS - .9], ['baldguy', 'MY PAINT!!!', s + LANDS + .5], ['kory', nextLine(VERDICTS, 'verdicts'), s + 15], ['baldguy', "I WANT TO SPEAK TO THE BIRD'S MANAGER!", s + 17.4], ['kory', 'NO TURN SIGNAL. CLASSIC BMW.', s + BACKIN + 2.2]]); return true;
 }
 afoot(t => {
-  const j = JERK, a = jerkAt(t); if (!j.way || a < JERKOUT - .5 || a > BACKIN + .5) return []; const walks = j.way.long / 26, u = a - JERKOUT, home = BACKIN - a, s = Math.min(clamp(u / walks), clamp(home / walks)) * j.way.long, {x, y, d, moving} = strides(j.way, s, home < walks), mad = a > LANDS && a < BACKIN - walks;
-  return [{x, y, d: moving ? d : j.d, p: pose(BALD, moving ? footing(s / stride(BALD.h)) : -1, person), name: 'baldguy', tall: 26, inside: Math.max(aboard(u), aboard(Math.max(u, 0), BACKIN - JERKOUT)), hop: mad ? Math.abs(Math.sin(t * 8)) * 3 : 0, then(X, Y, d) {
-    const [hx, hy] = pose(BALD, -1, person).hand; fill(X + d * hx - 1, X + d * hx + 1, Y + hy - 3, Y + hy, folk(K.INK, 2)); 
-    const night = NIGHT.level > .5; FACE_(night).forEach(([u, v, c, q]) => put(X + d * u, Y + v, night && c === K.SNOW ? DAY.folk[dye(c, q)] : folk(c, q)));   // his phone, and his face
+  const j = JERK, a = jerkAt(t); if (!j.way || a < JERKOUT - .5 || a > BACKIN + .5) return []; const walks = j.way.long / 26, u = a - JERKOUT, home = BACKIN - a, s = Math.min(clamp(u / walks), clamp(home / walks)) * j.way.long, {x, y, d, moving, walked} = strides(j.way, s, home < walks), mad = a > LANDS && a < BACKIN - walks;
+  return [{x, y, d: moving ? d : j.d, moving, walked, who: BALD, name: 'baldguy', tall: 26, inside: Math.max(aboard(u), aboard(Math.max(u, 0), BACKIN - JERKOUT)), hop: mad ? Math.abs(Math.sin(t * 8)) * 3 : 0, then(X, Y, d) {
+    const [hx, hy] = pose(BALD, -1, person).hand; fill(X + d * hx - 1, X + d * hx + 1, Y + hy - 3, Y + hy, ink(K.INK, 2)); 
+    const night = NIGHT.level > .5; FACE_(night).forEach(([u, v, c, q]) => put(X + d * u, Y + v, night && c === K.SNOW ? DAY.paints[dye(c, q)] : ink(c, q)));   // his phone, and his face
   }}];
 });
 // it comes in from behind him, lets go, and never looks back
 onto('road', (t, L) => {
   const j = JERK, a = jerkAt(t); if (a < DROPS - 3 || a > DROPS + 4) return; const q = a - DROPS, X = j.x - L - j.d * q * -46, Y = 262 + oy - Math.abs(q) ** 1.6 * 4;
-  groundedAt(336 - NARROW + oy, () => { if (q > 0 && a < LANDS) { const k = q / (LANDS - DROPS); fill(j.x - L - 1, j.x - L + 1, lerp(Y + 4, 301 + oy, k * k), lerp(Y + 4, 301 + oy, k * k) + 3, folk(K.SNOW, 7)); } named('jerkgull', () => cast(gull(Math.floor(t * 8) & 3, true, NIGHT.level > .5), X, Y, j.d)); });
+  groundedAt(336 - NARROW + oy, () => { if (q > 0 && a < LANDS) { const k = q / (LANDS - DROPS); fill(j.x - L - 1, j.x - L + 1, lerp(Y + 4, 301 + oy, k * k), lerp(Y + 4, 301 + oy, k * k) + 3, ink(K.SNOW, 7)); } named('jerkgull', () => cast(gull(Math.floor(t * 8) & 3, true, NIGHT.level > .5), X, Y, j.d)); });
 }, 2);
 gag('bimmer', {
   colour: 'slate', title: 'ALL NOISE, NO SIGNAL', about: 'A typical BMW owner stops in the middle of the street, without a turn signal, and explains who he is, until a seagull disagrees.', dry: true, soaked: ['I AM NOT GETTING OUT IN THIS. LEATHER SEATS.', 'THE CAR GOES IN THE GARAGE WHEN IT RAINS. SO DO I.'],
-  where: ['road'], hint: `HERE COMES A BMW. ${TAP} IT, IF IT LETS YOU.`, hinted: {passing: true}, on: () => playing(JERK), during: ROADTALK, busy: ROADTALK,
+  where: ['road'], hint: `HERE COMES A BMW. ${TAP} IT, IF IT LETS YOU.`, hinted: {passing: true}, on: JERK, during: ROADTALK, busy: ROADTALK,
   start: ({z}) => showsOff(z.x0),
 });
 clicks({baldguy: lines('TOUCH THE CAR AND I CALL MY LAWYER. HE ALSO HAS ONE.', 'I SELF-MADE MYSELF.', 'IS THERE VALET HERE?'), jerkgull: lines('SQUAWK.', 'WORTH IT.')});

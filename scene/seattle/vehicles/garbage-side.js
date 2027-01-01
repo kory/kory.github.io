@@ -16,7 +16,7 @@ const TRACK = 47, sideLoaderArt = sheet(146, 70, 6, 60, (p, f) => {      // an a
   // the track the arm rides on, all the way from the bottom to the top: dark steel, a rung in every second row, and what is left of the yellow paint on its rails, and the black hose beside it
   p.box(TRACK - 3, -50, TRACK + 4, -4, K.INK, (x, y) => y & 1 ? 2.4 : 5.4); p.box(TRACK - 3, -50, TRACK - 2, -4, K.BLOND, 3); p.box(TRACK + 3, -50, TRACK + 4, -4, K.BLOND, 2); p.box(TRACK - 3, -50, TRACK + 4, -49, K.BLOND, 3); p.line(TRACK + 6, -46, TRACK + 5, -30, K.INK, 1); p.line(TRACK + 5, -30, TRACK + 6, -8, K.INK, 1);
   p.poly([[14, -7], [16, -12], [21, -14], [26, -12], [29, -7]], K.INK, 2.6); tyres(p, [22, 86, 102], -5.2, 6.2, null, [3.4, K.GREY, 6], [K.INK, 1.6]); for (const x of [22, 86, 102]) p.ell(x, -5.2, 1.4, 1.4, K.INK, 2); p.box(113, -9, 115, -2, K.INK, 2);
-}), sideLoader = driveBy('garbage', 50, cast, [120, -22]);
+}), sideLoader = driveBy('garbage', 50, [120, -22]);
 // a wheeled bin from its handle side, held in the middle. k: how far it has gone over, 0 to 10: first its top leans away from us, then we see it from below, and at last it is upside down. lid: how far that hangs open
 const TIPS = 2.45, tubArt = sheet(34, 46, 17, 24, (p, m, k, lid) => {
   const a = k / 10 * TIPS, c = Math.cos(a), n = Math.sin(a), at = (z, d) => -(z * c + d * n), half = z => 5 + (z + 9) / 15, face = (z0, d0, z1, d1, q) => { const y0 = at(z0, d0), y1 = at(z1, d1), [w0, w1] = [half(z0), half(z1)]; if (Math.abs(y1 - y0) > .6) p.poly([[-w0, y0], [w0, y0], [w1, y1], [-w1, y1]], m, q); };
@@ -37,7 +37,7 @@ function byArm(a, x, y, t, real, sides) {                       // everything th
   const now = ARMBINS.find(b => a > b.at && a < b.at + LETSGO), s = now ? a - now.at : 0, out = now ? smooth(0, .35, s) * (1 - smooth(GRABS, PULLED, s)) + smooth(DOWN, DOWN + .2, s) * (1 - smooth(DOWN + .25, LETSGO, s)) : 0, high = now ? smooth(PULLED, UP, s) * (1 - smooth(BACKOVER, DOWN, s)) : 0, grip = Math.round(4 * (now ? smooth(.3, GRABS, s) * (1 - smooth(DOWN + .15, DOWN + .3, s)) : 0));
   const tip = now ? smooth(UP - .15, OVER, s) * (1 - smooth(SHAKEN, BACKOVER, s)) : 0, X = x + TRACK, row = lerp(1, near_, out), Y = y + row - 9 - high * 39 - tip * 6, shakes = now && s > OVER && s < SHAKEN ? t * 14 & 1 : 0;
   { // the block on the track, and the arm that reaches out from it, behind whatever it holds
-    const v = Math.round(y - 9 - high * 38); fill(X - 5, X + 6, v - 3, v + 3, folk(K.BLOND, 2)); fill(X - 5, X + 6, v - 3, v - 2, folk(K.BLOND, 4)); fill(X - 1, X + 2, v - 1, v + 1, folk(K.INK, 2)); if (out > .1) for (const u of [-4, 3]) fill(X + u, X + u + 2, v, Math.round(Y) + 1, folk(K.BLOND, 2));
+    const v = Math.round(y - 9 - high * 38); fill(X - 5, X + 6, v - 3, v + 3, ink(K.BLOND, 2)); fill(X - 5, X + 6, v - 3, v - 2, ink(K.BLOND, 4)); fill(X - 1, X + 2, v - 1, v + 1, ink(K.INK, 2)); if (out > .1) for (const u of [-4, 3]) fill(X + u, X + u + 2, v, Math.round(Y) + 1, ink(K.BLOND, 2));
   }
   const bin = (b, bx, by, k, lid, lean = 0) => { const art = tubArt(b.m, k, lid); if (!k && by > y - 14) throwShade(art, Math.round(bx), Math.round(by) + 9, 1, 0); cast(art, Math.round(bx) + lean, Math.round(by), 1); };
   groundedAt(y + near_, () => {
@@ -48,13 +48,13 @@ function byArm(a, x, y, t, real, sides) {                       // everything th
       const rolls = gone > 0 || comes < 1 || b.waits && a > ARMBINS[0].at + LETSGO + .1; bin(b, bx, by - (rolls && t * 12 & 1 ? 1 : 0), 0, 0);
     }
     if (!now) return;
-    const k = clamp(Math.round(tip * 10) - shakes, 0, 10); if (tip > .6) for (let i = 0; i < 40; i++) { const q = (s - OVER + .2 - cell(i, 280) * .75) / .26; if (q < 0 || q > 1) continue; const [m, l] = LITTER[i % 6], big = i % 5 === 0 ? 3 : 2, side = i & 1 ? 5 + cell(i, 281) * 2 : -8 + cell(i, 281) * 2, py = y - 52 + q * q * 10; fill(X + side, X + side + big, py, Math.min(py + big, y - 42), folk(m, l)); }   // bags, papers, somebody's side project
+    const k = clamp(Math.round(tip * 10) - shakes, 0, 10); if (tip > .6) for (let i = 0; i < 40; i++) { const q = (s - OVER + .2 - cell(i, 280) * .75) / .26; if (q < 0 || q > 1) continue; const [m, l] = LITTER[i % 6], big = i % 5 === 0 ? 3 : 2, side = i & 1 ? 5 + cell(i, 281) * 2 : -8 + cell(i, 281) * 2, py = y - 52 + q * q * 10; fill(X + side, X + side + big, py, Math.min(py + big, y - 42), ink(m, l)); }   // bags, papers, somebody's side project
     bin(now, X, Y, k, tip > .8 ? 2 + shakes : tip > .5 ? 1 : 0); cast(claw(grip), Math.round(X), Math.round(Y), 1);
   });
 }
 function loadedByArm(x, y, bump, L) {           // DUMP.again: when it packs once more, because somebody threw something in
   const a = clock - DUMP.at, busy = a >= 0 && a < DUMP.stay, packs = busy ? clamp((a - (a > DUMP.again - .7 ? DUMP.again : 11.3)) / 1.3) : 0, shudder = packs > 0 && packs < 1 && clock * 16 & 1 ? 1 : 0;
-  sideLoader(sideLoaderArt(busy ? clock * 5 & 1 : 0), x, y, bump - shudder, L); if (packs > 0 && packs < 1) stream(clock, 12, .9, (q, i) => { puff(x + 24 + q * 9 + cell(i, 285) * 3, y - 40 - q * 17, 2 + q * 4, 2 + q * 3, folk(K.GREY, 3), 6 * (1 - q)); }, 284);   // the engine working for it
+  sideLoader(sideLoaderArt(busy ? clock * 5 & 1 : 0), x, y, bump - shudder, L); if (packs > 0 && packs < 1) stream(clock, 12, .9, (q, i) => { puff(x + 24 + q * 9 + cell(i, 285) * 3, y - 40 - q * 17, 2 + q * 4, 2 + q * 3, ink(K.GREY, 3), 6 * (1 - q)); }, 284);   // the engine working for it
   const van = VAN.x + 44 - L; byArm(busy ? a : 0, x, y + bump - shudder, clock, a, [-24, W + 24, ...(van > 30 && van < W - 30 ? [van] : [])].map(across));   // from either end of the picture, or out from behind the white van
 }
 const SIDELOADER = {body: 121, stay: 13.8, room: 134, draw: loadedByArm, code: {after: 10.2, tail: 138, hopper: TRACK, high: 46, arc: 34, secs: 1.1}};

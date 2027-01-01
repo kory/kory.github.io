@@ -42,7 +42,7 @@ function whoIsIn(l, i, t) {
   return {what: cell(n + i * 5, 703) * pastimes(l).length | 0, who: cell(n * 3 + i, 704) * HOMES.length | 0, a, stay, from: cell(n + i, 705) < .5 ? -1 : 1};
 }
 function indoors(t, L) {
-  const lit = 11 * NIGHT.level * (1 - WINDOWS.dim(t)) | 0, inks = litInks('folk', lit);   // at night the lamp is on in there
+  const lit = 11 * NIGHT.level * WINDOWLAMP.on | 0, inks = litInks(lit);   // at night the lamp is on in there
   LIGHTS.forEach((l, i) => {
     const [x0, y0, x1, y1] = l, w = x1 - x0, h = y1 - y0; if (!onScreen(x0 - L, 20)) return; const o = whoIsIn(l, i, t); if (!o) return;
     const {what, who, a, stay, from} = o, list = pastimes(l), does = list[what], far = 1 - during(a, stay, 1.8), busy = far === 0, off = does.cat ? 0 : from * far * (w / 2 + 6) + (does.paces && busy ? Math.sin((a - 1.8) * .9) * Math.min(2, w / 4) : 0), rise = does.cat ? far * 12 : 0;

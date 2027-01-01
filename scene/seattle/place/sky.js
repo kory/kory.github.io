@@ -22,7 +22,6 @@ function firstStar(t, L) {                              // the first star of the
   return () => zoneAt('star', x, y, 12, 12, 12);
 }
 const WISHERS = [['picnic', .4], ['patio1', .7], ['kory', 1]];
-hintAt('star', 1, 'MAKE A WISH ON THE STAR.');
 clicks({
   moon({n, z, cx}) { if (turnNight(false)) say('GOOD MORNING! SORT OF.', n); sparkle(cx, z.y0 + 12, 24, [18, 34], [1, 1.8]); },
 });
@@ -42,6 +41,7 @@ gag('peaks', {
 });
 CHEERS.push(...WISHERS);
 gag('star', {
+  hint: 'MAKE A WISH ON THE STAR.',
   minor: true, title: 'PAPA STAR', about: 'You clicked the first star, and everybody told papa that they love him.', on: () => ago('star') < 2,
   start({n, cx, cy}) {                               // everybody whose face is on the screen says it; the star itself only if nobody is
     joy = clock; const r = cv.getBoundingClientRect(), row = y => (y - r.top) / r.height * H, more = document.querySelector('.more'), button = more?.offsetHeight ? row(more.getBoundingClientRect().top) : H, text = 'WE LOVE YOU PAPA!'; let heard = 0;
@@ -54,4 +54,4 @@ gag('star', {
 });
 // the sun switches them off, the moon on. NIGHT.at: when somebody did, so a page that begins at night doesn't count
 sighting('lights', {title: 'LIGHT SWITCH', about: 'The sun and the moon switch between day and night.', clue: `${TAP} THE SUN. OR THE MOON.`, kinds: {off: ['LIGHTS OFF', 'You sent the sun to bed.', `${TAP} THE SUN 3 TIMES.`], on: ['LIGHTS ON', 'You clicked the moon, and it was day again.', `${TAP} THE MOON.`]}, on: () => clock - NIGHT.at < DUSK_TAKES, kind: () => NIGHT.on ? 'off' : 'on'});
-const SHOOTING = act(1); sighting('shooting', {minor: true, title: 'GRADIENT DESCENT', about: 'A shooting star, for a click on empty sky.', clue: `${TAP} WHERE THERE IS NOTHING BUT SKY.`, on: () => playing(SHOOTING)});   // a shooting star, for a click on nothing but sky (scene.js)
+const SHOOTING = act(1); sighting('shooting', {minor: true, title: 'GRADIENT DESCENT', about: 'A shooting star, for a click on empty sky.', clue: `${TAP} WHERE THERE IS NOTHING BUT SKY.`, on: SHOOTING});   // a shooting star, for a click on nothing but sky (scene.js)

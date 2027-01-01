@@ -6,7 +6,7 @@ const horseless = portrait(48, 34, p => {            // any colour you like, as 
   p.poly([[14, -16], [43, -16], [44, -6], [13, -6]], DARK, (x, y) => 2.8 - (y + 16) * .1); p.box(4, -15, 14, -7, DARK, 3); p.box(4, -15, 14, -14, DARK, 5); p.box(3, -16, 5, -6, DAFF, 4); p.box(14, -16, 43, -15, DARK, 5); for (const x of [7, 10]) p.line(x, -13, x, -9, DARK, 1); p.ell(3, -12, 1.5, 1.6, LAMP, 6); p.box(20, -5, 34, -4, DARK, 4);
   for (const x of [9, 38]) { p.ell(x, -5.6, 6, 6, DARK, .8); p.ell(x, -5.6, 4.7, 4.7, SAND, 4); for (let i = 0; i < 8; i++) { const a = i / 8 * TURN; p.line(x, -6, x + Math.cos(a) * 4.4, -6 + Math.sin(a) * 4.4, WOOD, 3); } p.ell(x, -5.6, 1.2, 1.2, DARK, 3); } p.tube(2, -10, 9, -13.4, .9, .9, DARK, 4); p.tube(9, -13.4, 17, -6, .9, .9, DARK, 4); p.tube(31, -10, 38, -13, .9, .9, DARK, 4); p.tube(38, -13, 45, -8, .9, .9, DARK, 4);
 });
-const antique = (c, L, i) => { const x = c.x + (c.w - 48) / 2 - L; facing(c.turned, x, 48, () => blit(horseless, x, c.y + oy, NIGHT.level ? parkedInks() : LUT)); zone('horseless' + i, x, c.y + oy - 28, x + 48, c.y + oy); };   // stands where one of ours stands today
+const antique = (c, L, i) => { const x = c.x + (c.w - 48) / 2 - L; facing(c.turned, x, 48, () => blit(horseless, x, c.y + oy, 1, NIGHT.level ? parkedInks() : LUT)); zone('horseless' + i, x, c.y + oy - 28, x + 48, c.y + oy); };   // stands where one of ours stands today
 // nobody gets run over: from the moment it is asked, people wait on either side of the driveway, whoever is in the way hurries on, and the car waits until they are gone
 const DRIVEWAY_MOUTH = [HOME.x - 36, HOME.x + 66], IN_THE_WAY = {at: -99}, keepClear = t => JUMP.asked || playing(JUMP, t) && t - JUMP.at < 4.2;
 // for somebody walking at x, facing d, with something up to `ahead` dots in front of them: 'wait', 'hurry', or nothing
@@ -43,7 +43,7 @@ function onItsWay(a, L) {
   // home again: down from the sky, straight at us
   if (a < ARRIVES) return null; const u = clamp((a - ARRIVES) / (LANDED - ARRIVES)), v = (1 - u) ** 2, bump = u > .82 ? arch((u - .82) / .18) * 3 : 0; return {x: HOME.x + (far - HOME.x) * .45 * v, y: HOME.y - (HOME.y - ALOFT) * v - bump, k: lerp(HOME.k, .3, v ** .7), yaw: HOME.yaw - v * .7, pitch: -arch(u) * .16, air: v};
 }
-const steaming = (t, x, y) => stream(t, 9, .5, (q, i) => puff(x + (cell(i, 411) - .5) * 26 + Math.sin(q * 5 + i) * 3, y - q * 34, 2 + q * 6, 2 + q * 4, folk(K.SNOW, 4), 7 * (1 - q)));
+const steaming = (t, x, y) => stream(t, 9, .5, (q, i) => puff(x + (cell(i, 411) - .5) * 26 + Math.sin(q * 5 + i) * 3, y - q * 34, 2 + q * 6, 2 + q * 4, ink(K.SNOW, 4), 7 * (1 - q)));
 const sparks = (t, x, y, wide, high, strong) => { for (let i = 0; i < 26 * strong; i++) { const q = (t * 2.2 + cell(i, 412)) % 1, r = i / 26 * TURN + t; put(x + Math.cos(r) * wide * (.8 + q * .5), y + Math.sin(r) * high * (.8 + q * .5), i & 1 ? FLUX : ink(WHITE, 7), (1 - q) * 16 * strong | 0); } };
 // asked: the engine runs from that moment on, and it leaves as soon as nobody is in the way. It has a lane to itself, so it needn't wait for the traffic
 function departure(t) {
@@ -70,9 +70,9 @@ function flight(t, L, street) {                      // street: only what is on 
   if (!street) for (const run of TAKEOFFS) if (a >= run.to && a < run.to + .9) { const end = takeOff(run, 1, L), {x, y, k} = end; light(x - L, y + oy - 8 * k, 110, FLUX, 1.1 * (1 - smooth(run.to, run.to + .9, a)), jumpRow(end)); }   // what is left of it fades: nothing here goes out from one frame to the next
   const now = onItsWay(a, L); if (!now || (now.y < 352 && now.air < .02) !== !!street) return; L = camera(now.y); const {x, y, k, yaw, pitch, air, steer} = now, X = x - L, Y = y + oy, revving = TAKEOFFS.reduce((n, {from}) => n + smooth(from - .8, from - .3, a) * (1 - smooth(from + .1, from + .7, a)), 0),
     leap = TAKEOFFS.reduce((n, {to}) => n + (a < to ? smooth(to - 1, to, a) : 0), 0) + [THEN, ARRIVES].reduce((n, at) => n + (a >= at ? 1 - smooth(at, at + .8, a) : 0), 0), gone = TAKEOFFS.find(({to}) => a > to - .06 && a < to);
-  const shiver = revving && t * 20 & 1 ? 1 : 0, how = {yaw, pitch, k, steer, tilt: lerp(.2, HOME.tilt, clamp((k - 1) / (HOME.k - 1))), lit: 1}; groundedAt(jumpRow(now), () => { drawCar(x - L, y + oy - shiver, how, NIGHT.level ? FLUT : lampless(cast)); fluxGlow(X, Y, now, t); }); zoneAt('delorean', X, Y, 26 * k, 20 * k, 1);
-  const digs = a > 4.6 && a < 6 ? smooth(4.7, 5, a) * (1 - smooth(5.4, 6, a)) : 0; if (digs) stream(t, 12, 1.8, (q, i) => puff(X + 18 + q * 30, Y - 2 - q * 12 * cell(i, 413), 2 + q * 6, 2 + q * 4, folk(K.SNOW, 5), 8 * (1 - q) * digs));   // its wheels spin
-  if (revving && a > 9) stream(t, 12, 1.8, (q, i) => puff(X - 20 - q * 30, Y - 2 - q * 12 * cell(i, 413), 2 + q * 6, 2 + q * 4, folk(K.SNOW, 5), 8 * (1 - q) * revving));
+  const shiver = revving && t * 20 & 1 ? 1 : 0, how = {yaw, pitch, k, steer, tilt: lerp(.2, HOME.tilt, clamp((k - 1) / (HOME.k - 1))), lit: 1}; groundedAt(jumpRow(now), () => { drawCar(x - L, y + oy - shiver, how, NIGHT.level ? LUT : lampless()); fluxGlow(X, Y, now, t); }); zoneAt('delorean', X, Y, 26 * k, 20 * k, 1);
+  const digs = a > 4.6 && a < 6 ? smooth(4.7, 5, a) * (1 - smooth(5.4, 6, a)) : 0; if (digs) stream(t, 12, 1.8, (q, i) => puff(X + 18 + q * 30, Y - 2 - q * 12 * cell(i, 413), 2 + q * 6, 2 + q * 4, ink(K.SNOW, 5), 8 * (1 - q) * digs));   // its wheels spin
+  if (revving && a > 9) stream(t, 12, 1.8, (q, i) => puff(X - 20 - q * 30, Y - 2 - q * 12 * cell(i, 413), 2 + q * 6, 2 + q * 4, ink(K.SNOW, 5), 8 * (1 - q) * revving));
   if (leap) { sparks(t, X, Y - 9 * k, 40 * k, 20 * k, leap); light(X, Y - 8 * k, 110, FLUX, leap * (a > THEN - .1 && a < THEN + 1 || a > ARRIVES - .1 && a < ARRIVES + 1 ? smooth(0, .4, a - (a > ARRIVES - .1 ? ARRIVES : THEN)) : 1), jumpRow(now)); } if (a > ARRIVES || a > THEN && a < TURNS) steaming(t, X, Y - 16 * k); if (gone && JUMP.gone !== gone) { JUMP.gone = gone; sparkle(X, Y - 4, 26, [20, 60], [.7, 1.5]); }
 }
 const FIRE = packed([255, 240, 170], [255, 176, 60], [240, 92, 40]);
@@ -118,8 +118,8 @@ const shipArt = sheet(120, 46, 58, 42, (p, kind) => {
   } else { p.poly([[-10, -3], [11, -6], [9, 1], [-9, 1]], I, 2.6); line(-10, -3, 11, -6, K.RED, 5); p.box(-5, -7, 5, -3, K.CREAM, 6); p.box(1, -11, 6, -6, B, 5); p.box(2, -10, 5, -8, I, 2); p.box(-4, -13, 0, -7, I, 2); p.box(-4, -11, 0, -10, K.GOLD, 6); }
 });
 function oldShip(kind, X, y, t, d = 1) {             // in place of one of ours
-  const half = {steamer: 28, schooner: 40, battleship: 50, tug: 10}[kind]; blit(shipArt(kind), X, y, FAINT, d); speckle(X - half, y + 1, half * 2, ink(SIDE, 7), {seed: 60 - half, tick: 20 + (t * 2 | 0), zig: true});
-  for (const [u, v] of SHIPS[kind]) stream(t, 10, .16, (q, i) => puff(X + d * u - q * 26, y - v - q * 13, 1 + q * 5, 1 + q * 3, folk(K.INK, 4), 9 * (1 - q)), u + 50); zoneAt(kind, X, y, half, {steamer: 20, schooner: 30, battleship: 30, tug: 12}[kind], 3);   // each under its own name, so that the words go to the right ship
+  const half = {steamer: 28, schooner: 40, battleship: 50, tug: 10}[kind]; blit(shipArt(kind), X, y, d, FAINT); speckle(X - half, y + 1, half * 2, ink(SIDE, 7), {seed: 60 - half, tick: 20 + (t * 2 | 0), zig: true});
+  for (const [u, v] of SHIPS[kind]) stream(t, 10, .16, (q, i) => puff(X + d * u - q * 26, y - v - q * 13, 1 + q * 5, 1 + q * 3, ink(K.INK, 4), 9 * (1 - q)), u + 50); zoneAt(kind, X, y, half, {steamer: 20, schooner: 30, battleship: 30, tug: 12}[kind], 3);   // each under its own name, so that the words go to the right ship
 }
 const bowlerArt = drawing(7, 4, 3, 3, p => { p.box(-3, 0, 4, 1, K.INK, 2); p.box(-2, -3, 3, 0, K.INK, 3); p.box(-2, -3, 3, -2, K.INK, 4); }), bowler = (x, y) => spun(bowlerArt, x, y, 0);
 clicks({

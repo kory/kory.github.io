@@ -8,8 +8,8 @@ function robot(t, L) {
   zoneAt('robot', X, Y, 8, 18, 1);
 }
 onto('kerb', (t, L) => ages(t, () => robot(t, L)));
-hintAt('robot', 1, 'THAT ROBOT COULD USE A HAND.');
 gag('robot', {
-  minor: true, title: 'HUMAN IN THE LOOP', about: 'You freed the delivery robot that was stuck at the curb.', on: () => playing(ROBOT),
+  hint: 'THAT ROBOT COULD USE A HAND.',
+  minor: true, title: 'HUMAN IN THE LOOP', about: 'You freed the delivery robot that was stuck at the curb.', on: ROBOT,
   start({n, z, cx}) { if (!playing(ROBOT)) { ROBOT.at = clock; say('THANK YOU, HUMAN IN THE LOOP!', n); hearts(cx, z.y0); } else say('BEEP BOOP!', n); },
 });

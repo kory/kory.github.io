@@ -12,7 +12,7 @@ function herobrine(t, L) {
   // while there is something on he waits until it is over, and a moment longer. Once he is the last one missing, he comes more often
   if (t > b.next) { const seen = UNSEEN.filter(x => onScreen(x - L, -20)); if (!seen.length || showtime()) b.next = t + 4; else Object.assign(b, {at: t, spot: seen[Math.random() * seen.length | 0], from: home, next: t + LINGERS + (foundAll() ? rnd(30, 50) : rnd(70, 160))}); }
   const a = t - b.at; if (a > LINGERS) return; if (Math.abs(home - b.from) > 60) { b.at = -99; return; }   // walk over there, and there was never anybody. Just moving the mouse doesn't scare him off
-  const X = b.spot - L, row = ridgeAt(b.spot), Y = row + 7, k = smooth(0, 3, a), top = Y + oy - brineArt.oy; groundedAt(230 + oy, () => FADEIN(X - brineArt.ox, top, brineArt.w, brineArt.h, {art: brineArt, row: FLUT, k: [row + oy - top, k, 0, 0]}));
+  const X = b.spot - L, row = ridgeAt(b.spot), Y = row + 7, k = smooth(0, 3, a), top = Y + oy - brineArt.oy; groundedAt(230 + oy, () => FADEIN(X - brineArt.ox, top, brineArt.w, brineArt.h, {art: brineArt, row: LUT, k: [row + oy - top, k, 0, 0]}));
   if (k > .3) groundedAt(230 + oy, () => { const on = smooth(.3, 1, k), c = pack([235, 248, 255]); for (const u of [-2, 1]) { put(X + u, Y - 17 + oy, pack([255, 255, 255]), 16 * on | 0); sheen(X + u + .5, Y - 16.5 + oy, 2.4, 2.4, c, 7 * on); } sheen(X, Y - 16.5 + oy, 9, 6, c, 1.6 * on); });   // his eyes glow, by themselves. They come up slowly with him
   zone('herobrine', X - 12, Y - 26 + oy, X + 12, row + 4 + oy);
 }
