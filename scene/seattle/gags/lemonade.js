@@ -54,7 +54,7 @@ onto('farPavement', (t, L) => {
 });
 // pips, peel and slices, all over the street
 const popsOpen = (x, y) => { groundedAt(300 + oy, () => { spray(x, y, 70, [-95, 95], [-80, 25], [ink(K.GOLD, 7), ink(K.GOLD, 5), ink(K.CREAM, 7), ink(K.KELLY, 6)], {g: 70, s: 2, life: 2.2}); sparkle(x, y, 20, [30, 90], [.5, 1.1]); }); };
-afoot(t => LEMONCO.fired.flatMap(({who, way, sets}) => { const s = (t - sets) * 34; return s < 0 || s > way.long ? [] : [{...strides(way, s), who, name: 'letgo', then: (X, Y, d) => { const [hx, hy] = pose(who, -1, person).hand; blit(deskBox, X + d * (hx + 1), Y + hy + 3); }}]; }));
+afoot(t => LEMONCO.fired.flatMap(({who, way, sets}, i) => { const s = (t - sets) * 34; return s < 0 || s > way.long ? [] : [{...strides(way, s), who, name: 'letgo' + i, then: (X, Y, d) => { const [hx, hy] = pose(who, -1, person).hand; blit(deskBox, X + d * (hx + 1), Y + hy + 3); }}]; }));
 const FUNDING = [
   ['WE RAISED A SEED ROUND. LEMON SEEDS.', 'AN ANGEL INVESTED. IT WAS GRANDMA.'],
   ['SERIES A! WE HAVE PING PONG NOW.', 'SERIES A! NOBODY HERE CAN MAKE LEMONADE.'],
@@ -72,4 +72,4 @@ gag('lemonade', {
     play([[n, 'WE ARE PIVOTING TO AI!'], ['picnic', asks, 3], [n, answers_, 5.4], ['kory', nextLine(['40 BILLION DOLLARS. REVENUE: 99 CENTS.', 'THE VALUATION IS A LANGUAGE MODEL, TOO.'], 'valued'), 8.2], [n, 'TO THE MOON!', 11.3, 0, 26, null, -1], ['kory', 'POP.', POPSAT + .5], [n, 'WE ARE LETTING A FEW PEOPLE GO.', POPSAT + 3], ['kory', nextLine(['SOFT LANDING. ON CITRUS.', 'THE BUBBLE WAS MOSTLY LEMON.'], 'landed'), POPSAT + 6], [n, 'LEMONADE. 99 CENTS.', POPSAT + 8.6], ['picnic', 'FINALLY! TWO, PLEASE.', POPSAT + 10.4]]);
   },
 });
-clicks({lemonball: lines('SQUEAK.', 'HANDLE WITH CARE. IT IS ALL AIR.'), letgo: lines('I WAS EMPLOYEE NUMBER FOUR.', 'MY STOCK OPTIONS ARE LEMONS.', 'OPEN TO WORK.')});
+clicks({lemonball: lines('SQUEAK.', 'HANDLE WITH CARE. IT IS ALL AIR.'), letgo: ({n}) => takeTurns(n, ['I WAS EMPLOYEE NUMBER FOUR.', 'MY STOCK OPTIONS ARE LEMONS.', 'OPEN TO WORK.', 'I ONLY KEPT THE PLANT.'], 0, 'letgo')});
