@@ -15,7 +15,7 @@ const rearLoaderArt = sheet(150, 66, 6, 56, (p, f, full, blade) => {      // one
   for (const [a, b, c, d] of [[91, -36, 103, -26], [95, -25, 104, -37]]) p.line(a, b, c, d, G, 5.6); for (let k = 0; k < 5; k++) p.box(93 + k * 1.6, -38 + k * 2.6, 95 + k * 1.6, -36 + k * 2.6, k & 1 ? K.SNOW : K.RED, 6); p.poly([[98, -24], [102, -28], [103, -26], [100, -22]], K.RED, 5);
   p.poly([[101, -21], [122, -21], [122, -16], [115, -8], [109, -8]], K.GOLD, (x, y) => 5.6 + (y < -19 ? 1 : 0) - (x + y & 7 ? 0 : 1.4)); p.line(106, -17, 113, -10, K.TAN, 3); p.line(112, -19, 118, -13, K.TAN, 3); p.box(119, -20, 122, -17, K.RED, on ? 7 : 5);   // the yellow tail
   p.poly([[106, -38], [113, -34], [118, -28], [121, -20], [105, -20], [103, -28]], K.INK, 1.2); { const [tx, ty] = blade < 3 ? [lerp(110, 120, blade / 3), lerp(-29, -22, blade / 3)] : [lerp(120, 105, (blade - 3) / 5), -21];                      // the open hopper, what's in it, and the blade that comes down behind it and drags it in
-    [[106, 3, K.SNOW], [111, 2.6, K.GREY], [116, 2.8, K.TEAL], [108, 2.8, K.SNOW], [113, 3, K.TAN], [117, 2.2, K.SNOW]].slice(0, full * 3).forEach(([x, q, m], k) => { const at = blade > 3 ? Math.min(x, tx - 2) : x; if (at > 103) p.ell(at, -21 - (k > 2 ? 3 : 0), q, q * .8, m, 5.4, .3, 1); });
+    [[106, 3, K.SNOW], [111, 2.6, K.GREY], [116, 2.8, K.TEAL], [108, 2.8, K.SNOW], [113, 3, K.TAN], [117, 2.2, K.SNOW]].slice(0, full * 3).forEach(([x, q, m], k) => { const at = blade > 3 ? Math.min(x, tx - 2) : x; if (at > 103) p.ell(at, -20.6 - q * .8 - (k > 2 ? 3 : 0), q, q * .8, m, 5.4, .3, 1); });   // it lies inside, on the edge of the yellow tail and not over it
     p.line(108, -36, tx, ty, K.GREY, 5, 2); p.line(tx - 2, ty, tx + 1, ty, K.SNOW, 6, 2); p.line(105, -35, (108 + tx) / 2, (ty - 36) / 2, K.SNOW, 6); }
   p.box(106, -9, 108, -5, K.INK, 2); p.box(106, -7, 131, -6, K.GREY, 5); p.box(106, -6, 131, -5, K.INK, 2); p.line(122, -21, 122, -31, K.GOLD, 6);                                                                                // a step to ride on, and a rail to hold
   p.poly([[14, -7], [16, -12], [21, -14], [26, -12], [29, -7]], K.INK, 2.6); tyres(p, [22, 79, 95], -5.2, 6.2, null, [3.4, K.GREY, 6], [K.INK, 1.6]); for (const x of [22, 79, 95]) p.ell(x, -5.2, 1.4, 1.4, K.INK, 2);
@@ -39,7 +39,13 @@ function byHand(a, x, y, t, real, edge) {                       // everything th
     if (real > b.home + 2.6) continue; const tip = tipped(a, b), shaking = a > b.hook + .75 && a < b.hook + 1.55, u = real < b.push ? lerp(edge - spot, b.park, settle(clamp((real - from) / (1.7 - from)))) : a < b.home && a > 0 ? lerp(b.park, 124, smooth(b.push, b.hook - .05, a)) : lerp(124, edge - spot, clamp((real - b.home) / 2.6) ** 1.5);
     const rolling = real < 1.6 || real > b.push && real < b.hook || real > b.home, k = clamp(Math.round(tip * 12) + (shaking && t * 14 & 1 ? -1 : 0), 0, 12), bx = spot + u - tip * 3, by = y - 15 - tip * 9 - (rolling && t * 12 & 1 ? 1 : 0);
     if (tip) { streak(x + 114, y - 12, bx, by + 1, folk(K.GOLD, 3)); streak(x + 114, y - 13, bx, by, folk(K.GOLD, 6)); } else throwShade(hungBin(b.m, 0, 0), bx, y + 1, 1, 0); cast(hungBin(b.m, k, tip > .55 ? shaking && t * 11 & 1 ? 2 : 3 : tip > .3 ? 1 : 0), bx, by, 1);
-    for (let i = 0; i < 34; i++) { const q = (a - b.hook - .62 - cell(i, 280) * .75) / .38; if (q < 0 || q > 1) continue; const [m, l] = LITTER[i % 6], px = bx - 3 - cell(i, 281) * 5 - q * (3 + cell(i, 282) * 5), py = by - 4 + q * q * 13 - cell(i, 283) * 3, big = i % 5 === 0 ? 3 : i & 1 ? 2 : 1; for (let w = 0; w < big; w++) fill(px, px + big, py + w, py + w + 1, folk(m, clamp(l - w, 0, 7))); }   // bags, papers, somebody's side project
+    // bags, papers, somebody's side project: out of the mouth of the bin, down inside the black opening, and gone behind its lower edge
+    const out = swung(k / 12 * 2.35), sill = y - 21;
+    for (let i = 0; i < 34; i++) {
+      const q = (a - b.hook - .62 - cell(i, 280) * .75) / .38; if (q < 0 || q > 1) continue;
+      const [m, l] = LITTER[i % 6], big = i % 5 === 0 ? 3 : i & 1 ? 2 : 1, [mx, my] = out(0, 2 + cell(i, 281) * 7), px = Math.round(lerp(bx + mx - 2, x + 106 + cell(i, 282) * 10, q)), py = Math.round(lerp(by + my, sill, q * q));
+      for (let w = 0; w < big && py + w < sill; w++) fill(px, px + big, py + w, py + w + 1, folk(m, clamp(l - w, 0, 7)));
+    }
   }
   // hop down, fetch one, fetch the other, pull the lever, hop back on
   const legs = [[0, 127], [.5, 127], [.9, 138], [1.95, 163], [2.1, 163], [2.7, 139], [4.9, 139], [5.9, 185], [6, 185], [6.8, 139], [9, 139], [9.3, 134], [10.9, 134], [11.3, 127], [99, 127]], {k, from: [, u0], to: [, u1]} = legAt(legs, a), u = lerp(u0, u1, k);

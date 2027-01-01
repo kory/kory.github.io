@@ -48,7 +48,7 @@ function byArm(a, x, y, t, real, sides) {                       // everything th
       const rolls = gone > 0 || comes < 1 || b.waits && a > ARMBINS[0].at + LETSGO + .1; bin(b, bx, by - (rolls && t * 12 & 1 ? 1 : 0), 0, 0);
     }
     if (!now) return;
-    const k = clamp(Math.round(tip * 10) - shakes, 0, 10); if (tip > .6) for (let i = 0; i < 40; i++) { const q = (s - OVER + .2 - cell(i, 280) * .75) / .26; if (q < 0 || q > 1) continue; const [m, l] = LITTER[i % 6], big = i % 5 === 0 ? 3 : 2, side = i & 1 ? 5 + cell(i, 281) * 3 : -8 + cell(i, 281) * 2, py = y - 52 + q * q * 10; fill(X + side, X + side + big, py, Math.min(py + big, y - 42), folk(m, l)); }   // bags, papers, somebody's side project
+    const k = clamp(Math.round(tip * 10) - shakes, 0, 10); if (tip > .6) for (let i = 0; i < 40; i++) { const q = (s - OVER + .2 - cell(i, 280) * .75) / .26; if (q < 0 || q > 1) continue; const [m, l] = LITTER[i % 6], big = i % 5 === 0 ? 3 : 2, side = i & 1 ? 5 + cell(i, 281) * 2 : -8 + cell(i, 281) * 2, py = y - 52 + q * q * 10; fill(X + side, X + side + big, py, Math.min(py + big, y - 42), folk(m, l)); }   // bags, papers, somebody's side project
     bin(now, X, Y, k, tip > .8 ? 2 + shakes : tip > .5 ? 1 : 0); cast(claw(grip), Math.round(X), Math.round(Y), 1);
   });
 }

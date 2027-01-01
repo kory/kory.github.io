@@ -8,11 +8,12 @@
    All of them end up as hole(x, y, wide, high, foot, much): a round hole, half so wide and so high. much: how many of the leaves go, 0 to 1 */
 let watched = false;
 const HOLES = [],
-  hole = (x, y, wide, high, foot, much = 1) => {
-    if (x + wide > 0 && x - wide < W) HOLES.push({ x, y, wide, high, foot, much });
+  hole = (x, y, wide, high, foot, much = 1, brief = false) => {
+    if (x + wide > 0 && x - wide < W) HOLES.push({ x, y, wide, high, foot, much, brief });
   },
   // wide enough to see somebody coming, and most of all open over their heads
-  reveal = (x0, x1, top, foot) => hole((x0 + x1) / 2, (top + foot) / 2 - 5, (x1 - x0) * .6 + 30, (foot - top) / 2 + 21, foot),
+  reveal = (x0, x1, top, foot, brief) =>
+    hole((x0 + x1) / 2, (top + foot) / 2 - 5, (x1 - x0) * .6 + 30, (foot - top) / 2 + 21, foot, 1, brief),
   worthSeeing = (foot, draw, vehicle = false) => {
     if (watched || !(vehicle ? staged(true) : inGag())) return draw(); // watched: it is a part of something that is being looked at already
     const it = forNow(() => {
@@ -21,11 +22,14 @@ const HOLES = [],
     });
     if (it) reveal(it[0], it[2], it[1], foot);
   };
-const LOOKSAT = 4, LOOKED = { name: '', at: -99 }, MOUSE = { x: 0, y: 0, on: false, much: .82, room: 32 };
+const LOOKSAT = 4, LOOKED = { name: '', at: -99, byMouse: false }, MOUSE = { x: 0, y: 0, on: false, much: .82, room: 32 };
 function lookCloser(t) { // once a frame, when it is known where everybody is
-  const z = t - LOOKED.at < LOOKSAT && zoneOf(LOOKED.name);
-  if (z && !z.tree && z.x1 - z.x0 < 220 && z.y1 > SCENE.horizon + oy) reveal(z.x0, z.x1, z.y0, z.y1);
-  if (MOUSE.on) hole(MOUSE.x, MOUSE.y, MOUSE.room, MOUSE.room * .85, 0, MOUSE.much);
+  const z = t - LOOKED.at < LOOKSAT && zoneOf(LOOKED.name), { x, y, room } = MOUSE;
+  // with a mouse only as long as it stays there: whoever moves it away has seen enough
+  if (z && LOOKED.byMouse && !(MOUSE.on && x > z.x0 - room && x < z.x1 + room && y > z.y0 - room && y < z.y1 + room)) {
+    LOOKED.at = -99;
+  } else if (z && !z.tree && z.x1 - z.x0 < 220 && z.y1 > SCENE.horizon + oy) reveal(z.x0, z.x1, z.y0, z.y1, true);
+  if (MOUSE.on) hole(MOUSE.x, MOUSE.y, MOUSE.room, MOUSE.room * .85, 0, MOUSE.much, true);
 }
 // a coarse map of the street: how thin the leaves are in every spot (open), and how far away that is which they make way for (foot). In the world, so that it stays put when the view slides. CELL: how many dots it is coarse. THINNEST: how many of the leaves go, at the most
 const CELL = 4, THINNEST = .985, THINNED = { from: 0, cols: 0, rows: 0, sheet: null, busy: false, at: 0 };
@@ -34,12 +38,12 @@ function makeWay(t) { // once a frame, from what the last one saw
   if (v.rows !== tall) {
     if (v.sheet) forget(v.sheet);
     const cols = Math.ceil((SCENE.wide + 400) / CELL), all = () => new Float32Array(cols * tall);
-    Object.assign(v, { from: SCENE.left - 200, cols, rows: tall, open: all(), goal: all(), foot: all() });
+    Object.assign(v, { from: SCENE.left - 200, cols, rows: tall, open: all(), goal: all(), foot: all(), brief: all() });
     v.sheet = texture('colour', cols, tall, new Uint8Array(cols * tall * 4));
   }
   v.at = M - v.from;
   if (!HOLES.length && !v.busy) return;
-  const { open, goal, foot, cols, rows, sheet } = v;
+  const { open, goal, foot, brief, cols, rows, sheet } = v;
   goal.fill(0);
   HOLES.sort((a, b) => b.much - a.much);
   for (const h of HOLES) {
@@ -52,6 +56,7 @@ function makeWay(t) { // once a frame, from what the last one saw
         // which trees are in the way? Those nearer than whatever is furthest away. The mouse only has a say where nothing else has
         if (h.much === 1) foot[k] = (goal[k] || open[k] > .05) && foot[k] ? Math.min(foot[k], h.foot) : h.foot;
         else if (!goal[k]) foot[k] = h.foot;
+        brief[k] = h.brief && (brief[k] || !goal[k]) ? 1 : 0;
         goal[k] = Math.max(goal[k], much);
       }
     }
@@ -59,10 +64,10 @@ function makeWay(t) { // once a frame, from what the last one saw
   HOLES.length = 0;
   v.busy = false;
   let changed = false;
-  for (let k = 0; k < open.length; k++) { // half a second to open, or somebody who walks would be gone again, and longer to close: nothing ever blinks
+  for (let k = 0; k < open.length; k++) { // half a second to open, or somebody who walks would be gone again, and longer to close: nothing ever blinks. Behind the mouse they come back at once (brief)
     const was = open[k], to = goal[k];
     if (!was && !to) continue;
-    open[k] = was < to ? Math.min(to, was + dt * 2) : Math.max(to, was - dt * .6);
+    open[k] = was < to ? Math.min(to, was + dt * 2) : Math.max(to, was - dt * (brief[k] ? 3 : .6));
     if (open[k] > 0) v.busy = true;
     const thin = open[k] * THINNEST * 255 | 0, row = foot[k] / 2 | 0;
     if (sheet.data[k * 4] === thin && sheet.data[k * 4 + 1] === row) continue;
