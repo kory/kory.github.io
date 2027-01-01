@@ -2,7 +2,13 @@
 // side: 0 far pavement, 1 ours; at: where along the street; v: speed and direction; calls: stops now and then to knock at a door; then who: [offset in dots, what they look like (figures.js), a dog, something they bring: a function that draws it]
 const WALKERS = [],
   outWalking = (...list) => {
-    WALKERS.push(...list.map((w) => ({ lag: 0, ...w })));
+    // who is where to begin with is different every time: on either side they swap their places (at), and all of them are somewhere else along the street
+    const all = list.map((w) => ({ lag: 0, ...w }));
+    for (const side of [0, 1]) {
+      const mine = all.filter((w) => w.side === side), places = shuffled(mine.map((w) => w.at)), further = Math.random();
+      mine.forEach((w, i) => w.at = (places[i] + further) % 1);
+    }
+    WALKERS.push(...all);
   };
 // one caller at a time: they gather at the foot of the path, go up it side by side with their backs to us, knock, step back for a chat, and come down again facing us
 // middling: where the first of them walks, so that together they are in the middle

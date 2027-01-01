@@ -19,7 +19,7 @@ function patrolCar(x, y, bump, L, busting) {      // busting: on a job for the f
   const a = clock - PATROL.at, down = busting ?? Math.round(during(a, PATROL.stay, .9) * 4), working = down || busting !== undefined || onCall('arrest'), f = working ? Math.floor(clock * 4) & 3 : 0; beat(patrolArt(down, f), x, y, bump, L); if (!working) return;
   blueLights(x + 48, y + bump);   // red, blue. Each comes round twice a second, no faster: lights that flash can hurt people
 }
-const PATROLCAR = {wait: 12, speed: 86, body: 79, draw: patrolCar, siren: (x, y) => { if (onCall('arrest')) blueLights(x, y); }};
+const PATROLCAR = {wait: 12, speed: 86, body: 79, draw: patrolCar};
 drives(PATROLCAR);
 const BEATLINES = ['EVENING! IS YOUR AI SAFE?', 'DO YOU KNOW HOW FAST YOU WERE TRAINING?', 'LICENSE AND MODEL WEIGHTS, PLEASE.', 'ANYTHING YOU SAY CAN AND WILL BE TRAINING DATA.', 'YOU WERE DOING 90 IN A RATE LIMITED ZONE.', 'PULL OVER! YOUR GRADIENT IS EXPLODING.', 'YOU HAVE THE RIGHT TO REMAIN DETERMINISTIC.', 'FREEZE! THE WEIGHTS, I MEAN.', 'STEP AWAY FROM THE PRODUCTION DATABASE.', 'SEND BACKUP. AND CHECKPOINTS.', 'RELAX, IT IS JUST A ROUTINE EVAL.', 'HAVE YOU BEEN PROMPTING TONIGHT?'];
 const waves = ({n}) => { if (!playing(PATROL)) hail(PATROL, 6); takeTurns(n, BEATLINES, .7); };   // it stops, and the officer waves. Nice, but not a gag

@@ -29,7 +29,7 @@ setting({
   paint(t, view) { paintFar(t, view); paintNear(t, view); },
   eachFrame() { const nudge = `translateY(${(clock * 1.25 & 1) * 6 - 3}px)`; if (arrow && nudge !== nudged) arrow.style.transform = nudged = nudge; },   // the arrow on the button below
   sunlight: {colour: [1, .56, .22], strong: 1.5, gilt: .55, fronts: .16, halo: 115},          // more red: more like a fire. gilt: how golden every edge gets
-  raining: t => raining(t), smooth: [STREET, WALK], floods: [STREET], haze: [260, 1500], lost: /^(sun|moon|star|peaks|cloud)\d*$/, gap: () => sunBreak(),      // fog up to the second row of houses. Of the ships only shadows are left
+  raining: t => raining(t), smooth: [STREET, WALK], floods: [STREET], haze: [190, 1150], lost: /^(sun|moon|star|peaks|cloud)\d*$/, gap: () => sunBreak(),      // fog up to the second row of houses. Of the ships only shadows are left
   sun: () => SUN, moon: () => [moonX(), (W > H ? 52 : 118) - oy], mood: t => ({warp: playing(dream, t) ? trippy : null}),
   ground: {top: 244, deep: 40, near: 372, takes: kinds(GRASS, WALK, HEDGE, STREET, TULIP, DAFF, BLOOM, LILAC, LEAF)},
   bend: y => y < 262 ? clamp((226 - y) / 80, 0, 1.25) * 2.4 : .55,   // tall trees lean most at the top

@@ -59,7 +59,7 @@ afoot(t => {
   }});
   return all;
 });
-gag('eats', {
+gag('eats', { walks: true,
   colour: 'green', title: 'SOMEBODY ORDERED FRIES', about: "The Uber Eats driver brings somebody's dinner.", kinds: {door: ['LEFT AT THE DOOR', 'The driver leaves it at the door and takes a photo.'], blocked: ['BLOCKING CALL', 'The driver blocks a driveway, and the neighbor comes out in his bathrobe to yell.']}, kind: () => STANDOFF.at > DINNERSTOP.at ? 'blocked' : 'door',
   hello: 'I THINK THIS IS THE HOUSE.', where: ['road'], rides: EATSCAR, hint: 'SOMEBODY ORDERED FRIES AGAIN.', hinted: {passing: true}, on: () => clock < DINNERSTOP.at + DINNERSTOP.stay || playing(STANDOFF), during: ['IT IS NOT MY FOOD.', 'I ATE ONE FRY. FOR QUALITY.'],
   start: ({z}) => dropFood(z.x0),
@@ -91,7 +91,7 @@ afoot(t => {
 const rideUp = () => summon(freshPick(RIDECARS), x => giveRide(x), ['road']);
 surprise(rideUp); surprise(() => NIGHT.level > .5 ? summon(EATSCAR, x => dropFood(x), ['road']) : rideUp());
 const DRIVERSAY = ['MY OTHER CAR IS ALSO A CAR.', 'I HAVE A 4.97. DO NOT ASK ABOUT THE .03.', 'WATER? GUM? CRYPTO ADVICE?', 'I DRIVE FOR BOTH. THEY DO NOT KNOW.'];
-gag(['uber', 'lyft'], {
+gag(['uber', 'lyft'], { walks: true,
   colour: [44, 44, 52], title: 'FIVE STARS', about: 'An Uber or a Lyft stops for somebody.', kinds: {away: ['PICKUP', 'Somebody runs out of the house and gets in.'], home: ['DROPOFF', 'Somebody gets out and goes home.']}, kind: () => RIDE.home ? 'home' : 'away',
   hello: 'RIDE FOR... SOMEBODY?', where: ['road'], rides: RIDECARS, hint: 'SOMEBODY CALLED A CAR.', hinted: {passing: true}, clicks: [1, 2], on: () => clock < RIDESTOP.at + RIDESTOP.stay, before: [DRIVERSAY], during: DRIVERSAY, busy: DRIVERSAY,
   start: ({z}) => giveRide(z.x0),

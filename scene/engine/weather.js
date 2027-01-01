@@ -92,7 +92,7 @@ void main() {
   }
   if (!sky) {   // far away there are only shadows, and further still nothing at all
     float far = smoothstep(HAZE.x, HAZE.y, z), gone = smoothstep(9000., 16000., z), wisp = all_[4] - .5;
-    if (!lies || z > 5500.) c *= 1. - .75 * far * RAIN; f = far * ((lies ? .86 : mix(.68, .9, smoothstep(2600., 5000., z))) + wisp * .16); f = mix(f, 1., gone); if (f < 1.) f = floor(f * 24. + bay(P.x, P.y)) / 24.;
+    if (!lies || z > 5500.) c *= 1. - .75 * far * RAIN; f = far * ((lies ? .92 : mix(.74, .93, smoothstep(2600., 5000., z))) + wisp * .16); f = mix(f, 1., gone); if (f < 1.) f = floor(f * 24. + bay(P.x, P.y)) / 24.;
   }
   f *= RAIN * (1. - open); c = mix(mix(c, mist, f), real, open);
   for (int i = 0; i < 2; i++) {   // the rain: long streaks close by, short ones behind them

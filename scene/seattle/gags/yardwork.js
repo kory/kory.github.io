@@ -51,7 +51,7 @@ const TRIMMED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) < K.x || ce
 onto('lawn', yard, -4);
 surprise(() => !HOMETIME.rain && summon(YARDTRUCK, x => yardWork(x), ['road']));
 const KENSAYS = ['RANDOM FOREST? THAT IS EXTRA.', 'I ONLY DO REAL TREES. NOT DECISION TREES.', 'GRASS IS JUST A GREEN GRADIENT.', 'I MOW IN BATCHES.'];
-gag('yardtruck', { 
+gag('yardtruck', { walks: true, 
   colour: 'lime', title: 'HEDGE FUND', about: 'The lawn guy mows a lawn and cuts a hedge into a shape.', kinds: {bunny: ['BUNNY', 'It became a bunny.'], llama: ['LLAMA', 'It became a llama.'], cube: ['CUBE', 'It became a cube.'], duck: ['DUCK', 'It became a duck.']}, kind: () => YARD.shape,
   dry: true, soaked: 'MOWING IN THIS? I WOULD NEED A BOAT.',
   hello: 'PULLING OVER!', where: ['road'], hint: `THE LAWN GUY! ${TAP} THE TRUCK TWICE.`, hinted: {passing: true}, clicks: 2, on: () => clock < YARDSTOP.at + YARDSTOP.stay, before: [KENSAYS], during: KENSAYS, busy: KENSAYS,

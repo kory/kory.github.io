@@ -16,6 +16,7 @@
      when: (e) => ..., otherwise,    only then is it a gag at all, and what to say if not
      cast: ['caller'],               who is in it besides, if they come from another file and have no line in the scene (inGag, stage.js)
      colour: 'red',                  the colour of everything that is said in it (TINTS, speech.js). Any that is free if left out
+     walks: true,                    somebody gets out of the vehicle and does the rest on foot, so it can stop anywhere, and never has to turn round for it
      ownWay: true,                   a vehicle that is about to leave the picture turns round first (road.js). This one looks after that itself
      cannot: 'NOT FROM HERE.',       what it says if it can't start just now. Otherwise SCENE.cannot
      always(e) {...},                goes with every click: feathers, sparks
@@ -33,7 +34,7 @@
    Wherever words are asked for: a line, a list to go through by turns, or a function. e: see clicks ---------- */
 // the book: which gags have been seen, and in which variations. The engine watches what is on, so it doesn't matter who set it off, or whether it began all by itself. It is kept for the next visit, if the scene has a name for it (SCENE.book)
 const GAGWORDS = new Set(
-  'clicks apart start hello before on during busy where anytime waits rides when otherwise cannot cast weather ends ownWay colour bonus always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts'
+  'clicks apart start hello before on during busy where anytime waits rides when otherwise cannot cast weather ends walks ownWay colour bonus always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts'
     .split(' '),
 );
 const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
@@ -188,21 +189,25 @@ const gag = (names, how) => {
     return;
   }
   const click = (e) => {
-    if (g.dry && HOMETIME.rain) return heldUp(g, e, g.soaked ?? SCENE.soaked, 'BETTER WEATHER');
-    if (g.when && !g.when(e)) return remark(g.otherwise, e);
-    g.always?.(e);
+    // something may be in the way. It builds up all the same, and only the last click is told so
+    let held = null;
+    if (g.dry && HOMETIME.rain) held = () => heldUp(g, e, g.soaked ?? SCENE.soaked, 'BETTER WEATHER');
+    else if (g.when && !g.when(e)) {
+      if (typeof g.otherwise === 'function') return remark(g.otherwise, e); // not a refusal: it does something else instead
+      held = () => remark(g.otherwise, e);
+    }
+    if (!held) g.always?.(e);
     if (g.on?.()) return onStage(e.n) ? undefined : playsPart(g.file, e.n, () => remark(g.during, e));
-    if (g.joins?.(e)) return begin(g.joinIn, e);
+    if (!held && g.joins?.(e)) return begin(g.joinIn, e);
     g.zones = zonesOf(g, e);
     const first = g.waits?.();
-    if (first) return heldUp(g, e, g.busy ?? SCENE.busy, seenIn(first).length ? first.title : 'MY TURN');
-    const taken = mustWait(g), // somebody else is on, in the same place
-      count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks) };
-    // it builds up as usual, whatever else is on. Only the last click has to wait for its turn
-    if (taken && count.n + 1 >= count.of) return heldUp(g, e, g.busy ?? SCENE.busy, onNow(g));
+    if (first) held ||= () => heldUp(g, e, g.busy ?? SCENE.busy, seenIn(first).length ? first.title : 'MY TURN');
+    if (mustWait(g)) held ||= () => heldUp(g, e, g.busy ?? SCENE.busy, onNow(g)); // somebody else is on, in the same place
+    const count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks) };
+    if (held && count.n + 1 >= count.of) return held();
     // whoever is about to drive out of the picture turns round first, and then it begins
     if (UTURN.then && e.n === ONROAD.look?.name) return remark(SCENE.turning, e);
-    if (count.n + 1 >= count.of && !g.ownWay && e.n === ONROAD.look?.name && tooFarAlong()) {
+    if (count.n + 1 >= count.of && !g.ownWay && !g.walks && e.n === ONROAD.look?.name && tooFarAlong()) {
       const from = count.of > 1 ? count.gold || 0 : 1,
         after = () => {
           const z = zoneOf(e.n);

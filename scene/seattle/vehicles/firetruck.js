@@ -43,7 +43,7 @@ function hose(x, y, far, fall, high, wet, much = 1) {                     // one
   puff(u, v - 6, 34 * much, 18, ink(WHITE, 6), 4 * full);
   RAINBOW(u - 44, v - 40, 89, 45, {row: FLUT, l: full * 6 * (1 - NIGHT.level) * clearSky()});   // it takes the sun
 }
-const LADDERTRUCK = {wait: 13, speed: 84, body: 193, draw: ladderTruck, long: 210, siren: (x, y) => { if (onCall('fire')) { sheen(x, y - 38, 10, 8, SIREN, 9); beacon(x, y - 38, 115, [[1, .2, .16]], .88, y + 1); } }};
+const LADDERTRUCK = {wait: 13, speed: 84, body: 193, draw: ladderTruck, long: 210};
 drives(LADDERTRUCK);
 gag(['firetruck', 'firefighter'], {
   colour: 'red', title: 'FIREWALL', about: 'The fire department at work.', kinds: {drill: ['MAKE IT RAIN', 'The fire truck puts up its ladder and sprays water. Nothing is on fire.', `${TAP} THE FIRE TRUCK. IT IS NOT ALWAYS A REAL FIRE.`], call: ['MY GPU IS ON FIRE', 'A house really is on fire, and they put it out.', 'NOW AND THEN THERE IS A REAL FIRE. KEEP TRYING THE TRUCK.']}, kind: () => onCall('fire') ? 'call' : 'drill',

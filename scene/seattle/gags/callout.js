@@ -23,13 +23,13 @@ const parksAt = {fire: (h, pane, L, turned) => { const x = middleOf(pane)[0] - L
   }};
 function emergencyCall(kind, x, L, turned = ONROAD.turned) {                 // x: where the truck is now. If there is no house ahead of it, it has to turn round for one behind it
   if (CALLOUT.kind || olden(clock)) return false; const houses = HOUSECALLS.filter(h => freeHouse(h.door)), reached = turned => houses.flatMap(home => (kind === 'fire' ? home.panes : [null]).map(pane => ({home, pane, turned, spot: parksAt[kind](home, pane, L, turned)}))).filter(o => o.spot !== null);
-  const ahead = reached(turned).filter(o => (turned ? o.spot - x : x - o.spot) > 62), behind = reached(!turned).sort((p, q) => Math.abs(q.spot - x) - Math.abs(p.spot - x)), all = ahead.length ? ahead : behind.slice(0, 1); if (!all.length) return false;   // behind it: the one that leaves it the most room, so that it turns where you can see it
-  const {home, pane, spot, turned: heads} = all[Math.random() * all.length | 0]; Object.assign(CALLOUT, {kind, home, pane, spot: spot + L, turned: heads, at: clock, there: Infinity, over: Infinity, coming: true, again: false, shut: false, asked: false, script: nextLine(CASEBOOK[kind], 'cases' + kind)}); openUp(home.door); say(CALLOUT.script[0], 'caller', 1.9); hold(7, ['road']); return true;
+  const ahead = reached(turned).filter(o => (turned ? o.spot - x : x - o.spot) > 62), behind = reached(!turned), all = ahead.length ? ahead : behind; if (!all.length) return false;
+  const {home, pane, spot, turned: heads} = all[Math.random() * all.length | 0]; Object.assign(CALLOUT, {kind, home, pane, spot: spot + L, turned: heads, at: clock, there: Infinity, over: Infinity, coming: true, again: false, shut: false, asked: false, script: nextLine(CASEBOOK[kind], 'cases' + kind)}); openUp(home.door); say(CALLOUT.script[0], 'caller', 1.9); hold(ahead.length ? 7 : 14, ['road']); return true;
 }
 function answers(x, stop, L) {                       // the truck is coming, and pulls up in front of the house
   const o = CALLOUT; if (!o.coming || ONROAD.shown < 16) return; const spot = o.spot - L, c = BRINGS[o.kind]();
   const slows = brakingWay(84), room = (from, turned) => turned ? spot - from : from - spot;
-  if (ONROAD.turned !== o.turned) { const stops = x + (ONROAD.turned ? slows : -slows); if (room(stops, o.turned) > slows * 2 + 6) turnRound(); return; }   // the house is behind it: on until there is enough room, and round
+  if (ONROAD.turned !== o.turned) { turnRound(); return; }   // the house is behind it
   if (room(x, o.turned) < slows - 12) { const other = parksAt[o.kind](o.home, o.pane, L, !o.turned); if (other !== null) Object.assign(o, {spot: other + L, turned: !o.turned}); else if (!o.again && !GUEST.next.includes(c)) { o.again = true; summon(c, null, ['road'], ONROAD.turned); } return; }   // past it already: then from the other side
   const wait = pullUp(stop, x, spot, 84); if (wait === null) return; o.coming = false; o.there = stop.at; const [, ask, reply] = o.script, soon = Math.max(wait, o.at + 3.2 - clock);
   if (o.kind === 'fire') { o.over = o.there + 13; play([['firefighter', ask, soon + 1.4], ['caller', reply, soon + 4.2], ['firefighter', 'LOSS IS DOWN TO ZERO.', soon + 8], ['caller', 'THANK YOU! AND SORRY!', soon + 10.6]]); return; }
