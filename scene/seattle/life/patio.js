@@ -25,7 +25,8 @@ function patio(t, L) {
   PATIO.forEach((o, i) => { if (o.in) { if (o.in === patioDoor(o).long) zone('patio' + i, o.x - L - 6, H - 7, o.x - L + 6, H); return; } const X = o.x - L, Y = o.y + oy, q = (t + o.sip) % 11, a = ago('patio' + i), f = a < 2.6 ? 4 : q > 9.2 ? 2 : (t + i * 6) % 13 < 1.2 ? 3 : (t * 1.1 + i) % 3.7 < .16 ? 1 : 0; if (!onScreen(X, 20)) return; zoneAt('patio' + i, X, Y, 7, 21, 8); place(sitter(i, f), X + buzz(t + i * .02), Y, o.d, L); if (f !== 4 && f !== 2) stream(t, 5, .5, (q, k) => { dots(X + o.d * 9 + Math.sin(q * 7 + i) * 1.6, Y - 11 - q * 9, [[0, 0], [0, 1]], ink(WHITE, 7), (1 - q) * 13 | 0); }); });   // steam
   const px = 157 - L, py = 400 + oy; fill(px - 4, px + 5, py + 1, py + 2, ink(SLATE, 6)); spun(COOKIES, px, py, 0);   // cookies
 }
-gag('patio', { 
+gag('patio', {
+  ends() { jitters.at = -99; }, 
   colour: 'brown', title: 'ONE MORE EPOCH', about: 'The two on the patio have had far too much coffee.',
   dry: true, soaked: ['THIS CUP IS HALF RAIN.', 'WE CAN SEE EVERYTHING FROM IN HERE, TOO.'],
   where: ['garden'],

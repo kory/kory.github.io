@@ -234,10 +234,11 @@ const groundOf = (at, long, aside = 0) => {
   return [at, foot - 9, at + long, foot + 1];
 };
 // pull over at a spot where it can be seen: it drives on until then. Tells how many seconds that takes, or nothing if somebody else is standing there
-const pullUp = (stop, x, spot, speed) => {
+const pullUp = (stop, x, spot, speed, aside = 0) => { // aside: how many rows further up, at the kerb (kerbSpot)
   if (!hail(stop)) return null;
   const wait = Math.max(0, (ONROAD.turned ? spot - x : x - spot) - brakingWay(speed)) / speed;
   stop.at += wait;
+  stop.aside = aside;
   return wait;
 };
 // can whoever is on the road, x in the picture, still stop there, and in full view?
@@ -246,26 +247,29 @@ const reachable = (x, at, speed) => {
   return at - M >= 4 && at - M <= W - long - 4 && (ONROAD.turned ? at - M >= x + slows : at - M <= x - slows);
 };
 // the same, for a spot in the picture: where in the world it will stand, and when it stands still
+// the nearest gap at the kerb, if whoever is on the road pulls in at all (pullsIn) and can still get there: {at: where in the world, up: how many rows further up that is}. x: in the picture, want: in the world
+const kerbSpot = (x, want, speed, fits = () => true, gaps = null) => {
+  const { turned, c } = ONROAD, { kerb, y, nearer = 0 } = SCENE.road;
+  if (!kerb || !c.pullsIn) return null;
+  const up = y + (turned ? nearer : 0) - kerb.y;
+  const at = (gaps || kerb.gaps(bodyOf(c))).map(([a, b]) => Math.round(clamp(want, a, b)))
+    .filter((at) => Math.abs(at - want) <= c.pullsIn && reachable(x, at, speed) && fits(at, up))
+    .sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
+  return at === undefined ? null : { at, up };
+};
 // Of all the places it can still get to, it takes one where you can see it (openest, inview.js), and not too far from the one it wanted. fits(at): is that a good place otherwise?
 // Whoever has pullsIn (how many dots further it would go for that) doesn't stand in the road if there is a gap at the kerb: it pulls in there. The scene says where the gaps are (road.kerb). aside: how many rows further up it stands then
 // Gives {at, wait, still, aside, box}. box: what it takes up on the ground, for wayTo. fits(at, aside). gaps: other places at the kerb than the usual ones, [[from, to], ...]: where nobody should park, say
 const parkAt = (stop, x, wanted, speed, fits = () => true, gaps = null) => {
-  const { turned, c } = ONROAD, slows = brakingWay(speed), { M } = lookingAt(), long = bodyOf(c), { kerb } = SCENE.road;
-  const reaches = (at) => reachable(x, at, speed), want = wanted + M;
-  const up = kerb && c.pullsIn ? SCENE.road.y + (turned ? SCENE.road.nearer || 0 : 0) - kerb.y : 0;
-  const gap =
-    (up ? gaps || kerb.gaps(long) : []).map(([a, b]) => Math.round(clamp(want, a, b))).filter((at) =>
-      Math.abs(at - want) <= c.pullsIn && reaches(at) && fits(at, up)
-    )
-      .sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0];
+  const { turned, c } = ONROAD, slows = brakingWay(speed), { M } = lookingAt(), long = bodyOf(c);
+  const reaches = (at) => reachable(x, at, speed), want = wanted + M, gap = kerbSpot(x, want, speed, fits, gaps);
   const spots = [];
   for (let u = 4; u <= W - long - 4; u += 4) if (reaches(u + M) && fits(u + M, 0)) spots.push(u + M);
-  const spot = (gap ?? openest(spots, want, long) ?? want) - M;
+  const spot = (gap?.at ?? openest(spots, want, long) ?? want) - M;
   const at = (turned ? Math.max(x + slows, spot) : Math.min(x - slows, spot)) + M,
-    wait = pullUp(stop, x, spot, speed),
-    aside = gap === undefined ? 0 : up;
+    aside = gap?.up || 0,
+    wait = pullUp(stop, x, spot, speed, aside);
   if (wait === null) return null;
-  stop.aside = aside;
   return { at, wait, still: clock + wait + BRAKE, aside, box: groundOf(at, long, aside) };
 };
 // the open door at the back of a truck. x: where the truck ends, tall: how high the door is, open: 0 to 1. The ramp that goes with it: rampDown, afoot.js

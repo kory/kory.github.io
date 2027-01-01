@@ -73,7 +73,7 @@ function strikeDeal() {                              // he is at the door, and n
   T.leaves = wayTo([d.x + 6, d.foot + NARROW + 7], [right, 301]); T.drive = (PITCH.x - from) / 64;
   T.knock = .3; T.sold = T.knock + 12; T.dig = T.sold + 2.6; T.hits = [0, 1.3, 2.6].map(k => T.dig + T.drive + 1.2 + k); T.flat = T.hits[2] + 1; T.permit = T.flat + 3.4; T.years = T.permit + 9; T.build = T.permit + 15.6; T.floors = [0, 2.3, 4.6].map(k => T.build + T.drive + 2.6 + k); T.done = T.floors[2] + .6;
   T.march = T.done + 8; T.fine = T.march + 15; T.again = T.fine + 1.2; T.hits2 = T.hits.map(h => h - T.dig + T.again); T.gone = T.hits2[2] + 1; T.home = T.gone + Math.max(1.6, T.drive * .7); T.back = T.home + T.drive + 3; T.end = T.back + 14; T.packs = T.back + 3.4 - T.leaves.long / 48;
-  Object.assign(s, {at: clock, stay: T.end, T, from, piece: null, perch: 0, opened: 0, box: false, dusts: 0}); const {x: hx, y: hy} = s.walk.way.at(1); T.stands = [hx, hy]; s.walk = null;
+  Object.assign(s, {at: clock, stay: T.end, T, from, piece: null, road: false, mixes: null, perch: 0, opened: 0, box: false, dusts: 0}); const {x: hx, y: hy} = s.walk.way.at(1); T.stands = [hx, hy]; s.walk = null;
   s.crowd = [[74, 337, -1, 5], [94, 326, -1, 0], [124, 338, -1, 2], [135, 327, -1, 1], [160, 337, -1], [170, 326, -1, 3], [181, 338, 1, 4], [205, 330, 1], [236, 326, 1, 6], [248, 337, 1]].map(([x, y, side, sign], id) => ({x, y, side, id, sign, high: [1, 3, 5, 8].includes(id) ? 21 : 0, o: CROWDED[1][(id * 3 + 1) % 8], name: {2: 'picket0', 4: 'picket1', 7: 'picket2'}[id]}));   // high: some of the signs are held up higher, so that they can all be read
   s.stay = T.end = Math.max(T.back + 14, T.back + 12 + tillOff(156, -1, 32), ...s.crowd.map(c => T.back + 11.4 + c.id * .1 + tillOff(c.x, c.side, HOMEWARD)));   // it isn't over before everybody has walked off
   const own = 'developer', lady = 'senior', city = 'clerk', [tells, asks, adds] = nextLine(PROCESS, 'process');
@@ -128,7 +128,8 @@ onto('lawn', (t, L) => {
   if (a > T.sold + .4 && a < T.flat + .4) signUp(soldSign, 151 - L);
 });
 onto('road', (t, L) => {                             // the concrete comes by road, like it should
-  const s = DEAL; if (GUEST.now === SITE && s.T && !s.walk && t > s.at + s.T.end) nextUp(roadTime(clock)); if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; const y = 332 + oy, X = Math.round(x - 46) - L, p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 42, 40, 0);
+  const s = DEAL; if (s.T && !s.road && playing(s, t) && t - s.at > s.T.build - 14) { s.road = true; close(SITE, 300, () => {}, ['road']); }   // for the concrete, and then for the protest
+  if (GUEST.now === SITE && s.T && !s.walk && t > s.at + s.T.end) nextUp(roadTime(clock)); if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; s.mixes ??= GUEST.now === SITE; if (!s.mixes) return; const y = 332 + oy, X = Math.round(x - 46) - L, p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 42, 40, 0);
 });
 afoot(t => {
   const b = BUYER, s = DEAL, on = playing(s, t) || !!s.walk, all = [], [lo, hi] = streetEnds(), board = (X, Y, d) => blit(clipboard, X + d * 6, Y - 11, FLUT);
@@ -160,15 +161,15 @@ afoot(t => {
 });
 const lotInView = () => onScreen(LOT.x - lookingAt().M, -24);
 gag('developer', {
-  colour: 'gold', title: 'OVERFIT TO THE LOT', about: 'A developer talks an old lady out of her house and puts a three-story box on the lot, after years of waiting for a permit. The neighbors picket until the old house is put back.', dry: true, where: () => buildingSite(), anytime: true,
+  colour: 'gold', title: 'OVERFIT TO THE LOT', about: 'A developer talks an old lady out of her house and puts a three-story box on the lot, after years of waiting for a permit. The neighbors picket until the old house is put back.', dry: true, where: () => buildingSite(), anytime: true, finishes: true,
   clicks: 3, before: [SPIELS], busy: SPIELS, hint: 'THE GUY WITH THE CLIPBOARD WANTS TO BUY A HOUSE. ASK HIM.', hinted: {passing: true}, on: () => !!DEAL.walk || playing(DEAL), kind: () => playing(DEAL) ? '' : null, during: ['IT IS ZONED FOR THIS.', 'YOU WILL LOVE IT. OR NOT. IT IS SOLD.', 'CHARACTER DOES NOT PAY BY THE SQUARE FOOT.'],
   when: () => lotInView() && !olden(clock) && !JUMP.asked, otherwise: ['TOO MANY RENTERS OVER HERE.', 'I LIKE THE YELLOW ONE BETTER.'], always() { BUYER.talks = clock; },
-  start({z, n}) { say('I KNOW JUST THE HOUSE.', n); setOff(middle(z) + lookingAt().M); close(SITE, 300, () => {}, buildingSite()); },   // nobody else begins anything over there from now on. The road is only needed for the concrete, and by then it is free
+  start({z, n}) { say('I KNOW JUST THE HOUSE.', n); setOff(middle(z) + lookingAt().M); },   // from now on that house is taken. The road he only needs later on
 });
 clicks({
   clerk: lines('PLEASE TAKE A NUMBER. THEN A SEAT. THEN A SURVEY.', 'WE ARE STILL COLLECTING FEEDBACK ON THE FEEDBACK.', 'I CAN NEITHER APPROVE NOR DENY. EVER.'),
   senior: lines('SUCH A POLITE YOUNG MAN.', 'I RAISED FOUR KIDS IN THAT HOUSE.', 'I AM MOVING IN WITH MY SISTER. SHE HAS A POOL.'), excavator: lines('MOVE FAST AND BREAK THINGS.', 'I AM JUST FOLLOWING THE GRADIENT.'), crane: lines('HEAVY LIFTING. LIGHT THINKING.', 'MIND YOUR HEAD.'), mixer: lines('MIXTURE OF EXPERTS.', 'STIR WELL. DEPLOY WET.'),
   picket: lines('I HAVE LIVED HERE SINCE THE NINETIES. SO, FOREVER.', 'I AM NOT AGAINST HOUSING. JUST THIS. AND THAT.', 'WHERE WILL I PARK?'),
 });
-const buildingSite = () => ['road', plotOf(OLDHOUSE.door)];
+const buildingSite = () => [plotOf(OLDHOUSE.door)];
 occupies(() => DEAL.walk || playing(DEAL) ? OLDHOUSE.door : null);

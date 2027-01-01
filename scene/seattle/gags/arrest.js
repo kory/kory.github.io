@@ -13,10 +13,12 @@ const burglar = sheet(24, 30, 12, 27, (p, how, f) => { // facing us, in stripes 
 // up and down the lawn on tiptoe, until the car is there
 const prowling = (o, t) => o.home.lies[0] + Math.sin(Math.max(0, Math.min(t, o.there) - o.at - 1.8) * 1.1) * 17;
 function arrested(o, stop, wait, ask, reply) {
-  o.way = wayTo([o.spot + fromNose(BEHINDCAR), 324], [prowling(o, o.there), o.home.lies[1] + NARROW + 2], {more: [groundOf(o.spot, 80)]}); o.trip = (o.way.long - 13) / ONFOOT; const back = o.way.long / ONFOOT + .9, seen = wait + STEPSOUT + o.trip;
+  o.way = wayTo([o.spot + fromNose(BEHINDCAR), stop.aside ? 309 : 324], [prowling(o, o.there), o.home.lies[1] + NARROW + 2], {more: [groundOf(o.spot, 80, stop.aside)]}); o.trip = (o.way.long - 13) / ONFOOT; const back = o.way.long / ONFOOT + .9, seen = wait + STEPSOUT + o.trip;
   o.over = o.there + STEPSOUT + o.trip + CUFFING + back; stop.stay = o.over - o.there + 1.6; const soon = Math.max(wait, o.at + 3.2 - clock);
   play([['police', 'SEATTLE POLICE! FREEZE!', soon + .3], ['officer', ask, Math.max(seen - .4, soon + 2.2)], ['burglar', reply, Math.max(seen - .4, soon + 2.2) + 2.3], ['burglar', nextLine(GOODBYES, 'goodbyes'), seen + CUFFING + .5], ['caller', 'FIVE STARS. WOULD CALL AGAIN.', seen + CUFFING + back - .6]]);
 }
+// has the officer got out, and isn't back in yet?
+const officerOut = t => { const o = CALLOUT, b = t - o.there - STEPSOUT; return o.kind === 'arrest' && !o.coming && b > 0 && !!o.way && b < o.trip + CUFFING + o.way.long / ONFOOT; };
 afoot(t => {
   const o = CALLOUT; if (o.kind !== 'arrest' || t - o.at < .1) return []; const a = t - o.at, b = t - o.there - STEPSOUT, d = DOORS[o.home.door], there = b > 0 && o.way, back = there ? b - o.trip - CUFFING : -1, long = there ? o.way.long : 0, s = back > 0 ? long - back * ONFOOT : long; if (s <= 0 && there) return [];
   const all = [], k = clamp(a / 1.8), c = back > 0 ? strides(o.way, s, true) : {x: lerp(d.x + 4, prowling(o, t), k), y: lerp(d.foot, o.home.lies[1], k) + NARROW}, frozen = t > o.there, how = there && back > -.8 ? 'cuffed' : frozen ? 'up' : 'sack', walks = back > 0 || !frozen;

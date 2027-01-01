@@ -34,13 +34,13 @@ function convoy(x, y, bump, L) {
   stencil(NVIDIA, x + 150, y - 37 - bump, LOGO); words('NVIDIA', x + 147, y - 25 - bump, NIGHT.level ? pack([236, 244, 236]) : folk(K.SNOW, 7)); if (NIGHT.level) halo(x + 158, y - 31, 24, 14, LOGO, 5 * NIGHT.level);
 }
 // the three of them: over to the path and back
-afoot(t => rampDown(DELIVERY.planned === DELIVERY.at && DELIVERY.ways[0], during(t - DELIVERY.at - .8, 17, .5)));
+afoot(t => rampDown(DELIVERY.planned === DELIVERY.at && DELIVERY.ways[0], during(stoodFor(DELIVERY, t), 16.5, .5)));
 const ERRANDS = [[AGENTS[0], 0, 486, 367, 1], [null, .4, 447, 393, 1], [AGENTS[1], .8, 498, 365, 1]];
 afoot(t => {
-  const a = t - DELIVERY.at; if (a < 1.3 || a > DELIVERY.stay - .6) return []; const x0 = PARCEL.x;
+  const a = t - DELIVERY.at; if (a < BRAKE || a > DELIVERY.stay - .6) return []; const x0 = PARCEL.x;
   if (DELIVERY.planned !== DELIVERY.at) { DELIVERY.planned = DELIVERY.at; DELIVERY.ways = ERRANDS.map(([, , ex, ey]) => wayTo([x0 + 200 + INCLINE, 326], [ex, ey], {more: [groundOf(x0, 199), [x0 + 227, 326, x0 + 315, 336]], wide: 4, out: [x0 + 170, 326], high: 9})); }   // out from between the last two
   return ERRANDS.flatMap(([who, late, , , look], i) => {
-    const out = clamp((a - 1.4 - late) / 4), back = clamp((a - 13 - late * .5) / 3.6), q = out - back, way = DELIVERY.ways[i]; if (q <= 0) return []; const s = q * way.long, at = strides(way, s, back > 0), {x, y} = at, o = who || COURIER[Math.max(1, stageOf(y)) - 1], stands = q === 1;
+    const out = clamp((a - 1.8 - late) / 3.6), back = clamp((a - 13 - late * .5) / 3.6), q = out - back, way = DELIVERY.ways[i]; if (q <= 0) return []; const s = q * way.long, at = strides(way, s, back > 0), {x, y} = at, o = who || COURIER[Math.max(1, stageOf(y)) - 1], stands = q === 1;
     const d = stands ? (i === 1 ? look : look * (Math.sin(t * 1.1 + i * 2) > -.3 ? 1 : -1)) : at.d, p = !stands ? striding(o, s) : i === 1 ? founder(t % 3.7 < .16 ? 2 : a < HANDOVER ? 0 : 1) : pose(o, -1, person);
     return {x, y, p, d, name: i === 1 ? 'courier' : 'agent' + i, tall: o.h, then(X, Y, d) {
       if (i !== 1) return; lamp(X, Y - 13, 40, .5, Y + 6); if (a >= HANDOVER) return;

@@ -29,7 +29,7 @@ function boardedBefore() {                           // another trip, other chil
 }
 const inSeat = (n, t) => { const here = LOAD.seats[n], {home} = SCHOOLRUN, k = LOAD.run.find(k => home ? k.o === here : k.seat === n); return !k ? here : home ? t < k.sets - .4 ? here : null : t > k.sets + k.takes + .6 ? k.o : null; };
 function schoolBus(x, y, bump, L) {
-  const a = clock - BUSSTOP.at, open = during(a, BUSSTOP.stay, .7), down = Math.round(open * 4), f = down ? Math.floor(a * 4) & 3 : 0; boardedBefore(); pupils(busArt(down, f), x, y, bump, L);
+  const a = stoodFor(BUSSTOP), open = during(a, standsFor(BUSSTOP), .7), down = Math.round(open * 4), f = down ? Math.floor(a * 4) & 3 : 0; boardedBefore(); pupils(busArt(down, f), x, y, bump, L);
   for (let i = 0; i < SEATS; i++) { const o = inSeat(i, clock), wound = WAVERS.includes(i) ? down : 0; if (o) layCar(cast, passenger(o.hair, o.top, o.skin, wound, wound ? f + i & 3 : 0), x + windowAt(i), y + bump); }
   if (mirror) { const wide = Math.round(open * 5); blit(BUSDOOR, x + 21, y + bump, FLUT); fill(x + 27 - wide, x + 27 + wide, y - 38, y - 8, folk(K.INK, 0)); fill(x + 23, x + 31, y - 10, y - 8, folk(K.GREY, 5), 16 * open); return; }   // this side has the door, which folds open from the middle
   if (a < 0 || !down) return;

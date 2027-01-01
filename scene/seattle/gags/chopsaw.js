@@ -24,6 +24,7 @@ function chopping(t, L) {
 onto('lawn', chopping, 2);
 const TODAY = () => oneOf(SAWING.deck, [true, false, false]);
 gag('garage', {
+  ends() { const a = clock - SAWING.at; if (a > 3.6 && a < 21.4) { SAWING.at = clock - 21.4; shutter.at = SAWING.at; } },   // he packs up, and down comes the door
   colour: 'brown', title: 'MEASURE ONCE, CUT TWICE', about: 'Somebody in the garage saws the same board again and again. It is still too short.', kind: () => playing(SAWING) ? '' : null,
   hello: 'RATTLE RATTLE!', where: [[250, 236, 305, 290]], hint: 'WONDER WHAT IS IN THAT GARAGE.', on: () => playing(SAWING) || playing(STANDOFF), during: e => say(playing(SAWING) ? 'VRRRRR!' : 'HONK HONK!', e.n),
   when: () => playing(SAWING) || playing(STANDOFF) || !shutter.open && !GARAGE.out && !SPIN.asked && !engaged([[250, 236, 305, 290]]) && TODAY(), otherwise: garageDoor,

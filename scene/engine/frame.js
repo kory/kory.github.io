@@ -19,6 +19,7 @@ function render(t) {
   makeWay(t);
   wipe();
   SCENE.paint(t, view);
+  foggedSparks(t);
   whoStands(t);
   lookCloser(t);
   if (WEATHER.rain > .5) ZONES = ZONES.filter((z) => !SCENE.lost.test(z.name));

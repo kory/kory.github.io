@@ -27,7 +27,8 @@ function picnic(t, L) {
   const x = PICNIC[0] - L, y = PICNIC[1] + oy, since = t - joy, glad = since >= 0 && since < 4.5; spot = [x, y]; if (!onScreen(x, 50)) return; const q = t % 9, f = glad ? Math.floor(since * 7) & 3 : q > 8.6 ? 2 : (t * 1.3 | 0) % 4 === 0 && t * 1.3 % 1 < .14 ? 3 : 0; place(family(glad, f, !!runaway(t), scorching(t), !kidsOut(), seated(), !fetching('sister0', t), !fetching('sister1', t), !BED.mom), x, y, 1, L);
   if (glad) for (let i = 0; i < 9; i++) { const a = since - i * .24; if (a < 0 || a > 2.3) continue; const hx = x - 22 + cell(i, 90) * 46 + Math.sin(a * 3 + i) * 3, hy = y - 22 - a * 17, c = folk((i % 3 ? K.PINK : K.RED), 6); heart(hx, hy, c, (2.3 - a) * 1.6); }
 }
-gag('picnic', { 
+gag('picnic', {
+  ends() { const e = ESCAPE, k = (clock - e.at) / e.stay; if (k < .5) e.at = clock - (1 - k) * e.stay; },   // she turns round where she is 
   colour: 'orange', title: 'SANDBOX ESCAPE', about: 'The baby runs away from the picnic, and the dog runs after her.',
   dry: true, soaked: ['WE ARE HAVING AN INDOOR PICNIC.', 'EVERYBODY IS DRY. LET US KEEP IT THAT WAY.'],
   where: ['garden'],

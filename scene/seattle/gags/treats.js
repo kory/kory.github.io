@@ -15,11 +15,11 @@ const KIDS = [
 const fetching = (name, t = clock) => { const now = timeOf(CONEKIDS, t); return TREATS.crowd.some(k => k.name === name && now >= k.sets && now < k.back); };   // they aren't where they usually are
 const ORDERS = ['ONE OF EVERY FLAVOR, PLEASE. IT IS CALLED SAMPLING.', 'CAN I GET THE LONG CONTEXT CONE?', 'I WANT WHAT THEY ARE HAVING. DISTILLATION!', 'SPRINKLES ARE JUST NOISE. ADD MORE NOISE.', 'IS THERE A FREE TIER?'],
   VENDOR = ['NO FINE TUNING. THESE WEIGHTS ARE FROZEN.', 'ONE SCOOP PER REQUEST, KIDS.', 'BRAIN FREEZE IS JUST A COLD START.', 'TWO SCOOPS? THAT IS THE PRO PLAN.'], NOSALE = ['MY DEMAND FORECAST WAS TRAINED ON JULY.', 'ICE CREAM! ALSO AVAILABLE AS SOUP!', 'ZERO CUSTOMERS. NOT EVEN ON THE FREE TIER.'], PARENTS = ['THAT WAS SUPPOSED TO BE AFTER DINNER.', 'WHO GAVE THEM MY CREDIT CARD?', 'NOBODY TELL THEIR DENTIST.'];
-const canReach = truck => ATWINDOW.map(u => truck + fromNose(u)).filter(x => roomFor(x, 339));   // where somebody can stand at the window: not where a car is parked
-function kidsCome(truck, wait) {                     // truck: where it is going to stand, wait: in how many seconds
-  const spots = canReach(truck), stopped = clock + wait + BRAKE, near = shuffled(KIDS.filter(k => !HOMETIME.on && !olden(clock) && k.free())).filter((_, i) => i < spots.length && (!i || Math.random() < .6));
+const canReach = (truck, aside) => ATWINDOW.map(u => truck + fromNose(u)).filter(x => roomFor(x, 339 - aside));   // where somebody can stand at the window: not where a car is parked
+function kidsCome({at: truck, wait, aside, box}) {                     // truck: where it is going to stand, wait: in how many seconds
+  const spots = canReach(truck, aside), stopped = clock + wait + BRAKE, near = shuffled(KIDS.filter(k => !HOMETIME.on && !olden(clock) && k.free())).filter((_, i) => i < spots.length && (!i || Math.random() < .6));
   TREATS.crowd = near.map((k, i) => {                // nobody sets foot on the road before the truck stands still
-    const there = wayTo(k.at, [spots[i], 339 + (i & 1)], {more: [groundOf(truck, 96), AROUNDHIM]}), takes = there.long / SPRINT, sets = Math.max(clock + .5 + i * .3, stopped + (k.far ? 1.5 : .3) + i * .2 - takes); return {...k, there, sets, comes: sets + takes};
+    const there = wayTo(k.at, [spots[i], 339 - aside + (i & 1)], {more: [box, AROUNDHIM]}), takes = there.long / SPRINT, sets = Math.max(clock + .5 + i * .3, stopped + (k.far ? 1.5 : .3) + i * .2 - takes); return {...k, there, sets, comes: sets + takes};
   });
   const ready = Math.max(stopped + 1, ...TREATS.crowd.map(k => k.comes)), off = ready + 6.2; TREATS.crowd.forEach((k, i) => { k.served = ready + 1.6 + i * .6; k.leaves = off + (k.far ? 1.7 : .3) + i * .3; k.back = k.leaves + k.there.long / STROLL; });
   TREATS.back = Math.max(clock, ...TREATS.crowd.map(k => k.back)); return {ready, off};
@@ -39,8 +39,8 @@ gag('car9', {
   colour: 'pink', title: 'I SCREAM, YOU SCREAM', about: 'The ice cream truck stops, and kids come running from everywhere.',
   where: ['road'], hint: 'LISTEN! THE ICE CREAM TRUCK!', hinted: {passing: true}, on: () => clock < TREAT.at + TREAT.stay, during: VENDOR,
   start({n, z, cx}) {
-    const {M} = lookingAt(), x = z.x0, spot = (PITCHES.find(p => (ONROAD.turned ? p > x + M + brakingWay(72) : p < x + M - brakingWay(72)) && p - M > 4 && p - M + 100 < W) ?? x + M) - M, park = parkAt(TREAT, x, spot, 72, at => canReach(at).length === ATWINDOW.length); if (!park) return false;
-    const {ready, off} = kidsCome(park.at, park.wait), {crowd} = TREATS, girls = crowd.some(k => /sister/.test(k.name)), lead = crowd.reduce((a, b) => !a || b.comes < a.comes ? b : a, null); TREAT.stay = off - TREAT.at;
+    const {M} = lookingAt(), x = z.x0, spot = (PITCHES.find(p => (ONROAD.turned ? p > x + M + brakingWay(72) : p < x + M - brakingWay(72)) && p - M > 4 && p - M + 100 < W) ?? x + M) - M, park = parkAt(TREAT, x, spot, 72, (at, aside) => canReach(at, aside).length === ATWINDOW.length); if (!park) return false;
+    const {ready, off} = kidsCome(park), {crowd} = TREATS, girls = crowd.some(k => /sister/.test(k.name)), lead = crowd.reduce((a, b) => !a || b.comes < a.comes ? b : a, null); TREAT.stay = off - TREAT.at;
     spray(cx, z.y0, 16, [-22, 22], [-36, -16], paints(6, TULIP, DAFF, WHITE, SLATE), {g: 50, s: 2});
     play([[n, 'ICE CREAM!'], ...(lead ? [[lead.name, 'ICE CREAM!!!', .8], [lead.name, nextLine(ORDERS, 'orders'), ready - clock + .3], [n, nextLine(VENDOR, 'vendor'), ready - clock + 2.6], ...(girls ? [['picnic', nextLine(PARENTS, 'parents'), ready - clock + 4.8]] : [])] : [[n, HOMETIME.rain ? nextLine(NOSALE) : 'HELLO? ANYBODY? THIS IS A VERY COLD START.', park.wait + 1.6]])]);
   },

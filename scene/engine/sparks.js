@@ -115,10 +115,15 @@ function spark(b, t) {
     if (b.twinkle && left > .5) dots(x, y, CROSS, b.c, 9);
   }
 }
+const sparksFly = (some, t) => {
+  if (some.length) behindNearer(() => some.forEach((b) => groundedAt(b.row, () => spark(b, t))));
+};
+// in the rain, whatever flies further away than the fog begins is in the fog as well, like the ship or the orca it comes from. So it is painted before the rain (frame.js), and all the others after it
+const inTheFog = (b) => b.row !== null && WEATHER.rain > 0 && b.row < rowAt(SCENE.haze[0]);
+const foggedSparks = (t) => sparksFly(bits.filter(inTheFog), t);
 function reactions(t) {
   bits = bits.filter((b) => t - b.t0 < b.life);
-  const far = bits.filter((b) => b.row !== null);
-  if (far.length) behindNearer(() => far.forEach((b) => groundedAt(b.row, () => spark(b, t))));
+  sparksFly(bits.filter((b) => b.row !== null && !inTheFog(b)), t);
   for (const b of bits) if (b.row === null) spark(b, t);
   sayings = sayings.filter((b) => t - b.t0 < b.life);
   const plain = pack([255, 246, 230]), dark = pack([58, 32, 58]);
@@ -134,7 +139,7 @@ function reactions(t) {
       tint = b.hint || b.waits ? null : markOf(b),
       mark = b.marked ? tint : null,
       w = Math.max(...b.lines.map((l) => l.length)) * 4 + 5 + (b.hint || b.waits ? 8 : 0),
-      tall = b.lines.length * 7 + (b.drains ? 8 : 4),
+      tall = b.lines.length * 7 + 4,
       pop = a < .12 ? 2 : 0;
     let x = clamp(at[0] - (s ? s < 0 ? w - 4 : 4 : w / 2) + b.dx, onGlass(1), onGlass(W - w - 1)),
       under = b.spot ? b.spot[2] : z.under, // a zone may say under: true, if there is something to see above it
@@ -225,11 +230,6 @@ function reactions(t) {
     b.lines.forEach((line, n) =>
       words(line, x + (b.hint || b.waits ? 11 : 3), y + 3 + n * 7, b.waits && n >= b.plain ? WAITINK : dark, faint)
     );
-    if (b.drains) { // how much time there is left
-      const long = w - 6, left = Math.ceil(long * clamp(1 - (t - b.t0) / b.life));
-      fill(x + 3, x + 3 + long, y + tall - 4, y + tall - 2, WAITPAPER);
-      fill(x + 3, x + 3 + left, y + tall - 4, y + tall - 2, pack([250, 178, 40]));
-    }
     if (b.hint) picto(BULB, x + 3, y + 2);
     if (b.waits) picto(HOURGLASS, x + 3, y + 2);
     if (gold >= 1) dots(x + w, y - 1, STAR, STARGLOW);

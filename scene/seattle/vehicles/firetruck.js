@@ -1,7 +1,7 @@
 const SIREN = pack([255, 80, 70]);
 /* ---------- a Seattle ladder truck, the long kind that bends in the middle, with a second driver steering the back wheels. Click it and it stops, up goes the ladder, and the firefighter at the top turns on the hose ---------- */
 const rescue = driveBy('firetruck', 42, cast, [191, -13]);
-const ALARM = stops(12.6), SHOW = 7, engineArt = sheet(208, 58, 8, 50, (p, f) => {   // f: which of the lights is lit
+const ALARM = stops(12.6 + 2.2), SHOW = 7, engineArt = sheet(208, 58, 8, 50, (p, f) => {   // f: which of the lights is lit
   const shutter = (a, b, top = -24, foot = -9) => { p.box(a, top, b, foot, K.GREY, 5.4); for (let y = top + 1; y < foot; y += 2) p.box(a, y, b, y + 1, K.GREY, 3.4); p.box((a + b >> 1) - 1, foot - 2, (a + b >> 1) + 2, foot - 1, K.INK, 2); };
   const crew = (x, y) => { p.ell(x, y, 2.2, 2.4, K.SKINA, 5.4); p.box(x - 3, y - 4, x + 3, y - 2, K.GOLD, 6); p.box(x - 2, y - 5, x + 2, y - 4, K.GOLD, 7); eyes(p, [x - 1, x + .4], y); };
   // the tractor: a big square cab, all red, with the gold stripe stepping up toward the back
@@ -19,7 +19,7 @@ const LADDERSIGN = drawing(65, 8, 0, 0, p => { p.box(0, 0, 65, 7, K.RED, 4); p.b
 function ladderTruck(x, y, bump, L) {
   if (onCall('fire')) answers(x, ALARM, L); const f = clock * 5 & 1, Y = y + bump, real = onCall('fire') && !CALLOUT.coming; rescue(engineArt(f), x, y, bump, L);
   for (const [u, v] of [[f ? 8 : 16, -35], [f ? 182 : 176, -40]]) { sheen(x + u, Y + v, 9, 7, SIREN, 9); } for (const u of [12, 179]) beacon(x + u, y - 38, 110, [[1, .2, .16]], .88, y + 1);
-  const a = clock - ALARM.at, up = during(a, ALARM.stay - .4, 1.7, 1.5), lean = -up * 1.12, long = 112 + up * 34, rail = folk(K.SNOW, 6), rung = folk(K.GREY, 5), px = x + 54, py = Y - 29, cos = Math.cos(lean), sin = Math.sin(lean), at = (u, w) => [px + cos * u + sin * w, py + sin * u - cos * w];   // the ladder lies back over the trailer, and swings up from the turntable. u along it, w across
+  const a = stoodFor(ALARM), up = during(a, standsFor(ALARM), 1.7, 1.5), lean = -up * 1.12, long = 112 + up * 34, rail = folk(K.SNOW, 6), rung = folk(K.GREY, 5), px = x + 54, py = Y - 29, cos = Math.cos(lean), sin = Math.sin(lean), at = (u, w) => [px + cos * u + sin * w, py + sin * u - cos * w];   // the ladder lies back over the trailer, and swings up from the turntable. u along it, w across
   for (const w of [0, 5]) streak(...at(0, w), ...at(long, w), rail); for (let u = 0; u <= long; u += 6) streak(...at(u + (up > .5 ? 0 : 1), 1), ...at(u + (up > .5 ? 0 : 4), 4), rung); spun(LADDERSIGN, ...at(26, 6), lean);   // the sign on its side, which goes up with it
   if (up < .03) return;
   const [X, V] = at(long, 2), wet = a - 2.2, wave = clock * 6 & 1, block = (u0, u1, v0, v1, c) => fill(X + u0, X + u1 + 1, V + v0, V + v1 + 1, c); zoneAt('firefighter', X, V, 9, 9, 8);
@@ -50,5 +50,5 @@ gag(['firetruck', 'firefighter'], {
   hello: 'A REAL ONE! HANG ON!',
   where: ['road'],
   hint: `QUICK! ${TAP} THE FIRE TRUCK!`, hinted: {passing: true}, cast: ['caller'], on: () => onCall('fire') || playing(ALARM), during: () => say(!onCall('fire') ? 'WEE-OO! WEE-OO!' : CALLOUT.coming ? 'MOVE! MOVE! MOVE!' : 'WE HAVE GOT THIS!', 'firetruck'),
-  start() { if (!dispatched('fire', 'firetruck')) { hail(ALARM); play([['firetruck', 'GOING UP!'], ['firefighter', 'MAKE IT RAIN!', 2]]); } },
+  start() { if (!dispatched('fire', 'firetruck')) { hail(ALARM); play([['firetruck', 'GOING UP!'], ['firefighter', 'MAKE IT RAIN!', 2 + BRAKE]]); } },
 });

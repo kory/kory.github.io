@@ -1,5 +1,5 @@
 /* ---------- the Amazon van, and somebody who cannot stop ---------- */
-const AMAZON = stops(27.6), CARTONS = [], PILE = {x: 194, y: 270}, POUR = 9.6, RETURNS = 18.6, FLIGHT_OF_BOX = .7;
+const AMAZON = stops(29), CARTONS = [], PILE = {x: 194, y: 270}, POUR = 9.6, RETURNS = 18.6, FLIGHT_OF_BOX = .7;
 [10, 10, 9, 9, 8, 8, 7, 6, 5, 4, 3].forEach((n, row) => { for (let i = 0; i < n; i++) CARTONS.push({x: PILE.x + (i - (n - 1) / 2) * 7.4 + (cell(i, 310 + row) - .5) * 2, y: PILE.y - row * 6 + (row ? 0 : cell(i, 330) * 2 | 0), wide: 6 + cell(i, 320 + row) * 3 | 0}); });
 // when each one leaves the van: a few at first, then a flood; and all of them back again, the top ones first
 CARTONS.forEach((b, i) => { const k = i / CARTONS.length; b.out = 1.6 + POUR * Math.sqrt(k) + (i < 3 ? i * .35 : 0); b.back = RETURNS + (1 - k) * 4; });
@@ -18,25 +18,25 @@ const cartonArt = sheet(12, 6, 0, 6, (p, wide) => {   // cardboard, tape, and th
 }), carton = (x, y, wide) => blit(cartonArt(wide), x - wide / 2, y, FLUT);
 const onLawn = (b, a) => a >= b.out + FLIGHT_OF_BOX && a < b.back;
 function boxPile(t, L) {                             // on the neighbour's lawn, up to the roof
-  const a = t - AMAZON.at; if (a < 1 || a > AMAZON.stay || !onScreen(PILE.x - L, 50)) return; let top = PILE.y; const X = PILE.x - L;
+  const a = stoodFor(AMAZON, t); if (a < 1 || a > AMAZON.stay || !onScreen(PILE.x - L, 50)) return; let top = PILE.y; const X = PILE.x - L;
   const up = during(a - 12.2, RETURNS - 11, .5, 1.4); if (up > 0) { const f = t * 6 & 3; cast(once(SHOPPER.poses ||= {}, f, () => resident(SHOPPER, f, false)), X, Math.round(PILE.y - 68 + oy + (1 - up) * 26 + 13), 1); }   // up to the waist in cardboard
   for (const b of CARTONS) if (onLawn(b, a)) { carton(b.x - L, b.y + oy, b.wide); top = Math.min(top, b.y - 6); }
   if (top < PILE.y) zone('shopper', X - 34, top + oy - (up > 0 ? 14 : 0), X + 34, PILE.y + oy);
 }
 function amazon(x, y, bump, L) {
-  driveBy('amazon', 42, stamp, [95, -24])(parcelVan, x, y, bump, L); const a = clock - AMAZON.at; if (a < .6 || a > AMAZON.stay - 1) return;
+  driveBy('amazon', 42, stamp, [95, -24])(parcelVan, x, y, bump, L); const a = stoodFor(AMAZON); if (a < .3 || a > standsFor(AMAZON)) return;
   const hx = x + 108, busy = CARTONS.some(b => a > b.out - .1 && a < b.out + .2 || a > b.back + FLIGHT_OF_BOX - .2 && a < b.back + FLIGHT_OF_BOX + .1), p = pose(THROWER, -1, person); named('thrower', () => place(p, hx, y + 3, 1, L, busy ? clock * 12 & 1 : 0));
   for (const b of CARTONS) for (const [q, home] of [[(a - b.out) / FLIGHT_OF_BOX, 0], [(a - b.back) / FLIGHT_OF_BOX, 1]]) if (q >= 0 && q < 1) { const k = home ? 1 - q : q; carton(lerp(hx + 6, across(b.x - L), k), lerp(y - 12, b.y + oy, k) - arch(k) * 26, b.wide); }
 }
-drives({wait: 13, speed: 76, body: 98, long: 130, draw: amazon});
+drives({wait: 13, speed: 76, body: 98, pullsIn: 120, long: 130, draw: amazon});
 onto('lawn', boxPile);
 gag('amazon', {
   colour: 'orange', title: 'SAME DAY REGRET', about: 'The Amazon van unloads a mountain of boxes at one house, and then takes it all back.',
   hello: 'YOUR PACKAGE IS 1 STOP AWAY.', where: ['road'],
   hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: () => clock < AMAZON.at + AMAZON.stay, during: 'PLEASE SIGN FOR ALL OF IT.',
   start({n, z}) {
-    const wait = parkAt(AMAZON, z.x0, ONROAD.turned ? beforeVan(3, W * .3) : beforeVan(124, W * .1), 76)?.wait ?? 0;
-    play([[n, 'DELIVERY!'], ['thrower', 'ONE...', 1.7], ['thrower', 'TWO...', 3.4], ['thrower', 'UH. MANY.', 5.6], ['kory', 'DID THEY NOT GET A VAN YESTERDAY?', 8.4], ['shopper', 'IT WAS ALL ON SALE!', 12.4], ['thrower', 'DO YOU NEED ANY OF IT?', 14.5], ['shopper', '...NO. TAKE IT BACK.', RETURNS - 1.8], ['thrower', 'SEE YOU TOMORROW.', RETURNS + 5], ['door1', 'OOH! A LIGHTNING DEAL!', RETURNS + 6.8]], wait);
+    const wait = parkAt(AMAZON, z.x0, ONROAD.turned ? beforeVan(3, W * .3) : beforeVan(124, W * .1), 76, (at, aside) => !aside || roomFor(at + fromNose(108), 329 - aside, 6))?.wait ?? 0;
+    play([[n, 'DELIVERY!'], ['thrower', 'ONE...', 1.7], ['thrower', 'TWO...', 3.4], ['thrower', 'UH. MANY.', 5.6], ['kory', 'DID THEY NOT GET A VAN YESTERDAY?', 8.4], ['shopper', 'IT WAS ALL ON SALE!', 12.4], ['thrower', 'DO YOU NEED ANY OF IT?', 14.5], ['shopper', '...NO. TAKE IT BACK.', RETURNS - 1.8], ['thrower', 'SEE YOU TOMORROW.', RETURNS + 5], ['door1', 'OOH! A LIGHTNING DEAL!', RETURNS + 6.8]], wait + BRAKE);
   },
 });
 clicks({

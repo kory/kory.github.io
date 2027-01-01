@@ -1,8 +1,12 @@
 /* ---------- now and then somebody drives off, and somebody else finds the gap. No gag: nobody has to look, and nothing makes way for it. The road is theirs for a moment, as it is for the march (closure, road.js) ---------- */
 const KERBLIFE = act(0, {every: 45}), MOVER = {car: null, spot: null, coming: false, ready: 0, at: Infinity, from: 0}, OWNER = {way: null, at: -99, home: false, door: 0, who: null};
 const farKerb = () => MOVER.car && MOVER.coming && !MOVER.spot.ours ? [...FLEET, MOVER.car] : FLEET;   // whoever is about to park there has the place already
-// where a vehicle this long could stand over there: [from, to] for its left end
-const gapsFor = long => KERB.filter(s => !s.ours && !farKerb().some(c => c.id === s.id)).map(({x0, x1}) => [x0 - 4, x1 + 6 - long]).filter(([a, b]) => a <= b);
+// where a vehicle this long could stand over there: [from, to] for its left end. Anywhere at the kerb where no car is parked, and not in front of the fish stall, the driveway or the lemonade
+const KEEPCLEAR = [{x: 172, w: 52}, {x: 262, w: 47}, {x: 448, w: 28}], KERBENDS = [-40, 690];
+const gapsFor = long => {
+  let free = KERBENDS[0]; const gaps = []; for (const o of [...farKerb(), ...KEEPCLEAR, {x: KERBENDS[1], w: 0}].sort((a, b) => a.x - b.x)) { gaps.push([free, o.x - 3 - long]); free = Math.max(free, o.x + o.w + 3); }
+  return gaps.filter(([a, b]) => a <= b);
+};
 const PULLSOUT = {speed: 84, gains: 2.2, waits: 1.3}, RUNUP = PULLSOUT.speed * PULLSOUT.gains / 2, PASTIT = 34, BACKSIN = [.7, 3], OWNERPACE = 38;
 const nearestDoor = x => DOORS.reduce((best, d, i) => !d.gone && Math.abs(d.x - x) < Math.abs(DOORS[best].x - x) ? i : best, 0);
 // s seconds into it: how far along the street from its place, in the direction it is pointing, and how far out on the road (0 at the kerb, 1 on it)

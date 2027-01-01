@@ -28,9 +28,9 @@ const flagInWind = (
 const HOMETIME = { on: false, at: -99, rain: false }; // rain: is it raining? Then it is no evening to sit outside, either
 function weather(t) {
   const o = WEATHER, dt = clamp(t - o.seen, 0, 10), hard = +SCENE.raining(t), on = hard > 0;
-  HOMETIME.rain = on;
-  if (HOMETIME.on !== (NIGHT.on || on)) {
-    Object.assign(HOMETIME, { on: !HOMETIME.on, at: NIGHT.on && !on ? NIGHT.at : t < 1 ? -99 : t });
+  const inside = HOMETIME.rain = on && (HOMETIME.rain || t < 1 || !dryGagOn()); // whoever is in the middle of something outdoors finishes that first (gags.js)
+  if (HOMETIME.on !== (NIGHT.on || inside)) {
+    Object.assign(HOMETIME, { on: !HOMETIME.on, at: NIGHT.on && !inside ? NIGHT.at : t < 1 ? -99 : t });
   }
   o.seen = t;
   o.rain = clamp(o.rain + (on ? dt / 6 : -dt / 9 * o.calms));

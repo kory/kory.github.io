@@ -20,6 +20,7 @@ function growhouse(t, L) {
 }
 onto('houses', growhouse);
 gag('growhouse', {
+  ends() { const a = clock - GROWN.at; if (a > 5.5 && a < 11.5) GROWN.at = clock - 11.5; },
   colour: 'magenta', title: 'GREEN COMPUTE', about: 'Somebody grows weed behind the red window, and tries to hide it.',
   where: ['growhouse'], hint: 'WHY IS THAT WINDOW RED?', hinted: {first: 1, when: () => !!growing(clock)}, on: () => playing(GROWN), during: ['NOBODY IS HOME!', 'WE ARE ASLEEP!'],
   start({n}) {

@@ -11,7 +11,7 @@ const ORCA = {at: -99, x: 0, d: -1, left: 0, rests: 14}, orcaArt = sheet(46, 46,
 // pool: the only stretch of open water this near, between two roofs, with room for the whole orca. It goes back and forth in there, and never swims or jumps behind a roof. d: which way
 const LINGER_S = 24, ENJOYS = 12, LEAPS_ = 2.7, FAR_ = 16; let POOL = null; const pool = () => POOL ||= (([a, b]) => [a + 13, b - 13])(openStretch(340, [10, 14, 18].map(v => HORIZON + v)));
 function orca(t, L, wtop) {
-  const o = ORCA, a = t - o.at, y = wtop + 17, dt = tick(o, t);
+  const o = ORCA, a = t - o.at, y = wtop + SWIMS_AT, dt = tick(o, t);
   if (a < LEAPS_) {                                   // up, over, and in again, nose first. What is under water can't be seen
     const k = a / LEAPS_, X = o.x + o.d * k * FAR_ - L, jumps = (x, j, high) => {
       if (j <= 0 || j >= 1) return; const up = arch(j) * (high + 24), v = Math.round(y + 24 - up); tucked(orcaArt(Math.round(j * 12)), Math.round(x), v, y + 2, FLUT, -o.d);
@@ -28,11 +28,12 @@ function orca(t, L, wtop) {
   for (let v = 0; v < up; v++) { const wide = 3 - (v >> 1); fill(back < 0 ? X : X - wide + 1, back < 0 ? X + wide : X + 1, y - v, y - v + 1, folk(K.INK, 1)); } if (up) { fill(X - 4, X + 4, y + 1, y + 2, folk(K.INK, 1)); fill(back < 0 ? X + 4 : X - 6, back < 0 ? X + 6 : X - 4, y + 1, y + 2, folk(K.INK, 2)); } speckle(X - 7, y + 2, 16, ink(WHITE, 7), {l: [9, 9], seed: 2, tick: t * 5 | 0});
   if (up > 3) stream(t, 9, 1.6, (r, i) => { put(X + o.d * 4 + (cell(i, 98) - .5) * 5 * r, y - 1 - r * 8, ink(WHITE, 7), (1 - r) * 13 | 0); }, 97);   // it breathes
 }
-onto('sea', orca, -1);
+const SWIMS_AT = 17;                                  // how many rows below the horizon. All of it is that far away: the fin, the whole orca, and every splash
+onto('sea', (t, L, wtop) => groundedAt(wtop + SWIMS_AT, () => orca(t, L, wtop)), -1);
 hintAt('orca', 1, `IS THAT A FIN? QUICK, ${TAP} IT!`, {passing: true});
 const breach = ({z, cx}, pod) => {                   // towards the far end of the pool, so that it always comes down in open water. A splash as it leaves, and one where it lands
   const o = ORCA, x = clamp(cx + lookingAt().L, ...pool()), d = x > (pool()[0] + pool()[1]) / 2 ? -1 : 1; Object.assign(o, {at: clock, x, d, pod, up: false, left: Math.max(o.left, ENJOYS)});
-  for (const [wait, u, many, high] of [[.15, 0, 26, 44], [LEAPS_ * .84, d * FAR_, 60, 74]]) burst(x - lookingAt().L + u, z.y1 - 4, many, () => ({t0: clock + wait, vx: rnd(-30, 30), vy: rnd(-high, -12), g: 84, life: 1.5, c: ink(WHITE, 6 + (Math.random() * 2 | 0)), s: 2}));
+  for (const [wait, u, many, high] of [[.15, 0, 26, 44], [LEAPS_ * .84, d * FAR_, 60, 74]]) groundedAt(HORIZON + oy - 1 + SWIMS_AT, () => burst(x - lookingAt().L + u, z.y1 - 4, many, () => ({t0: clock + wait, vx: rnd(-30, 30), vy: rnd(-high, -12), g: 84, life: 1.5, c: ink(WHITE, 6 + (Math.random() * 2 | 0)), s: 2})));
 };
 gag('orca', {
   colour: 'navy', title: 'THE WHOLE POD', about: 'A whole pod of orcas jumps out of the water.', kind: () => ORCA.pod ? '' : null,

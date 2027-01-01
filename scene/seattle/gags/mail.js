@@ -58,10 +58,10 @@ onto('air', () => {
 });
 
 /* in the truck: x and everything behind it is to the right of that */
-const MAILTRUCK = {wait: 12, speed: 62, body: 68, long: 170, get often() { return MAIL.on || playing(MAILRUN) || isOlden() ? 0 : 1; }, draw(x, y, bump, L) {
+const MAILTRUCK = {wait: 12, speed: 62, body: 68, pullsIn: 200, long: 170, get often() { return MAIL.on || playing(MAILRUN) || isOlden() ? 0 : 1; }, draw(x, y, bump, L) {
   driveBy('mailtruck', 33, cast, [68, -16])(mailTruck, x, y, bump, L); if (MAILRUN.kind !== 'truck' || MAILRUN.trip !== ONROAD.trip) return;
   const b = clock - MAILSTOP.at, away = b > MAILSTOP.stay - BRAKE, late = (W + 120) * (1 - smooth(.2, 4.4, b)) + smooth(MAILSTOP.stay - 1, MAILSTOP.stay + 2, b) * 9; if (b < 0) return;
-  MAILDOGS.forEach((o, k) => { const X = x + 80 + k * DOGGAP + late, Y = y + 2 + (k & 1), hop = Math.round(Math.abs(Math.sin(clock * 9 + k * 2)) * 1.6), p = pose(o, footing(clock * 70 / (o.l * 1.35) + k * .3), dog); if (X > W + 40) return; throwShade(p, X, Y, -1, L); zoneAt('maildog' + k, X, Y, 8, 13, 1); cast(p, X, Y - hop, -1); }); if (away) letters_(x + 66, y - 18, -1);
+  MAILDOGS.forEach((o, k) => { const X = x + 80 + k * DOGGAP + late, Y = y + Math.round(pulledIn(clock)) + 2 + (k & 1)   /* they stay on the road */, hop = Math.round(Math.abs(Math.sin(clock * 9 + k * 2)) * 1.6), p = pose(o, footing(clock * 70 / (o.l * 1.35) + k * .3), dog); if (X > W + 40) return; throwShade(p, X, Y, -1, L); zoneAt('maildog' + k, X, Y, 8, 13, 1); cast(p, X, Y - hop, -1); }); if (away) letters_(x + 66, y - 18, -1);
 }};
 drives(MAILTRUCK);
 const BYDOGS = ['OH NO.', 'THEY FOUND ME.'];

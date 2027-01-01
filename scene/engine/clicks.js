@@ -75,13 +75,6 @@ function visibleAt(x, y, deep, fits, hidden) {
   }
   return null;
 }
-// whoever says that it is their turn (whoseTurn, gags.js): a click on their words is a click on them
-const askedAt = (x, y) => {
-  const b = sayings.find(({ drains, box }) =>
-    drains && box && x >= box[0] - 2 && x <= box[2] + 2 && y >= box[1] - 2 && y <= box[3] + 4
-  );
-  return b && zoneOf(b.name);
-};
 function findZone(x, y, { deep, around } = whatIsAt(x, y)) { // what is there, if somebody has already looked
   const over = (z, miss) => x >= z.x0 - miss && x <= z.x1 + miss && y >= z.y0 - miss && y <= z.y1 + miss,
     top = (test) => {
@@ -197,8 +190,7 @@ const chatter = () => {
 let clickedRow = null; // while a click is being answered: the row on which that stands which has been clicked
 function poke(x, y) {
   touched = true;
-  const asked = askedAt(x, y), there = whatIsAt(x, y), z = asked || findZone(x, y, there);
-  if (asked) [x, y] = [middle(z), (z.y0 + z.y1) / 2];
+  const there = whatIsAt(x, y), z = findZone(x, y, there);
   if (!z) {
     if (SCENE.missed(x, y)) hasTried();
     return;
@@ -210,7 +202,7 @@ function poke(x, y) {
   if (kind !== n) presses[kind] = (presses[kind] || 0) + 1;
   nudgeAt = Math.max(nudgeAt, clock + 7);
   if (DEV) STAGE.reacting = does && !does.gag ? n : null;
-  clickedRow = Math.max(z.y1, !asked && there.deep > CLOUDY ? rowOf(there.deep) : 0);
+  clickedRow = Math.max(z.y1, there.deep > CLOUDY ? rowOf(there.deep) : 0);
   if (does) does({ n, i, z, cx: middle(z), cy: (z.y0 + z.y1) / 2, x, y });
   clickedRow = null;
   if (DEV) STAGE.reacting = null;

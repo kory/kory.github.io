@@ -3,6 +3,8 @@
 const act = (stay, more) => ({ at: -99, stay, ...more }), playing = (a, t = clock) => t >= a.at && t - a.at < a.stay;
 // whatever pulls over when you click it, as often as you like. The road's own clock waits meanwhile, so whoever comes next is never early
 const BRAKE = 1.3, stops = act, road = { lost: 0, stop: stops(BRAKE) };
+// for how many seconds it has been standing still. Before that it is still braking: nobody gets out, no door opens and nothing is unloaded until this is more than 0. And it drives off again at standsFor
+const stoodFor = (stop, t = clock) => t - stop.at - BRAKE, standsFor = (stop) => stop.stay - BRAKE * 2;
 // stay: for how long, if that is different every time. Say it here: changed beforehand, the stop it has just made would count as longer than it was, and the traffic would jump. False while somebody is still standing there
 const hail = (stop, stay = stop.stay) => {
   const was = road.stop;
@@ -51,7 +53,7 @@ const STAGE = { held: [], softly: -99, where: null, acts: false, file: '', react
   whereNow = () => STAGE.acts ? STAGE.where : RUNS.get(PART.file) ?? null,
   hold = (secs, where = whereNow()) => {
     if (DEV && STAGE.reacting) throw new Error(STAGE.reacting + ' takes the stage, so it has to be a gag (gags.js)');
-    STAGE.held = [...STAGE.held.filter(([until]) => until > clock), [clock + secs, where]];
+    STAGE.held = [...STAGE.held.filter(([until]) => until > clock), [clock + secs, where, actFile()]];
   },
   acting = (where, run, name = '') => {
     const { where: was, acts, file } = STAGE;
@@ -93,7 +95,7 @@ const playsPart = (file, name, draw) => {
   // is a gag on that this file belongs to, or that has this somebody in its cast?
   isRunning = (file, name) => {
     if (RUNNING.t !== clock) {
-      const on = GAGS.filter((g) => g.start && !g.minor && g.on?.());
+      const on = GAGS.filter((g) => g.start && !g.minor && !g.weather && g.on?.()); // what is said in the rain isn't part of a gag because of that
       Object.assign(RUNNING, {
         t: clock,
         files: new Set(on.map((g) => g.file)),

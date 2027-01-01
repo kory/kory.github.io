@@ -51,7 +51,8 @@ clicks({
 });
 // the other flag: gags/seahawks.js
 const ROCKETS = act(7);
-gag('flag0', { 
+gag('flag0', {
+  ends() { ROCKETS.at = -99; },   // what is up in the air still goes off 
   colour: 'red', title: 'FREEDOM UNITS', about: 'You clicked the flag until there were fireworks.',
   dry: true, on: () => playing(ROCKETS), during: 'LOOK UP!',
   hint: `FEELING PATRIOTIC? ${TAP} THE FLAG 3 TIMES.`, hinted: {name: 'flag0'}, clicks: 3, where: ['sky'], always() { SALUTE.at = clock; hush(); },

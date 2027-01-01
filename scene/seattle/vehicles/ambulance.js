@@ -40,8 +40,8 @@ const kerbFree = (x, from = 86, what = farKerb(), turned = ONROAD.turned) => { c
 const freeKerb = (x, L) => ONROAD.turned ? [x, L + 70, ...farKerb().map(c => c.x + c.w + 67)].sort((a, b) => a - b).find(s => s >= x && s < L + W - 101 && s > L + 66 && kerbFree(s)) ?? x
   : [x, L + W - 163, ...farKerb().map(c => c.x - 164)].sort((a, b) => b - a).find(s => s <= x && s > L + 4 && s + 162 < L + W && kerbFree(s)) ?? x;   // the next one it comes to that we can see
 function ambulance(x, y, bump, L) {
-  if (onCall('medic')) answers(x, MEDIC, L); const f = clock * 5 & 1, since = clock - MEDIC.at, real = onCall('medic') && !CALLOUT.coming, a = real ? since : since - Math.min(MEDIC.more, Math.floor(since / EPISODE)) * EPISODE, back = real ? UNLOADED + CALLOUT.trip * 2 + CARE : 11.4;
-  const e = a < 0 ? 0 : a < back ? Math.min(a, UNLOADED) : Math.max(0, UNLOADED - (a - back) * 1.2), on = a >= 0 && since < MEDIC.stay, u = unloading(x, y + bump, e), Y = y + bump - u.jolt; clinic(ambulanceArt(+f, on ? u.doors : 0), x, y, bump - u.jolt, L);
+  if (onCall('medic')) answers(x, MEDIC, L); const f = clock * 5 & 1, since = stoodFor(MEDIC), real = onCall('medic') && !CALLOUT.coming, a = real ? since : since - Math.min(MEDIC.more, Math.floor(since / EPISODE)) * EPISODE, back = real ? UNLOADED + CALLOUT.trip * 2 + CARE : 11.4;
+  const e = a < 0 ? 0 : a < back ? Math.min(a, UNLOADED) : Math.max(0, UNLOADED - (a - back) * 1.2), on = a >= 0 && since < standsFor(MEDIC), u = unloading(x, y + bump, e), Y = y + bump - u.jolt; clinic(ambulanceArt(+f, on ? u.doors : 0), x, y, bump - u.jolt, L);
   if (!on && !onCall('medic')) return; sheen(x + (f ? 19 : 84), Y - (f ? 34 : 41), 10, 8, SIREN, 9); beacon(x + 50, y - 38, 120, [[1, .2, .16]], .88, y + 1); if (!on || u.doors < 2) return;
   if (real) { if (e < UNLOADED || !onTheLawn(clock)) comingOut(x, y, u, a < back ? patient(0, u.legs, NOBODY) : patient(2, u.legs, casualtyOf(CALLOUT)), a >= back); return; }
   // up onto the grass, where everybody can see; if there is a car in the way, they stay on the road
@@ -59,20 +59,20 @@ function comingOut(x, y, u, bed, aboard) {          // only what is past the bac
 const MEDICONE = {wait: 12, speed: 84, body: 97, draw: ambulance};
 // the whole little play. Another click, at any time, and there's another patient after this one
 const treat = wait => {
-  MEDIC.stay = 14.4 + MEDIC.more * EPISODE; const [verdict, last] = nextLine(CASES, 'cases'); say('NEE-NAW! NEE-NAW!', 'ambulance'); say(verdict, 'medbot', wait + 3); say('CLEAR!', 'medbot', wait + 5.7); say(last, 'patient', wait + 7.1);
+  MEDIC.stay = 13.8 + BRAKE * 2 + MEDIC.more * EPISODE; const [verdict, last] = nextLine(CASES, 'cases'); say('NEE-NAW! NEE-NAW!', 'ambulance'); say(verdict, 'medbot', wait + 3); say('CLEAR!', 'medbot', wait + 5.7); say(last, 'patient', wait + 7.1);
 };
 gag(['ambulance', 'medbot', 'patient'], {
-  colour: 'red', title: 'IS THERE A DOCTOR IN THE CLUSTER', about: 'The ambulance, and the robot medic who comes with it.', kinds: {drill: ['WALK IT OFF', 'The robot medic treats a patient right beside the ambulance.', `${TAP} THE AMBULANCE. IT IS NOT ALWAYS A HOUSE CALL.`], call: ['HOUSE CALL', 'Somebody has collapsed on a lawn, and the robot medic comes to the rescue.', 'NOW AND THEN SOMEBODY REALLY FAINTS. KEEP TRYING THE AMBULANCE.']}, kind: () => onCall('medic') || CALLOUT.there === MEDIC.at ? 'call' : 'drill',
+  colour: 'red', title: 'IS THERE A DOCTOR IN THE CLUSTER', about: 'The ambulance, and the robot medic who comes with it.', kinds: {drill: ['WALK IT OFF', 'The robot medic treats a patient right beside the ambulance.', `${TAP} THE AMBULANCE. IT IS NOT ALWAYS A HOUSE CALL.`], call: ['HOUSE CALL', 'Somebody has collapsed on a lawn, and the robot medic comes to the rescue.', 'NOW AND THEN SOMEBODY REALLY FAINTS. KEEP TRYING THE AMBULANCE.']}, kind: () => onCall('medic') || CALLOUT.there === MEDIC.at + BRAKE ? 'call' : 'drill',
   hello: 'NEE-NAW! A REAL ONE!',
   where: ['road'],
   hint: `QUICK! ${TAP} THE AMBULANCE!`, hinted: {passing: true}, cast: ['caller', 'patient', 'medbot'], on: () => onCall('medic') || clock < MEDIC.at + MEDIC.stay,
   during() {
-    if (onCall('medic')) { say('NEE-NAW! REAL PATIENT!', 'ambulance'); return; } const a = clock - MEDIC.at; if (a < 0 || MEDIC.more > a / EPISODE) return;
+    if (onCall('medic')) { say('NEE-NAW! REAL PATIENT!', 'ambulance'); return; } const a = stoodFor(MEDIC); if (a < 0 || MEDIC.more > a / EPISODE) return;
     treat(++MEDIC.more * EPISODE - a);
   },
   start() {
     if (dispatched('medic', 'ambulance')) return;
-    const x = zoneOf('ambulance').x0, {M} = lookingAt(), drive = brakingWay(MEDICONE.speed) * (ONROAD.turned ? -1 : 1); MEDIC.more = 0; treat(pullUp(MEDIC, x, freeKerb(x + M - drive, M) - M, MEDICONE.speed));
+    const x = zoneOf('ambulance').x0, {M} = lookingAt(), drive = brakingWay(MEDICONE.speed) * (ONROAD.turned ? -1 : 1); MEDIC.more = 0; treat(pullUp(MEDIC, x, freeKerb(x + M - drive, M) - M, MEDICONE.speed) + BRAKE);
   },
 });
 drives(MEDICONE);

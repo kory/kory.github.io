@@ -92,7 +92,6 @@ const SCENE = {
   hello: ['ON IT!'], // what somebody says who has just been clicked into a gag that takes a while to begin
   soaked: ['NOT IN THIS RAIN.'], // what they say when it is too wet for what they do (dry, gags.js)
   book: '', // what the book of gags is kept under in the browser. Nothing: it is forgotten when the page is closed
-  ready: ['MY TURN!'], // and what they say when that is over
   turning: ['ONE MOMENT. WRONG WAY.'], // what a vehicle says that has to turn round first
   cannot: ['NO ROOM FOR THAT JUST NOW.'], // what somebody says whose gag can't start from where they are (start gave false)
   busy: ['NOT NOW.'], // what somebody says who has a gag of their own, while another one is on

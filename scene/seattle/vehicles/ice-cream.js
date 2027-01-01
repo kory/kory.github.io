@@ -10,4 +10,4 @@ function serve(x, y) {
   const a = clock - TREAT.at, glad = a > -1 && a < TREAT.stay - .5, f = glad ? Math.floor(a * 4) & 1 : clock % 3.9 < .15 ? 3 : 0; cast(vendor(glad, f), x + 54, y - 25, 1); if (a < -1 || a > TREAT.stay) return;
   for (let i = 0; i < 3; i++) { const q = mod((a + 1) / 2.4 - i / 3, 1), u = x + 20 - i * 4 + Math.sin(q * 6 + i) * 3, v = y - 48 - q * 20, shade = ink([DAFF, WHITE, BLOOM][i], 7), l = Math.min(16, (1 - q) * 22 | 0); stencil(JINGLE, u, v, shade, l); }   // the jingle
 }
-drives({wait: 13, speed: 72, body: 96, art: homeArt, draw(x, y, bump, L) { iceTruck(homeArt, x, y, bump, L); serve(x, y + bump); }});
+drives({wait: 13, speed: 72, body: 96, pullsIn: 160, art: homeArt, draw(x, y, bump, L) { iceTruck(homeArt, x, y, bump, L); serve(x, y + bump); }});
