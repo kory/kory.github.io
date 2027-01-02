@@ -32,11 +32,10 @@ const hyped = t => playing(LEMONCO, t) && t - LEMONCO.at < POPSAT;
 onto('farPavement', (t, L) => {
   const c = LEMONCO, dt = Math.min(.1, tick(c, t)), a = t - c.at, goal = hyped(t) ? 4 : c.stage, X = LEMONS - L, Y = 294 + oy;
   c.size = c.size < goal ? Math.min(goal, c.size + dt * (c.size < 2 ? 1.5 : .8)) : Math.max(goal, c.size - dt * 1.9);
-  if (c.stage && !playing(c, t) && t - c.grew > 24) { c.stage = 0; CLICK.lemonade.gag.counts = {}; say('WE RAN OUT OF RUNWAY.', 'lemonade'); }   // nobody invested any more
   const {size} = c, sinks = size > goal && size > 1, roof = roofAt(size), shaking = sinks ? Math.round(Math.sin(t * 40) * 1.4) : 0, asked = ago('lemonade'), f = asked < 3 || hyped(t) ? 1 + (t * 5 & 1) * 2 : 0;
   if (playing(c, t) && a >= POPSAT && !c.popped) { c.popped = true; popsOpen(X + 8, Y - roof - 16); }
   if (!onScreen(X, 30)) return;
-  const she = () => { if (fetching('lemonade', t)) return; const o = size > 1.5 ? FOUNDER : dressed(SELLER), p = once(o.poses ||= {}, f, () => resident(o, f, !f)); if (roof < 1) place(p, X - 1, Y - 5, 1, L); else worthSeeing(Y, () => groundedAt(Y - 1, () => cast(p, X - 1 - Math.round(clamp(size - 1) * 15) + shaking, Y - Math.round(Math.max(5, roof)), 1))); };
+  const she = () => { if (isAway('lemonade', t)) return; const o = size > 1.5 ? FOUNDER : dressed(SELLER), p = once(o.poses ||= {}, f, () => resident(o, f, !f)); if (roof < 1) place(p, X - 1, Y - 5, 1, L); else worthSeeing(Y, () => groundedAt(Y - 1, () => cast(p, X - 1 - Math.round(clamp(size - 1) * 15) + shaking, Y - Math.round(Math.max(5, roof)), 1))); };
   if (size === 0) { she(); named('lemonade', () => place(STAND, X, Y, 1, L)); return; }
   const floors = floorsAt(size), lobby = clamp(size - 1), tall = Math.round(roof);
   if (lobby > .5) throwShade(towerShade(Math.round(floors)), X, Y, 1, L); else throwShade(size > .5 ? boothArt : STAND, X, Y, 1, L);
@@ -54,22 +53,22 @@ onto('farPavement', (t, L) => {
 });
 // pips, peel and slices, all over the street
 const popsOpen = (x, y) => { groundedAt(300 + oy, () => { spray(x, y, 70, [-95, 95], [-80, 25], [ink(K.GOLD, 7), ink(K.GOLD, 5), ink(K.CREAM, 7), ink(K.KELLY, 6)], {g: 70, s: 2, life: 2.2}); sparkle(x, y, 20, [30, 90], [.5, 1.1]); }); };
-afoot(t => LEMONCO.fired.flatMap(({who, way, sets}, i) => { const s = (t - sets) * 34; return s < 0 || s > way.long ? [] : [{...strides(way, s), who, name: 'letgo' + i, then: (X, Y, d) => { const [hx, hy] = pose(who, -1, person).hand; blit(deskBox, X + d * (hx + 1), Y + hy + 3); }}]; }));
+afoot(t => LEMONCO.fired.flatMap(({who, way, sets}, i) => { const s = (t - sets) * 34; return s < 0 || s > way.long ? [] : [{...strides(way, s), who, name: 'letgo' + i, then: (X, Y, d, L, [x, y]) => blit(deskBox, x + d, y + 3)}]; }));
 const FUNDING = [
   ['WE RAISED A SEED ROUND. LEMON SEEDS.', 'AN ANGEL INVESTED. IT WAS GRANDMA.'],
   ['SERIES A! WE HAVE PING PONG NOW.', 'SERIES A! NOBODY HERE CAN MAKE LEMONADE.'],
   ['SERIES B! I AM SEVEN AND I HAVE A BOARD.', 'SERIES B! WE LOSE A DOLLAR PER CUP. AT SCALE.'],
 ];
 const grows = e => { const c = LEMONCO; c.stage = Math.min(3, c.stage + 1); c.grew = clock; c.popped = true; say(nextLine(FUNDING[c.stage - 1], 'round' + c.stage), e.n); };
-const lemonsOut = () => !fetching('lemonade') && !olden(clock), waters = dearly('NOW WITH FREE REFILLS. FROM ABOVE.', 'IT IS LESS LEMON THAN BEFORE. I LOWERED THE PRICE TO 98 CENTS.', 'I DO NOT CLOSE. I SCALE DOWN.'), sells = dearly('99 CENTS. OR ONE GPU.', 'IT IS MOSTLY LEMON. LEGALLY I CAN SAY THAT.', 'FREE REFILLS. RATE LIMITS APPLY.');
+const lemonsOut = () => !isAway('lemonade') && !olden(clock), waters = dearly('NOW WITH FREE REFILLS. FROM ABOVE.', 'IT IS LESS LEMON THAN BEFORE. I LOWERED THE PRICE TO 98 CENTS.', 'I DO NOT CLOSE. I SCALE DOWN.'), sells = dearly('99 CENTS. OR ONE GPU.', 'IT IS MOSTLY LEMON. LEGALLY I CAN SAY THAT.', 'FREE REFILLS. RATE LIMITS APPLY.');
 gag('lemonade', {
   colour: 'gold', title: 'HYPE CYCLE', about: 'Every click makes the lemonade stand a bigger company, until the bubble popsOpen.', clue: 'THE GIRL WITH THE LEMONADE IS LOOKING FOR INVESTORS. 4 FUNDING.',
-  clicks: 4, before: [grows], where: [[LEMONS - 26, 236, LEMONS + 26, 312]], dry: true, soaked: e => waters(e), hint: 'THE LEMONADE STAND IS LOOKING FOR INVESTORS. 4 FUNDING!', on: LEMONCO, finishes: true,
-  during: ['WE ARE IN STEALTH MODE.', 'TALK TO MY LAWYER. HE IS NINE.', 'WE DO NOT DISCUSS LEMONS.'], when: lemonsOut, otherwise: e => fetching('lemonade') ? say('BACK IN 5. MARKET RESEARCH.', e.n) : sells(e),
+  clicks: 4, before: [grows], where: [[LEMONS - 26, 236, LEMONS + 26, 312]], dry: true, soaked: e => waters(e), hint: 'THE LEMONADE STAND IS LOOKING FOR INVESTORS. 4 FUNDING!', on: LEMONCO, finishes: true, forgets: 24, forgotten() { LEMONCO.stage = 0; say('WE RAN OUT OF RUNWAY.', 'lemonade'); },
+  during: ['WE ARE IN STEALTH MODE.', 'TALK TO MY LAWYER. HE IS NINE.', 'WE DO NOT DISCUSS LEMONS.'], when: lemonsOut, otherwise: e => isAway('lemonade') ? say('BACK IN 5. MARKET RESEARCH.', e.n) : sells(e),
   start({n}) {
     const c = LEMONCO, [lo, hi] = streetEnds(), out = POPSAT + 4; Object.assign(c, {at: clock, stage: 0, popped: false, fired: LETGO.map((who, i) => ({who, way: wayTo([LEMONS - 9 + i * 6, 306 + (i & 1)], [i & 1 ? hi + 20 : lo - 20, 300 + i]), sets: clock + out + i * .7}))});
     const [asks, answers_] = nextLine([['DO THEY STILL SELL LEMONADE?', 'WE SELL THE IDEA OF LEMONADE.'], ['WHAT DOES THE AI DO?', 'IT SAYS 99 CENTS. WITH CONFIDENCE.']], 'pivot');
-    play([[n, 'WE ARE PIVOTING TO AI!'], ['picnic', asks, 3], [n, answers_, 5.4], ['kory', nextLine(['40 BILLION DOLLARS. REVENUE: 99 CENTS.', 'THE VALUATION IS A LANGUAGE MODEL, TOO.'], 'valued'), 8.2], [n, 'TO THE MOON!', 11.3, 0, 26, null, -1], ['kory', 'POP.', POPSAT + .5], [n, 'WE ARE LETTING A FEW PEOPLE GO.', POPSAT + 3], ['kory', nextLine(['SOFT LANDING. ON CITRUS.', 'THE BUBBLE WAS MOSTLY LEMON.'], 'landed'), POPSAT + 6], [n, 'LEMONADE. 99 CENTS.', POPSAT + 8.6], ['picnic', 'FINALLY! TWO, PLEASE.', POPSAT + 10.4]]);
+    play([[n, 'WE ARE PIVOTING TO AI!'], ['picnic', asks, 3], [n, answers_, 5.4], ['kory', nextLine(['40 BILLION DOLLARS. REVENUE: 99 CENTS.', 'THE VALUATION IS A LANGUAGE MODEL, TOO.'], 'valued'), 8.2], [n, 'TO THE MOON!', 11.3, {up: -26, beside: -1}], ['kory', 'POP.', POPSAT + .5], [n, 'WE ARE LETTING A FEW PEOPLE GO.', POPSAT + 3], ['kory', nextLine(['SOFT LANDING. ON CITRUS.', 'THE BUBBLE WAS MOSTLY LEMON.'], 'landed'), POPSAT + 6], [n, 'LEMONADE. 99 CENTS.', POPSAT + 8.6], ['picnic', 'FINALLY! TWO, PLEASE.', POPSAT + 10.4]]);
   },
 });
 clicks({lemonball: lines('SQUEAK.', 'HANDLE WITH CARE. IT IS ALL AIR.'), letgo: ({n}) => takeTurns(n, ['I WAS EMPLOYEE NUMBER FOUR.', 'MY STOCK OPTIONS ARE LEMONS.', 'OPEN TO WORK.', 'I ONLY KEPT THE PLANT.'], 0, 'letgo')});

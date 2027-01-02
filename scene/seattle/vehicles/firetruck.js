@@ -51,5 +51,5 @@ gag(['firetruck', 'firefighter'], {
   hello: 'A REAL ONE! HANG ON!',
   where: ['road'],
   hint: `QUICK! ${TAP} THE FIRE TRUCK!`, hinted: {passing: true}, cast: ['caller'], on: () => onCall('fire') || playing(ALARM), during: () => say(!onCall('fire') ? 'WEE-OO! WEE-OO!' : CALLOUT.coming ? 'MOVE! MOVE! MOVE!' : 'WE HAVE GOT THIS!', 'firetruck'),
-  start() { if (!dispatched('fire', 'firetruck')) { hail(ALARM); play([['firetruck', 'GOING UP!'], ['firefighter', 'MAKE IT RAIN!', 2 + BRAKE]]); } },
+  start() { if (dispatched('fire', 'firetruck')) return; if (!hail(ALARM)) return false; play([['firetruck', 'GOING UP!'], ['firefighter', 'MAKE IT RAIN!', 2 + BRAKE]]); },
 });

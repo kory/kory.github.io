@@ -21,7 +21,7 @@ onto('air', t => {
   if (t > b.next) { if (raining(t) || olden(t) || showtime() || playing(MEETING, t)) b.next = t + 8; else { const d = Math.random() < .5 ? -1 : 1; Object.assign(b, {at: t, d, wide: W, from: S + (d > 0 ? -52 : W + 52), row: W > H ? 122 : 128, note: t, text: nextAd(), next: t + (W + 110) / DRIFTS + rnd(110, 200)}); } }
   if (!aloft(t)) return; const X = blimpAt(t) - S, Y = b.row + oy + blimpBobs(t), n = 1 - clamp(WEATHER.rain * 1.5); if (n <= 0 || !onScreen(X, 52)) return;
   groundedAt(rowAt(1500), () => {
-    blit(blimpArt(b.d), X, Y, 1, litInks(Math.round(5 * NIGHT.level))); const wide = 40, x0 = Math.round(X) - wide / 2; if ((t - b.note) * SCROLLS > b.text.length * 4 + wide) Object.assign(b, {note: t, text: nextAd()}); const run = (t - b.note) * SCROLLS;   // the sign: it only ever slides by, and never blinks
+    blit(blimpArt(b.d), X, Y, 1, litInks(Math.round(5 * NIGHT.level))); const wide = 40, x0 = X - wide / 2; if ((t - b.note) * SCROLLS > b.text.length * 4 + wide) Object.assign(b, {note: t, text: nextAd()}); const run = (t - b.note) * SCROLLS;   // the sign: it only ever slides by, and never blinks
     fill(x0, x0 + wide, Y + 4, Y + 11, ink(K.INK, 0)); within(x0 + 1, x0 + wide - 1, () => words(b.text, x0 + wide - run, Y + 5, pack([255, 190, 60]))); if (NIGHT.level > .2) sheen(X, Y + 7, 26, 8, pack([255, 180, 60]), 4 * NIGHT.level);
   });
   zone('blimp', X - 34, Y - 11, X + 34, Y + 14);

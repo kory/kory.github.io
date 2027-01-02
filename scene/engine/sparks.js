@@ -67,7 +67,7 @@ const shed = (m) => ({ x, y }) =>
   );
 // the words go beside the smoke, not over it
 const toots = (text, x, y, drift, q) => ({ n, z }) => {
-  say(text, n, 0, 0, 0, null, z.x0 > 40 ? -1 : 1);
+  say(text, n, 0, { beside: z.x0 > 40 ? -1 : 1 });
   spray(x(z), z.y0 + y, 12, drift, [-16, -5], [ink(SIDE, q)], { life: 2, s: 2 });
 };
 // a golden ticket: a gag has just begun. An edge and paper in the colour of that gag, a star on the corner, and every few seconds a soft shine passes over it. Until then only a part of it is filled in, from the left. K: how long it has been there, and how much of it is filled in
@@ -103,12 +103,6 @@ function spark(b, t) {
       put(X, Y, i ? b.c : pack([255, 250, 235]), l);
       if (i < 4) put(X + 1, Y, b.c, l * .8 | 0);
     }
-  } else if (b.bird) {
-    const f = Math.sin(a * 22) > 0;
-    dots(x, y, [[0, 0], [-1, 0], [1, 0], [-2, 0]], ink(NAVY, 6));
-    put(x - 3, y, ink(DAFF, 6));
-    for (const k of [0, 1]) put(x + k, y + (f ? -1 : 1), ink(NAVY, 7));
-    if (f) put(x + 1, y - 2, ink(NAVY, 7));
   } else if (b.heart) { if (left > .15) heart(x - 2, y, b.c); }
   else if (!b.twinkle || Math.sin(a * 20 + b.vx) > -.4) {
     for (let j = 0; j < (b.s > 1 && left > .3 ? 2 : 1); j++) put(x + j, y, b.c, left < .25 ? 8 : 16);
@@ -132,20 +126,20 @@ function reactions(t) {
   const shown = [];
   for (const b of sayings) {
     const a = t - b.t0;
-    if (a < 0 || !b.dx && sayings.some((o) => o.name === b.name && !o.dx && o.t0 > b.t0 && o.t0 <= t)) continue;
+    if (a < 0 || !b.aside && sayings.some((o) => o.name === b.name && !o.aside && o.t0 > b.t0 && o.t0 <= t)) continue;
     const z = zoneOf(b.name);
     if (!z) continue;
     const s = b.beside,
-      at = b.spot && [b.spot[3] ? onGlass(b.spot[0]) : b.spot[0] + moved(b, b.spot[1]), ...b.spot.slice(1)] ||
+      at = b.at && [b.glass ? onGlass(b.at[0]) : b.at[0] + moved(b, b.at[1]), b.at[1]] ||
         [s ? s < 0 ? z.x0 + 5 : z.x1 - 5 : middle(z), z.under ? z.y1 + 4 : z.y0 + (s ? 3 : 0)],
       tint = b.hint || b.waits ? null : markOf(b),
       mark = b.marked ? tint : null,
       w = Math.max(...b.lines.map((l) => l.length)) * 4 + 5 + (b.hint || b.waits ? 8 : 0),
       tall = b.lines.length * 7 + 4,
       pop = a < .12 ? 2 : 0;
-    let x = clamp(at[0] - (s ? s < 0 ? w - 4 : 4 : w / 2) + b.dx, onGlass(1), onGlass(W - w - 1)),
-      under = b.spot ? b.spot[2] : z.under, // a zone may say under: true, if there is something to see above it
-      y = Math.round(Math.max(1, (under ? at[1] : at[1] - tall - 4) + b.dy + pop)),
+    let x = clamp(at[0] - (s ? s < 0 ? w - 4 : 4 : w / 2) + b.aside, onGlass(1), onGlass(W - w - 1)),
+      under = b.at ? b.under : z.under, // a zone may say under: true, if there is something to see above it
+      y = Math.round(Math.max(1, (under ? at[1] : at[1] - tall - 4) - b.up + pop)),
       aside = false;
     for (const [x0, y0, x1, y1] of signs(t)) {
       if (x < x1 && x + w > x0 && y < y1 && y + tall + 3 > y0) {
@@ -162,18 +156,18 @@ function reactions(t) {
     shown.push({ b, x, y, w, tall, at, under, aside, s, mark, tint, from: [x, y] });
   }
   // if two boxes touch, the older one moves up out of the way, and stays up for as long as the other is there, even if its speaker walks off and comes back
-  const free = shown.filter((o) => !o.b.dx && !o.b.spot && !o.s && !o.aside).sort((p, q) => q.b.t0 - p.b.t0),
+  const free = shown.filter((o) => !o.b.aside && !o.b.at && !o.s && !o.aside).sort((p, q) => q.b.t0 - p.b.t0),
     clash = (p, q) => p.x < q.x + q.w + 1 && p.x + p.w + 1 > q.x && p.y < q.y + q.tall + 3 && p.y + p.tall + 3 > q.y;
   free.forEach((old, i) => {
     const { b, y } = old, younger = free.slice(0, i);
     b.over = (b.over || []).filter((o) => younger.some((q) => q.b === o));
-    if (!b.over.length) b.up = 0;
-    old.y = Math.max(1, y - b.up);
+    if (!b.over.length) b.lifted = 0;
+    old.y = Math.max(1, y - b.lifted);
     for (const q of younger) {
       if (!clash(old, q)) continue;
       if (!b.over.includes(q.b)) b.over.push(q.b);
-      b.up = Math.max(b.up, y - (q.y - old.tall - 4));
-      old.y = Math.max(1, y - b.up);
+      b.lifted = Math.max(b.lifted, y - (q.y - old.tall - 4));
+      old.y = Math.max(1, y - b.lifted);
     }
   });
   // and they glide there
@@ -189,7 +183,7 @@ function reactions(t) {
     b.box = [x, y, x + w, y + tall];
     const z = zoneOf(b.name),
       told = mark || b.hint || b.waits || b.golden,
-      faint = b.dx ? 9 : 16,
+      faint = b.aside ? 9 : 16,
       solid_ = told ? faint : Math.min(faint, 14),
       paper = b.hint ? HINTPAPER : b.waits ? WAITPAPER : mark ? mark.paper : plain;
     const gold = b.golden && tint ? still.matches ? b.golden[1] : lerp(...b.golden, smooth(.1, .8, t - b.t0)) : 0;
@@ -204,7 +198,7 @@ function reactions(t) {
     }
     if (gold > 0) TICKET(x - 1, y - 1, w + 2, tall + 2, { c: tint.ink, c2: tint.paper, k: [t - b.t0, gold, 0, 0] });
     const at_ = clamp(at[0], x + 3, x + w - 5), left = x > z.x0;
-    for (let j = 0; j < 3 && (aside || !b.dx); j++) { // the little tail, narrower and narrower: [x0, x1, y0, y1]
+    for (let j = 0; j < 3 && (aside || !b.aside); j++) { // the little tail, narrower and narrower: [x0, x1, y0, y1]
       const part = aside
         ? [left ? x - 3 + j : x + w + 2 - j, (left ? x - 3 + j : x + w + 2 - j) + 1, y + 6 - j, y + 7 + j]
         : [at_ + (s < 0 ? j : 0), at_ + (s < 0 ? 3 : 3 - j), under ? y - 1 - j : y + tall + j, under ? y - j : y + tall + j + 1];
@@ -233,15 +227,17 @@ function reactions(t) {
       words(line, x + (b.hint || b.waits ? 11 : 3), y + 3 + n * 7, b.waits && n >= b.plain ? WAITINK : dark, faint)
     );
     if (b.hint) picto(BULB, x + 3, y + 2);
-    if (b.waits) picto(HOURGLASS, x + 3, y + 2);
+    if (b.waits) picto(b.waits, x + 3, y + 2);
     if (gold >= 1) dots(x + w, y - 1, STAR, STARGLOW);
   }
 }
 // a hint is on blue paper, and has a light bulb on it. In the book, too (kit/gagbook.js)
 const HINTPAPER = pack([205, 229, 255]), BULB = ['.###.', '#####', '#####', '.###.', '.===.', '.===.', '..=..'];
-// and whoever has to wait for something is on grey paper, with an hourglass
+// and whoever has to wait for something is on grey paper, with an hourglass. Or with the sun or the moon, if it only happens then
 const WAITPAPER = pack([214, 208, 222]),
   WAITINK = pack([120, 84, 132]),
+  SUNLET = ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'],
+  MOONLET = ['..##.', '.##..', '##...', '##...', '##..#', '.####', '..##.'],
   HOURGLASS = ['=====', '=###=', '.=#=.', '..=..', '.=.=.', '=###=', '====='];
 const picto = (art, x, y) =>
   art.forEach((row, j) =>

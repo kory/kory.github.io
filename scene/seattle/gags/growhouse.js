@@ -15,7 +15,7 @@ function growhouse(t, L) {
   if (playing(GROWN, t) && a > 11.5 && l[5] === GROWN) { l[5] = false; l.pulled = t; }   // the coast is clear
   const down = shadeAt(l, t), breath = g.much * (.94 + Math.sin(t * 1.1) * .06), seen = breath * lerp(1, .38, down); if (seen > .02) stencil(l.glass, X, Y, GROWLIGHT, 14 * seen);
   if (seen > .02) sheen(x, Y + 5, 11, 10, GROWLIGHT, (3 + 5 * NIGHT.level) * seen);   // the glow comes first: the plant stands in front of it, and stays green
-  if (g.much > .3) CROP.forEach((row, v) => { if (v >= down * 9) [...row].forEach((c, u) => { if (CROPINK[c]) put(X + u, Y + v, CROPINK[c], 16 * g.much); }); });
+  if (g.much > .3) CROP.forEach((row, v) => { if (v >= down * 9) [...row].forEach((c, u) => { if (CROPINK[c]) put(X + u, Y + v, CROPINK[c], 16 * g.much * lerp(.3, 1, GROWLAMP.on)); }); });
   if (playing(GROWN, t)) smokeFrom(460, 178, t, L, {c: SKUNKY, speed: .14, since: GROWN.at + 4.8, until: GROWN.at + 9.6});   // and somebody opens the vent in the attic
   if (g.much > .3 || playing(GROWN, t)) { zoneAt('growhouse', x, Y + 9, 6, 11, 2); ZONES[ZONES.length - 1].under = true; }   // the words go below, or nobody would see the smoke
 }

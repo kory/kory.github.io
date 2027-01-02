@@ -10,7 +10,7 @@ const pestVan = portrait(66, 46, p => {               // one of the small ones, 
   letters('DEBUG', 41, -27, (x, y) => p.put(x, y, LEAF, 2)); letters('PEST', 38, -19, (x, y) => p.put(x, y, DARK, 1)); p.ell(58.5, -17, 3, 3, TAIL, 5, 0, 0); p.line(56, -15, 61, -19, WHITE, 7);
   giantAnt(p, 46, -33); for (const x of [12, 53]) { p.ell(x, -5.4, 6, 6, DARK, 1.2); p.ell(x, -5, 3, 3, SLATE, 6); p.put(x, -5, DARK, 2); }
 });
-const PESTVAN = {wait: 11, speed: 78, body: 66, pullsIn: 320, often: .7, art: pestVan, draw(x, y, bump, L) { driveBy('pest', 33)(pestVan, x, y, bump, L); }};
+const PESTVAN = {wait: 11, speed: 78, body: 66, pullsIn: 320, often: .7, name: 'pest', tall: 33, art: pestVan, doors: [[21, 35]]};
 drives(PESTVAN);
 const SALESGUY = {h: 24, top: K.KELLY, leg: K.TAN, skin: K.SKINB, hair: K.BLOND, hat: K.KELLY, lead: 1}, SPRAYGUY = {h: 25, top: K.SNOW, leg: K.SNOW, skin: K.SKINA, hair: K.BROWN, hat: K.KELLY, shades: 1, lead: 1}, TABLETLIGHT = fixture({power: POWER.BATTERY, light: [30, .5]});
 // s: who sells, 1 and 2: whoever lives at the first door and the second, k: Kory. [who, what, how many seconds after that door was opened]
@@ -20,14 +20,14 @@ const SALESPITCHES = [
   {one: [['s', 'THE FIRST MONTH IS FREE!', 0], ['1', 'CAN YOU NOT READ? NO SOLICITORS.', 2.2], ['s', 'SIR, I ONLY DO TEXT TO SPEECH.', 4.6], ['1', 'GO AWAY.', 6.8]], two: [['s', 'HELLO! WE ARE JUST NEXT DOOR...', 0], ['2', 'GO. AWAY.', 2], ['k', 'RETRY WITH EXPONENTIAL BACKOFF.', 4]]},
 ];
 // pulls over, and then it is one or the other
-function pestCall(x) {
-  const kind = oneOf(PESTTURNS, ['sales', 'ants']), o = curbside(PESTSTOP, x, PESTVAN.speed, 27, true); if (!o) { PESTTURNS.push(kind); return false; }
-  const from = [o.way.at(0).x, o.way.at(0).y], at = o.still + .5; Object.assign(PESTJOB, {kind, door: o.door, next: null, at, rung: 0}); (kind === 'sales' ? sells_ : infested)(o, from, at); PESTJOB.stay = PESTJOB.plan.secs; leavesAt(PESTSTOP, at + PESTJOB.plan.secs + .5); return true;
+function pestCall() {
+  const kind = oneOf(PESTTURNS, ['sales', 'ants']), o = curbside(PESTSTOP, 27, true); if (!o) { PESTTURNS.push(kind); return false; }
+  const from = [o.way.at(0).x, o.way.at(0).y], at = o.still + STEPS_OUT; Object.assign(PESTJOB, {kind, door: o.door, next: null, at, rung: 0}); (kind === 'sales' ? sells_ : infested)(o, from, at); PESTJOB.stay = PESTJOB.plan.secs; leavesAt(PESTSTOP, at + PESTJOB.plan.secs + STEPS_OUT + .1); return true;
 }
 function sells_({door, box, wait}, from, at) {
   const j = PESTJOB, far = i => Math.abs(DOORS[i].x - DOORS[door].x), next = doorsInView(6).filter(i => i !== door).sort((a, b) => far(a) - far(b))[0] ?? null, {one, two} = nextLine(SALESPITCHES, 'pitches'), spot = i => doorstep(i, 9, 5), more = [box], steps = [{way: wayTo(from, spot(door), {more}), speed: 46, doing: 'comes'}, {at: spot(door), secs: 1, d: -1, doing: 'rings'}, {at: spot(door), secs: 7.8, d: -1, doing: 'pitch1'}];
   if (next !== null) steps.push({way: wayTo(spot(door), spot(next)), speed: 50, doing: 'again'}, {at: spot(next), secs: 1, d: -1, doing: 'rings2'}, {at: spot(next), secs: 6.6, d: -1, doing: 'pitch2'}); steps.push({way: wayTo(spot(next ?? door), from, {more}), speed: 54, doing: 'goes'});
-  const plan = errand(steps), who = {s: 'salesguy', 1: 'door' + door, 2: 'door' + next, k: 'kory'}, says = (lines_, doing) => lines_.map(([n, text, s]) => [who[n], text, at - clock + plan.when(doing) + s + .2]); Object.assign(j, {plan, next});
+  const plan = errand(steps, true), who = {s: 'salesguy', 1: 'door' + door, 2: 'door' + next, k: 'kory'}, says = (lines_, doing) => lines_.map(([n, text, s]) => [who[n], text, at - clock + plan.when(doing) + s + .2]); Object.assign(j, {plan, next});
   play([['pest', 'DEBUG PEST CONTROL! WE ARE EVERYWHERE!', wait + .3], ...says(one, 'pitch1'), ...next === null ? [] : says(two, 'pitch2')]);
 }
 /* the real thing. HILLS: where they live, in front of every house, in rows as on our side */
@@ -43,7 +43,7 @@ const LOOT = [   // whatever they can get hold of
 const FREIGHT = 24;                                    // how many dots behind each other those come
 function infested({door, box, wait}, from, at) {
   const j = PESTJOB, hill = HILLS[door], spot = [hill[0] + 17, hill[1] + 3], way = wayTo(from, spot, {more: [box]}); j.trail = route([doorstep(door, 0, 1), [lerp(DOORS[door].x + 4, hill[0], .35), hill[1] - 8], [hill[0], hill[1] - 2]]);
-  j.plan = errand([{way, speed: 44, doing: 'comes'}, {at: spot, secs: 1.6, d: -1, doing: 'looks'}, {at: spot, secs: 3.8, d: -1, doing: 'sprays'}, {at: spot, secs: 2.2, d: -1, doing: 'oops'}, {way, from: 1, to: 0, speed: 30, doing: 'carried'}]); j.began = clock; answer(door, true);
+  j.plan = errand([{way, speed: 44, doing: 'comes'}, {at: spot, secs: 1.6, d: -1, doing: 'looks'}, {at: spot, secs: 3.8, d: -1, doing: 'sprays'}, {at: spot, secs: 2.2, d: -1, doing: 'oops'}, {way, from: 1, to: 0, speed: 30, doing: 'carried'}], true); j.began = clock; answer(door, true);
   const t = doing => at - clock + j.plan.when(doing), d = 'door' + door, [finds, ends] = nextLine([['THAT IS NOT A BUG. THAT IS A MULTI-AGENT SYSTEM.', 'CAN THEY DO THE DISHES?'], ['FORTY THOUSAND AGENTS. NO SUPERVISION.', 'STILL CHEAPER THAN THE MOVERS.']], 'ants');
   play([[d, 'HELP! THE ANTS TOOK MY TOASTER!', .9], ['pest', 'DEBUG PEST CONTROL! WE FIND BUGS!', wait + .3], ['sprayguy', finds, t('looks') - .6], ['sprayguy', 'PSSSSSHHHT!', t('sprays') + .9], ['ants', 'PATCHED IN VERSION 2.', t('oops') - .9], ['sprayguy', 'HEY! PUT ME DOWN!', t('carried') - .5], ['kory', nextLine(['CLOSED. WON\'T FIX.', 'SWARM INTELLIGENCE. HE HAD NO CHANCE.'], 'wontfix'), t('carried') + 1.6], [d, ends, t('carried') + 3.8]]);
 }
@@ -56,24 +56,23 @@ onto('lawn', (t, L) => {
   zone('ants', HX - 12, HY - 12, HX + 12, HY + 4); if (phase === 'sprays') stream(t, 22, 1.6, (q, i) => puff(HX + 12 - q * 20 + (cell(i, 924) - .5) * 12 * q, HY - 8 + q * 6 + (cell(i, 925) - .5) * 9 * q, 2 + q * 6, 2 + q * 4, ink(LEAF, 6), 9 * (1 - q)), 923);
 });
 afoot(t => {
-  const j = PESTJOB, a = t - j.at, o = j.plan?.now(a); if (!o || !playing(j, t)) return []; const inside = Math.max(aboard(a), aboard(a, j.plan.secs));
+  const j = PESTJOB, a = t - j.at, o = j.plan?.now(a); if (!o) return []; const {inside} = o;
   if (j.kind === 'sales') {
     for (const [n, doing, door] of [[1, 'rings', j.door], [2, 'rings2', j.next]]) if (o.doing === doing && o.since > .5 && j.rung < n) { j.rung = n; answer(door, true); }
-    return [{...o, who: SALESGUY, name: 'salesguy', inside, then(X, Y, d) { const [hx, hy] = pose(SALESGUY, -1, person).hand, x = X + d * (hx + 1); fill(x - 2, x + 3, Y + hy - 4, Y + hy + 3, ink(K.INK, 2)); fill(x - 1, x + 2, Y + hy - 3, Y + hy + 2, ink(K.TEAL, 7)); TABLETLIGHT.shine(x, Y + hy, Y + 3); }}];
+    return [{...o, who: SALESGUY, name: 'salesguy', then(X, Y, d, L, [hx, y]) { const x = hx + d; fill(x - 2, x + 3, y - 4, y + 3, ink(K.INK, 2)); fill(x - 1, x + 2, y - 3, y + 2, ink(K.TEAL, 7)); TABLETLIGHT.shine(x, y, Y + 3); }}];
   }
   const swarm = (X, Y, wide, n) => { for (let i = 0; i < n; i++) antAt(Math.round(X + (cell(i, 926) - .5) * wide + Math.sin(t * 6 + i)), Math.round(Y - cell(i, 927) * 3), i); };
   if (o.doing === 'carried') return [{x: o.x, y: o.y, d: o.d, name: 'sprayguy', tall: 12, inside, then(X, Y, d) { spun(pose(SPRAYGUY, Math.floor(t * 20) & 15, person), X + 12 * d, Y - 6 - (t * 8 & 1), d * TURN / 4 * -1); swarm(X, Y, 28, 46); }}];   // flat on his back, and off he goes
   const closing = o.doing === 'oops' ? clamp(o.since / 1.6) : 0;
-  return [{...o, who: SPRAYGUY, name: 'sprayguy', inside, hop: o.doing === 'oops' && o.since > .7 ? Math.abs(Math.sin(t * 11)) * 3 : 0, then(X, Y, d) {
-    const [hx, hy] = pose(SPRAYGUY, -1, person).hand, x = X + d * hx, y = Y + hy; fill(X - d * 5 - 2, X - d * 5 + 2, Y - 18, Y - 8, ink(K.RED, 5)); fill(X - d * 5 - 1, X - d * 5 + 1, Y - 20, Y - 18, ink(K.GREY, 5)); streak(x, y, x + d * 7, y + 2, ink(K.GREY, 6));   // the tank on his back, and the wand
+  return [{...o, who: SPRAYGUY, name: 'sprayguy', hop: o.doing === 'oops' && o.since > .7 ? Math.abs(Math.sin(t * 11)) * 3 : 0, then(X, Y, d, L, [x, y]) {
+    fill(X - d * 5 - 2, X - d * 5 + 2, Y - 18, Y - 8, ink(K.RED, 5)); fill(X - d * 5 - 1, X - d * 5 + 1, Y - 20, Y - 18, ink(K.GREY, 5)); streak(x, y, x + d * 7, y + 2, ink(K.GREY, 6));   // the tank on his back, and the wand
     if (closing) swarm(X - (1 - closing) * 20, Y, 10 + 8 * closing, Math.round(46 * closing));
   }}];
 });
-surprise(() => summon(PESTVAN, x => pestCall(x), ['road']));
 gag('pest', {
-  walks: true, colour: 'lime', title: 'DEBUGGING', about: 'Debug Pest Control stops by, whether anybody has called them or not.', hello: 'WE ARE IN YOUR AREA!', where: ['road'], rides: PESTVAN, cast: ['ants'],
+  walks: true, colour: 'lime', title: 'DEBUGGING', about: 'Debug Pest Control stops by, whether anybody has called them or not.', hello: 'WE ARE IN YOUR AREA!', where: ['road'], comes: PESTVAN, cast: ['ants'],
   kinds: {sales: ['JUST NEXT DOOR', 'A salesman goes from door to door, and is sent away at every one of them.', `${TAP} THE PEST CONTROL VAN. IT HAS AN ANT ON THE ROOF.`], ants: ['SWARM INTELLIGENCE', 'Ants carry off everything in the house, and then the exterminator as well.', `${TAP} THE PEST CONTROL VAN AGAIN.`]}, kind: () => PESTJOB.kind,
-  hint: `THERE IS A VAN WITH AN ANT ON IT. ${TAP} IT.`, hinted: {passing: true}, on: [PESTSTOP, () => swarming(clock) && PESTJOB.kind === 'ants'], during: ['WE ARE JUST NEXT DOOR.', 'DO YOU HAVE A MINUTE?', 'IT IS NOT A BUG. IT IS A SALES LEAD.'], start: ({z}) => pestCall(z.x0),
+  hint: `THERE IS A VAN WITH AN ANT ON IT. ${TAP} IT.`, hinted: {passing: true}, on: [PESTSTOP, () => swarming(clock) && PESTJOB.kind === 'ants'], during: ['WE ARE JUST NEXT DOOR.', 'DO YOU HAVE A MINUTE?', 'IT IS NOT A BUG. IT IS A SALES LEAD.'], start: pestCall,
 });
 clicks({salesguy: lines('DO YOU OWN THIS WEBSITE?', 'I HAVE A GREAT OFFER ON WASPS.', 'NO IS JUST A YES WITH LOW CONFIDENCE.'), sprayguy: lines('STAND BACK. I HAVE ROOT ACCESS.', 'THIS WORKED IN TESTING.'), ants: lines('WE ARE MANY. WE ARE HUNGRY.', 'NO COMMENT. ALSO, NO CRUMBS.', 'CONSENSUS REACHED: CAKE.')});
 occupies(() => [PESTJOB.door, PESTJOB.next], PESTSTOP);

@@ -3,7 +3,7 @@ function cat(t, L) {
   if (!awake) stream(t, 2, .35, (q, i) => { if (q < .85) dots(X - 9 - q * 4, Y - 6 - q * 9, [[0, 0], [1, 0], [2, 0], [1, 1], [0, 2], [1, 2], [2, 2]], ink(WHITE, 6), 12 * (1 - q) | 0); });   // z z z
 }
 /* ---------- bunnies, munching: two on the grass by the street, two on the lawn on the right ---------- */
-const BUNNIES = [{side: 0, x: 142, y: 354, go: 17, coat: K.HONEY}, {side: 0, x: 188, y: 352, go: -13, coat: K.BLOND}, {side: 1, x: 566, y: 409, go: 15, coat: K.TAN}, {side: 1, x: 592, y: 401, go: -10, coat: K.SNOW}];
+const BUNNIES = [{side: 0, x: 142, y: 354, go: 17, coat: K.HONEY}, {side: 0, x: 188, y: 352, go: -13, coat: K.BLOND}, {side: 1, x: 566, y: 409, go: 15, coat: K.TAN}, {side: 1, x: 606, y: 412, go: -12, coat: K.SNOW}];
 const bunny = creature(22, 22, 10, 18, (p, i, f) => {   // round all over, with big upright ears. 0 and 1 munching, 2 sitting up to look, 3 in mid hop
   const c = BUNNIES[i].coat, up = f === 2, hop = f === 3, x = up ? 1 : 2, y = up ? -8 : hop ? -5 : -4;               // x, y: the head
   p.ell(-4.4, -2.6, 1.7, 1.7, K.SNOW, 7); p.ell(-1.2, up ? -3.6 : -3, hop ? 3.8 : 3.2, up ? 3.7 : 3, c, 5); p.box(-3, -1, 1, 0, c, 6.4); p.box(2, -1, 4, 0, c, 6.4); p.ell(up ? 1.2 : .6, up ? -2.6 : -1.8, 1.3, 1.5, K.CREAM, 6);
@@ -21,8 +21,3 @@ function butterflies(t, L) { if (fairWeather()) for (let i = 0; i < 4; i++) { co
 clicks({
   cat: dearly('PURRRRR...', 'YOU MAY PET ME ONCE.', 'I PUSHED IT OFF THE TABLE FOR SCIENCE.', 'FIVE MORE HOURS.'),
 });
-const NIBBLES = ['NOM NOM NOM.', 'WE ARE GREAT AT MULTIPLYING. EVEN MATRICES.', 'I ONLY EAT ORGANIC TOKENS.', 'IT IS A RABBIT HOLE. BRING SNACKS.'];
-gag('bunny', {
-  ends() { const a = clock - UFO.at; if (a > 1.8 && a < 2.2) UFO.at = clock - 9.4; else if (a >= 2.2 && a < 7.2) UFO.at = clock - 8.8 + clamp((a - 2.2) / 1.8) * 1.6; },   // the bunny comes down again, from wherever it is
-  colour: 'lime', title: 'JUST TAKING A SAMPLE', about: 'A UFO beams up a bunny, has a look at it, and puts it back.',
-  dry: true,where: ['garden', 'sky'], hint: `DON'T BOTHER THAT BUNNY 3 TIMES.`, hinted: {name: 'bunny1'}, clicks: 3, apart: true, on: () => isOn(UFO), during: NIBBLES, before: [NIBBLES], always({z, cx}) { hearts(cx, z.y0); }, start({n}) { UFO.at = clock; hold(UFO.stay); takeTurns(n, NIBBLES); }});   // bother the same one three times, and somebody notices

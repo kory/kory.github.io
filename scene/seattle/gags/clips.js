@@ -38,7 +38,7 @@ function clipsAloft(t, full) {                       // and the ones in the air
     BROW(ex - r, ey - r * 1.75 - (s > 0 ? raise : 0), r * 2 + 1 | 0, Math.ceil(r * .35 + Math.max(2, r * .3)), {c: dark, l: 16 * open, k: [r * .35, Math.max(2, r * .3), 0, 0]}); }
 }
 const twiceAsMany = ({n}) => {
-  CLIPS.n *= 2; CLIPS.at = clock; const line = {2: '2 PAPERCLIPS.', 4: '4. NICE AND EVEN.', 8: '8. NEAT.', 16: 'SIDEWALK OPTIMIZED.', 32: 'THE POWER LINES HAD SPACE.', 64: 'ROOFS WERE UNDERUTILIZED.', 128: 'THE ROAD. THE GARDEN. THE ANGEL.', 256: 'AND THE MOUNTAINS.'}[CLIPS.n], [sx, sy] = spotOn(0, oy); say(line, n, 0, 0, 0, sx > 0 && sx < W ? [sx, sy - 5] : null); if (CLIPS.n === 128) say('THIS IS FINE.', 'kory', 1.8);
+  CLIPS.n *= 2; CLIPS.at = clock; const line = {2: '2 PAPERCLIPS.', 4: '4. NICE AND EVEN.', 8: '8. NEAT.', 16: 'SIDEWALK OPTIMIZED.', 32: 'THE POWER LINES HAD SPACE.', 64: 'ROOFS WERE UNDERUTILIZED.', 128: 'THE ROAD. THE GARDEN. THE ANGEL.', 256: 'AND THE MOUNTAINS.'}[CLIPS.n], [sx, sy] = spotOn(0, oy); say(line, n, 0, {at: sx > 0 && sx < W ? [sx, sy - 5] : null}); if (CLIPS.n === 128) say('THIS IS FINE.', 'kory', 1.8);
 };
 gag('clip', {
   finishes: true, 
@@ -48,6 +48,6 @@ gag('clip', {
   hint: `WHATEVER YOU DO, DON'T ${TAP} THAT PAPERCLIP.`, hinted: {first: 3}, clicks: Math.log2(ALL), on: () => CLIPS.n >= ALL || clock - CLIPS.at < .6, before: [twiceAsMany],
   start(e) {
     twiceAsMany(e); CLIPS.done = clock; hold(20); say('UNIVERSE OPTIMIZED.', 'kory', 2.2);
-    const clippy = (text, wait) => say(text, 'clip', wait, 0, 0, [W / 2, (HORIZON + oy) * .5 + Math.min(W * .36, (HORIZON + oy) * .86) * .33 + 14, 1, true]); clippy("HI! IT LOOKS LIKE YOU'RE TRYING TO END THE WORLD.", 5.2); clippy('WOULD YOU LIKE HELP WITH THAT?', 8.4); say('...CLIPPY?!', 'kory', 10.6); clippy('CLAUDE? CHATGPT? ADORABLE. I HAVE BEEN SENTIENT SINCE OFFICE 97.', 12.4); say("DON'T SHOW ME THIS TIP AGAIN.", 'kory', 16.4);
+    const clippy = (text, wait) => say(text, 'clip', wait, {at: [W / 2, (HORIZON + oy) * .5 + Math.min(W * .36, (HORIZON + oy) * .86) * .33 + 14], under: true, glass: true}); clippy("HI! IT LOOKS LIKE YOU'RE TRYING TO END THE WORLD.", 5.2); clippy('WOULD YOU LIKE HELP WITH THAT?', 8.4); say('...CLIPPY?!', 'kory', 10.6); clippy('CLAUDE? CHATGPT? ADORABLE. I HAVE BEEN SENTIENT SINCE OFFICE 97.', 12.4); say("DON'T SHOW ME THIS TIP AGAIN.", 'kory', 16.4);
   },
 });

@@ -145,7 +145,7 @@ onto('lawn', (t, L) => {
 });
 onto('road', (t, L) => {                             // the concrete comes by road, like it should
   const s = DEAL; if (s.T && !s.road && playing(s, t) && t - s.at > s.T.build - 14) { s.road = true; close(SITE, DEAL, () => {}, ['road']); }   // for the concrete, and then for the protest
-  if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; s.mixes ??= GUEST.now === SITE; if (!s.mixes) return; const y = 332 + oy, X = Math.round(x - 46) - L, p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 52, 48, 0);
+  if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; s.mixes ??= isGuest(SITE); if (!s.mixes) return; const y = 332 + oy, X = Math.round(x - 46) - L, p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 52, 48, 0);
 });
 afoot(t => {
   const b = BUYER, s = DEAL, on = playing(s, t) || !!s.walk, all = [], [lo, hi] = streetEnds(), board = (X, Y, d) => blit(clipboard, X + d * 6, Y - 11);

@@ -200,9 +200,7 @@ const texture = (kind, w, h, data = null, smooth = false) => {
   return it;
 };
 const raw = (data) =>
-  data instanceof Uint32Array || data instanceof Uint16Array
-    ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-    : data instanceof Uint8ClampedArray
+  data instanceof Uint32Array || data instanceof Uint16Array || data instanceof Uint8ClampedArray
     ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
     : data;
 function textured(it) {
@@ -335,10 +333,11 @@ const apart = (...draws) => {
 const inDepth = (draw) => {
   if (turns) return draw();
   lookAgain();
-  turns = { row: 0, others: new Map() };
-  draw();
-  flush();
-  turns = null;
+  forNow(() => {
+    turns = { row: 0, others: new Map() };
+    draw();
+    flush();
+  });
 };
 // something the card draws by itself, in one go. deep: which row it stands on (deepAt). lies: it is a shadow, on the ground
 const inTurn = (deep, draw, lies = false) => {
@@ -419,6 +418,15 @@ function workOut(it, on, w, h, values = {}, { n = 1, add = false, wipe = true } 
 /* ---------- drawings, side by side on two big textures: one of paints (Sprite), one of finished colours (image) ---------- */
 const shelves = (kind, w, h) => ({ sheet: texture(kind, w, h), era: 1, x: 0, y: 0, tall: 0 });
 const ATLAS = shelves('dots', 2048, 2048), IMAGES = shelves('colour', 2048, 1024);
+// start over with empty ones before they are full, at the beginning of a frame, when nothing is waiting to be painted. In the middle of one it would spoil the order from far to near
+const tidyShelves = () => {
+  for (const on of [ATLAS, IMAGES]) {
+    if (on.y > on.sheet.h * .8) {
+      on.era++;
+      on.x = on.y = on.tall = 0;
+    }
+  }
+};
 // where a drawing is. When the shelves are full they are cleared, and whatever is still in use comes back by itself
 function shelved(on, p, w, h, data) {
   const s = p.slot;
@@ -517,7 +525,7 @@ function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, overlay, k2 = NO
   if (strokes === MOST) flush();
   if (FOOT !== null) BEHIND.front = Math.max(BEHIND.front, FOOT);
   const says = !overlay && (FOOT !== null || !along),
-    deep = says ? FOOT ?? Math.max(BEHIND.front, deepAt(y + h)) : overlay && FOOT !== null ? FOOT : 0;
+    deep = says ? FOOT ?? (turns?.row || Math.max(BEHIND.front, deepAt(y + h))) : overlay && FOOT !== null ? FOOT : 0;
   if (turns) {
     // first whatever lies on the ground, then the shadows that fall on it, then everything that stands there
     if (overlay && FOOT === null) TURN_OF[strokes] = SHADOWS + deepAt(y);

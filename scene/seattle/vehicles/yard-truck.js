@@ -7,5 +7,5 @@ const yardTruckArt = portrait(88, 48, p => {
   letters('KEN\'S YARD', 46, -39, green); letters('SERVICE', 57, -31, green); p.ell(50.5, -28.5, 4.6, 4.6, GREEN, 3, 0, 0); letters('K', 49, -31, (x, y) => p.put(x, y, WHITE, 7)); p.line(57, -24, 83, -24, TAIL, 5);
   for (const x of [14, 70]) { p.ell(x, -6, 7, 7, DARK, 1); p.ell(x, -5, 5.6, 5.6, DARK, .6); p.ell(x, -5, 2.8, 2.8, SLATE, 4); }
 });
-const YARDTRUCK = {wait: 13, speed: 70, body: 88, pullsIn: 120, art: yardTruckArt, draw(x, y, bump, L) { driveBy('yardtruck', 40)(yardTruckArt, x, y, bump, L); }};
+const YARDTRUCK = {wait: 13, speed: 70, body: 88, pullsIn: 120, name: 'yardtruck', tall: 40, art: yardTruckArt};
 drives(YARDTRUCK);

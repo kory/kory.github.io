@@ -124,7 +124,7 @@ const GLINT = brush(`float l = floor((1. - length(vec2(AT - BIG / 2)) / K.x) * K
 function plane(t, L) {
   const now = SWIM.on && flying(t);
   if (!now || now.u < 0) return drawPlane(t, L);   // until then it flies in front of the trees
-  lookAgain(); behindNearer(() => groundedAt(FLIGHT.water.row() + 8, () => drawPlane(t, L)));
+  behindNearer(() => groundedAt(FLIGHT.water.row() + 8, () => drawPlane(t, L)));
 }
 function drawPlane(t, L) {
   sitItOut(t);

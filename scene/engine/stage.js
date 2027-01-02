@@ -71,9 +71,11 @@ const STAGE = { held: [], softly: -99, where: null, acts: false, file: '', react
   acting = (where, run, name = '') => {
     const { where: was, acts, file } = STAGE;
     Object.assign(STAGE, { where, acts: true, file: name });
-    const done = run();
-    Object.assign(STAGE, { where: was, acts, file });
-    return done;
+    try {
+      return run();
+    } finally {
+      Object.assign(STAGE, { where: was, acts, file });
+    }
   },
   // whoever stops or sends for a car takes up the road, and wherever else that gag plays, until the car has gone
   ROAD = ['road'],
@@ -82,7 +84,7 @@ const STAGE = { held: [], softly: -99, where: null, acts: false, file: '', react
     // mine: whoever was sent for, or has pulled over, on your own account doesn't count
     STAGE.held.some(([until, place]) => clock < until && meets(place, where)) ||
     clock < road.stop.at + road.stop.stay && ![mine].flat().includes(road.stop) && meets(road.stop.where, where) ||
-    [hasPassed() ? null : GUEST.now, ...GUEST.next].some((c) => c && ![mine].flat().includes(c) && meets(c.where, where)) ||
+    [hasPassed() ? null : GUEST.now, ...GUEST.next].some((o) => o && ![mine].flat().includes(o.c) && meets(o.where, where)) ||
     !!where && OCCUPIED.some(({ doors, file }) => file !== PART.file && takenDoors(doors).some((i) => meets([plotOf(i)], where))), // your own house isn't in your way
   // a gag is running down here (SCENE.walkable.zones) right now, and not just waiting for its turn. onlyRoad: and it is about whatever is driving there
   staged = (onlyRoad = false) => {
@@ -136,10 +138,10 @@ const play = (script, wait = 0) => {
   }
   const gold = golden, opens = Math.min(...script.map(([, , at = 0]) => at));
   let first = true;
-  const names = new Set();
+  const names = new Set(), late = []; // late: what had to wait, because somebody was still speaking. Whatever comes after that waits just as long, so that no answer comes before its question
   golden = null;
-  for (const [who, what, at = 0, ...where] of script) {
-    say(what, who, wait + at, ...where);
+  for (const [who, what, at = 0, how] of script) {
+    say(what, who, wait + at + Math.max(0, ...late.filter((o) => o.at <= at).map((o) => o.by)), how);
     const b = sayings[sayings.length - 1];
     b.scripted = script.length > 1; // part of a scene: a remark doesn't get in its way (onStage)
     b.marked ||= b.scripted;
@@ -149,6 +151,7 @@ const play = (script, wait = 0) => {
     }
     names.add(who);
     if (b.scripted) oneAtATime(b, !b.golden);
+    if (b.t0 > clock + wait + at + .01) late.push({ at, by: b.t0 - clock - wait - at });
     if (script.length > 1) hold(b.t0 + b.life - clock);
   }
   if (script.length < 2) return;

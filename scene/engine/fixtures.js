@@ -38,10 +38,10 @@ const fixture = (how = {}) => {
       return 1 - source().out;
     },
     carries(draw) {
-      const was = share;
-      share = was * it.on;
-      draw();
-      share = was;
+      forNow(() => {
+        share *= it.on;
+        draw();
+      });
     },
     shine(x, y, row, { much = 1, reach: far = reach } = {}) {
       const now = much * flicker(clock);

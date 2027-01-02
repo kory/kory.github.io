@@ -14,7 +14,7 @@ function paintFar(t, {L, M, midShift, living: s}) {
  
 }
 // and everything that stands on the street and in our garden, or moves about there. In what order it is said here makes no difference: the engine paints it from the furthest to the nearest (inDepth, gpu.js)
-function paintNear(t, view) { const s = view.living; inDepth(() => theStreet(t, s, view)); oy -= NARROW; layer(near, view.nearShift, t); inDepth(() => theGarden(t, s, view)); }   // s: the time for whoever is alive
+function paintNear(t, view) { const s = view.living; inDepth(() => theStreet(t, s, view)); raisedBy(NARROW, () => { layer(near, view.nearShift, t); inDepth(() => theGarden(t, s, view)); }); }   // s: the time for whoever is alive
 // each on its own (apart, gpu.js): nobody gets to stand where their neighbour does
 function theStreet(t, s, {M, N, midShift, nearShift}) {
   const unlit = parkedInks(), parked = (c, inks) => facing(c.turned, c.x - M, c.w, () => inBeat(c.x, () => { blit(c.art, c.x - M, c.y + oy, 1, inks); if (c.moves) c.moves(t, c.x - M, c.y + oy); }));
@@ -24,12 +24,9 @@ function theStreet(t, s, {M, N, midShift, nearShift}) {
     () => smokeFrom(46, 187, t, M), () => smokeFrom(398, 191, t + 9, M), () => smokeFrom(183, 169, t + 4, M, {row: 243}), () => smokeFrom(-23, 170, t + 13, M, {row: 243}), () => paperclips(t, oy, STREETWARD), () => drawOnto('gutter', s, M), () => passing(t, M), () => drawOnto('road', s, M));
 
   // our side of the street
-  oy -= NARROW;
-  for (const c of PARKED) parkedShade(c, M);
-  apart(...PARKED.map(c => () => ages(t, () => { parked(c, c.id === 7 && playing(dream, t) ? parkedInks(PURPLE()) : unlit); facing(c.turned, c.x - M, c.w, () => carZone(c.id, c.x - M, c.y + oy, c.w, c.h)); }, () => antique(c, M, c.id))),
+  raisedBy(NARROW, () => { for (const c of PARKED) parkedShade(c, M); apart(...PARKED.map(c => () => ages(t, () => { parked(c, c.id === 7 && playing(dream, t) ? parkedInks(PURPLE()) : unlit); facing(c.turned, c.x - M, c.w, () => carZone(c.id, c.x - M, c.y + oy, c.w, c.h)); }, () => antique(c, M, c.id))),
     () => { throwShade(bikeArt, 410 - M, 354 + oy, 1, M); blit(bikeArt, 410 - M, 354 + oy); spotAt('bike0', M, 402, 341, 418, 356); },
-    () => bunnies(0, s, M), () => drawOnto('kerb', s, M), () => drawTree(TREES[0], nearShift, t), () => paperclips(t, oy + NARROW, PAVEMENT), () => climber(s, N, false), () => walkers(1, t, N), () => drawOnto('pavement', s, N));
-  oy += NARROW;
+    () => bunnies(0, s, M), () => drawOnto('kerb', s, M), () => drawTree(TREES[0], nearShift, t), () => paperclips(t, oy + NARROW, PAVEMENT), () => climber(s, N, false), () => walkers(1, t, N), () => drawOnto('pavement', s, N)); });
 }
 function theGarden(t, s, {N, nearShift}) {
   apart(() => { if (lampOn) lantern(t, N); else groundedAt(398 + oy, () => spun(LANTERNOFF, 429 - N, 351 + oy, 0, 1, 1)); },
@@ -37,7 +34,7 @@ function theGarden(t, s, {N, nearShift}) {
   if (!BED.mom) { zone('picnic', spot[0] - 36, spot[1] - 27, spot[0] + (seated() ? 8 : 34), spot[1] + 6); if (!kidsOut()) ZONES[ZONES.length - 1].head = spot[0]; } if (seated()) zoneAt('kory', spot[0] + 16, spot[1], 7, 27, 1);
   apart(...[1, 2, 4].map(i => () => drawTree(TREES[i], nearShift, t)), () => birds(s, N, true), () => drawOnto('path', s, N), () => { if (!petting(t)) kory(s, N); }, () => pupRun(s, N), () => { if (petting(t)) kory(s, N); }, () => birdhouse(t, N), () => birds(s, N, false),
     () => drawOnto('hands', s, N), () => paperclips(t, oy + NARROW, GARDEN), () => petals(t, N), () => fireflies(t, N), () => butterflies(t, N));
-  spotAt('birdhouse', N, 363, 343, 374, 364); oy += NARROW; apart(() => clipsAloft(t, oy), () => drawOnto('air', s, N));
+  spotAt('birdhouse', N, 363, 343, 374, 364); raisedBy(-NARROW, () => apart(() => clipsAloft(t, oy), () => drawOnto('air', s, N)));
 }
 // petals coming down, each from the crown of its own tree and in front of it: [tree, from where to where it starts, how far it falls]
 const FALLING = [[4, 484, 584, 338, 368, 58], [1, 319, 405, 298, 336, 90]];

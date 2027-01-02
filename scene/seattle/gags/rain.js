@@ -36,7 +36,7 @@ onto('road', (t, L) => {
   if (flood < .45) return; const X = SCENE.left - 30 + (t * 13 + 200) % (SCENE.wide + 60) - L, y = 325 + oy + (Math.sin(t * 2.1) > .3 ? 1 : 0); if (!onScreen(X, 10)) return; groundedAt(326 + oy, () => cast(DUCK, X, y, 1)); zoneAt('sailor', X, y, 6, 9, 2);
 });
 // as long as it rains the whole sky is one big cloud. Two clicks on that, and it pours, every time
-const sayUpThere = (text, {n, x, y}) => say(text, n, 0, 0, 0, [x, y]);
+const sayUpThere = (text, {n, x, y}) => say(text, n, 0, {at: [x, y]});
 gag('greysky', {
   colour: 'slate', weather: true, clicks: 2, hint: `NOT ENOUGH RAIN? ${TAP} THE SKY TWICE.`, hinted: {when: () => raining(clock) === 1}, before: [e => sayUpThere('MORE? REALLY?', e)],
   on: () => DRIZZLE.pours && raining(clock), during: e => sayUpThere(nextLine(ARK), e),

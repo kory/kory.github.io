@@ -1,5 +1,5 @@
 /* ---------- houses with front doors: they open, somebody answers, people go in and out ---------- */
-const DOORS = [], brickWalk = (y) => 348 + 46 * smooth(246, 276, y);
+const DOORS = [];
 const HOMES = [
     { top: K.TEAL, leg: K.DENIM, skin: K.SKINB, hair: K.INK },
     { top: K.RED, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, apron: 1 },
@@ -17,6 +17,14 @@ const openUp = (i) => {
     d.at = clock;
     d.family = true;
   } else if (d.family && a > VISIT / 2) d.at = clock - (a < VISIT - .5 ? VISIT / 2 : .4 * (VISIT - a) / .5); // if it is just closing, it opens again from there
+};
+// somebody comes out to have a look, wait seconds from now: unless that is planned already
+const comesOut = (i, wait) => {
+  const d = DOORS[i];
+  if (clock < d.at) return;
+  d.at = clock + wait;
+  d.family = false;
+  d.visits++;
 };
 // where somebody stands who comes out of it, in rows as on our side (walkable.row)
 const doorstep = (i, aside = 0, out = 0) => [DOORS[i].x + 4 + aside, SCENE.walkable.row(DOORS[i].foot + oy) + out];

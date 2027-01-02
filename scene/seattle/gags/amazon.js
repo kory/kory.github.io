@@ -18,14 +18,38 @@ const cartonArt = sheet(12, 6, 0, 6, (p, wide) => {   // cardboard, tape, and th
 }), carton = (x, y, wide) => blit(cartonArt(wide), x - wide / 2, y);
 const onLawn = (b, a) => a >= b.out + FLIGHT_OF_BOX && a < b.back;
 function boxPile(t, L) {                             // on the neighbour's lawn, up to the roof
-  const a = stoodFor(AMAZON, t); if (a < 1 || a > AMAZON.stay || !onScreen(PILE.x - L, 50)) return; let top = PILE.y; const X = PILE.x - L;
+  const a = stoodFor(AMAZON, t); if (THIEF.kind === 'thief' || a < 1 || a > AMAZON.stay || !onScreen(PILE.x - L, 50)) return; let top = PILE.y; const X = PILE.x - L;
   const up = during(a - 12.2, RETURNS - 11, .5, 1.4); if (up > 0) { const f = t * 6 & 3; cast(once(SHOPPER.poses ||= {}, f, () => resident(SHOPPER, f, false)), X, Math.round(PILE.y - 68 + oy + (1 - up) * 26 + 13), 1); }   // up to the waist in cardboard
   for (const b of CARTONS) if (onLawn(b, a)) { carton(b.x - L, b.y + oy, b.wide); top = Math.min(top, b.y - 6); }
   if (top < PILE.y) zone('shopper', X - 34, top + oy - (up > 0 ? 14 : 0), X + 34, PILE.y + oy);
 }
+/* or three boxes, and somebody who doesn't live there comes for them. In the first one there is glitter, in the second a raccoon, and the third one is bigger than he is */
+const THIEF = act(0, {way: null, kind: 'pile'}), LOOTS = [{x: 172, wide: 8, high: 7, out: 1.2}, {x: 190, wide: 12, high: 10, out: 2.5}, {x: 214, wide: 24, high: 19, out: 3.9}], LOOTROW = 288, CREEP = {h: 24, top: K.GREY, leg: K.INK, skin: K.SKINA, hair: K.INK, hat: K.INK, push: 1}, THIEFDECK = [], POOF = 1.3, STEP2 = 4.4, PEEK = 6, STEP3 = 10, TAKEN2 = 12, CARRIED = 5;
+const lootArt = sheet(30, 30, 15, 27, (p, wide, high, wheels) => { const a = -(wide >> 1), up = wheels ? 3 : 0; p.box(a, -high - up, a + wide, -up, K.TAN, (u, v) => v === -high - up ? 6.6 : u > a + wide - 3 ? 3 : 5); p.box(-1, -high - up, 1, -up, K.CREAM, 5); for (let u = a + 3; u < a + wide - 4; u++) p.put(u, -(high >> 1) - up + (u > a + 4 && u < a + wide - 6 ? 1 : 0), K.BROWN, 3); if (wheels) { for (const x of [a + 4, a + wide - 5]) { p.ell(x, -2, 2.8, 2.6, K.INK, 1.4); p.put(x, -2, K.GREY, 6); } p.box(a + wide - 2, -high, a + wide, -high + 3, LAMP, 7); } });
+const thiefAt = t => t - THIEF.at - THIEF.comes, dragged2 = b => 30 * (b - TAKEN2) ** 2 + 20 * (b - TAKEN2);
+onto('lawn', (t, L) => {
+  const th = THIEF; if (th.kind !== 'thief' || !playing(th, t)) return; const a = t - th.still, b = thiefAt(t);
+  LOOTS.forEach((o, i) => { const q = (a - o.out) / FLIGHT_OF_BOX; if (q < 1 || i === 0 && b > POOF || i === 1 && b > PEEK) return; const away = i === 2 && b > TAKEN2 ? dragged2(b) : 0, X = o.x + away - L, Y = LOOTROW - NARROW + oy + Math.min(12, away * .2); if (away && X > W + 40) return; place(lootArt(o.wide, o.high, i === 2 && b > TAKEN2 - .8), X, Y, 1, L, away && t * 12 & 1); if (i === 2) zoneAt('bigbox', X, Y, 12, 22, 0); });
+if (b > PEEK) {   // out of the box, onto his head, and away to the left
+    const base = LOOTROW - NARROW + oy, up = clamp((b - PEEK) / .45), off = b - STEP3 + .4, q = clamp(off / 1), runs = Math.max(0, off - 1), head = LOOTS[1].x - 9 + Math.sin(t * 6) * 5, x = off > 0 ? LOOTS[1].x - 9 - q * 30 - runs * 66 : lerp(LOOTS[1].x, head, up), y = base - (off > 0 ? lerp(18, 0, q) + arch(q) * 12 + (runs ? Math.abs(Math.sin(t * 11)) * 3 : 0) : lerp(4, 18, up) + arch(up) * 14 + Math.abs(Math.sin(t * 7)) * 2);
+    if (x - L > -20) { groundedAt(base + 2, () => blit(raccoonArt(false), x - L, y, -1)); zoneAt('stowaway', x - L, y, 8, 13, 1); }
+  }
+});
+afoot(t => {
+  const th = THIEF, b = thiefAt(t); if (th.kind !== 'thief' || !playing(th, t) || !th.way) return []; const s = (b + th.way.long / 52) * 52; if (s < 0) return []; const glitters = b > POOF;
+  let o = s < th.way.long ? strides(th.way, s) : {x: LOOTS[0].x - 9, y: LOOTROW + 1, d: 1, moving: false}, hop = 0; const goes = (from, to, when, secs) => { if (b > when) { const q = clamp((b - when) / secs); o = {x: lerp(from, to, q), y: LOOTROW + 1, d: 1, moving: q < 1, walked: (b - when) * 30}; } }; goes(LOOTS[0].x - 9, LOOTS[1].x - 9, STEP2 - 1, .9); goes(LOOTS[1].x - 9, LOOTS[2].x - 17, STEP3 + .2, .9); if (b > PEEK && b < STEP3 - .4) { o = {...o, x: o.x + Math.sin(t * 6) * 5, moving: true, walked: t * 60, d: Math.cos(t * 6) > 0 ? 1 : -1}; } const jump = clamp((b - TAKEN2 + .4) / .4); if (jump > 0) { o = {...o, x: lerp(LOOTS[2].x - 17, LOOTS[2].x, jump), moving: false}; hop = 21 * jump + arch(jump) * 8; } if (b > TAKEN2) { const u = dragged2(b); if (LOOTS[2].x + u - lookingAt().M > W + 40) return []; o = {x: LOOTS[2].x + u, y: LOOTROW + 1 + Math.min(12, u * .2), d: 1, moving: false}; hop = 21; }
+  return [{...o, who: CREEP, name: 'thief', hop: hop || (b > POOF && b < POOF + 1 ? Math.abs(Math.sin(t * 12)) * 4 : 0), then(X, Y) { if (glitters) for (let i = 0; i < 14; i++) if (cell(i, 905 + (t * 3 | 0)) > .35) put(X - 4 + cell(i, 903) * 9, Y - 22 + cell(i, 904) * 20, ink([K.PINK, K.GOLD, K.TEAL][i % 3], 7)); }}];
+});
+function thiefComes(park, n) {
+  const th = THIEF, lo = streetEnds()[0], way = wayTo([lo - 12, 302], [LOOTS[0].x - 9, LOOTROW + 1]), walk = way.long / 52, at = park.still - clock, T = at + 7 + walk; Object.assign(th, {at: clock, still: park.still, comes: T, way, stay: T + TAKEN2 + CARRIED}); leavesAt(AMAZON, park.still + 6.2);
+  play([[n, 'DELIVERY!'], ['thrower', 'JUST LEAVE IT ANYWHERE. THEY SAID.', at + 4.6], ['thief', 'HEHEHE. FREE STUFF.', T - 1.6], ['thief', 'GLITTER?!', T + POOF + .2], ['thief', 'THIS ONE IS MOVING. MUST BE A PHONE.', T + STEP2 - .6], ['stowaway', 'HISSSS!', T + PEEK + .2], ['thief', 'IT IS ON MY HEAD! IT IS ON MY HEAD!', T + PEEK + 1.6], ['thief', 'OK. ONE MORE.', T + STEP3 + .2], ['bigbox', 'THANK YOU FOR CHOOSING EXPRESS.', T + TAKEN2 + .2, {up: 30}], ['kory', nextLine(['HE GOT SAME DAY DELIVERY.', 'RETURN TO SENDER.'], 'sameday'), T + TAKEN2 + 1.8]]);
+  th.pops = false; return true;
+}
+onto('lawn', t => { const th = THIEF, b = thiefAt(t); if (th.kind === 'thief' && playing(th, t) && b > POOF && !th.pops) { th.pops = true; groundedAt(LOOTROW - NARROW + oy + 2, () => spray(LOOTS[0].x - lookingAt().M, LOOTROW - NARROW + oy - 8, 80, [-46, 46], [-70, -14], [ink(K.PINK, 7), ink(K.GOLD, 7), ink(K.TEAL, 7), ink(K.SNOW, 7)], {g: 60, life: 2.2, s: 1})); } });
 function amazon(x, y, bump, L) {
   driveBy('amazon', 42, [95, -24])(parcelVan, x, y, bump, L); const a = stoodFor(AMAZON); if (a < .3 || a > standsFor(AMAZON)) return;
-  const hx = x + 108, busy = CARTONS.some(b => a > b.out - .1 && a < b.out + .2 || a > b.back + FLIGHT_OF_BOX - .2 && a < b.back + FLIGHT_OF_BOX + .1), p = pose(THROWER, -1, person); named('thrower', () => place(p, hx, y + 3, 1, L, busy ? clock * 12 & 1 : 0));
+  const sneaky = THIEF.kind === 'thief', hx = x + 108, busy = sneaky ? LOOTS.some(o => a > o.out - .1 && a < o.out + .3) : CARTONS.some(b => a > b.out - .1 && a < b.out + .2 || a > b.back + FLIGHT_OF_BOX - .2 && a < b.back + FLIGHT_OF_BOX + .1), p = pose(THROWER, -1, person); named('thrower', () => place(p, hx, y + 3, 1, L, busy ? clock * 12 & 1 : 0));
+  if (sneaky) { for (const o of LOOTS) { const q = (a - o.out) / FLIGHT_OF_BOX; if (q >= 0 && q < 1) groundedAt(y + 1, () => blit(lootArt(o.wide, o.high, false), lerp(hx + 6, across(o.x - L), q), lerp(y - 12, LOOTROW - NARROW + oy, q) - arch(q) * 26)); } return; }
   for (const b of CARTONS) for (const [q, home] of [[(a - b.out) / FLIGHT_OF_BOX, 0], [(a - b.back) / FLIGHT_OF_BOX, 1]]) if (q >= 0 && q < 1) { const k = home ? 1 - q : q; carton(lerp(hx + 6, across(b.x - L), k), lerp(y - 12, b.y + oy, k) - arch(k) * 26, b.wide); }
 }
 drives({wait: 13, speed: 76, body: 98, pullsIn: 120, long: 130, draw: amazon});
@@ -33,14 +57,17 @@ onto('lawn', boxPile);
 gag('amazon', {
   colour: 'orange', title: 'SAME DAY REGRET', about: 'The Amazon van unloads a mountain of boxes at one house, and then takes it all back.',
   hello: 'YOUR PACKAGE IS 1 STOP AWAY.', where: ['road'],
-  hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: AMAZON, during: 'PLEASE SIGN FOR ALL OF IT.',
+  hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: [AMAZON, THIEF], kinds: {pile: ['SAME DAY', 'They ordered everything, and sent it all back.'], thief: ['PORCH PIRATE', 'Somebody came for the boxes. The boxes were ready for him.', 'NOT EVERYBODY WHO COMES FOR A PACKAGE LIVES THERE.']}, kind: () => THIEF.kind, during: 'PLEASE SIGN FOR ALL OF IT.',
   start({n, z}) {
-    const park = parkAt(AMAZON, z.x0, ONROAD.turned ? beforeVan(3, W * .3) : beforeVan(124, W * .1), 76, (at, aside) => !aside || roomFor(at + fromNose(108), 329 - aside, 6)); if (!park) return false; leavesAt(AMAZON, park.still + 26.4);
+    const park = parkAt(AMAZON, ONROAD.turned ? beforeVan(3, W * .3) : beforeVan(124, W * .1), (at, aside) => !aside || roomFor(at + fromNose(108), 329 - aside, 6)); if (!park) return false; THIEF.kind = oneOf(THIEFDECK, ['pile', 'thief']); if (THIEF.kind === 'thief') return thiefComes(park, n); leavesAt(AMAZON, park.still + 26.4);
     play([[n, 'DELIVERY!'], ['thrower', 'ONE...', 1.7], ['thrower', 'TWO...', 3.4], ['thrower', 'UH. MANY.', 5.6], ['kory', 'DID THEY NOT GET A VAN YESTERDAY?', 8.4], ['shopper', 'IT WAS ALL ON SALE!', 12.4], ['thrower', 'DO YOU NEED ANY OF IT?', 14.5], ['shopper', '...NO. TAKE IT BACK.', RETURNS - 1.8], ['thrower', 'SEE YOU TOMORROW.', RETURNS + 5], ['door1', 'OOH! A LIGHTNING DEAL!', RETURNS + 6.8]], park.still - clock);
   },
 });
 clicks({
   shopper: lines('I ORDERED IT ALL AT 2 AM.', 'SHIPPING WAS FREE! I BASICALLY MADE MONEY.', 'I CAN QUIT ANY TIME I WANT.'),
+  bigbox: lines('DO NOT SHAKE.', 'THIS SIDE UP. PLEASE.'), stowaway: lines('HISSSS!', 'I WAS ON SALE.'),
+  thief: lines('I LIVE HERE. HONEST.', 'IT WAS LIKE THIS WHEN I CAME.'),
   thrower: lines('I DO NOT ASK QUESTIONS.', 'THIS IS JUST THE FIRST VAN.', 'IS THERE A BACK DOOR?'),
 });
 occupies(() => DOORS.findIndex(d => Math.abs(d.x - PILE.x) < 40), AMAZON);
+occupies(() => DOORS.findIndex(d => Math.abs(d.x - PILE.x) < 40), THIEF);

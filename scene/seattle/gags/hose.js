@@ -14,15 +14,15 @@ afoot(t => {
   const dt = tick(w, t); if (on) { w.at += dt; w.next += dt; } if (!playing(w, t) || !w.plan) return []; let o = w.plan.now(t - w.at); if (!o) return [];
   if (o.doing === 'waters' && !on && (!free || occupied(LAWN12.door) || playing(YARDSTOP))) { w.at = t - w.plan.when('goes'); o = w.plan.now(t - w.at); }   // rain does it for him, and whoever else needs the lawn can have it
   const looks = on && p > LOOKSIN && p < myLETSGO + 1.5, hit = on && p > myLETSGO && p < myLETSGO + 1.5, sway = Math.sin(t * .8), d = o.doing === 'waters' ? -1 : o.d;
-  all.push({...o, d, who: FAN12, name: 'waterer', door: LAWN12.door, hop: hit ? Math.abs(Math.sin(t * 16)) * 3 : 0, then(X, Y, d) {
-    const [hx, hy] = pose(FAN12, -1, person).hand, x = looks ? X + d * 7 : X + d * (hx + 1), y = looks ? Y - 19 : Y + hy; streak(X + d * 2, Y - 8, x, y + 1, ink(K.KELLY, 5)); fill(x - 1, x + 2, y - 1, y + 2, ink(K.GOLD, 6)); if (o.doing !== 'waters') return;
+  all.push({...o, d, who: FAN12, name: 'waterer', door: LAWN12.door, hop: hit ? Math.abs(Math.sin(t * 16)) * 3 : 0, then(X, Y, d, L, [hx, hy]) {
+    const x = looks ? X + d * 7 : hx + d, y = looks ? Y - 19 : hy; streak(X + d * 2, Y - 8, x, y + 1, ink(K.KELLY, 5)); fill(x - 1, x + 2, y - 1, y + 2, ink(K.GOLD, 6)); if (o.doing !== 'waters') return;
     const f = flowing(t), lit = ink(WATER, 7), dim = ink(WATER, 4);
    
     if (hit) { stream(t, 46, 2.4, (q, i) => { const a = (cell(i, 941) - .5) * 2.4; put(X + d * 3 + a * 15 * q - d * q * 9, y + a * 5 * q - q * 9 + q * q * 26, i & 1 ? lit : dim, 15 - q * 7); }, 940); return; }   // right in the face
-    if (f > .05 && !looks) stream(t, Math.round(54 * f), 1.5, (q, i) => { const far = (15 + sway * 3 + (cell(i, 942) - .5) * 7) * f, u = x + d * (3 + far * q), v = y - arch(q) * 7 * f + q * q * (-hy - 1) + (cell(i, 943) - .5) * 4 * q; put(u, v, i & 1 ? lit : dim, 14 - q * 4); }, 944); else if (!looks && f <= .05 && t * 1.4 % 1 < .3) put(x + d, y + 3 + t * 1.4 % 1 * 20, lit);   // and one last drop
+    if (f > .05 && !looks) stream(t, Math.round(54 * f), 1.5, (q, i) => { const far = (15 + sway * 3 + (cell(i, 942) - .5) * 7) * f, u = x + d * (3 + far * q), v = y - arch(q) * 7 * f + q * q * (Y - hy - 1) + (cell(i, 943) - .5) * 4 * q; put(u, v, i & 1 ? lit : dim, 14 - q * 4); }, 944); else if (!looks && f <= .05 && t * 1.4 % 1 < .3) put(x + d, y + 3 + t * 1.4 % 1 * 20, lit);   // and one last drop
   }});
   if (on && p < PRANK.stay) {
-    const k = w.kid, s = (p - .1) * 46, runs = (p - myLETSGO - .5) * 62, stands = p > STEPSON - .3 && p < myLETSGO; k.way ||= wayTo(doorstep(LAWN12.door), LAWN12.steps); const arrives = s >= k.way.long, pos = runs > 0 ? runs < k.way.long ? strides(k.way, k.way.long - runs, true) : null : arrives ? {x: LAWN12.steps[0], y: LAWN12.steps[1], d: -1, moving: false} : strides(k.way, s);
+    const k = w.kid, stands = p > STEPSON - .3 && p < myLETSGO; k.way ||= wayTo(doorstep(LAWN12.door), LAWN12.steps); const pos = thereAndBack(k.way, p, {sets: .1, home: myLETSGO + .5, speed: 46, back: 62, d: -1});
     if (pos) all.push({...pos, who: PRANKSTER, name: 'prankster', door: LAWN12.door, hop: stands && p > LOOKSIN ? t * 9 & 1 : 0});
   }
   return all;

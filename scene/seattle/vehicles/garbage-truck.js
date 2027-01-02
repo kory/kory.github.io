@@ -7,13 +7,13 @@ const HAULER = {wait: 14, speed: 64, long: 150, get body() { return dumpster().b
 drives(HAULER);
 const RUBBISH = ['GARBAGE COLLECTION DAY! BRING OUT YOUR CODE!', 'YOU WROTE THIS BY HAND? AWW. IN IT GOES.', 'SIX MONTHS OF YOUR WORK? CLAUDE REDID IT AT LUNCH.', 'DO NOT CRY. CLAUDE KEPT ONE OF YOUR COMMENTS.', 'GARBAGE IN, CLAUDE OUT.', 'ONE MAN\'S TRASH IS CLAUDE\'S CONTEXT WINDOW.', 'YOUR CLEVER ONE-LINER? CLAUDE CALLED IT "A GOOD START".', 'I USED TO COME WEEKLY. NOW I COME EVERY COMMIT.', 'CAREFUL, THAT BAG IS YOUR ENTIRE 2023.', 'CLAUDE SAYS YOU\'RE ABSOLUTELY RIGHT. THEN IT CALLED ME.', 'RELAX. NEXT WEEK I HAUL AWAY WHAT CLAUDE WROTE.'];
 // it drives on to the gap before the white van, where you can see what happens. rewrite: and somebody has more to throw away (gags/rewrite.js)
-function cleanUp(x, rewrite) {
-  const park = parkAt(DUMP, x, ONROAD.turned ? clamp(95 - lookingAt().M, 66, W - 136) : beforeVan(dumpster().room, W - 190 + 178 - dumpster().room), 64); if (!park) return false; const {wait} = park, far = wait > 2; Object.assign(DUMP, {called: clock, stay: dumpster().stay, again: Infinity}); if (far) say('LOOKING FOR PARKING. THIS IS SEATTLE.', 'garbage');
+function cleanUp(rewrite) {
+  const park = parkAt(DUMP, ONROAD.turned ? clamp(95 - lookingAt().M, 66, W - 136) : beforeVan(dumpster().room, W - 190 + 178 - dumpster().room)); if (!park) return false; const {wait} = park, far = wait > 2; Object.assign(DUMP, {called: clock, stay: dumpster().stay, again: Infinity}); if (far) say('LOOKING FOR PARKING. THIS IS SEATTLE.', 'garbage');
   if (rewrite) oldCode(park.at); else takeTurns('garbage', RUBBISH, far ? wait + 1.1 : .5);
 }
 gag('garbage', {
   colour: 'green', title: 'CLAUDE REWROTE IT', about: 'Somebody runs after the garbage truck to throw out their old code. Claude has rewritten it.', clue: `${TAP} THE GARBAGE TRUCK A FEW TIMES. SOMEBODY HAS OLD CODE.`, kind: () => REWRITE.at > DUMP.called ? '' : null,
   hello: 'BACKING UP! BEEP. BEEP.', where: ['road'],
   hint: 'GOT ANY OLD CODE TO DUMP?', hinted: {passing: true}, on: DUMP, during: ({n}) => clock < DUMP.at ? say('STILL LOOKING FOR PARKING.', n) : takeTurns(n, RUBBISH),
-start: ({z}) => cleanUp(z.x0, Math.random() < .3),
+start: () => cleanUp(Math.random() < .3),
 });

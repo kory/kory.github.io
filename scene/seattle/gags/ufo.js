@@ -18,3 +18,8 @@ onto('pavement', ufo, 1);
 clicks({
   ufo: lines('WE COME IN PEACE. AND FOR YOUR GPUS.', 'JUST TAKING A SAMPLE.', 'TAKE US TO YOUR DATACENTER.'),
 });
+const NIBBLES = ['NOM NOM NOM.', 'WE ARE GREAT AT MULTIPLYING. EVEN MATRICES.', 'I ONLY EAT ORGANIC TOKENS.', 'IT IS A RABBIT HOLE. BRING SNACKS.'];
+gag('bunny', {
+  ends() { const a = clock - UFO.at; if (a > 1.8 && a < 2.2) UFO.at = clock - 9.4; else if (a >= 2.2 && a < 7.2) UFO.at = clock - 8.8 + clamp((a - 2.2) / 1.8) * 1.6; },   // the bunny comes down again, from wherever it is
+  colour: 'lime', title: 'JUST TAKING A SAMPLE', about: 'A UFO beams up a bunny, has a look at it, and puts it back.',
+  dry: true,where: ['garden', 'sky'], hint: `DON'T BOTHER THAT BUNNY 3 TIMES.`, hinted: {name: 'bunny1'}, clicks: 3, apart: true, on: () => isOn(UFO), during: NIBBLES, before: [NIBBLES], always({z, cx}) { hearts(cx, z.y0); }, start({n}) { UFO.at = clock; hold(UFO.stay); takeTurns(n, NIBBLES); }});   // bother the same one three times, and somebody notices

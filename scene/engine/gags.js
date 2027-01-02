@@ -13,9 +13,12 @@
      rains: true,                    and this is the weather that whoever is dry can't stand. Each of them makes room for the other
      ends() {...},                   how it winds down when it is cut short, because something else has been clicked that needs the room: whoever is out goes home
      finishes: true,                 it is never cut short. That goes by itself for whatever takes up the road, or everything
+     forgets: 24, forgotten() {...}, if nobody clicks it for that many seconds, all the clicks so far are lost, and what it does then: whatever they have built goes away again
      anytime: true,                  waits for nobody
-     waits: () => ...,               something else that has to be over first, wherever it is: that gag
+     waits: () => ...,               something else that has to be over first, wherever it is: that gag, or in words what it is waiting for. It begins by itself as soon as that is over
+     comes: PIZZACAR,                the vehicle it begins with. Once in a while that comes by itself, and then it begins as soon as it is there (surprise)
      rides: CONVOY,                  it is part of something that was sent for, so that isn't somebody else
+     time: TIME.NIGHT,               it only happens then. The scene says which times there are (times). Clicked at another one it says otherwise, on grey paper, with the picture of that time, and when to try again
      when: (e) => ..., otherwise,    only then is it a gag at all, and what to say if not
      cast: ['caller'],               who is in it besides, if they come from another file and have no line in the scene (inGag, stage.js)
      colour: 'red',                  the colour of everything that is said in it (TINTS, speech.js). Any that is free if left out
@@ -37,7 +40,7 @@
    Wherever words are asked for: a line, a list to go through by turns, or a function. e: see clicks ---------- */
 // the book: which gags have been seen, and in which variations. The engine watches what is on, so it doesn't matter who set it off, or whether it began all by itself. It is kept for the next visit, if the scene has a name for it (SCENE.book)
 const GAGWORDS = new Set(
-  'clicks apart start hello before on during busy where anytime waits rides when otherwise cannot cast weather rains ends finishes walks ownWay colour bonus always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts'
+  'clicks apart start hello before on during busy where anytime time waits comes rides when otherwise cannot cast weather rains ends finishes forgets forgotten walks ownWay colour bonus always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts'
     .split(' '),
 );
 const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
@@ -127,19 +130,30 @@ const HELDBACK = 60, GIVEUP = 150, NEXTINLINE = { n: '', g: null, since: -99 };
 const keptFree = () => !!NEXTINLINE.g && clock - NEXTINLINE.since < HELDBACK;
 // is that one waiting for its turn? Then they stay where they are
 const inLine = (name) => !!NEXTINLINE.g && NEXTINLINE.n === name;
-const heldUp = (g, e, words, by) => {
-  remark(words, e);
+// what has just been said, with a picture on it (sparks.js) and a line of its own about what has to happen first
+const onGrey = (e, picture, line) => {
   const b = sayings.findLast((b) => b.name === e.n && b.text && b.t0 <= clock + .01);
   if (b) {
-    const plain = b.lines.length;
     Object.assign(b, {
       golden: null,
-      waits: true,
-      plain,
-      lines: [...b.lines, ...wrap('WAITING FOR: ' + by)],
+      waits: picture,
+      plain: b.lines.length,
+      lines: [...b.lines, ...wrap(line)],
       life: b.life + 1.5,
     });
   }
+};
+/* the times of a scene, for gags that only happen at one of them
+     const TIME = times({NIGHT: {now: () => is it that time?, picture: MOONLET, says: 'TRY ME AT NIGHT.'}, ...});     picture: five dots wide and seven high (picto, sparks.js) */
+const TIMES = [],
+  times = (all) => {
+    TIMES.push(...Object.values(all));
+    return Object.freeze(all);
+  },
+  wrongTime = (g) => !!g.time && !g.time.now();
+const heldUp = (g, e, words, by) => {
+  remark(words, e);
+  onGrey(e, HOURGLASS, 'WAITING FOR: ' + by);
   Object.assign(NEXTINLINE, { n: e.n, g, since: clock });
 };
 /* making room. Whoever clicks wants to see that, and not wait for the end of something small. So a small gag is cut short: whoever is speaking finishes the sentence, the rest of the lines is dropped,
@@ -186,8 +200,17 @@ const onNow = (g) => {
 // rain waits for whatever is played to the end outdoors
 const rainMustWait = (g) => g.rains && GAGS.find((o) => o.dry && !ENDING.has(o) && o.on?.() && finishes(o));
 const clickedAgain = (e, z) => ({ ...e, z, cx: middle(z), cy: (z.y0 + z.y1) / 2, x: middle(z), y: (z.y0 + z.y1) / 2 }); // the same click, where they are by now
+const forgets = (g, t) => {
+  if (g.on?.() || NEXTINLINE.g === g) return;
+  for (const [n, count] of Object.entries(g.counts)) {
+    if (!count.n || t - count.at < g.forgets) continue;
+    delete g.counts[n];
+    if (g.forgotten) playsPart(g.file, '', g.forgotten);
+  }
+};
 function whoseTurn(t) { // once a frame
   for (const g of ENDING) if (!g.on?.()) ENDING.delete(g);
+  for (const g of GAGS) if (g.forgets) forgets(g, t);
   const { n, g, since } = NEXTINLINE, [, kind, i] = n.match(/^(\D*)(\d*)$/);
   if (!g) return;
   if (g.on?.() || t - since > GIVEUP) {
@@ -196,19 +219,30 @@ function whoseTurn(t) { // once a frame
   }
   if (t - since < 1.5) return;
   const z = zoneOf(n), e = z && clickedAgain({ n, i }, z);
-  if (g.dry && tooWet() || g.waits?.() || rainMustWait(g) || mustWait(g) || e && g.when && !g.when(e)) return;
+  if (g.dry && tooWet() || g.waits?.() || rainMustWait(g) || mustWait(g) || wrongTime(g) || e && g.when && !g.when(e)) return;
   NEXTINLINE.g = null;
   if (visible(z)) (CLICK[n] || CLICK[kind])(e);
 }
 // dry: it needs fair weather, so it doesn't begin in the rain (soaked: what is said instead), and as long as it is on, it can't begin to rain (dryGagOn)
 const GAGS = [], dryGagOn = () => GAGS.some((g) => g.dry && g.on?.());
+// whatever can happen all by itself, once in a while: surprise(() => {...}). One of them is drawn (freshPick), so that none is any rarer than the others. When that is, the scene says (somethingHappens)
+const SURPRISES = [],
+  surprise = (what, file = FILE) => SURPRISES.push({ what, file }),
+  somethingHappens = () => {
+    const { what, file } = freshPick(SURPRISES);
+    playsPart(file, '', what);
+  };
 const gag = (names, how) => {
-  const g = { clicks: 1, before: [], where: null, ...how, counts: {} };
+  const g = { clicks: 1, before: [], where: null, rides: how.comes, ...how, counts: {} };
   const begin = (part, e, from = 1) => {
     RUNS.set(g.file, g.zones);
     BEGUN.set(g.file, g);
     if (e.n === ONROAD.look?.name) ONROAD.file = g.file;
+    const before = DEV && new Set(sayings);
     const done = acting(g.zones, () => from === null ? part(e) : gilded(from, 1, () => part(e)), g.file); // null: it has had its golden box already
+    if (DEV && done === false && sayings.some((b) => b.text && !before.has(b))) {
+      throw new Error(`${g.name}: it said something, and then that it can't start. Nobody will see those words: use cannot`);
+    }
     // other weather ends. What comes from the same file is the same weather, only more of it: a downpour doesn't end its own rain
     if (g.weather && done !== false) { for (const o of GAGS) if (o.file !== g.file && o.weather && o.on()) o.ends?.(); }
     return done;
@@ -218,12 +252,17 @@ const gag = (names, how) => {
     const from = count.gold || 0;
     gilded(from, count.gold = count.n / count.of, () => playsPart(g.file, '', words));
   };
+  if (DEV && 'time' in g && !TIMES.includes(g.time)) {
+    throw new Error(`${[names].flat()[0]}: there is no such time in this scene (times)`);
+  }
   sighting([names].flat()[0], g);
+  if (g.comes) surprise(() => g.dry && tooWet() || summon(g.comes, g.start, g.where));
   g.zones = zonesOf({ ...g, where: typeof g.where === 'function' ? [] : g.where }); // a function can only say once it is clicked
   const hints = () => g.hint && hintAt(g.hinted?.name || [names].flat()[0], g.clicks, g.hint, { ...g.hinted, gag: g });
   const useless = DEV && g.minor && ['clicks', 'before', 'during', 'busy', 'where', 'dry', 'waits', 'when'].find((k) => k in how);
   if (useless) throw new Error(`${g.name}: a minor gag happens at any time and at the first click, so '${useless}' does nothing`);
   if (g.minor) { // no more than a click like any other, only that it is counted
+    if (DEV) { for (const name of [names].flat()) newName(name); }
     for (const name of [names].flat()) CLICK[name] = g.start;
     hints();
     return;
@@ -232,7 +271,10 @@ const gag = (names, how) => {
     // something may be in the way. It builds up all the same, and only the last click is told so
     let held = null, room = true;
     if (g.dry && tooWet()) held = () => heldUp(g, e, g.soaked ?? SCENE.soaked, 'BETTER WEATHER');
-    else if (g.when && !g.when(e)) {
+    else if (wrongTime(g) && !g.on?.()) {
+      remark(g.otherwise ?? SCENE.cannot, e);
+      return onGrey(e, g.time.picture, g.time.says);
+    } else if (g.when && !g.when(e)) {
       if (typeof g.otherwise === 'function') return remark(g.otherwise, e); // not a refusal: it does something else instead
       held = () => remark(g.otherwise, e);
       room = false; // nobody else can do anything about that
@@ -243,7 +285,10 @@ const gag = (names, how) => {
     g.zones = zonesOf(g, e);
     const queue = () => {
       const first = g.waits?.() || rainMustWait(g);
-      if (first) return () => heldUp(g, e, g.busy ?? SCENE.busy, seenIn(first).length ? first.title : 'MY TURN');
+      if (first) {
+        return () =>
+          heldUp(g, e, g.busy ?? SCENE.busy, typeof first === 'string' ? first : seenIn(first).length ? first.title : 'MY TURN');
+      }
       if (mustWait(g)) return () => heldUp(g, e, g.busy ?? SCENE.busy, onNow(g)); // somebody else is on, in the same place
     };
     held ||= queue();
@@ -274,16 +319,16 @@ const gag = (names, how) => {
         return;
       }
     }
+    count.at = clock;
     if (++count.n >= count.of) {
       if (begin(g.start, e, count.of > 1 ? count.gold || 0 : 1) !== false) {
         delete g.counts[g.apart ? e.n : ''];
         g.found = true;
-        // whoever clicked wants to see at once that it worked, even if it takes a while until the first line of it
-        const late = sayings.find((b) => b.golden && b.t0 > clock + .9);
-        if (late) {
-          const [from] = late.golden;
-          late.golden = null;
-          gilded(from, 1, () => acting(g.zones, () => remark(g.hello ?? SCENE.hello, e), g.file));
+        // whoever clicked wants to see at once that it worked: also if it takes a while until the first line of it, or if there is none yet, because the road has to be free first
+        const full = sayings.filter((b) => b.golden?.[1] >= 1 && b.t0 > clock - .01), late = full.find((b) => b.t0 > clock + .9);
+        if (late || !full.length && (count.of > 1 || g.hello)) {
+          if (late) late.golden = null;
+          gilded(count.of > 1 ? count.gold || 0 : 1, 1, () => acting(g.zones, () => remark(g.hello ?? SCENE.hello, e), g.file));
         }
         return;
       }
@@ -293,6 +338,7 @@ const gag = (names, how) => {
     closer(count, () => remark(g.before[Math.min(count.n || 1, g.before.length) - 1] ?? g.busy ?? SCENE.busy, e));
   };
   click.gag = g;
+  if (DEV) { for (const name of [names].flat()) newName(name); }
   for (const name of [names].flat()) CLICK[name] = click;
   hints();
 };

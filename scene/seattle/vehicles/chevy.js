@@ -73,7 +73,7 @@ onto('road', (t, L) => {
   const y = lane + oy, [left, right] = inked(BELAIRSIDE), long = right - left + 1;
   if (v < 0) { worthSeeing(y, () => groundedAt(y, () => { const [a, b] = turningBox(BELAIRSIDE, BELAIR, CURB - L, y, TURN / 4 * (1 + smooth(0, 1, (u - ROLLDOWN) / ROUNDS)), s.d < 0, inks); zone('belair', a, y - 22, b, y); }), true); return; }
   const far = v < 1.8 ? 32 * v * v : 32 * 1.8 * 1.8 + 115 * (v - 1.8), x = Math.round(CURB - L - long / 2 + s.d * far); if (v > .8 && shutter.open) shutter.secs = t - shutter.at;
-  if (x < -long - 40 || x > W + 60) { Object.assign(s, {asked: false, at: Infinity}); Object.assign(g, {away: true, home: t + rnd(30, 55)}); if (GUEST.now === CRUISE_) nextUp(roadTime(clock)); return; }
+  if (x < -long - 40 || x > W + 60) { Object.assign(s, {asked: false, at: Infinity}); Object.assign(g, {away: true, home: t + rnd(30, 55)}); if (isGuest(CRUISE_)) nextUp(roadTime(clock)); return; }
   worthSeeing(y, () => facing(s.d > 0, x, long, () => groundedAt(y, () => driveBy('belair', 24)(BELAIRSIDE, x + BELAIRSIDE.ox - left - 0, y, Math.sin(t * 11) > .8 ? 1 : 0, L))), true);
 }, 1);
 // a click on the garage that is nothing more: the door goes up, or down again

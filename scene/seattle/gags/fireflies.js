@@ -1,6 +1,6 @@
 /* ---------- by day, when nobody else can see them yet: the sisters leave the picnic with a jar each, catch a few fireflies, and bring them home ---------- */
 const JARS = {next: 25 + Math.random() * 40, crowd: []}, REACH = 1.5, GLOWFLY = pack([206, 236, 96]), HOTFLY = pack([250, 255, 170]);
-const catching = (name, t = clock) => JARS.crowd.some(k => k.name === name && t >= k.at && t < k.at + k.plan.secs);
+trips(() => JARS.crowd.map(k => ({name: k.name, from: k.at, back: k.at + k.plan.secs})));
 const jarArt = drawing(7, 9, 3, 8, p => { p.box(-2, -6, 3, 0, K.TEAL, 6.4); p.box(-1, -5, 2, -1, K.TEAL, 7); p.box(-2, -8, 3, -6, K.GREY, 5); });
 // where there is one to catch: somewhere on our lawn that can be seen, and not where the other one goes. Not behind the picnic or the angel, either. Nothing if there is hardly any room
 function spotsFor(from, n, not) {
@@ -8,18 +8,18 @@ function spotsFor(from, n, not) {
   return all.length === n ? all : null;
 }
 function offTheyGo() {
-  const taken = []; JARS.crowd = KIDS.filter(k => /^sister/.test(k.name) && k.free()).filter((_, i) => !i || Math.random() < .7).flatMap((k, i) => {
+  const taken = []; JARS.crowd = KIDS.filter(k => /^sister/.test(k.name) && !isAway(k.name) && k.free()).filter((_, i) => !i || Math.random() < .7).flatMap((k, i) => {
     const spots = spotsFor(k.at, 3, taken); if (!spots) return []; taken.push(...spots); const steps = []; let here = k.at;
     for (const at of spots) { steps.push({way: wayTo(here, at), speed: 52, doing: 'run'}, {at, secs: REACH, doing: 'catch'}); here = at; } steps.push({way: wayTo(here, k.at), speed: 40, doing: 'home'});
     return [{...k, spots, plan: errand(steps), at: clock + .2 + i * .7}];
   });
-  const [first] = JARS.crowd; if (!first) return; TREATS.back = Math.max(TREATS.back, ...JARS.crowd.map(k => k.at + k.plan.secs));
+  const [first] = JARS.crowd; if (!first) return;
   byThemselves([[first.name, nextLine(['FIREFLIES! IN THE DAYTIME!', 'I NEED MORE SAMPLES!', 'GOTTA CATCH A WHOLE BATCH!', 'SHHH. THEY ARE CHARGING.'], 'jars'), .4]]);
 }
 // n: how many she has caught so far, and how far along this one is
 const caughtBy = (k, o) => { const n = k.plan.steps.filter(s => s.doing === 'catch' && o.a >= s.begins + s.takes * .7).length; return n; };
 afoot(t => {
-  const j = JARS; if (t > j.next) { const free = !HOMETIME.on && !raining(t) && !olden(t) && !showtime() && t > TREATS.back && nobodyMoves(); j.next = t + (free ? rnd(60, 130) : 6); if (free) offTheyGo(); }
+  const j = JARS; if (t > j.next) { const free = !HOMETIME.on && !raining(t) && !olden(t) && !showtime() && t > backBy('sister0', 'sister1') && atPost(); j.next = t + (free ? rnd(60, 130) : 6); if (free) offTheyGo(); }
   return j.crowd.flatMap(k => {
     const a = t - k.at, o = k.plan.now(a); if (!o) return []; const grabs = o.doing === 'catch', n = caughtBy(k, {a}), [p, hx, hy] = grabs ? k.eats(1, o.y) : k.runs(o.s, o.y);
     return [{x: o.x, y: o.y, d: o.moving ? o.d : 1, p, name: k.name, tall: 20, hop: grabs ? arch(clamp((o.since - REACH * .35) / (REACH * .45))) * 7 : 0, then(X, Y, d) {

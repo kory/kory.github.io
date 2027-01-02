@@ -1,6 +1,6 @@
 /* ---------- a tiny airliner, very far away, with chemtrails. Whoever lives in the brick house has done her own research. Click it, and it goes down behind the mountains: all there is to see of that is the glow ---------- */
 // from: where in the world this pass begins, and d which way it goes: that is a new throw of the dice every time. row: how high. fell: since when it has been going down
-const AIRLINER = {at: -999, next: 5 + Math.random() * 8, d: 1, from: 0, row: 104, wide: 0, seen: false, fell: null, down: null}, CRUISE = 9, SINKING = 5.2, TRAILS = 34, GLOW = act(7), CRASH = act(17);
+const AIRLINER = {at: -999, next: 5 + Math.random() * 8, d: 1, from: 0, row: 104, wide: 0, fell: null, down: null}, CRUISE = 9, SINKING = 5.2, TRAILS = 34, GLOW = act(7), CRASH = act(17);
 const jetArt = sheet(13, 11, 6, 5, (p, nose) => {     // nose: how far it points down, 0 to 3
   const s = nose * .3, at = (u, v) => [u * Math.cos(s) - v * Math.sin(s), u * Math.sin(s) + v * Math.cos(s)], line = (a, b, c, d, m, q) => p.line(...at(a, b), ...at(c, d), m, q);
   line(-4, 1, 3, 1, K.DENIM, 3); line(-4, 0, 4, 0, K.SNOW, 7); line(-4, -1, -5, -2, K.RED, 3); line(0, 2, -2, 3, K.DENIM, 2);
@@ -20,7 +20,7 @@ const jetSpot = t => {                               // where it is, and how ste
 };
 function airliner(t) {
   const j = AIRLINER, S = farShift(), quiet = raining(t) || olden(t), over = j.at + (j.wide + 40) / CRUISE;
-  if (t > j.next && !quiet && !playing(CRASH, t)) { Object.assign(j, {d: Math.random() < .5 ? -1 : 1, row: Math.round(rnd(96, 110)), at: t, wide: W, seen: false, fell: null, next: t + (W + 40) / CRUISE + rnd(25, 60)}); j.from = S + (j.d > 0 ? -12 : W + 12); }
+  if (t > j.next && !quiet && !playing(CRASH, t)) { Object.assign(j, {d: Math.random() < .5 ? -1 : 1, row: Math.round(rnd(96, 110)), at: t, wide: W, fell: null, next: t + (W + 40) / CRUISE + rnd(25, 60)}); j.from = S + (j.d > 0 ? -12 : W + 12); }
   const a = t - j.at, dims = (1 - clamp(WEATHER.rain * 1.6)) * (timeNow(t) === 2 ? 0 : 1); if (a < 0 || t > (j.fell ?? over) + TRAILS + 8 || dims <= 0) return;
   const flown = jetSpot(j.fell ?? t), tail = Math.round(flown.x - S) - j.d * 7, c = ink(WHITE, 7), l = 13 * dims, long = Math.min(W + 40, Math.ceil(Math.min(j.fell ?? t, t) - j.at) * CRUISE + 8), x0 = j.d > 0 ? Math.max(-2, tail - long) : Math.max(-2, tail), x1 = j.d > 0 ? Math.min(W + 2, tail + 1) : Math.min(W + 2, tail + long);
   if (x1 > x0) { TRAIL.at = t; const near = j.fell === null ? 20 : 0; TRAIL.box = [x0 + (j.d < 0 ? near : 0), j.row + oy - 6, x1 - (j.d > 0 ? near : 0), j.row + oy + 6]; } if (x1 > x0) CHEMTRAIL(x0, j.row + oy - 9, x1 - x0, 19, {c, l, k2: [Math.round(S), 0, 0, 0], k: [tail - x0, j.d, CRUISE, Math.max(0, t - (j.fell ?? t))]});
@@ -48,20 +48,17 @@ const filmsIt = secs => {
 const goesIn = () => { BOOMER.over = true; };   // she has said enough
 occupies(() => BOOMER.door, BOOMER);
 afoot(t => {
-  const j = AIRLINER, b = BOOMER, s = jetSpot(t), X = s.x - farShift();
-  if (!j.seen && j.fell === null && t - j.at > 6 && t < j.at + j.wide / CRUISE * .6 && onScreen(X, -W * .12) && !raining(t) && !HOMETIME.rain && !olden(t) && !showtime() && !playing(b, t)) {
-    j.seen = true; const rant = rants(13); if (rant) byThemselves(rant);
-  }
+  const b = BOOMER, s = jetSpot(t), X = s.x - farShift();
   if (b.over && playing(b, t)) { const [from, secs] = b.films, a = t - b.at; if (a >= from && a < from + secs) b.at = t - from - secs; }
   const o = b.plan?.now(t - b.at); if (!o) return [];
-  return [{...o, d: o.doing === 'films' ? Math.sign(X + lookingAt().M - o.x) || 1 : o.d, who: RESEARCHER, door: b.door, name: 'boomer', tall: 21, then(X, Y, d) { if (o.doing !== 'films') return; const [hx, hy] = pose(RESEARCHER, -1, person).hand; fill(X + d * hx - 1, X + d * hx + 1, Y + hy - 4, Y + hy, ink(K.INK, 3)); put(X + d * hx - (d > 0 ? 1 : 0), Y + hy - 3, ink(K.TEAL, 7)); }}];
+  return [{...o, d: o.doing === 'films' ? Math.sign(X + lookingAt().M - o.x) || 1 : o.d, who: RESEARCHER, door: b.door, name: 'boomer', tall: 21, then(X, Y, d, L, [x, y]) { if (o.doing !== 'films') return; fill(x - 1, x + 1, y - 4, y, ink(K.INK, 3)); put(x - (d > 0 ? 1 : 0), y - 3, ink(K.TEAL, 7)); }}];
 });
 clicks({boomer: lines('I HAVE A PODCAST.', 'DO NOT FILM ME. I AM FILMING.', 'THE BIRDS ARE FINE. IT IS THE PLANES.', 'MY SOURCE? A MAN IN A TRUCK. WITH A MICROPHONE.')});
 gag('chemtrail', {
   ends: goesIn,
   colour: 'pink', title: 'DO YOUR OWN RESEARCH', about: 'A neighbor comes out and explains what is really in the chemtrails.', clue: `${TAP} THE LONG WHITE TRAIL BEHIND THE TINY PLANE.`, dry: true,
   where: () => { const [i] = herDoor(); return i === undefined ? [] : [plotOf(i)]; }, on: BOOMER, during: 'IT IS WATER VAPOR.', hello: 'PSSSSHHHHT.',
-  start({n, x, y}) { const rant = rants(13); if (!rant) return false; say('PSSSSHHHHT.', n, 0, 0, 0, [x, y]); play([...rant, ['kory', nextLine(['IT IS WATER. I CHECKED THE PAPER.', 'HER MODEL HAS ONE FEATURE, AND IT IS VIBES.', 'THAT IS WHAT OVERFITTING LOOKS LIKE.'], 'vapor'), rant[1][2] + 4.6]]); },
+  start({n, x, y}) { const rant = rants(13); if (!rant) return false; say('PSSSSHHHHT.', n, 0, {at: [x, y]}); play([...rant, ['kory', nextLine(['IT IS WATER. I CHECKED THE PAPER.', 'HER MODEL HAS ONE FEATURE, AND IT IS VIBES.', 'THAT IS WHAT OVERFITTING LOOKS LIKE.'], 'vapor'), rant[1][2] + 4.6]]); },
 });
 gag('airliner', {
   ends() { CRASH.at = -99; goesIn(); },

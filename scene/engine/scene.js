@@ -53,7 +53,9 @@ const SCENE = {
     shadows: .6,
   },
   mood: () => ({}), // mood(t): warp, a function that changes every colour
-  nightfallen() {}, // the colours have just changed
+  // at night all the lamps of a town together leave a faint glow over everything. gloom(t): how much of that is missing, 0 to 1, when the power is out, say. From which row on: only what is nearer. It is taken away before anything is lit, so the moon and every lamp that still burns are as bright as ever
+  gloom: () => 0,
+  gloomy: 0,
   defaultPower: null, // what a lamp runs on that doesn't say anything else: one of the scene's own sources (fixtures.js)
   // the weather (weather.js). raining(t): is it? 2 is a downpour, and then what is made of floods (a street, say) is under water before long. smooth: the materials that shine when they are wet, by number. haze: how many metres away things begin to fade in the rain, and where only shadows are left of them
   raining: () => false,

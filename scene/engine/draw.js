@@ -1,16 +1,22 @@
 /* ---------- laying things on the screen, and how deep every dot is ---------- */
 // laying things on the screen. l is how solid, 0 to 16
 let mirror = 0;
-/* How things are being drawn just now is kept in a few variables: mirror, FOOT, hides, cut, veil, hop, inStep, bent, extent, watched, and oy. None of them may stay changed by accident, or the whole picture would be wrong from then on.
+/* How things are being drawn just now is kept in a few variables: mirror, FOOT, hides, cut, veil, hop, inStep, bent, extent, watched, turns, share, and oy. None of them may stay changed by accident, or the whole picture would be wrong from then on.
    So nobody sets one and puts it back by hand: forNow(() => {...}) runs something, and afterwards all of them are as they were, even if it broke down halfway. facing, groundedAt, within and the rest are made of it */
 const forNow = (draw) => {
-  const was = [mirror, FOOT, hides, cut, veil, hop, inStep, bent, extent, watched, oy];
+  const was = [mirror, FOOT, hides, cut, veil, hop, inStep, bent, extent, watched, turns, share, oy];
   try {
     return draw();
   } finally {
-    [mirror, FOOT, hides, cut, veil, hop, inStep, bent, extent, watched, oy] = was;
+    [mirror, FOOT, hides, cut, veil, hop, inStep, bent, extent, watched, turns, share, oy] = was;
   }
 };
+// everything painted in there is a few rows higher up in the picture
+const raisedBy = (rows, draw) =>
+  forNow(() => {
+    oy -= rows;
+    return draw();
+  });
 // turned: everything drawn in there comes out back to front, moving parts and all
 const facing = (turned, x, w, draw) =>
   forNow(() => {
@@ -71,7 +77,7 @@ const blit = (p, x, y, d = 1, inks = LUT) => { // d = -1 lays it down mirrored
   p = readable(p, d);
   const { w, h, ox, oy: foot } = p, was = FOOT;
   FOOT ??= deepAt(y);
-  const row = inkRow(inks), at = spriteAt(p), left = d > 0 ? x - ox : x + ox - w + 1, top = y - foot;
+  const at = spriteAt(p), row = inkRow(inks), left = d > 0 ? x - ox : x + ox - w + 1, top = y - foot;
   DRAWN.push({
     p,
     left: dotAt(mirror ? mirror - left - w + 1 : left),

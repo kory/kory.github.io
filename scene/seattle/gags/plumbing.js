@@ -10,7 +10,7 @@ const vanOfONeill = portrait(96, 48, p => {
   letters('O\'NEILL', 64, -31, (x, y) => p.put(x, y, WHITE, 7)); letters('CLEAN', 44, -37, dark); letters('FAST', 44, -30, dark); letters('PLUMBING', 45, -17, red);
   for (const x of [15, 78]) { p.ell(x, -5.8, 6.6, 6.6, DARK, 1.6); p.ell(x, -5.4, 5.4, 5.4, DARK, .6); p.ell(x, -5.4, 3.2, 3.2, SLATE, 6); p.ell(x, -5.4, 1.1, 1.1, DARK, 2); }
 });
-const ONEILLVAN = {wait: 11, speed: 100, body: 94, pullsIn: 190, often: .6, art: vanOfONeill, draw(x, y, bump, L) { driveBy('oneill', 41)(vanOfONeill, x, y, bump, L); }};
+const ONEILLVAN = {wait: 11, speed: 100, body: 94, pullsIn: 190, often: .6, name: 'oneill', tall: 41, art: vanOfONeill, doors: [[31, 42]]};
 drives(ONEILLVAN);
 const hydrantArt = drawing(16, 20, 8, 17, p => {       // yellow, as they all are in Seattle
   const Y = K.GOLD; p.box(-4, -1, 5, 1, K.GREY, 3); p.box(-3, -11, 4, -1, Y, (x, y) => 5.6 - x * .5); p.box(-4, -3, 5, -2, Y, 4); p.ell(.5, -11, 3.6, 3, Y, 6); p.box(-4, -11, 5, -10, Y, 3.6); p.box(0, -16, 2, -13, Y, 6);
@@ -89,7 +89,7 @@ const diggerAt = t => {
   if (a < 0) return t < g.rolls ? null : {...strides(way, Math.min(way.long, (t - g.rolls) * DRIVES)), d: 1, arm: 0}; const off = a - JOB.full - .4; if (off > 0) return off > goes ? null : {...strides(way, way.long - off * DRIVES, true), d: 1, arm: 0};
   const works = a < JOB.digs || a > JOB.fills && a < JOB.full, lifting = (a - JOB.lifts) / JOB.each; return {x, y: TRENCH.y0 - 3 + NARROW, d: 1, arm: works ? 4 + Math.sin(t * 5.2) * 4 : lifting > -.4 && lifting < CLAYS ? 4 + Math.cos(lifting * TURN) * 4 : 1};
 }, DRIVES = 40;
-afoot(t => { const o = diggerAt(t); if (!o) return []; if (o.y > 288) rollsBy(o.x - 14, o.x + 26, o.y); return [{x: o.x, y: o.y, d: o.d, p: miniDigger(Math.round(o.arm)), name: 'digger', tall: 28, hop: t * 14 & 1 ? .6 : 0}]; });
+afoot(t => { const o = diggerAt(t); if (!o) return []; if (o.y > 288) rollsBy(o.x - 14, o.x + 26, o.y); return [{x: o.x, y: o.y, d: o.d, p: miniDigger(Math.round(o.arm)), name: 'minidigger', tall: 28, hop: t * 14 & 1 ? .6 : 0}]; });
 const BURSTS = {
   hydrant: [[['kory', 'MEMORY LEAK.'], ['picnic', 'THAT IS NOT MEMORY. THAT IS THE STREET.']], [['kory', 'GREAT. WE SUPPORT STREAMING NOW.'], ['picnic', 'CAN WE TURN OFF STREAMING?']], [['kory', 'UNLIMITED TIER.'], ['picnic', 'IT NEVER LASTS.']]],
   sewer: [[['kory', 'BACKPROPAGATION.'], ['picnic', 'THE OTHER KIND. DO NOT BREATHE.']], [['picnic', 'WHAT IS THAT SMELL?'], ['kory', 'TRAINING DATA.']]],
@@ -105,30 +105,31 @@ function bursts(kind) {
   if (kind === 'sewer') { const from = Math.min(lookingAt().M, TRENCH.x0 - 40) - 40; GUSHER.way = route([[from, 297], [TRENCH.x0 - 26, 297], [TRENCH.x0 - 8, TRENCH.y0 - 3 + NARROW]]); }   // the digger sets off right away
   play([[kind === 'sewer' ? 'manhole' : 'hydrant', kind === 'sewer' ? 'GLUG. GLUG. BURP.' : 'FSSSSSHHHHH!'], ...nextLine(BURSTS[kind], 'bursts' + kind).map(([who, text], i) => [who, text, 1.7 + i * 2.3])]);
 }
-function plumbs(x) {                                 // the van is here. It stops beside the trouble, and not in front of it
+function plumbs() {                                 // the van is here. It stops beside the trouble, and not in front of it
   const {M} = lookingAt(), o = GUSHER, sewer = o.kind === 'sewer', spot = sewer ? [TRENCH.x1 + 5, 284] : [HYDRANT.x + 9, HYDRANT.y + .5], clear = at => sewer ? at >= 190 : at >= HYDRANTAT + 16 || at + ONEILLVAN.body <= HYDRANTAT - 14;
-  const park = parkAt(PLUMBSTOP, x, PLUMBSAT - M, ONEILLVAN.speed, clear, [[PLUMBSAT, PLUMBSAT + 2]]); if (!park) return false;
-  const way = wayTo(besideCar(park.at, 37, true, park.aside), spot, {more: [park.box]}); if (sewer) { digs(park, way, spot); return true; } const d = -1, plan = errand([{way, speed: 42, doing: 'comes'}, {at: spot, secs: 3.4, d, doing: 'turns'}, {at: spot, secs: 4.4, d, doing: 'done'}, {way, from: 1, to: 0, speed: 42, doing: 'goes'}]), sets = park.still + .5, at = s => sets - clock + s;
-  const [finds, asks, says] = nextLine(REPAIRS[o.kind], 'repairs' + o.kind), turns = plan.when('turns'), done = plan.when('done'); Object.assign(o, {plan, sets, fixed: sets + done - 1, stay: sets + plan.secs - o.at}); leavesAt(PLUMBSTOP, sets + plan.secs + .5);
+  const park = parkAt(PLUMBSTOP, PLUMBSAT - M, clear, [[PLUMBSAT, PLUMBSAT + 2]]); if (!park) return false;
+  const way = wayTo(besideCar(park.at, 37, true, park.aside), spot, {more: [park.box]}); if (sewer) { digs(park, way, spot); return true; } const d = -1, plan = errand([{way, speed: 42, doing: 'comes'}, {at: spot, secs: 3.4, d, doing: 'turns'}, {at: spot, secs: 4.4, d, doing: 'done'}, {way, from: 1, to: 0, speed: 42, doing: 'goes'}], true), sets = park.still + STEPS_OUT, at = s => sets - clock + s;
+  const [finds, asks, says] = nextLine(REPAIRS[o.kind], 'repairs' + o.kind), turns = plan.when('turns'), done = plan.when('done'); Object.assign(o, {plan, sets, fixed: sets + done - 1, stay: sets + plan.secs + STEPS_OUT - o.at}); leavesAt(PLUMBSTOP, sets + plan.secs + STEPS_OUT + .1);
   play([['oneill', 'O\'NEILL PLUMBING. SINCE 1917.', park.wait + .3], ['plumber', finds, at(turns + .2)], ['kory', asks, at(done + .2)], ['plumber', says, at(done + 2.4)]]); return true;
 }
+const callsONeill = () => summon(ONEILLVAN, () => plumbs() || callsONeill());   // if something else is standing there just then, he goes round the block
 // the big job: he shows where, and the digger does the rest
 function digs(park, way, spot) {
-  const o = GUSHER, sets = park.still + .5; o.digs = Math.max(park.still + .3, o.rolls + o.way.long / DRIVES + .3);
-  o.plan = errand([{way, speed: 42, doing: 'comes'}, {at: spot, secs: Math.max(1, o.digs - sets - way.long / 42 + JOB.full + 1.4), d: -1, doing: 'watches'}, {way, from: 1, to: 0, speed: 42, doing: 'goes'}]); Object.assign(o, {sets, fixed: o.digs + JOB.laid, stay: Math.max(sets + o.plan.secs, o.digs + JOB.full + .5 + o.way.long / DRIVES) - o.at}); SCAR.at = o.digs + JOB.full; leavesAt(PLUMBSTOP, sets + o.plan.secs + .5);
+  const o = GUSHER, sets = park.still + STEPS_OUT; o.digs = Math.max(park.still + .3, o.rolls + o.way.long / DRIVES + .3);
+  o.plan = errand([{way, speed: 42, doing: 'comes'}, {at: spot, secs: Math.max(1, o.digs - sets - way.long / 42 + JOB.full + 1.4), d: -1, doing: 'watches'}, {way, from: 1, to: 0, speed: 42, doing: 'goes'}], true); Object.assign(o, {sets, fixed: o.digs + JOB.laid, stay: Math.max(sets + o.plan.secs + STEPS_OUT, o.digs + JOB.full + .5 + o.way.long / DRIVES) - o.at}); SCAR.at = o.digs + JOB.full; leavesAt(PLUMBSTOP, sets + o.plan.secs + STEPS_OUT + .1);
   const who = {p: 'plumber', h: 'door' + TRENCH.door, k: 'kory'}, at = o.digs - clock; play([['oneill', 'O\'NEILL PLUMBING. SINCE 1917.', park.wait + .3], ...nextLine(REPAIRS.sewer, 'repairssewer').map(([n, text, when]) => [who[n], text, at + when])]);
 }
 afoot(t => {
-  const g = GUSHER, a = t - g.sets, o = playing(g, t) && g.plan?.now(a); if (!o) return []; const turning = o.doing === 'turns', inside = Math.max(aboard(a), aboard(a, g.plan.secs));
-  return [{...o, who: PLUMBER, name: 'plumber', inside, then(X, Y, d) { if (g.kind === 'sewer') return; const [hx, hy] = pose(PLUMBER, -1, person).hand; spun(wrenchArt, X + d * (hx + 1), Y + hy, turning ? d * (1.2 + Math.sin(o.since * 5) * .5) : d * .3); }}];
+  const g = GUSHER, a = t - g.sets, o = playing(g, t) && g.plan?.now(a); if (!o) return []; const turning = o.doing === 'turns';
+  return [{...o, who: PLUMBER, name: 'plumber', then(X, Y, d, L, [x, y]) { if (g.kind === 'sewer') return; spun(wrenchArt, x + d, y, turning ? d * (1.2 + Math.sin(o.since * 5) * .5) : d * .3); }}];
 });
 const CLINKS = {hydrant: ['CLINK.', 'CAREFUL. I AM UNDER A LOT OF PRESSURE.'], manhole: ['CLONK.', 'NOTHING GOOD EVER CAME OUT OF HERE.'], oneill: ['WE ARE ON OUR WAY.']};
 gag(['hydrant', 'manhole', 'oneill'], {
   colour: 'red', title: 'DATA PIPELINE', about: 'Something bursts, the street is under water, and O\'Neill Plumbing comes to fix it.', kinds: {hydrant: ['MEMORY LEAK', 'The fire hydrant across the street burst.', `${TAP} THE YELLOW HYDRANT TWICE.`], sewer: ['BACKPROPAGATION', 'The sewer came back up. They dug a trench across the yellow house\'s yard and replaced the old clay pipe.', `${TAP} THE MANHOLE TWICE.`]}, kind: () => GUSHER.kind,
   where: ({n}) => ['road', 'farwalk', ...n === 'hydrant' ? [] : [plotOf(TRENCH.door)]], rides: [ONEILLVAN, PLUMBSTOP], clicks: ({n}) => n === 'oneill' ? 1 : 2, before: ({n}) => say(nextLine(CLINKS[n], 'clinks' + n), n), hint: `THAT HYDRANT LOOKS NERVOUS. ${TAP} IT TWICE.`, on: GUSHER,
   during: ({n}) => say({hydrant: 'FSSSSHHH!', manhole: 'GLUG.', oneill: 'WE HAVE SEEN WORSE. IN 1917.'}[n], n), busy: ({n}) => say(CLINKS[n][0], n), when: () => !olden(clock), otherwise: 'CLINK.',
-  start({n, z}) { if (n !== 'oneill') { bursts(n === 'manhole' ? 'sewer' : 'hydrant'); summon(ONEILLVAN, x => plumbs(x)); return; } bursts(onScreen(TRENCH.x0 + DITCHLONG / 2 - lookingAt().M, 0) ? oneOf(PLUMBJOBS, ['hydrant', 'sewer']) : 'hydrant'); if (!plumbs(z.x0)) { GUSHER.at = -99; GUSHER.stay = 0; return false; } },
+  start({n, z}) { if (n !== 'oneill') { bursts(n === 'manhole' ? 'sewer' : 'hydrant'); callsONeill(); return; } bursts(onScreen(TRENCH.x0 + DITCHLONG / 2 - lookingAt().M, 0) ? oneOf(PLUMBJOBS, ['hydrant', 'sewer']) : 'hydrant'); if (!plumbs()) { GUSHER.at = -99; GUSHER.stay = 0; return false; } },
 });
 const PLUMBJOBS = [];
-clicks({plumber: lines('THIS IS MY FOURTH LEAK TODAY. THE OTHER THREE WERE MEMORY.', 'WATER GOES DOWN. THAT IS THE ALGORITHM.', 'LEFTY LOOSEY WAS SOMEBODY ELSE.')});
+clicks({minidigger: lines('BEEP. BEEP. SCOOP.', 'I AM A DEEP LEARNER.'), plumber: lines('THIS IS MY FOURTH LEAK TODAY. THE OTHER THREE WERE MEMORY.', 'WATER GOES DOWN. THAT IS THE ALGORITHM.', 'LEFTY LOOSEY WAS SOMEBODY ELSE.')});
 occupies(() => TRENCH.door, () => GUSHER.kind === 'sewer' && playing(GUSHER));

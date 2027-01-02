@@ -115,9 +115,11 @@ const signs = (t) => {
 let golden = null;
 const gilded = (from, to, run) => {
   golden = to > 0 ? [from, to] : null;
-  const done = run();
-  golden = null;
-  return done;
+  try {
+    return run();
+  } finally {
+    golden = null;
+  }
 };
 // for a gag that begins by itself, or later than it was clicked. name: what was clicked for it
 const opening = (run, name = '') => {
@@ -126,8 +128,8 @@ const opening = (run, name = '') => {
   return playsPart(g?.file, name, () => gilded(1, 1, run));
 };
 const OPENED = { done: false };
-// spot: [x, y, under: the words go below it, glass: it is a spot on the screen, not in the world]
-const say = (text, name, wait = 0, dx = 0, dy = 0, spot = null, beside = 0) => { // beside: -1 puts the words to the left of it, 1 to the right
+// how: {up, aside: so many dots higher, or further to the right; beside: -1 to the left of whoever says it, 1 to the right; at: [x, y], a spot in the picture instead of somebody; under: below that spot; glass: it is a spot on the screen, and not in the world}
+const say = (text, name, wait = 0, { up = 0, aside = 0, beside = 0, at = null, under = false, glass = false } = {}) => {
   if (SCENE.opens?.[0] === name && !OPENED.done && text) { // first things first, and then whatever it was
     OPENED.done = true;
     const gold = golden;
@@ -143,10 +145,12 @@ const say = (text, name, wait = 0, dx = 0, dy = 0, spot = null, beside = 0) => {
     name,
     t0: clock + wait,
     life: text.length < 12 ? 1.7 : 2 + text.length * .06,
-    dx,
-    dy,
-    spot,
-    seen: spot && !spot[3] && anchor(spot[1]),
+    up,
+    aside,
+    at,
+    under,
+    glass,
+    seen: at && !glass && anchor(at[1]),
     golden: text ? golden : null,
     beside,
     file: actFile(),

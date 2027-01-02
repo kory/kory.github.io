@@ -14,7 +14,12 @@ const named = (name, draw) => {
     ZONES.push({ name, x0: it[0], y0: it[1], x1: it[2], y1: it[3] });
   }
 };
-const zoneOf = (name) => ZONES.find((z) => z.name === name), middle = (z) => z.head ?? (z.x0 + z.x1) / 2; // head: where whoever it is has their head, if that isn't in the middle
+// one more piece of something that has a zone already: a slide that was added to the birdbath. A click there is a click on the whole
+const moreOf = (name, ...box) => {
+  zone(name, ...box);
+  ZONES[ZONES.length - 1].more = true;
+};
+const zoneOf = (name) => ZONES.find((z) => z.name === name && !z.more), middle = (z) => z.head ?? (z.x0 + z.x1) / 2; // head: where whoever it is has their head, if that isn't in the middle
 const spotAt = (name, off, x0, y0, x1, y1) => zone(name, x0 - off, y0 + oy, x1 - off, y1 + oy);
 // Leaves and blossoms (a zone with a tree) never get in the way: whoever is behind them comes first. A near miss counts too
 // First of all whatever is really there: the last thing that was drawn on this very dot (DRAWN), unless the depth map says that something nearer has covered it since. Leaves don't count. Its zone is the one with about the same outline
@@ -94,7 +99,16 @@ function findZone(x, y, { deep, around } = whatIsAt(x, y)) { // what is there, i
 // what happens when you click it: by its own name first (car6), then by its kind (car). Each gets n (name), i (its number), z (area), cx, cy (its middle), x, y (the click)
 // Every file brings its own: clicks({name: what to do, ...})
 const CLICK = {},
+  FROMKIT = new Set(),
+  // two things with one name would answer for each other. But a scene may have a better answer than the kit has
+  newName = (name) => {
+    if (name in CLICK && !FROMKIT.has(name)) {
+      throw new Error(`'${name}' can be clicked already: one of the two needs another name`);
+    }
+    if (FILE.startsWith('kit/')) FROMKIT.add(name);
+  },
   clicks = (more) => {
+    if (DEV) { for (const name of Object.keys(more)) newName(name); }
     Object.assign(CLICK, more);
   };
 // what is worth finding: its name, how many clicks it takes, and what somebody lets slip about it. again: even if it has been found; passing: not here for long, so it goes before the others; first: 1 is told before 2; when: only then
@@ -131,7 +145,7 @@ let nudgeAt = 9, told = [];
 const nudge = () => {
   if (clock < nudgeAt || !GAGBOOK.hints) return;
   const open = HINTS.filter((h) =>
-      (!h.when || h.when()) && !(h.gag?.dry && HOMETIME.rain) &&
+      (!h.when || h.when()) && !(h.gag?.dry && HOMETIME.rain) && !(h.gag && wrongTime(h.gag)) &&
       (h.gag ? h.again || !h.gag.found : (presses[h.name] || 0) < h.times) && zoneLike(h.name)
     ),
     fresh = open.filter((h) => !told.includes(h)),
@@ -192,7 +206,7 @@ const chatter = () => {
 let clickedRow = null; // while a click is being answered: the row on which that stands which has been clicked
 function poke(x, y) {
   touched = true;
-  const there = whatIsAt(x, y), z = findZone(x, y, there);
+  const there = whatIsAt(x, y), hit = findZone(x, y, there), z = hit?.more ? zoneOf(hit.name) || hit : hit;
   if (!z) {
     if (SCENE.missed(x, y)) hasTried();
     return;
@@ -205,8 +219,11 @@ function poke(x, y) {
   nudgeAt = Math.max(nudgeAt, clock + 7);
   if (DEV) STAGE.reacting = does && !does.gag ? n : null;
   clickedRow = Math.max(z.y1, there.deep > CLOUDY ? rowOf(there.deep) : 0);
-  if (does) does({ n, i, z, cx: middle(z), cy: (z.y0 + z.y1) / 2, x, y });
-  clickedRow = null;
-  if (DEV) STAGE.reacting = null;
+  try {
+    if (does) does({ n, i, z, cx: middle(z), cy: (z.y0 + z.y1) / 2, x, y });
+  } finally {
+    clickedRow = null;
+    if (DEV) STAGE.reacting = null;
+  }
   if (does) hasTried();
 }

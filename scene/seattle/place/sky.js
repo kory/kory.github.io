@@ -31,12 +31,12 @@ gag('sun', {
   always({cx, cy}) { sparkle(cx, cy + 2, 30, [22, 40], [1, 1.8], v => -Math.abs(v)); },
   start({n}) { turnNight(true); say('GOODNIGHT!', n); say('OOOH...', 'picnic', 3.5); },
 });
-const echo = ({n, x, y}) => { const at = [x, y]; say('HELLO!', n, 0, 0, 0, at); say('HELLO', n, .8, 26, -7, at); say('HELLO', n, 1.5, -28, -13, at); };
+const echo = ({n, x, y}) => { const at = [x, y]; say('HELLO!', n, 0, {at}); say('HELLO', n, .8, {aside: 26, up: 7, at}); say('HELLO', n, 1.5, {aside: -28, up: 13, at}); };
 gag('peaks', {
   colour: [16, 150, 104], title: 'NORTHERN LIGHTS', about: 'Northern lights over the mountains.', clue: `${TAP} THE MOUNTAINS AFTER DARK.`,
   hello: 'LIGHTS, PLEASE!', weather: true, ends() { AURORA.stay = Math.min(AURORA.stay, clock - AURORA.at + 9); },   // they fade away behind the clouds
  
-  hint: `PSST. ${TAP} THE MOUNTAINS. TRUST ME.`, hinted: {first: 1, again: true, when: () => NIGHT.level > .9 && AURORA.at < NIGHT.at}, when: () => NIGHT.on && NIGHT.level > .6 && !raining(clock), otherwise: echo, on: () => clock - AURORA.at <= AURORA.stay, during: echo,
+  hint: `PSST. ${TAP} THE MOUNTAINS. TRUST ME.`, hinted: {first: 1, again: true, when: () => NIGHT.level > .9 && AURORA.at < NIGHT.at}, time: TIME.NIGHT, when: () => !raining(clock), otherwise: echo, on: () => clock - AURORA.at <= AURORA.stay, during: echo,
   start() { Object.assign(AURORA, {at: clock, stay: 80}); play([['picnic', 'THE NORTHERN LIGHTS!', 2.6], ['kory', 'WOW. AND ONLY ONE GPU REQUIRED.', 6]]); },
 });
 CHEERS.push(...WISHERS);
@@ -47,7 +47,7 @@ gag('star', {
     joy = clock; const r = cv.getBoundingClientRect(), row = y => (y - r.top) / r.height * H, more = document.querySelector('.more'), button = more?.offsetHeight ? row(more.getBoundingClientRect().top) : H, text = 'WE LOVE YOU PAPA!'; let heard = 0;
     for (const [who, wait] of WISHERS) {
       const z = zoneOf(who); if (!z || !onScreen(middle(z), -6) || z.y0 + 9 > row(innerHeight)) continue;
-      heard++; poked[who] = clock + wait - .3; say(text, who, wait, 0, Math.min(0, button - 3 - z.y0));
+      heard++; poked[who] = clock + wait - .3; say(text, who, wait, {up: Math.max(0, z.y0 + 3 - button)});
     }
     if (!heard) say(text, n, .4); sparkle(cx, cy, 18, [8, 20], [.8, 1.6]);
   },

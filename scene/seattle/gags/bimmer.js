@@ -27,7 +27,7 @@ function bimmer(x, y, bump, L) {
   if (stands) for (const [u, v] of [[5, -10], [75, -13]]) { const on = Math.max(0, Math.sin(clock * 4)); sheen(x + u, y + v, 6, 5, pack([255, 150, 40]), 11 * on); light(x + u, y + v, 34, [1, .6, .2], .5 * on * lerp(.4, 1, NIGHT.lamps), y + 2); }   // the lights that say: I may park anywhere. They swell slowly
   if (mine && a > LANDS) { const c = ink(K.SNOW, 7), run = Math.min(3, (a - LANDS) * .8) | 0; fill(x + HOOD - 3, x + HOOD + 4, y - 17 + bump, y - 15 + bump, c); fill(x + HOOD - 1, x + HOOD + 2, y - 18 + bump, y - 17 + bump, c); for (const [u, n] of [[-2, 1], [0, 3], [3, 2]]) fill(x + HOOD + u, x + HOOD + u + 1, y - 15 + bump, y - 15 + Math.min(n, run) + bump, c); put(x + HOOD, y - 17 + bump, ink(K.INK, 4)); }
 }
-const BIMMER = {wait: 11, speed: 112, body: 78, long: 100, often: .8, draw: bimmer};
+const BIMMER = {wait: 11, speed: 112, body: 78, long: 100, often: .8, doors: [[26, 42]], draw: bimmer};
 drives(BIMMER);
 const EGOS = [
   [['kory', 'DOES IT HAVE A TURN SIGNAL?'], ['baldguy', 'A WHAT?']],
@@ -35,8 +35,8 @@ const EGOS = [
   [['kory', 'LET ME GUESS. THE BMW IS YOURS.'], ['baldguy', 'WHAT GAVE IT AWAY?']],
 ], VERDICTS = ['AND THAT IS WHAT WE CALL A DROPOUT.', 'THE REWARD FUNCTION WORKS.', 'FINALLY, SOME GROUND TRUTH.'], ROADTALK = ['MOVE! I DRIVE A BMW!', 'TURN SIGNAL? ON A BMW THAT COSTS EXTRA.', 'THE SPEED LIMIT IS FOR TOYOTAS.', 'IT IS LEASED. TELL NOBODY.', 'I DO NOT TAILGATE. I MENTOR.'];
 const inTheOpen = x => !TREES.some(q => q.y > 318 && Math.abs(q.x - x) < 10) && !PARKED.some(c => x > c.x - 6 && x < c.x + c.w + 6);   // he wants to be seen: not behind a tree, and not behind a parked car
-function showsOff(x) {
-  const park = parkAt(BMWSTOP, x, W * .42, BIMMER.speed, at => inTheOpen(at + fromNose(6))); if (!park) return false; const j = JERK, out = [park.at + fromNose(36), 339], front = [park.at + fromNose(6), 342];
+function showsOff() {
+  const park = parkAt(BMWSTOP, W * .42, at => inTheOpen(at + fromNose(6))); if (!park) return false; const j = JERK, out = [park.at + fromNose(36), 339], front = [park.at + fromNose(6), 342];
   Object.assign(j, {at: park.still, stay: BACKIN + 1.4, trip: ONROAD.trip, x: park.at + fromNose(HOOD), way: route([out, front]), d: ONROAD.turned ? 1 : -1}); leavesAt(BMWSTOP, park.still + BACKIN + 1); const s = park.still - clock, [[who, one], [him, two]] = nextLine(EGOS, 'egos');
   play([['bimmer', 'I CAN STOP HERE. IT IS A BMW.', s + .2], ['baldguy', 'DO YOU KNOW WHO I AM?', s + 2.8], [who, one, s + 5.4], [him, two, s + 8.2], ['jerkgull', 'SQUAWK!', s + DROPS - .9], ['baldguy', 'MY PAINT!!!', s + LANDS + .5], ['kory', nextLine(VERDICTS, 'verdicts'), s + 15], ['baldguy', "I WANT TO SPEAK TO THE BIRD'S MANAGER!", s + 17.4], ['kory', 'NO TURN SIGNAL. CLASSIC BMW.', s + BACKIN + 2.2]]); return true;
 }
@@ -55,6 +55,6 @@ onto('road', (t, L) => {
 gag('bimmer', {
   colour: 'slate', title: 'ALL NOISE, NO SIGNAL', about: 'A typical BMW owner stops in the middle of the street, without a turn signal, and explains who he is, until a seagull disagrees.', dry: true, soaked: ['I AM NOT GETTING OUT IN THIS. LEATHER SEATS.', 'THE CAR GOES IN THE GARAGE WHEN IT RAINS. SO DO I.'],
   where: ['road'], hint: `HERE COMES A BMW. ${TAP} IT, IF IT LETS YOU.`, hinted: {passing: true}, on: JERK, during: ROADTALK, busy: ROADTALK,
-  start: ({z}) => showsOff(z.x0),
+  start: () => showsOff(),
 });
 clicks({baldguy: lines('TOUCH THE CAR AND I CALL MY LAWYER. HE ALSO HAS ONE.', 'I SELF-MADE MYSELF.', 'IS THERE VALET HERE?'), jerkgull: lines('SQUAWK.', 'WORTH IT.')});

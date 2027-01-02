@@ -57,9 +57,9 @@ gag('scarecrow', {
 });
 
 /* ---------- a vehicle of its own, which pulls over when somebody clicks it ---------- */
-const MILK = {wait: 12, speed: 70, body: 66, art: portrait(78, 34, p => truck(p, 78, WHITE)), draw(x, y, bump, L) { driveBy('milk', 26)(this.art, x, y, bump, L); }}, MILKSTOP = stops(7);
+const MILK = {wait: 12, speed: 70, body: 66, art: portrait(78, 34, p => truck(p, 78, WHITE)), name: 'milk', tall: 26}, MILKSTOP = stops(7);
 drives(MILK);
-clicks({milk({n, z}) { if (!playing(MILKSTOP)) parkAt(MILKSTOP, z.x0, W * .4, MILK.speed); takeTurns(n, ['FRESH MILK! LOW LATENCY!', 'WHOLE, SKIMMED OR QUANTIZED?'], .6); }});
+clicks({milk({n}) { if (!playing(MILKSTOP)) parkAt(MILKSTOP, W * .4); takeTurns(n, ['FRESH MILK! LOW LATENCY!', 'WHOLE, SKIMMED OR QUANTIZED?'], .6); }});
 
 /* ---------- one frame, back to front ---------- */
 CLOUDS.push({w: 140, h: 34, base: 92, x: 300, v: .6, seed: 5}, {w: 100, h: 26, base: 64, x: 620, v: .9, seed: 23});

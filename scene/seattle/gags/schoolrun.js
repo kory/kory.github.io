@@ -1,10 +1,9 @@
 /* ---------- the school bus stops. By day it picks up the children from across the street, after dark it brings them home. The door is on its right. So if it comes from the right, they get in on the far side, where we can't see them; if it comes from the left, they cross in front of it and climb in before our eyes ---------- */
 const PUPILS = [{h: 17, top: K.RED, leg: K.DENIM, skin: K.SKINB, hair: K.INK, bag: K.GOLD}, {h: 15, top: K.TEAL, leg: K.INK, skin: K.SKINA, hair: K.AUBURN, bag: K.PINK, long: 1}, {h: 19, top: K.PLUM, leg: K.TAN, skin: K.SKINC, hair: K.INK, bag: K.TEAL}, {h: 16, top: K.MOSS, leg: K.DENIM, skin: K.SKINA, hair: K.BLOND, bag: K.RED, bun: 1}];
 const SCHOOLRUN = {on: [], home: false}, TROT = 44;
-surprise(() => summon(SCHOOLBUS, x => busStop(x), ['road']));
 const boarding = (bus, i) => ONROAD.turned ? [bus + fromNose(27), 339] : [bus + 30 + i * 9, 324], canBoard = (bus, i) => { const [x, y] = boarding(bus, i); return roomFor(x, y, 8) && (ONROAD.turned || roomFor(x, 317, 8)); };   // no parked car in front of the door
-function busStop(x) {                                // home: it is evening, and they are on their way back. It stops where no tree is in the way
-  const {M} = lookingAt(), home = NIGHT.on, park = parkAt(BUSSTOP, x, clamp(74 - M, 6, W - 156), 46, at => [0, 1, 2, 3].every(i => canBoard(at, i))); if (!park) return false;
+function busStop() {                                // home: it is evening, and they are on their way back. It stops where no tree is in the way
+  const {M} = lookingAt(), home = NIGHT.on, park = parkAt(BUSSTOP, clamp(74 - M, 6, W - 156), at => [0, 1, 2, 3].every(i => canBoard(at, i))); if (!park) return false;
   const {at: bus, wait, still} = park, doors = doorsInView(), many = doors.length ? Math.min(2 + (Math.random() * 3 | 0), [0, 1, 2, 3].filter(i => canBoard(bus, i)).length) : 0;
   boardedBefore(); const free = LOAD.seats.flatMap((o, n) => o ? [] : [n]);
   SCHOOLRUN.home = home; SCHOOLRUN.nearDoor = ONROAD.turned; SCHOOLRUN.on = shuffled(PUPILS).slice(0, many).map((o, i) => {
@@ -21,8 +20,8 @@ afoot(t => SCHOOLRUN.on.flatMap(k => {
 }));
 gag('schoolbus', {
   colour: 'gold', title: 'SUPERVISED LEARNING', about: 'The school bus stops for the neighborhood kids.', kinds: {there: ['ALL ABOARD', 'By day it picks them up.', 'TRY THE SCHOOL BUS BY DAY.'], home: ['END OF EPOCH', 'After dark it brings them home.', 'TRY THE SCHOOL BUS AFTER DARK.']}, kind: () => SCHOOLRUN.home ? 'home' : 'there',
-  hello: 'STOP REQUESTED!', where: ['road'], hint: 'HERE COMES THE SCHOOL BUS!', hinted: {passing: true}, on: BUSSTOP, during: ['HI! HI! HI!', 'HI KORY!', 'WE LEARNED LONG DIVISION!'], always: ({cx, z}) => hearts(cx, z.y0),
-  start: ({z}) => busStop(z.x0),
+  hello: 'STOP REQUESTED!', where: ['road'], comes: SCHOOLBUS, hint: 'HERE COMES THE SCHOOL BUS!', hinted: {passing: true}, on: BUSSTOP, during: ['HI! HI! HI!', 'HI KORY!', 'WE LEARNED LONG DIVISION!'], always: ({cx, z}) => hearts(cx, z.y0),
+  start: busStop,
 });
 clicks({pupil: lines('I TRADED MY LUNCH FOR A LIZARD.', 'THE BUS SMELLS LIKE A SECRET.', 'MY HOMEWORK HALLUCINATED.')});
 occupies(() => SCHOOLRUN.on.map(k => k.door), BUSSTOP);

@@ -168,21 +168,36 @@ const strides = (way, s, home) => {
     walked: home ? way.long - s : s, // for their feet: it only ever grows, or they would walk backwards on the way home
   };
 };
-// several things in a row. steps: {way, speed, from, to} to walk (part of) a way, with to < from for backwards, or {at: [x, y], secs, d} to stay somewhere; doing: any name for it
+// out along a way, a while at the end of it, and home again: where they are at t, or null while they aren't out. sets: when they go, home: when they turn round, even if they haven't got there yet
+// speed, back: how fast, there and back. d: which way they face while they are there. They are there as long as it says so (there)
+const thereAndBack = (way, t, { sets, home = Infinity, speed = 44, back = speed, d = 1 }) => {
+  const out = (Math.min(t, home) - sets) * speed, s = Math.min(out, way.long) - Math.max(0, t - home) * back;
+  if (s < 0) return null;
+  if (t > home || out < way.long) return { ...strides(way, s, t > home), home: t > home };
+  const { x, y } = way.at(1);
+  return { x, y, d, moving: false, there: true };
+};
+// several things in a row. steps: {way, speed, from, to} to walk (part of) a way, with to < from for backwards, or {at: [x, y], secs, d} to stay somewhere (where the last one ended, if at is left out); doing: any name for it
+// fromCar: they get out of a car first, and into it again at the end (inside). That takes STEPS_OUT each time, before the first step and after the last
 // now(a), a seconds in: where they are {x, y, d, moving, walked, s}, what they are doing, how far along that is (k) and for how long already (since), or nothing once it is over. when(doing): when that begins
-const errand = (steps) => {
-  let secs = 0;
+const errand = (steps, fromCar = false) => {
+  let secs = 0, spot = null;
   const all = steps.map((o) => {
     const { way, speed = 34, from = 0, to = 1 } = o, takes = way ? way.long * Math.abs(to - from) / speed : o.secs, begins = secs;
     secs += takes;
-    return { ...o, from, to, takes, begins };
+    if (way) {
+      const end = way.at(to);
+      spot = [end.x, end.y];
+    } else spot = o.at || spot;
+    return { ...o, at: spot, from, to, takes, begins };
   });
   return {
     secs,
     steps: all,
     when: (doing) => all.find((o) => o.doing === doing).begins,
-    now(a) {
-      const o = a < 0 ? null : all.find((o) => a < o.begins + o.takes);
+    now(when) {
+      if (fromCar && (when < -STEPS_OUT || when > secs + STEPS_OUT)) return null;
+      const a = fromCar ? clamp(when, 0, secs - .001) : when, o = a < 0 ? null : all.find((o) => a < o.begins + o.takes);
       if (!o) return null;
       const since = a - o.begins, k = since / o.takes, { way, from, to } = o;
       return {
@@ -191,6 +206,7 @@ const errand = (steps) => {
         since,
         ...(way ? strides(way, lerp(from, to, k) * way.long, to < from) : { x: o.at[0], y: o.at[1], d: o.d || 1, moving: false }),
         s: way ? lerp(from, to, k) * way.long : 0,
+        ...(fromCar && { inside: aboard(when, secs) }),
       };
     },
   };
@@ -228,8 +244,8 @@ const heightAt = (x, y) =>
     }),
   );
 // how long it takes to get in or out of a car. aboard(a, takes): how much of somebody is still in there, 1 to 0, a seconds after they are out, or before they get in again takes seconds later. More than 1: not to be seen
-const STEPS_OUT = .5, aboard = (a, takes = Infinity) => Math.max(0, -a, a - takes) / STEPS_OUT;
-// everybody who is out and about: afoot((t) => [{x, y, p, d, name, tall, hop, then}, ...]). p: the drawing, d: which way it faces, name and tall: for clicks, then(X, Y, d, L): whatever else there is to draw, once they stand there. inside: 1 while they sit in the car beside them, 0 once they are out (aboard). carried: it isn't on the ground, and finds out for itself how high it is (heightAt)
+const STEPS_OUT = .9, aboard = (a, takes = Infinity) => Math.max(0, -a, a - takes) / STEPS_OUT;
+// everybody who is out and about: afoot((t) => [{x, y, p, d, name, tall, hop, then}, ...]), and null for whoever isn't out. p: the drawing, d: which way it faces, name and tall: for clicks, then(X, Y, d, L, [x, y]): whatever else there is to draw, once they stand there. x, y: where their hand is, if the engine knows what they look like (who). inside: 1 while they sit in the car beside them, 0 once they are out (aboard). carried: it isn't on the ground, and finds out for itself how high it is (heightAt)
 // Each is drawn together with whatever is just as far away (footing.floors), in front of what is behind them and behind what is in front. Nobody has to think about that any more
 // today: they belong to the present, and dissolve along with it when the past comes (eras.js)
 // pushes: how far something sticks out in front of them, a mower for instance. Whoever is out for a walk stops for it (passers.js)
@@ -249,6 +265,27 @@ const onFoot = (o) =>
     p: pose(o.who, o.moving ? footing((o.walked || 0) / stride(o.who.h) + (o.late || 0)) : -1, person),
     tall: o.tall ?? o.who.h,
   };
+const handOf = (who, X, Y, d) => {
+  const [hx, hy] = pose(who, -1, person).hand;
+  return [X + d * hx, Y + hy];
+};
+/* ---------- who is away ----------
+   Somebody who is always there (in the garden, on a treetop) and has been taken along by a gag: for the time being they aren't where they usually are, and nobody else can have them either. The gag says so, and everybody else only asks
+     trips(() => [{name, from, back}, ...], walk)     who, and from when to when. walk: their afoot, if they wait at the kerb in it
+     isAway(name)                                       is that one away just now?
+     tripOf(name)                                     and on which trip: what the gag said about it
+     backBy(name, name, ...)                          when the last of them is back again, from whatever is on or planned */
+const TRIPS = [], trips = (list, walk) => TRIPS.push({ list, walk });
+const tripOf = (name, t = clock) => {
+  for (const { list, walk } of TRIPS) {
+    const now = walk ? timeOf(walk, t) : t, trip = list().find((o) => o.name === name && now >= o.from && now < o.back);
+    if (trip) return trip;
+  }
+  return null;
+};
+const isAway = (name, t) => !!tripOf(name, t);
+const backBy = (...names) =>
+  Math.max(-99, ...TRIPS.flatMap(({ list }) => list().filter((o) => names.includes(o.name)).map((o) => o.back)));
 // door: the front door that is theirs. It opens as they come near, and when they come out of it
 // comesOutOf(door): instead of somebody, for a moment before they come out, so that it is open by then
 const COMES_NEAR = 22,
@@ -263,7 +300,7 @@ const comesOutOf = (door) => {
 };
 let outNow = { t: NaN, all: [], slopes: [] };
 // is something being pushed along right in front of somebody who walks at x, in that row?
-// a machine that drives along where people walk, from a to b in the world, in that row (say it again on every frame): whoever it is in front of stops and lets it pass
+// something that drives along where people walk, or stands right across it, from a to b in the world, in that row (say it again on every frame): whoever it is in front of stops until it is gone
 let ROLLING = [];
 const rollsBy = (a, b, y) => {
   ROLLING = ROLLING.filter((o) => clock - o.t < .15 && o.t <= clock);
@@ -288,7 +325,7 @@ const somebodyAt = (a, b, y) =>
 const KERBS = new Map(), KERBTIME = 8;
 function waitsAtKerb(who, t) {
   if (!KERBS.has(who)) KERBS.set(who, { lag: 0, held: 0, last: [] });
-  const o = KERBS.get(who), { car } = CROSSING, dt = tick(o, t), now = (who(t - o.lag) || []).map(onFoot);
+  const o = KERBS.get(who), { car } = CROSSING, dt = tick(o, t), now = (who(t - o.lag) || []).filter(Boolean).map(onFoot);
 
   if (!now.length) {
     o.lag = o.held = 0;
@@ -346,24 +383,75 @@ function drawAfoot(o, up, t) { // up: how much higher that part of the picture i
     Y = o.y - up + oy;
   if (!onScreen(X, 40) || inside >= 1) return;
   // somebody who gets out of a car (inside: 1 to 0). On our side of it we see them step out of the door. On the other they rise from behind it
-  const door = inside > 0 && SCENE.road && o.y > SCENE.walkable.row(SCENE.road.y + oy);
-  const lift = (o.hop || 0) + (o.slope || o.carried ? 0 : heightAt(o.x, o.y)) - (door ? 0 : 14 * inside),
-    at = X - (door ? 13 * inside : 0);
+  const { car } = CROSSING, beside = car && o.x > car.a - 8 && o.x < car.b + 8; // the one that has just stopped may have pulled in, so it stands further up
+  const door = inside > 0 && beside && o.y > car.row;
+  const lift = (o.hop || 0) + (o.slope || o.carried ? 0 : heightAt(o.x, o.y)) -
+      (door ? -3 * smooth(.3, .45, inside) : 14 * inside),
+    at = X;
   const all = () =>
     together(() => {
       if (p) place(p, at, Y, d, L, lift);
-      if (o.then) groundedAt(Y, () => o.then(at, Y - lift, d, L));
+      if (o.then) groundedAt(Y, () => o.then(at, Y - lift, d, L, o.who && handOf(o.who, at, Y - lift, d)));
     });
   const draw = () => playsPart(o.file, name, () => worthSeeing(Y, all));
-  if (door) throughCarDoor(X, Y, inside, draw);
+  if (door) throughCarDoor(o, X, Y, 1 - inside, L, draw);
   else if (o.today) ages(t, draw);
   else draw();
   if (name) zoneAt(name, X, Y - lift, 6, tall, 1);
 }
-// the door swings open and shut again, and whoever comes out of it can only be seen in the opening
-const throughCarDoor = (X, Y, inside, draw) => {
-  const wide = Math.round(13 * Math.min(1, 4 * inside, 4 - 4 * inside));
-  fill(X - 6, X - 6 + wide, Y - 22, Y - 8, ink(K.INK, 1));
-  within(X - 6, X + 8, draw);
-  fill(X - 6 + wide, X - 4 + wide, Y - 23, Y - 6, ink(K.GREY, 3));
+/* a car door, cut out of the drawing of the car itself. A vehicle says where its doors are: doors: [[from, to], ...], seen from its nose. Without that, it is wherever somebody gets out
+   The hinge is at the front, and behind it one looks into the car. Which part of the drawing is a door: from just below the roof down to the sill */
+const SILL = -7;
+const doorOf = (art, [x0, x1]) =>
+  once(art.doors_ ||= {}, x0 + ',' + x1, () => {
+    const dots = [],
+      top = (x) => {
+        let y = -art.oy;
+        while (y < SILL && !art.at(x, y)) y++;
+        return y + 2;
+      };
+    for (let x = x0; x <= x1; x++) for (let y = top(x); y <= SILL; y++) if (art.at(x, y)) dots.push([x, y]);
+    const high = -Math.min(...dots.map(([, y]) => y)),
+      seat = x1 - Math.round((x1 - x0) * .35),
+      wide = x1 - x0 + 1,
+      size = [wide + 2, high + 4, 0, high + 1];
+    return {
+      panel: drawing(...size, (p) => dots.forEach(([x, y]) => p.d[(y + p.oy) * p.w + x - x0] = art.at(x, y))),
+      hole: drawing(...size, (p) =>
+        dots.forEach(([x, y]) => {
+          const back = x >= seat && x < x1 - 1 && y > -high + 5, cushion = x >= seat - 5 && y > SILL - 5;
+          p.put(x - x0, y, K.INK, y > SILL - 1 ? 4 : back || cushion ? 3 : 1);
+        })),
+    };
+  });
+// u: how far they have got, 0 to 1. First the door opens, then they get up in there, then they are out, and it falls shut behind them
+const throughCarDoor = (o, X, Y, u, L, draw) => {
+  const { x, y, turned, look, c } = ONROAD, art = look?.art, body = bodyOf(c);
+  if (!art) return draw();
+  facing(turned, x, body, () => {
+    const at = across(X) - x,
+      doors = c.doors || [[Math.round(at) - 9, Math.round(at) + 9]],
+      door = doors.reduce((a, b) => Math.abs(a[0] + a[1] - 2 * at) <= Math.abs(b[0] + b[1] - 2 * at) ? a : b),
+      { panel, hole } = doorOf(readable(art), door),
+      stoops = o.p ? Math.max(0, o.p.oy - inked(o.p)[2] + 5 - panel.oy) : 0, // nobody's head comes out through the roof
+      open = smooth(0, .35, u) * (1 - smooth(.72, 1, u)),
+      k = 1 - .78 * open,
+      free = x + door[0] + Math.round((door[1] - door[0]) * k);
+    groundedAt(y + 1, () => {
+      if (open > .02) {
+        blit(hole, x + door[0], y);
+        if (u > .25 && u < .55 && o.p) {
+          within(
+            free,
+            x + door[1],
+            () =>
+              tucked(o.p, x + (door[0] * .4 + door[1] * .6), y - 3 + stoops + Math.round(5 * (1 - smooth(.25, .5, u))), y + SILL),
+          );
+        }
+        spun(panel, x + door[0], y + Math.round(open), 0, k, 1 + .05 * open);
+        fill(free, free + 1, y - panel.oy + 4, y + SILL + 2, ink(K.INK, 2)); // how thick it is
+      }
+    });
+  });
+  if (u >= .55) draw();
 };

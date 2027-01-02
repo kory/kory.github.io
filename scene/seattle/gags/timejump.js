@@ -23,7 +23,7 @@ const trail = (spots, reach, colour) =>
 // where it is on its way: x and y on the ground of our garden, how big, which way it points; nothing while it is between two times
 const ALOFT = 150, KERBSIDE = 104, TAKEOFFS = [{from: 6.9, to: LEAPS, lift: .3}, {from: 22.2, to: 24.7, x: KERBSIDE, lift: .1}], THEN = 12.6, PARKS = 15, TURNS = 20.8, REVERSED = 4.3, STREETSIDE = HOME.x + 42.6;
 // the past spreads from where it vanished, and so does the present when it leaves again
-ERA.when = t => playing(JUMP, t) ? {a: t - JUMP.at, begins: LEAPS, ends: TAKEOFFS[1].to, from: [W * .74, ALOFT + oy]} : null;
+ERA.when = t => playing(JUMP, t) ? {a: t - JUMP.at, begins: LEAPS, ends: TAKEOFFS[1].to, from: [W * .74, ALOFT]} : null;
 // flat out along the kerb, over the houses and away
 function takeOff({x: x0, lift}, k, L) {
   const far = L + W * .74, spot = k => { const s = k ** (x0 ? 2 : 1.5), up = clamp((s - lift) / (1 - lift)); return [lerp(x0 || L - 60, far, s), lerp(338, ALOFT, up ** 1.35), up]; }, [x, y, up] = spot(k), [x1, y1] = spot(k + .02); return {x, y, k: lerp(ONSTREET, .34, up), yaw: TURN / 4 + up * .35, pitch: Math.atan2(y - y1, x1 - x) * .9, air: up};

@@ -10,3 +10,12 @@ onto('hands', escapee, 2);
 clicks({
   escapee: lines('WHEEEE!'),
 });
+gag('picnic', {
+  ends() { const e = ESCAPE, k = (clock - e.at) / e.stay; if (k < .5) e.at = clock - (1 - k) * e.stay; },   // she turns round where she is 
+  colour: 'orange', title: 'SANDBOX ESCAPE', about: 'The baby runs away from the picnic, and the dog runs after her.',
+  dry: true, soaked: ['WE ARE HAVING AN INDOOR PICNIC.', 'EVERYBODY IS DRY. LET US KEEP IT THAT WAY.'],
+  where: ['garden'],
+  hint: `${TAP} THE PICNIC 3 TIMES. WATCH THE BABY.`, hinted: {first: 6, when: () => kidsOut()}, clicks: 3, on: () => runaway(clock), before: ['HI! HI! HI!', 'THE BABY IS PLOTTING SOMETHING.'],
+  time: TIME.DAY, when() { joy = clock; return kidsOut(); }, otherwise() { joy = clock; takeTurns('picnic', ['SHHH. THEY JUST WENT DOWN.', 'LISTEN. NOTHING. ISN\'T IT GREAT?', 'IF YOU WAKE THEM, THEY ARE YOURS.', 'SAME TIME TOMORROW?'], 0, 'evening'); },
+  start() { ESCAPE.at = clock; play([['escapee', 'I HAVE ESCAPED THE SANDBOX!', .6], ['picnic', 'COME BACK HERE!', 1.8], ['kory', 'BAD EXPLORATION POLICY!', 4]]); },
+});

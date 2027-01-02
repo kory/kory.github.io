@@ -2,6 +2,8 @@
    far ones sinking to the horizon, and wherever a fold turns edge-on the light piles up. Everything below takes on their colour ---------- */
 const AURORA = act(80, {w: 0, h: 0}), TONES = 96;
 const dancing = t => t >= AURORA.at ? during(t - AURORA.at, AURORA.stay, 6, 9) * NIGHT.level : 0;
+// the fewer lamps there are down here, the more there is to see up there: when the power is out, it is half as bright again, and lights up the whole street
+const unspoilt = () => SCENE.defaultPower?.out ?? 0;
 const storm = t => during(t - AURORA.at - 18, 44, 10, 14);        // it begins as one quiet green arc, then breaks up into swirls of pink and violet, then settles
 // the colour at each height, from the hem to where it is lost among the stars; calm, and at the height of the storm
 const SKYINKS = [[[0, [150, 255, 120]], [.1, [70, 255, 120]], [.32, [38, 236, 150]], [.55, [40, 190, 190]], [.78, [84, 110, 214]], [1, [130, 60, 190]]], [[0, [255, 60, 150]], [.08, [255, 110, 170]], [.15, [140, 245, 150]], [.25, [40, 235, 160]], [.36, [70, 150, 235]], [.52, [150, 80, 240]], [.75, [205, 60, 215]], [1, [235, 50, 140]]]]
@@ -56,10 +58,10 @@ void main() {
   vec2 ray = texelFetch(RAYS_, at, 0).rg; float e = ray.r * N * (cell(P.x + int(L) >> 2, P.y * 3 + int(T * 2.5)) > .4 ? 1.1 : .4); if (e <= .02) discard; lay(e, ray.g / ray.r * 127. * ${TONES}. / 128.);
 }`);
 function northernLights(t, L) {
-  const n = dancing(t); if (n <= 0) return; weave(t, L); wash(OVERHEAD, {RAYS_: AURORA.rays.light, BLOOM: AURORA.bloom.light, TONE, N: n, WILD: storm(t)}, [0, 0, W, AURORA.h]);
+  const n = dancing(t); if (n <= 0) return; weave(t, L); wash(OVERHEAD, {RAYS_: AURORA.rays.light, BLOOM: AURORA.bloom.light, TONE, N: n * (1 + .5 * unspoilt()), WILD: storm(t)}, [0, 0, W, AURORA.h]);
 }
 function auroraOnWater(t, L, wtop) {                 // the same light upside down, broken up by the ripples
-  const n = dancing(t); if (n > 0) wash(REFLECTED, {RAYS_: AURORA.rays.light, TONE, N: n, WILD: storm(t), T: t, L, TOP: wtop}, [0, wtop + 1, W, wtop + SCENE.water]);
+  const n = dancing(t); if (n > 0) wash(REFLECTED, {RAYS_: AURORA.rays.light, TONE, N: n * (1 + .5 * unspoilt()), WILD: storm(t), T: t, L, TOP: wtop}, [0, wtop + 1, W, wtop + SCENE.water]);
 }
 // and they shine on everything below, like the sun, the moon and fireworks (lights.js): three wide lights high up that wander and breathe, green at first, violet in the storm
-casts(t => { const n = dancing(t); return n <= 0 ? [] : [0, 1, 2].map(i => ({x: W * (.17 + .33 * i) + Math.sin(t * .07 + i * 2) * W * .12, colour: mix([.22, 1, .5], [.72, .4, 1], storm(t) * .75), strong: n * (.36 + .1 * Math.sin(t * .31 + i * 2.1)), lights: .3, high: 72, reach: W * .22, row: SCENE.horizon - 34 + oy})); });
+casts(t => { const n = dancing(t); return n <= 0 ? [] : [0, 1, 2].map(i => ({x: W * (.17 + .33 * i) + Math.sin(t * .07 + i * 2) * W * .12, colour: mix([.22, 1, .5], [.72, .4, 1], storm(t) * .75), strong: n * (.36 + .1 * Math.sin(t * .31 + i * 2.1)) * (1 + 1.1 * unspoilt()), lights: .3 + .25 * unspoilt(), high: 72, reach: W * .22, row: SCENE.horizon - 34 + oy})); });

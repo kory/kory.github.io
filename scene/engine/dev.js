@@ -108,7 +108,7 @@ function devTools() {
         rainedAlready(true);
         SCENE.raining = () => 2;
       },
-      past: () => ERA.when = (t) => ({ a: t % 20, begins: 1, ends: 12, from: [W * .6, H * .7] }),
+      past: () => ERA.when = (t) => ({ a: t % 20, begins: 1, ends: 12, from: [W * .6, H * .7 - levelGround] }),
       bow: () => Object.assign(BOW, { deep: .8, x: home }),
     };
     for (const [i, mood] of Object.keys(MOODS).entries()) {

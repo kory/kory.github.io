@@ -10,4 +10,12 @@ function serve(x, y) {
   const a = clock - TREAT.at, glad = a > -1 && a < TREAT.stay - .5, f = glad ? Math.floor(a * 4) & 1 : clock % 3.9 < .15 ? 3 : 0; cast(vendor(glad, f), x + 54, y - 25, 1); if (a < -1 || a > TREAT.stay) return;
   for (let i = 0; i < 3; i++) { const q = mod((a + 1) / 2.4 - i / 3, 1), u = x + 20 - i * 4 + Math.sin(q * 6 + i) * 3, v = y - 48 - q * 20, shade = ink([DAFF, WHITE, BLOOM][i], 7), l = Math.min(16, (1 - q) * 22 | 0); stencil(JINGLE, u, v, shade, l); }   // the jingle
 }
-drives({wait: 13, speed: 72, body: 96, pullsIn: 160, art: homeArt, draw(x, y, bump, L) { iceTruck(homeArt, x, y, bump, L); serve(x, y + bump); }});
+// the other one, in mint. It pulls up right behind, and it is cheaper (gags/treats.js)
+const PRICEWAR = act(0), WARDECK = [], MINT = () => { const swap = {[BLOOM]: SAGE, [K.PINK]: K.TEAL, [TAIL]: K.PLUM, [CRIMSON]: K.PLUM}; return LUT.map((c, v) => v && swap[madeOf(v)] !== undefined ? LUT[dye(swap[madeOf(v)], shadeIn(v))] : c); };
+let mint = null, mintAt = -1;
+const CATCHESUP = 5;
+function rivalTruck(x, y, L) {
+  const a = clock - PRICEWAR.at; if (a < 0 || PRICEWAR.at < 0 || a > PRICEWAR.stay + 20) return; if (mintAt !== NIGHT.no) { mintAt = NIGHT.no; mint = MINT(); }
+  const X = x + 104 + (1 - clamp(a / CATCHESUP)) ** 2 * PRICEWAR.behind; throwShade(homeArt, X, y - 2, 1, L); groundedAt(y, () => blit(homeArt, X, y + (a < CATCHESUP - .6 && clock * 9 & 1 ? 1 : 0), 1, mint)); inBeat(X, () => { tailLights(X, y, tailOf(homeArt)); headlamps(X, y, headOf(homeArt), 8); splashes(homeArt, X, y, L); }); serve(X, y); zone('rivaltruck', X, y - 50, X + 84, y);
+}
+drives({wait: 13, speed: 72, body: 96, long: 215, pullsIn: 160, art: homeArt, draw(x, y, bump, L) { iceTruck(homeArt, x, y, bump, L); serve(x, y + bump); rivalTruck(x, y, L); }});

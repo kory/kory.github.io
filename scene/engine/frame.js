@@ -6,6 +6,11 @@ const lookingAt = () => {
 };
 function render(t) {
   if (!gl || gl.isContextLost()) return;
+  tidyShelves();
+  forNow(() => paintFrame(t));
+  show();
+}
+function paintFrame(t) {
   underway = true;
   const view = { ...lookingAt(), living: livingTime(t) }; // living: the time for whoever is alive (draw.js)
   night(t);
@@ -31,6 +36,4 @@ function render(t) {
   reactions(t);
   keepCount();
   whoseTurn(t);
-  FOOT = null;
-  show();
 }

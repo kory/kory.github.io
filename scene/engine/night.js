@@ -25,7 +25,6 @@ function nightfall(level) {
       live[i] = !c || keep && keep(i) ? v : madeLike(v, pack(mix(bytes(c), dark(v, i), level)));
     });
   }
-  SCENE.nightfallen();
 }
 // day and night change places in DUSK_TAKES seconds, from wherever the light is just now. Asked again in between, it goes on as it was, or turns round: it never starts over and never jumps
 const DUSK_TAKES = 5;

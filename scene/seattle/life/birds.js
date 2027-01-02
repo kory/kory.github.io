@@ -12,7 +12,7 @@ function flit(b, to) { const now = whereIs(b, clock); b.from = [now.x, now.y]; b
 const HIDEOUT = [368, 364], indoorsBird = (o, t) => o.to === HIDEOUT && t - o.at >= o.trip;   // in the birdhouse, while it rains
 const freeTop = () => { const free = TREETOPS.filter(q => !BIRDS.some(o => o.to === q)); return free[Math.random() * free.length | 0]; };
 function birds(now, L, bathers) {                      // startled, they make for the treetops; left in peace, they drift back to the bath. bathers: only those on the bath, which somebody can walk past; or only the others, who are above us all
-  BIRDS.forEach((o, i) => { const t = landed('bird' + i, now, t => o.bath && (t + i * 2.3) % 5 < 2 || (t + i * 2.3) % 6 < .5); if (hiding(.2 + i * .7, .1)) { if (o.to !== HIDEOUT) flit(o, HIDEOUT); } else if (o.to === HIDEOUT ? clock - o.at > o.trip : o.to !== o.home && clock - o.at > o.trip + 22 + i * 5) flit(o, o.home); if (indoorsBird(o, clock)) return; const {k, x, y} = whereIs(o, clock), flying = k < 1, bathing = !flying && o.to === o.home; if (bathing !== bathers) return; const q = t + i * 2.3, splash = o.bath && bathing && q % 5 < 2, hop = !flying && !(o.bath && bathing) && q % 6 < .5 ? Math.abs(Math.sin(q % 6 * 6.28)) * 2 : 0;
+  BIRDS.forEach((o, i) => { const t = landed('bird' + i, now, t => o.bath && (t + i * 2.3) % 5 < 2 || (t + i * 2.3) % 6 < .5); if (hiding(.2 + i * .7, .1) || isAway('bird' + i)) { if (o.to !== HIDEOUT) flit(o, HIDEOUT); } else if (o.to === HIDEOUT ? clock - o.at > o.trip : o.to !== o.home && clock - o.at > o.trip + 22 + i * 5) flit(o, o.home); if (indoorsBird(o, clock)) return; const {k, x, y} = whereIs(o, clock), flying = k < 1, bathing = !flying && o.to === o.home; if (bathing !== bathers) return; const q = t + i * 2.3, splash = o.bath && bathing && q % 5 < 2, hop = !flying && !(o.bath && bathing) && q % 6 < .5 ? Math.abs(Math.sin(q % 6 * 6.28)) * 2 : 0;
     const f = flying ? 2 + (Math.floor(t * 13 + i) & 1) : splash ? 2 + (Math.floor(t * 10) & 1) : bathing && (q * .7) % 3 < .6 ? 1 : 0, X = x - L, Y = y + oy - hop, d = flying ? Math.sign(o.to[0] - o.from[0]) || 1 : bathing ? o.d : (q % 9 < 4.5 ? 1 : -1); zoneAt('bird' + i, X, Y, 7, 10, 2); cast(bird(i, f), X, Y, d);
     if (splash) stream(t, 8, 1.8, (e, n) => { const v = cell(n, 95) * 16 - 8; put(X + v * e * 1.3, Y - 3 - Math.sin(e * 3.14) * (6 + cell(n, 96) * 5), ink(WATER, n % 2 ? 7 : 4)); }); });
 }
@@ -45,10 +45,11 @@ function flock(t, L) {
   for (let i = 0; i < 5; i++) { const [x, y] = gooseAt(i, t, L); aGoose(i, x - late * late * 26, y - late * 3, t); }
 }
 const BIRDHOUSE = drawing(9, 12, 4, 0, p => { p.box(-3, 3, 4, 11, DAFF, x => x < 1 ? 5 : 3); for (let b = 0; b < 4; b++) p.box(-b - 1, b, b + 2, b + 1, NAVY, 5); p.box(0, 6, 1, 8, DARK, 1); p.put(0, 9, WOOD, 5); });
-function birdhouse(t, L) { const x = 368 + Math.sin(t * .9) * 1.2 - L, y = 352 + oy; groundedAt(TREES[1].y + 1 + oy, () => { streak(368 - L, y - 9, x, y - 1, ink(DARK, 3)); spun(BIRDHOUSE, x, y, 0, 1, 1); if (BIRDS.some(o => indoorsBird(o, t)) && t % 3.1 > .2) put(x, y + 6, ink(WHITE, 7)); }); }   // it hangs in the white one
+function birdhouse(t, L) {                            // it hangs in the white one. For what else there is to it: gags/birdhotel.js
+  const x = 368 + Math.sin(t * .9) * 1.2 - L, y = 352 + oy; groundedAt(TREES[1].y + 1 + oy, () => { const [down, k] = birdHotel(t, x, y); if (down < 30) streak(368 - L, y - 9, x, y - 1 + down, ink(DARK, 3)); if (down < 140 && k > 0) spun(BIRDHOUSE, x, y + down, 0, k, k); if (BIRDS.some((o, i) => indoorsBird(o, t) && !isAway('bird' + i)) && t % 3.1 > .2) put(x, y + 6, ink(WHITE, 7)); });
+}
 clicks({
   gull({n, i}) { if (NIGHT.level > .5) takeTurns(n, ['CAW!', 'NEVERMORE!', 'I NEVER FORGET A FACE. ZERO TRAINING REQUIRED.', 'CAW CAW!'], 0, 'crow'); else takeTurns(n, ['MINE!', 'MINE! MINE!', 'SQUAWK!']); const g = GULLS[i], leg = g.sit + HOP, q = (clock + g.skip) % leg; if (q < g.sit - .7) g.skip += g.sit - .7 - q; },
   bird({n, i}) { const b = BIRDS[i]; flit(b, freeTop()); say('TWEET!', n); },
-  bath({z, cx}) { for (const b of BIRDS) if (b.to === b.home) flit(b, freeTop()); spray(cx, z.y0 + 10, 20, [-18, 18], [-34, -14], [ink(WATER, 4)], {g: 80, life: .9}); },
-  birdhouse({n, cx, cy}) { if (BIRDS.some(o => indoorsBird(o, clock))) { takeTurns(n, ['OCCUPIED.', 'WE ARE NESTED. DEEPLY.', 'COME BACK WITH SEEDS. OR SUN.'], 0, 'nest'); return; } say('TWEET!', n); burst(cx, cy, 1, () => ({vx: -34, vy: -46, life: 9, bird: 1})); },
 });
+const startled = ({z, cx}) => { for (const b of BIRDS) if (b.to === b.home) flit(b, freeTop()); spray(cx, z.y0 + 10, 20, [-18, 18], [-34, -14], [ink(WATER, 4)], {g: 80, life: .9}); };   // whoever is in the bath when it is clicked

@@ -1,4 +1,5 @@
 /* ---------- houses, from the 1920s and thereabouts: the parts, and a few whole ones ---------- */
+const brickWalk = y => 348 + 46 * smooth(246, 276, y);   // the middle of the walk up to the brick house
 const LIGHTS = [];                                   // every window there is: [x0, y0, x1, y1, how bright]
 const pane = (p, x0, y0, x1, y1, q, lit) => { p.box(x0, y0, x1, y1, GLASS, q); if (lit) LIGHTS.push([x0, y0, x1, y1, lit]); };   // glass, and the light behind it
 const siding = (s, dir = 0) => (x, y) => s + groove(y, 3, 1.1) + dir * x + noise(x * .2, y * .2) * .5, shingle = s => (x, y) => s + groove(y, 3, .7) + (cell(x >> 1, y / 3 | 0) - .5) * 1.1;

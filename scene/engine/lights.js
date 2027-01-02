@@ -174,7 +174,7 @@ float sees(vec2 to, float own) {
   for (float k = 1.5; k < min(far, 160.); k *= 1.35) { ivec2 q = P + ivec2(floor(way * k + .5)); if (q.y < 0 || q.x < 0 || q.x >= VIEW.x) break; float z = away(at(q.x, q.y)); if (z > own * .985 && z < own / (1. - k / far)) hidden += 1. / (1. + k / 5.); }
   return clamp(1. - hidden / 2.8, 0., 1.);
 }
-uniform float GILT, FRONTS, HALO; uniform vec3 DARK;   // of the sun or the moon: see scene.js
+uniform float GILT, FRONTS, HALO, GLOOM; uniform int GLOOMY; uniform vec3 DARK;   // of the sun or the moon: see scene.js
 uniform sampler2D PAINT, SUM; uniform float N, LAMPS; uniform int MANY; uniform vec4 FAR[${FARLIGHTS}], HUE[${FARLIGHTS}], ROWS[${FARLIGHTS}]; layout(location = 0) out vec4 OUT; layout(location = 1) out vec4 SAME;
 // what falls on a dot is what falls around it on the same thing, too: that softens where shadows end. The bright edges are added as they are. By day a lamp hardly shows. NEAR: which dots around it. On the ground only those beside it: a shadow there, of a tyre say, is long and just a few rows high
 const ivec2 NEAR[8] = ivec2[8](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(2, 1), ivec2(-2, 1), ivec2(2, -1), ivec2(-2, -1));
@@ -211,7 +211,8 @@ void main() {
     }
     gilt = min(gilt, 1.);
   }
-  vec3 c = floor(was.rgb * 255. + .5); c *= mix(vec3(1), vec3(.52, .42, .6), min(1., dark)); vec3 own = c; c = mix(c, DARK, .88 * N * far);   // what lies far away is as dark as the night sky, whatever shines. Light only ever adds to that
+  vec3 c = floor(was.rgb * 255. + .5); c *= mix(vec3(1), vec3(.52, .42, .6), min(1., dark)); vec3 own = c; { int m = made(P.x, P.y); if (rowOf(deep) > GLOOMY && m != ${LAMP} && m != ${K.GLOW}) c *= vec3(1. - GLOOM, 1. - GLOOM, 1. - GLOOM * .9); }   // what glows by itself needs no town (SCENE.gloom)
+  c = mix(c, DARK, .88 * N * far);   // what lies far away is as dark as the night sky, whatever shines. Light only ever adds to that
   { float a = max(air.r, max(air.g, air.b)); if (a > 0.) c = mix(c, mix(air / a, vec3(1, .72, .62), .5) * mix(225., 60., N), min(1., a) * .55); } if (gleam > 0.) c = mix(c, mix(spill / gleam, mix(vec3(1, .95, .8), vec3(.94, .97, 1), N), .4 + .25 * N) * 255., min(1., gleam * 1.3) * .85); OUT = vec4(floor(c) / 255., was.a);
   float l = max(sum.r, max(sum.g, sum.b)), seen = smoothstep(0., 1.5, l * 14.), steps = max(1., l * 14.); if (l < .001) return;   // seen: faint light fades in from nothing. Any threshold here would show as an edge right across the picture
   vec3 back = 1. / mix(vec3(1), vec3(.3, .38, .6), N), off = vec3(5, 8, 22) * N;
@@ -252,6 +253,8 @@ function lightUp() {
     GILT: skylight('gilt'),
     FRONTS: skylight('fronts'),
     HALO: skylight('halo'),
+    GLOOM: clamp(SCENE.gloom(clock)) * NIGHT.level,
+    GLOOMY: SCENE.gloomy + oy,
     DARK: midnight(pack([150, 150, 150])), // the colour of the sky at night
     MANY: far.length,
     FAR,

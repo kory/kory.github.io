@@ -24,15 +24,6 @@ const family = creature(88, 48, 44, 40, (p, glad, f, gone, cool, quiet, dad, fir
   if (cool) for (const [x, y] of [...(mom ? [[0, -20]] : []), ...(quiet ? dad ? [[14, -22]] : [] : [...(first ? [[-13, -12]] : []), ...(second ? [[15, -12]] : [])]), ...(gone || quiet ? [] : [[-2, -7]])]) { p.box(x - 3, y, x + 4, y + 1, K.INK, 1); for (const k of [-2, 1]) p.box(x + k, y + 1, x + k + 2, y + 2, K.INK, 1); p.put(x - 2, y, K.TEAL, 6); }   // sunglasses, all round
 });
 function picnic(t, L) {
-  const x = PICNIC[0] - L, y = PICNIC[1] + oy, since = t - joy, glad = since >= 0 && since < 4.5; spot = [x, y]; if (!onScreen(x, 50)) return; const q = t % 9, f = glad ? Math.floor(since * 7) & 3 : q > 8.6 ? 2 : (t * 1.3 | 0) % 4 === 0 && t * 1.3 % 1 < .14 ? 3 : 0; place(family(glad, f, !!runaway(t), scorching(t), !kidsOut(), seated(), !fetching('sister0', t), !fetching('sister1', t), !BED.mom), x, y, 1, L);
+  const x = PICNIC[0] - L, y = PICNIC[1] + oy, since = t - joy, glad = since >= 0 && since < 4.5; spot = [x, y]; if (!onScreen(x, 50)) return; const q = t % 9, f = glad ? Math.floor(since * 7) & 3 : q > 8.6 ? 2 : (t * 1.3 | 0) % 4 === 0 && t * 1.3 % 1 < .14 ? 3 : 0; place(family(glad, f, !!runaway(t), scorching(t), !kidsOut(), seated(), !isAway('sister0', t), !isAway('sister1', t), !BED.mom), x, y, 1, L);
   if (glad) for (let i = 0; i < 9; i++) { const a = since - i * .24; if (a < 0 || a > 2.3) continue; const hx = x - 22 + cell(i, 90) * 46 + Math.sin(a * 3 + i) * 3, hy = y - 22 - a * 17, c = ink((i % 3 ? K.PINK : K.RED), 6); heart(hx, hy, c, (2.3 - a) * 1.6); }
 }
-gag('picnic', {
-  ends() { const e = ESCAPE, k = (clock - e.at) / e.stay; if (k < .5) e.at = clock - (1 - k) * e.stay; },   // she turns round where she is 
-  colour: 'orange', title: 'SANDBOX ESCAPE', about: 'The baby runs away from the picnic, and the dog runs after her.',
-  dry: true, soaked: ['WE ARE HAVING AN INDOOR PICNIC.', 'EVERYBODY IS DRY. LET US KEEP IT THAT WAY.'],
-  where: ['garden'],
-  hint: `${TAP} THE PICNIC 3 TIMES. WATCH THE BABY.`, hinted: {first: 6, when: () => kidsOut()}, clicks: 3, on: () => runaway(clock), before: ['HI! HI! HI!', 'THE BABY IS PLOTTING SOMETHING.'],
-  when() { joy = clock; return kidsOut(); }, otherwise() { takeTurns('picnic', ['SHHH. THEY JUST WENT DOWN.', 'LISTEN. NOTHING. ISN\'T IT GREAT?', 'IF YOU WAKE THEM, THEY ARE YOURS.', 'SAME TIME TOMORROW?'], 0, 'evening'); },
-  start() { ESCAPE.at = clock; play([['escapee', 'I HAVE ESCAPED THE SANDBOX!', .6], ['picnic', 'COME BACK HERE!', 1.8], ['kory', 'BAD EXPLORATION POLICY!', 4]]); },
-});

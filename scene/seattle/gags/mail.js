@@ -72,7 +72,7 @@ gag(['mailman', 'mailtruck'], {
   start({n, z}) {
     const r = MAILRUN, {M} = lookingAt(), ends = streetEnds();
     if (n === 'mailtruck') {
-      const park = parkAt(MAILSTOP, z.x0, ONROAD.turned ? W * .5 : W * .3, MAILTRUCK.speed); if (!park) return false; leavesAt(MAILSTOP, park.still + 3.8); const {wait} = park, to = ONROAD.turned ? W - (park.at - M) : park.at - M + 68;
+      const park = parkAt(MAILSTOP, ONROAD.turned ? W * .5 : W * .3); if (!park) return false; leavesAt(MAILSTOP, park.still + 3.8); const {wait} = park, to = ONROAD.turned ? W - (park.at - M) : park.at - M + 68;
       Object.assign(r, {at: clock, kind: 'truck', trip: ONROAD.trip, stay: wait + MAILSTOP.stay + (to + 100) / MAILTRUCK.speed}); hold(r.stay);
       play([[n, 'WAIT. DO YOU HEAR THAT?', wait + .3], ['maildog0', 'WOOF! WOOF! WOOF!', wait + 3.2], [n, 'NOT THE DOGS! ANYTHING BUT THE DOGS!', wait + 4.6], ['maildog2', 'WE JUST WANT TO TALK!', wait + 6.6], ['kory', 'TAIL LATENCY IS UP AGAIN.', wait + 9.4]]); return;
     }

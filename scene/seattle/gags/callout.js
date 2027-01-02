@@ -6,8 +6,6 @@ const FIRES = [['MY GPU IS ON FIRE!', 'TRIED TURNING IT OFF?', 'AND LOSE THE RUN
 const FAINTS = [['HELP! SOMEBODY OPENED THE CLOUD BILL!', 'HOW MANY ZEROS?', 'ALL OF THEM.'], ['HELP! IT\'S THE TAB FINGER!', 'WHAT WERE YOU ACCEPTING?', 'EVERYTHING.'], ['HELP! TOO MUCH FRESH AIR!', 'FIRST TIME OUTSIDE?', 'SINCE 2019.'], ['HELP! SOMEBODY READ THE TERMS OF SERVICE!', 'ALL OF THEM? NOBODY SURVIVES THAT.', 'I... AGREE...']];
 // what somebody shouts, what whoever comes has to say to that, and the answer. BRINGS: who is sent for
 const CASEBOOK = {fire: FIRES, medic: FAINTS, arrest: CRIMES}, BRINGS = {fire: () => LADDERTRUCK, medic: () => MEDICONE, arrest: () => PATROLCAR}, IMPATIENT = {fire: 'ARE THEY RATE LIMITED?', medic: 'I AM NUMBER 4 IN THE QUEUE!', arrest: 'THEY ARE GETTING AWAY! VERY SLOWLY!'};
-// whatever can happen all by itself, once in a while. One is drawn from all of them (freshPick), so none of them is any rarer than the others
-const SURPRISES = [], surprise = what => SURPRISES.push(what);
 for (const kind of ['fire', 'medic', 'arrest']) surprise(() => { const turned = Math.random() < .5; if (emergencyCall(kind, turned ? -280 : W + 80, lookingAt().M, turned)) summon(BRINGS[kind](), null, ['road'], turned); });
 const onCall = kind => CALLOUT.kind === kind, middleOf = ([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
 // where it would have to stop for that house, if all of it can be seen from here
@@ -28,11 +26,11 @@ function emergencyCall(kind, x, L, turned = ONROAD.turned) {                 // 
 }
 function answers(x, stop, L) {                       // the truck is coming, and pulls up in front of the house
   const o = CALLOUT; if (!o.coming || ONROAD.shown < 16) return; const spot = o.spot - L, c = BRINGS[o.kind]();
-  const slows = brakingWay(84), room = (from, turned) => turned ? spot - from : from - spot;
+  const slows = brakingWay(c.speed), room = (from, turned) => turned ? spot - from : from - spot;
   if (ONROAD.turned !== o.turned) { turnRound(); return; }   // the house is behind it
-  if (room(x, o.turned) < slows - 12) { const other = parksAt[o.kind](o.home, o.pane, L, !o.turned); if (other !== null) Object.assign(o, {spot: other + L, turned: !o.turned}); else if (!o.again && !GUEST.next.includes(c)) { o.again = true; summon(c, null, ['road'], ONROAD.turned); } return; }   // past it already: then from the other side
-  const gap = o.kind === 'arrest' ? kerbSpot(x, o.spot, 84, at => roomFor(at + fromNose(BEHINDCAR), 309, 8)) : null; if (gap) o.spot = gap.at;   // the others need more room behind them than any gap has
-  const wait = pullUp(stop, x, o.spot - L, 84, gap); if (wait === null) return; o.coming = false; o.there = stop.at + (o.kind === 'arrest' ? stop.backs : BRAKE); const [, ask, reply] = o.script, soon = Math.max(wait, o.at + 3.2 - clock);
+  if (room(x, o.turned) < slows - 12) { const other = parksAt[o.kind](o.home, o.pane, L, !o.turned); if (other !== null) Object.assign(o, {spot: other + L, turned: !o.turned}); else if (!o.again && !inTheQueue(c)) { o.again = true; summon(c, null, ['road'], ONROAD.turned); } return; }   // past it already: then from the other side
+  const gap = o.kind === 'arrest' ? kerbSpot(o.spot, at => roomFor(at + fromNose(BEHINDCAR), 309, 8)) : null; if (gap) o.spot = gap.at;   // the others need more room behind them than any gap has
+  const wait = pullUp(stop, o.spot - L, gap); if (wait === null) return; o.coming = false; o.there = stop.at + (o.kind === 'arrest' ? stop.backs : BRAKE); const [, ask, reply] = o.script, soon = Math.max(wait, o.at + 3.2 - clock);
   if (o.kind === 'fire') { o.over = o.there + 13; play([['firefighter', ask, soon + 2.7], ['caller', reply, soon + 5.5], ['firefighter', 'LOSS IS DOWN TO ZERO.', soon + 9.3], ['caller', 'THANK YOU! AND SORRY!', soon + 11.9]]); return; }
   if (o.kind === 'arrest') { arrested(o, stop, wait + stop.backs, ask, reply); return; }
   o.way = wayTo([o.spot + fromNose(116), 336], [o.home.lies[0] + 3, 276 + NARROW], {more: [[o.spot, 326, o.spot + 97, 337]], wide: 15});   // the stretcher needs some room
@@ -82,7 +80,7 @@ afoot(t => {
   return [{x, y, p: patient(loaded ? 2 : 0, 2, loaded ? casualtyOf(CALLOUT) : NOBODY), then(X, Y) { if (loaded) zoneAt('patient', X - 4, Y, 13, 28, 0); }}, {x: x + 32 - by * 9, y: y - by * 9, p: medbot(f), ...small}];
 });
 function callout(t, L) {
-  const o = CALLOUT; if (!o.kind) { if (!olden(t) && onCue(BYITSELF, t)) { BYITSELF.next += rnd(0, 120); freshPick(SURPRISES)(); } return; }
+  const o = CALLOUT; if (!o.kind) { if (!olden(t) && onCue(BYITSELF, t)) { BYITSELF.next += rnd(0, 120); somethingHappens(); } return; }
   if (t - o.at > GETS_THERE && o.coming) { o.coming = false; if (o.kind !== 'fire') { o.kind = null; return; } o.there = t - 3; o.over = t + 6; } if (t > o.over + 6 || t < o.at) { o.kind = null; o.shut = false; return; }
   if (o.kind === 'fire') behindNearer(() => groundedAt(248 + oy, () => blaze(t, L)));   // it comes out of the house, and whatever stands in front of that is in front of the fire
    else if (o.kind === 'medic' && (o.there < Infinity || o.coming)) keeledOver(t, L); outside(t, L);

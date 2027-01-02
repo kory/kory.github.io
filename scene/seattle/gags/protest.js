@@ -34,14 +34,14 @@ function rally(x) {
 const crowdAt = (t, late = 0) => { const p = PROTEST, a = t - p.at - late; return a < p.comes ? p.d * -JOGS * (p.comes - Math.max(1, a)) : p.d * WALKS * Math.max(0, a - p.sets) * smooth(-1, 1.2, a - p.sets); };
 /* the car. It stops right in front of them, there is a discussion, and then it goes back where it came from */
 const HEMMEDIN = {wait: 40, speed: 80, body: 72, long: 130, draw(x, y, bump, L) {
-  const p = PROTEST, art = p.car ||= p.quarrel.car || freshPick(ORDINARY), a = clock - p.at, back = backedUp(clock), rolls = back > 0; if (p.sets === Infinity && ONROAD.shown > 40) argue(x);
+  const p = PROTEST, art = p.car ||= p.quarrel.car || freshPick(ORDINARY), a = clock - p.at, back = backedUp(clock), rolls = back > 0; if (p.sets === Infinity && ONROAD.shown > 40) argue();
   driveBy('blocked', 22)(art, x + back, y, rolls || !playing(BLOCKADE) ? bump : 0, L); if (rolls) { const u = x + back + art.w - 14; sheen(u, y - 9, 7, 5, pack([255, 255, 240]), 12); if (NIGHT.lamps) torch(u, y - 9, 70, [.9, .9, .85], .8 * NIGHT.lamps, y + 1, -1); }   // the white lights that say: backwards
   if (back > W + 160) nextUp(roadTime(clock));       // whoever is next waits until the last of them has gone
 }};
 const MARCHROUTE = closure();
 const backedUp = t => { const a = t - PROTEST.at - PROTEST.sets + 1.6; return a <= 0 ? 0 : BACKSUP * (a < 1.4 ? a * a / 2.8 : a - .7); };
-function argue(x) {
-  const p = PROTEST, {M} = lookingAt(), nose = p.middle + p.d * (p.half + 30), wait = pullUp(BLOCKADE, x, ONROAD.turned ? nose - 72 - M : nose - M, HEMMEDIN.speed); if (wait === null) return;
+function argue() {
+  const p = PROTEST, {M} = lookingAt(), nose = p.middle + p.d * (p.half + 30), wait = pullUp(BLOCKADE, ONROAD.turned ? nose - 72 - M : nose - M); if (wait === null) return;
   const a = clock - p.at, begins = Math.max(a + wait + 1.2, p.comes + 9.6), script = p.quarrel.map(([who, text], i) => [{c: 'blocked', h: 'activist', m: 'marcher' + (i & 1 ? 0 : 2)}[who], text, begins - a + i * 2.3]), ends = begins + p.quarrel.length * 2.3; p.sets = ends + 1.4;
   p.stay = p.sets + tillOff(p.middle, p.d, WALKS, p.half + 50) + 1; BLOCKADE.stay = p.at + p.stay - BLOCKADE.at;
   play([...script, ['blocked', 'OK! OK! BEEP. BEEP. BEEP.', ends - a], ['marcher0', 'WE DID IT! WE ENDED TRAFFIC!', ends - a + 3], ['activist', 'SAME TIME TOMORROW! AFTER PILATES!', ends - a + 5.6], ['kory', 'I JUST WANTED MY PACKAGE.', ends - a + 8.4]]); hold(p.stay - a);
