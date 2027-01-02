@@ -1,5 +1,5 @@
 /* ---------- one frame, back to front ---------- */
-// L is the world position of the screen's left edge; nearer things slide further when you look around: M for the middle ground (a street, say), N for what is nearest
+// L is the world position of the left edge of the screen. Nearer things move further when the visitor looks around, so M is used for the middle ground and N for the foreground.
 const lookingAt = () => {
   const L = Math.round(cx - W / 2), [midShift, nearShift] = SCENE.parallax.map((k) => look * k);
   return { L, M: L + midShift, N: L + nearShift, midShift, nearShift };
@@ -12,7 +12,8 @@ function render(t) {
 }
 function paintFrame(t) {
   underway = true;
-  const view = { ...lookingAt(), living: livingTime(t) }; // living: the time for whoever is alive (draw.js)
+  effectsNow(t);
+  const view = { ...lookingAt(), living: livingTime(t) }; // living: the time for everybody who is alive (effects.js).
   night(t);
   weather(t);
   lookUp(t, view.L);
@@ -31,7 +32,7 @@ function paintFrame(t) {
   lightUp();
   paintingOn(LAYER.after);
   rainOver(t, view);
-  FOOT = deepAt(1900); // from here on, in front of everything
+  FOOT = deepAt(1900); // From here on, everything is drawn in front of the picture.
   drawOnto('light', t, view.N);
   reactions(t);
   keepCount();

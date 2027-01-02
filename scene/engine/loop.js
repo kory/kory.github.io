@@ -1,13 +1,13 @@
-/* ---------- keep it moving, gently, and only while someone is looking ---------- */
+/* ---------- the loop: draws one frame after another, and only while somebody is looking ---------- */
 recallGags();
 let ready = false, seen = true, running = false, focused = true, last = 0;
 const spotOf = (e) => {
   const b = cv.getBoundingClientRect();
   return [(e.clientX - b.left) / b.width * W + slid() / zoomed, (e.clientY - b.top) / b.height * H];
 };
-// never more than 120 a second, a calmer 30 when another window is in use, and fewer on a machine that finds it hard work. level: so many refreshes are left out for every one that is used
+// At most 120 frames a second, 30 while another window is in use, and fewer on a slow computer. level: how many refreshes of the screen are skipped for each one that is used.
 const effort = { level: 0, from: 0, ticks: 0, best: 0, bad: 0, calm: 0, wait: 8 };
-// Drawing keeps step with the screen: on every refresh, or on exactly every second, third... one. Never by the clock: a refresh that comes a hair early would be skipped, and that is a stutter
+// Drawing follows the screen: every refresh, or exactly every second or third one. A clock isn't used, because a refresh that arrives slightly early would be skipped, which looks like a stutter.
 const step = { gaps: [], tick: 0, last: 0, skipped: 99 },
   everyNth = (pace) => step.tick ? Math.max(1, Math.ceil(1000 / pace / step.tick - .35)) : 1;
 const inStepWithScreen = (ms) => {
@@ -19,28 +19,28 @@ const inStepWithScreen = (ms) => {
     step.gaps = [];
   }
 };
-// Once a second: does the screen still come round as often as it has shown it can? If it is held up, something can't keep up, whether that is the script or the graphics card, and both of them get a break
+// Once a second, checks whether the screen still refreshes as often as before. If it doesn't, the script or the graphics card can't keep up, and both get less to do.
 function govern(ms) {
   const g = effort, span = ms - g.from;
   if (span < 1000) return;
   const rate = g.ticks / span * 1000;
   g.from = ms;
   g.ticks = 0;
-  if (span > 1500) return; // just back from a rest
-  g.best = Math.max(g.best * .995, rate); // forgotten slowly, in case the window moves to a slower screen
+  if (span > 1500) return; // The page has just come back from a pause.
+  g.best = Math.max(g.best * .995, rate); // The best rate is forgotten slowly, in case the window moves to a slower screen.
   const late = rate < g.best * .7;
   g.bad = late ? g.bad + 1 : 0;
   g.calm = late ? 0 : g.calm + 1;
-  if (g.bad > 2 && g.level < 5 && g.best / (g.level + 2) >= 19) { // one bad second is just a hiccup. Three in a row is a slow machine
+  if (g.bad > 2 && g.level < 5 && g.best / (g.level + 2) >= 19) { // One slow second can happen on any computer. Three in a row mean that it can't keep up.
     g.level++;
-    g.wait = Math.min(240, g.wait * 2); // it has been tried, so wait longer before trying again
+    g.wait = Math.min(240, g.wait * 2); // The faster rate has just failed, so the next attempt comes later.
     g.bad = 0;
   } else if (g.level && g.calm >= g.wait) {
     g.level--;
     g.calm = 0;
   }
 }
-// swipe sideways to walk along the street; swiping up and down still scrolls the page
+// Swiping sideways moves along the street. Swiping up and down still scrolls the page.
 let drag = null, glide = 0, dragged = false, edge = 0, drift = 0;
 let swiped = !matchMedia('(pointer: coarse)').matches;
 const hint = (on) => cv.parentNode.classList.toggle('swipe', on);
@@ -109,7 +109,7 @@ function frame(ms) {
   chatter();
   SCENE.eachFrame();
 }
-// a pause is not a slow machine
+// A pause doesn't count as a slow computer.
 const recount = () => {
   effort.from = performance.now();
   effort.ticks = 0;
@@ -157,17 +157,17 @@ cv.addEventListener('pointerleave', () => {
   MOUSE.on = false;
 });
 cv.addEventListener('pointermove', (e) => {
-  if (ready && e.pointerType === 'mouse') { // leaves thin out a little around it (inview.js)
+  if (ready && e.pointerType === 'mouse') { // The leaves around it get thinner (inview.js).
     const [x, y] = spotOf(e);
     Object.assign(MOUSE, { x, y, on: true });
   }
-  if (ready) cv.style.cursor = findZone(...spotOf(e), {}) ? 'pointer' : ''; // a good guess: looking at the picture itself makes everything wait, so only a click does that
+  if (ready) cv.style.cursor = findZone(...spotOf(e), {}) ? 'pointer' : ''; // A good guess. Checking the picture itself makes everything wait, so only a click does that.
 });
 addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse') return;
   aim = (e.clientX / innerWidth - .5) * 7;
   const b = cv.getBoundingClientRect(), u = (e.clientX - b.left) / b.width, near = .09;
-  edge = e.target !== cv ? 0 : u < near ? u / near - 1 : u > 1 - near ? (u - 1) / near + 1 : 0; // near the left or right edge the view glides that way, faster the closer it is
+  edge = e.target !== cv ? 0 : u < near ? u / near - 1 : u > 1 - near ? (u - 1) / near + 1 : 0; // Near the left and right edge, the view moves in that direction, and faster closer to the edge.
 }, { passive: true });
 document.documentElement.addEventListener('mouseleave', () => {
   edge = 0;
@@ -183,13 +183,13 @@ const load = async (src) => {
   g.drawImage(i, 0, 0);
   return { w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data };
 };
-// how far along we are, 0 to 1, for a page that shows it (--loaded). Fetching the script was the first part, .6 of it
+// The progress of loading, from 0 to 1, for the page (--loaded). Fetching the script was the first 60 percent.
 const loadedSoFar = (q) => cv.parentNode.style.setProperty('--loaded', q);
 loadedSoFar(.65);
-// it begins the way it looks outside, and so does the page behind the picture (.dark, style sheet). From then on it is up to the visitor
+// The scene starts as day or night, depending on the time of day outside, and so does the page behind it (.dark). After that, the visitor decides.
 if (!DEV) cv.parentNode.classList.toggle('dark', NIGHT.on = darkOutside());
-if (WEATHER.rain) cv.parentNode.classList.add('grey'); // it was raining before we came
-// what the very first frame is painted with, all at once: the browser builds them side by side while the pictures are being unpacked
+if (WEATHER.rain) cv.parentNode.classList.add('grey'); // It had been raining before the visitor arrived.
+// The shaders of the first frame, all at once. The browser compiles them in parallel while the pictures are decoded.
 if (gl) {
   buildFirst([
     GROUND,
@@ -206,15 +206,15 @@ if (gl) {
 }
 Promise.all(Object.entries(SCENE.pictures).map(async ([name, src]) => [name, await load(src)])).then(async (list) => {
   SCENE.loaded(Object.fromEntries(list));
-  if (!gl) { // no WebGL 2: the page keeps its plain background, and says so to its style sheet
+  if (!gl) { // Without WebGL 2, the page keeps its plain background and a class tells its style sheet.
     cv.parentNode.classList.add('plain');
     return;
   }
   resize();
   SCENE.resized();
-  const live = !DEV || window.SCENE_AT === undefined; // whoever takes a picture (scene/look.sh) doesn't wait for us
+  const live = !DEV || window.SCENE_AT === undefined; // The script that takes pictures (scene/look.sh) doesn't wait.
   if (live) rehearse();
-  buildFirst([STROKES[0]]); // only now it is known what the first picture needs
+  buildFirst([STROKES[0]]); // Only now is it known what the first picture needs.
   if (live) await builtFirst((q) => loadedSoFar(.65 + .3 * q));
   ready = true;
   if (DEV && devTools()) return;
@@ -223,6 +223,6 @@ Promise.all(Object.entries(SCENE.pictures).map(async ([name, src]) => [name, awa
   cv.classList.add('ready');
   hint(!swiped && stroll(0));
   start();
-  usable(STROKES[1]); // it begins with what gags are painted with
+  usable(STROKES[1]); // The brushes for gags come first.
   setTimeout(buildRest, 60);
 });

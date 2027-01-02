@@ -1,11 +1,14 @@
-/* ---------- shapes, worked out by the graphics card. One call is one stroke, however big it is. Nothing here, or in a scene, should go through a shape dot by dot ----------
-   What an artist draws once, while loading or the first time it is needed, is a Sprite (sprites.js). These are for whatever changes from frame to frame
-     fill(x0, x1, y0, y1, c, l)                 a box                        oval(x, y, rx, ry, c, l)            an oval; shade(...) is one of shadow
-     streak(x0, y0, x1, y1, c, l, l2, wide)     a line, fading from l to l2; it can hang (sag)  speckle(x, y, w, c, ...)            foam, glitter: a row of dots that come and go
-     tucked(art, x, y, row, d, inks)            only what is above a row
-     stencil(art, x, y, c, l)                   a drawing in one colour      words(text, x, y, c, l)             the little font
-     spun(art, x, y, angle, sx, sy, inks)       a drawing, turned and stretched
-     pen(x, y, inks)                            tube, ell, poly, line, put: the same as a Sprite has, but straight onto the screen ---------- */
+/* ---------- shapes that the graphics card fills in. Each call is one stroke, whatever its size, so never draw a shape dot by dot ----------
+   These are for shapes that change from frame to frame. Use a Sprite (sprites.js) for a picture that stays the same.
+     fill(x0, x1, y0, y1, c, l)                 a rectangle
+     oval(x, y, rx, ry, c, l), shade(...)       an oval, and one that darkens the ground
+     streak(x0, y0, x1, y1, c, l, l2, wide)     a line whose opacity changes from l to l2. It can also sag
+     speckle(x, y, w, c, ...)                   a row of dots that come and go, for foam and glitter
+     tucked(art, x, y, row, d, inks)            the part of a drawing above a row
+     stencil(art, x, y, c, l)                   a drawing in a single colour
+     words(text, x, y, c, l)                    small text
+     spun(art, x, y, angle, sx, sy, inks)       a drawing, rotated and stretched
+     pen(x, y, inks)                            the tools of a Sprite (tube, ell, poly, line, put), painting directly onto the screen ---------- */
 const fill = (x0, x1, y0, y1, c, l = 16) => {
   if (l >= 1 && x1 > x0 && y1 > y0) {
     stroke(BLOCK, x0, y0, Math.round(x1 - x0), Math.round(y1 - y0), c, Math.min(16, l | 0), NOTHING, 0, 0, 0, 0, false, false);
@@ -17,8 +20,8 @@ const OVAL = brush(`vec2 q = (vec2(AT) - ceil(K.xy)) / K.xy; if (dot(q, q) >= 1.
     const a = Math.ceil(rx), b = Math.ceil(ry);
     if (l >= 1) OVAL(x - a, y - b, a * 2 + 1, b * 2 + 1, { c, l: Math.min(16, l | 0), k: [rx, ry, 0, 0], overlay });
   },
-  shade = (x, y, rx, ry) => oval(x, y, rx, ry, DUSK, 7 * gloom(), true); // under something too small, or too fast, for a shadow of its own
-// one dot for every step along its longer side, the way it has always been drawn. K: both ends, within the box. K2: how solid it is at the far end, how wide it is, and how far it hangs
+  shade = (x, y, rx, ry) => oval(x, y, rx, ry, DUSK, 7 * gloom(), true); // For things that are too small or too fast for a shadow of their own.
+// One dot for every step along the longer side. K: both ends within the box. K2: the opacity at the far end, the width, and how far it sags.
 const STREAK = brush(`
   vec2 d = K.zw - K.xy; bool steep = abs(d.y) > abs(d.x); if (steep) d = d.yx; vec2 a = steep ? K.yx : K.xy; ivec2 at = steep ? AT.yx : AT; if (abs(d.x) < .001) d.x = .001;
   float q = clamp((float(at.x) - floor(a.x)) / d.x, 0., 1.); int side = at.y - int(floor(a.y + d.y * q + (steep ? 0. : K2.z * sin(q * 3.1416)))); if (side < 0 || side >= int(K2.y)) discard; float l = floor(mix(L, K2.x, q)); if (l < 1.) discard; if (l >= 16.) solid(C, 0); else paint(C, l / 16.);`),
@@ -45,7 +48,7 @@ const STREAK = brush(`
       );
     }
   };
-// how many are missing: gaps, from one end to the other. l: how solid, likewise. tick: a new pattern whenever this number changes. zig: every other dot one row lower. back: from right to left
+// gaps: the share of missing dots at each end. l: the opacity at each end. tick: a new pattern whenever this changes. zig: every other dot is one row lower. back: from right to left.
 const SPECKLE = brush(`
   if (K2.z > 0. && (AT.x & 1) != AT.y) discard; float q = float(AT.x) / float(max(1, BIG.x - 1)); if (cell(AT.x + int(K2.x), int(K2.y)) <= mix(K.x, K.y, q)) discard;
   float l = floor(mix(K.z, K.w, q)); if (l < 1.) discard; if (l >= 16.) solid(C, 0); else paint(C, l / 16.);`),
@@ -64,7 +67,7 @@ const STENCIL = brush(`if (sprite(AT) == 0) discard; ${TINTED}`),
   };
 const TUCKED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) >= K.x) discard; solid(ink(v), v);`),
   tucked = (art, x, y, row, d = 1, inks = LUT) => {
-    // only what is above that row can be seen: somebody behind a roof
+    // Only shows the part above this row, for example somebody behind a roof.
     art = asPowered(art);
     TUCKED(d > 0 ? x - art.ox : x + art.ox - art.w + 1, y - art.oy, art.w, art.h, {
       art,
@@ -90,7 +93,7 @@ const boundsOf = (points) => {
     y = Math.floor(Math.min(...ys));
   return [x, y, Math.ceil(Math.max(...xs)) - x + 1, Math.ceil(Math.max(...ys)) - y + 1];
 };
-// K: from the screen back to the drawing: turned and stretched. K2: and from where, and how big the drawing is
+// K: the rotation and stretching, from the screen back to the drawing. K2: the centre, and the size of the drawing.
 const SPUN = brush(`
   vec2 at = vec2(AT) + .5; ivec2 p = ivec2(floor(vec2(dot(at, K.xy), dot(at, K.zw)) + K2.xy)), big = ivec2(K2.zw);
   if (p.x < 0 || p.y < 0 || p.x >= big.x || p.y >= big.y) discard; int v = sprite(p); if (v == 0) discard; solid(ink(v), v);`),
@@ -111,7 +114,7 @@ const SPUN = brush(`
       k2: [ox + (a * c + b * s) / sx, up + (b * c - a * s) / sy, w, h],
     });
   };
-// the same shading as in Sprite. C is a material here, L a shade. K2: how thick it is at both ends (TUBE), how strongly it is shaded (BALL)
+// The same shading as in Sprite. C is a material here, and L a shade. K2: the thickness at both ends (TUBE), or the strength of the shading (BALL).
 const TUBE = brush(`
   vec2 at = vec2(AT), d = K.zw - K.xy, r = K2.xy; float q = clamp(dot(at - K.xy, d) / max(dot(d, d), 1e-4), 0., 1.), R = mix(r.x, r.y, q); vec2 off = at - K.xy - d * q; if (length(off) > R) discard;
   solid(tone(L + (-off.x * .5 - off.y) / R * 1.2 + (bay(AT.x, AT.y) - .5) * .7), 0);`),
@@ -154,7 +157,7 @@ const pen = (X, Y, inks = LUT) => ({
       k2: [k, 0, 0, 0],
     });
   },
-  poly(P, m, s) { // three corners or four
+  poly(P, m, s) { // Three corners or four.
     if (DEV && P.length > 4) throw new Error('pen.poly: four corners at the most. For more, draw it once as a Sprite');
     const [x, y, w, h] = boundsOf(P),
       at = [0, 1, 2, 3].flatMap((i) => {

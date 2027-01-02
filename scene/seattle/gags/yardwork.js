@@ -1,15 +1,15 @@
-/* ---------- Ken stops, mows somebody's lawn in stripes, and trims a hedge. He gets carried away ---------- */
-const KEN = {h: 25, top: K.KELLY, leg: K.TAN, skin: K.SKINA, hair: K.GREY, hat: K.KELLY, push: 1}, YARD = act(0, {plan: null, lawn: null, shape: ''}), EARLIER = [], YARDSTOP = stops(8), GROWSBACK = 75, MOWER = 21;   // MOWER: how far it sticks out in front of him
-// where there is something to mow (from, to, and the rows), and something to trim. As on our side of the street
-const LAWNS = [{door: 0, mow: [77, 117], rows: [274, 278, 282], bush: [97, 272]}, {door: 1, mow: [139, 207], rows: [266, 270, 274, 278, 282], bush: [239, 270]}, {door: 0, mow: [21, 52], rows: [274, 278, 282], bush: [10, 274]}, {door: 2, mow: [312, 352], rows: [274, 278, 282], bush: [331, 269]}];   // stop: where the truck stands, if not right in front: there is a tree
+/* ---------- Ken stops, mows a lawn in stripes, and trims a hedge into a shape ---------- */
+const KEN = {h: 25, top: K.KELLY, leg: K.TAN, skin: K.SKINA, hair: K.GREY, hat: K.KELLY, push: 1}, YARD = act(0, {plan: null, lawn: null, shape: ''}), EARLIER = [], YARDSTOP = stops(8), GROWSBACK = 75, MOWER = 21;   // MOWER: how far it extends in front of him.
+// The lawns that can be mowed (from, to, and the rows) and the bushes that can be trimmed, in the rows of our side.
+const LAWNS = [{door: 0, mow: [77, 117], rows: [274, 278, 282], bush: [97, 272]}, {door: 1, mow: [139, 207], rows: [266, 270, 274, 278, 282], bush: [239, 270]}, {door: 0, mow: [21, 52], rows: [274, 278, 282], bush: [10, 274]}, {door: 2, mow: [312, 352], rows: [274, 278, 282], bush: [331, 269]}];   // stop: where the truck stands, if a tree prevents it from stopping right in front.
 const SHAPES = {
   bunny: ['IS THAT A BUNNY?', 'IT CONVERGED ON A BUNNY.'], llama: ['IS THAT A LLAMA?', 'OPEN WEIGHTS. OPEN HEDGES.'], cube: ['IS THAT A CUBE?', 'TECHNICALLY IT IS A TENSOR.'], duck: ['WHY IS IT A DUCK?', 'I DUCK TYPED IT.'],
 };
-// the lawn once he has been there: only what is grass, or a flower in the middle of it. He goes round the shrubs. Every other stripe lies the other way, and so it looks lighter
+// The mown lawn: only grass and the flowers in it. He goes around shrubs. Every other stripe looks lighter, because the grass lies in the other direction.
 const grassy = (x, y) => { const v = madeOf(mid.at(x, y)); if (v === GRASS) return true; if (v === HEDGE || v < 0) return false; let n = 0; for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) n += madeOf(mid.at(x + a, y + b)) === GRASS; return n > 13; };
 const mown = o => once(o, 'mown', () => drawing(o.mow[1] - o.mow[0], o.rows.length * 4, 0, 0, p => { for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (grassy(x + o.mow[0], y + o.rows[0] - NARROW - 3)) p.put(x, y, GRASS, ((y >> 2) + 1 & 1 ? 3.8 : 2.9) + (cell(x, y * 3 + 646) - .5) * .7 - ((y & 3) === 3 ? .5 : 0)); }));
-const MOWN = brush(`int v = sprite(AT); float x = float(AT.x) + cell(AT.y, 647) * 5.; if (v == 0 || AT.y / 4 != int(K.w) || x < K.x || x > K.z || cell(AT.x * 7, AT.y * 5) > K.y) discard; solid(ink(v), v);`);   // one stripe of it, as far as he has got; later it grows back blade by blade
-const topiary = sheet(34, 44, 17, 40, (p, shape) => {   // big enough to cover the bush it used to be
+const MOWN = brush(`int v = sprite(AT); float x = float(AT.x) + cell(AT.y, 647) * 5.; if (v == 0 || AT.y / 4 != int(K.w) || x < K.x || x > K.z || cell(AT.x * 7, AT.y * 5) > K.y) discard; solid(ink(v), v);`);   // One stripe, as far as he has mown it. Later it grows back blade by blade.
+const topiary = sheet(34, 44, 17, 40, (p, shape) => {   // Large enough to cover the original bush.
   const G = HEDGE, leafy = (x, y, a, b, q = 4.6) => p.ell(x, y, a, b, G, q, .12, 1.2); if (shape === 'cube') { p.box(-11, -19, 9, 0, G, (x, y) => 4.4 + (x + y & 1 ? .5 : 0)); p.poly([[-11, -19], [-6, -24], [14, -24], [9, -19]], G, 6.6); p.poly([[9, -19], [14, -24], [14, -5], [9, 0]], G, 2.4); return; }
   leafy(0, -8, 12, 8.6); if (shape === 'bunny') { leafy(-7, -19, 5.4, 5); leafy(-9.4, -28, 1.9, 6, 5); leafy(-5, -28, 1.9, 6, 5); leafy(11, -10, 3, 3, 6); p.put(-9, -20, DARK, 1); p.put(-6, -20, DARK, 1); }
   if (shape === 'llama') { p.tube(-8, -10, -9, -28, 3, 2.6, G, 4.8); leafy(-10.4, -30, 4, 3, 5.4); leafy(-8, -34, 1.2, 2.6, 5.6); leafy(-11.4, -34, 1.2, 2.6, 5.6); p.put(-12, -31, DARK, 1); } if (shape === 'duck') { leafy(-8, -20, 5, 4.8); p.box(-17, -20, -12, -18, G, 7); p.poly([[9, -12], [16, -17], [13, -7]], G, 5); p.put(-10, -21, DARK, 1); }
@@ -20,7 +20,7 @@ function yardWork() {
   const {M} = lookingAt(), near = LAWNS.filter(({door, mow, bush}) => [...mow, bush[0]].every(x => onScreen(x - M, -10)) && freeHouse(door)), o = near.length > 1 ? freshPick(LAWNS, l => near.includes(l) ? 1 : 0) : near[0]; if (!o) return false;
   const [x0, x1] = o.mow, park = parkAt(YARDSTOP, clamp((x0 + x1) / 2 - 84, inView(6), inView(W - 94))); if (!park) return false; const {at: truck, still} = park, back = [truck + fromNose(88 + INCLINE + 15), 326 - park.aside], more = [park.box], [bx, by] = o.bush, side = bx > (x0 + x1) / 2 ? -1 : 1, spot = [bx + side * 17, by + 3];
   const bed = {more, wide: 9, high: 12, clear: 15}, inside = [truck + fromNose(58), 326 - park.aside];
-  const steps = [{way: wayTo(back, [x0, o.rows[0]], {...bed, out: inside}), doing: 'push'}]; o.rows.forEach((y, i) => {   // the mower stays between the ends of the row, and he goes round it to turn. If something stands in the way, he mows round that
+  const steps = [{way: wayTo(back, [x0, o.rows[0]], {...bed, out: inside}), doing: 'push'}]; o.rows.forEach((y, i) => {   // The mower stays within the row, and he walks around it to turn. He mows around obstacles.
     const right = !(i & 1), a = [right ? x0 : x1, y], b = [right ? x1 - MOWER : x0 + MOWER, y], free = Array.from({length: Math.ceil((x1 - x0) / 4)}, (_, k) => x0 + k * 4).every(x => roomFor(x, y, 5));
     if (i) steps.push({way: route([[right ? x0 + MOWER : x1 - MOWER, o.rows[i - 1]], a]), speed: 26, doing: 'turn'}); steps.push({way: free ? route([a, b]) : wayTo(a, b, {more, wide: 9}), speed: 34, doing: 'mow', row: i});
   });
@@ -31,7 +31,7 @@ function yardWork() {
 }
 afoot(() => rampDown(YARD.way, YARD.plan ? unloads({at: YARD.at, stay: YARD.plan.secs}) : 0));
 afoot(t => {
-  const y = YARD;                                    // he waits for nobody: whoever is out for a walk stops for the mower (pushes)
+  const y = YARD;                                    // He doesn't wait for anybody. Walkers stop for the mower (pushes).
   const o = y.plan?.now(t - y.at); if (!o || t - y.at > y.plan.secs) return []; const pushing = ['push', 'mow', 'turn'].includes(o.doing), a = t - y.at, all = [], shakes = o.doing === 'trim' ? t * 14 & 1 : 0;
   if (!pushing) all.push({x: y.left[0] + y.faces * 13, y: y.left[1] - .5, d: y.faces, p: mower(0)});
   all.push({...o, moving: o.moving || o.doing === 'mow', who: KEN, name: 'ken', tall: 25, pushes: pushing ? MOWER : 0, then(X, Y, d) {
@@ -40,13 +40,13 @@ afoot(t => {
   }});
   return all;
 });
-// the stripes he leaves, and what is left of the hedge. All of it grows back, also what he did on his last visit (EARLIER)
+// The stripes and the trimmed hedge. Both grow back, including those of his previous visit (EARLIER).
 function yard(y, t, L) {
   if (!playing(y, t) || !y.plan) return; const a = t - y.at, {mow: [x0, x1], rows, bush: [bx, by]} = y.lawn, grown = smooth(y.stay - 6, y.stay, a), o = y.plan.now(a), up = oy - NARROW;
   const art = mown(y.lawn), long = x1 - x0; rows.forEach((r, i) => { const {begins, takes} = y.plan.steps.find(o => o.row === i), k = clamp((a - begins) / takes), done = k && lerp(MOWER, long + 6, k); if (k > 0 && grown < 1) lyingAt(r + up, () => MOWN(x0 - L, rows[0] - 3 + up, art.w, art.h, {art, row: LUT, k: [i & 1 ? long + 6 - done : 0, 1 - grown, i & 1 ? long + 6 : done, i]})); });
   const trim = y.plan.when('trim'), k = clamp((a - trim) / 5); if (k <= 0) return; const h = Math.round(42 * k), p = topiary(y.shape); if (grown < 1) groundedAt(by + up, () => TRIMMED(bx - L - p.ox, by + up - p.oy, p.w, p.h, {art: p, row: LUT, k: [42 - h, 1 - grown, 0, 0]}));
 }
-const TRIMMED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) < K.x || cell(AT.x * 7, AT.y * 5) > K.y) discard; solid(ink(v), v);`);   // from the ground up, and later leaf by leaf back into a bush
+const TRIMMED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) < K.x || cell(AT.x * 7, AT.y * 5) > K.y) discard; solid(ink(v), v);`);   // The shape appears from the ground up, and later grows back into a bush leaf by leaf.
 onto('lawn', (t, L) => { for (const y of [...EARLIER, YARD]) yard(y, t, L); }, -4);
 const KENSAYS = ['RANDOM FOREST? THAT IS EXTRA.', 'I ONLY DO REAL TREES. NOT DECISION TREES.', 'GRASS IS JUST A GREEN GRADIENT.', 'I MOW IN BATCHES.'];
 gag('yardtruck', { walks: true, 

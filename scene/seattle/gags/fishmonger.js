@@ -1,15 +1,15 @@
-/* ---------- a fishmonger, Pike Place style: the salmon flies, and somebody always gets there first ---------- */
+/* ---------- a fishmonger throws a salmon, as at Pike Place Market, but another customer always catches it ---------- */
 const MONGER = {h: 21, top: K.TEAL, leg: K.INK, skin: K.SKINA, hair: K.BROWN, apron: 1, hat: K.GOLD, poses: {}}, FISH = {at: -99}, salmonArt = drawing(9, 3, 4, 1, p => { for (let i = -4; i <= 4; i++) for (let v = -1; v <= 1; v++) if (i > 2 || i < -3 || Math.abs(v) <= 1 - Math.abs(i) * .1 || !v) p.put(i, v, v < 0 ? K.GREY : K.PINK, i < -3 ? 3 : 6); }), salmon = (x, y, a) => spun(salmonArt, x, y, a);
 const ICE = drawing(20, 12, 10, 10, p => { p.box(-8, -6, 8, 0, K.DENIM, 5); p.box(-9, -8, 9, -5, K.SNOW, 6); for (const [x, m] of [[-6, K.PINK], [-1, K.GREY], [4, K.PINK]]) { p.box(x, -8, x + 4, -7, m, 6); p.put(x, -8, K.INK, 1); } });
-const packing = t => { const a = t - HOMETIME.at; return HOMETIME.on ? Math.max(0, a - 2.6) * 32 : Math.max(0, 9 - a) * 32; };   // how far down the pavement he has gone: off home at nightfall or in the rain, and back afterwards
+const packing = t => { const a = t - HOMETIME.at; return HOMETIME.on ? Math.max(0, a - 2.6) * 32 : Math.max(0, 9 - a) * 32; };   // How far he has gone along the pavement. He goes home at nightfall or in the rain, and comes back later.
 function fishmonger(t, L) {
-  const gone = packing(t), X = 203 - gone - L, Y = 293 + oy + Math.round(smooth(0, 14, gone) * 6), a = t - FISH.at;   // he wheels it home along the gutter: the sidewalk belongs to whoever is out for a walk
+  const gone = packing(t), X = 203 - gone - L, Y = 293 + oy + Math.round(smooth(0, 14, gone) * 6), a = t - FISH.at;   // He pushes the stand along the gutter, because people walk on the sidewalk.
   if (gone > 700) return;
   if (HOMETIME.on && firstIn(FISH, 'shuts', HOMETIME.at) && t - HOMETIME.at < 1) say(HOMETIME.rain ? 'THE FISH LOVE THIS. I DO NOT.' : 'SOLD OUT! GOODNIGHT!', 'monger', .8); if (!onScreen(X, 24)) return;
   const away = cooking(timeOf(COOK, t)) > 0; if (gone && !away) { const f = t * 7 & 3; place(once(MONGER.poses, 'walk' + f, () => resident(MONGER, f, true)), X + 13, Y, 1, L); } else if (!away) place(once(MONGER.poses, a < 1.4 ? 1 : 0, () => resident(MONGER, 0, a >= 1.4)), X + 9, Y - 2, 1, L);
-  const bump = gone && t * 9 & 1 ? 1 : 0; place(ICE, X, Y, 1, L, (gone ? 1 : 0) + bump); if (gone) for (const u of [-6, 5]) fill(X + u, X + u + 2, Y - 1, Y + 1, ink(K.INK, 2)); if (!away) zoneAt('monger', X + 3, Y, 13, 23, 0);   // the ice chest has wheels, luckily
+  const bump = gone && t * 9 & 1 ? 1 : 0; place(ICE, X, Y, 1, L, (gone ? 1 : 0) + bump); if (gone) for (const u of [-6, 5]) fill(X + u, X + u + 2, Y - 1, Y + 1, ink(K.INK, 2)); if (!away) zoneAt('monger', X + 3, Y, 13, 23, 0);   // The ice chest has wheels.
 }
-function flyingFish(t, L) {                          // over the traffic
+function flyingFish(t, L) {                          // It flies over the traffic.
   const X = 203 - L, Y = 293 + oy, a = t - FISH.at; if (a > .3 && a < 1.7 && FISH.to) { const [x1, y1] = FISH.to; salmon(...inAnArc((a - .3) / 1.4, [X + 12, Y - 20], [x1 - L, y1 + oy], 34), a * 9); }
 }
 onto('farPavement', fishmonger, -2); onto('road', flyingFish, 1);

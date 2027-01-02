@@ -1,16 +1,16 @@
-/* ---------- sums, chance and noise. Everything that has nothing to do with pictures ---------- */
+/* ---------- calculations, random numbers and noise. Nothing here has to do with pictures ---------- */
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v,
   lerp = (a, b, t) => a + (b - a) * t,
   smooth = (a, b, v) => {
     v = clamp((v - a) / (b - a));
     return v * v * (3 - 2 * v);
   };
-const TURN = 6.2832, mod = (v, n) => (v % n + n) % n; // once around a circle; a remainder that is never negative
-// n steps from here to there
+const TURN = 6.2832, mod = (v, n) => (v % n + n) % n; // TURN is a full circle. mod is a remainder that is never negative.
+// Calls f for n steps from one point to another.
 const along = (x0, y0, x1, y1, n, f) => {
   for (let i = 0; i <= n; i++) f(lerp(x0, x1, i / n), lerp(y0, y1, i / n), i / n);
 };
-const groove = (v, every, deep) => Math.floor(v) % every === 0 ? -deep : 0; // the dark line between boards, bricks, shingles
+const groove = (v, every, deep) => Math.floor(v) % every === 0 ? -deep : 0; // The dark lines between boards, bricks or shingles.
 const seeded = (s) => () => {
   s = s + 0x6D2B79F5 | 0;
   let t = Math.imul(s ^ s >>> 15, 1 | s);
@@ -23,9 +23,9 @@ const RT = (() => {
     return t;
   })(),
   cell = (x, y) => RT[(x & 255) + ((y & 255) << 8)];
-const ranged = (R) => (a, b) => a + R() * (b - a); // anywhere between two numbers, from a seeded R
+const ranged = (R) => (a, b) => a + R() * (b - a); // A random number between two limits, from a seeded generator R.
 const rnd = (a, b) => a + Math.random() * (b - a);
-// one out of a list, by chance, but like songs on shuffle: never the one we have just had, and the longer ago it was, the likelier it gets. often(o): some may be rarer than others, or out of the question (0). list: or an object, and then it is one of its names
+// A random entry of a list. It never repeats the last one, and entries that haven't come up for a long time are more likely. often(o): makes an entry rarer, or impossible with 0. If the list is an object, the result is one of its keys.
 const HEARD = new Map();
 const freshPick = (from, often = () => 1) => {
   if (!HEARD.has(from)) HEARD.set(from, { n: 0, last: new Map() });
@@ -45,18 +45,18 @@ const shuffled = (list) => {
   }
   return list;
 };
-// cards from a deck of one's own (an array, empty to begin with): every one of them comes up once, in any order, before any comes again. freshPick: any of them, only rarely the same ones soon. nextLine (speech.js): for what somebody says
+// Draws from a deck: every entry comes up once in random order before any is repeated. Keep the deck in an array, which is empty at first. Use nextLine (speech.js) for lines of text.
 const oneOf = (deck, all) => {
   if (!deck.length) deck.push(...shuffled(all));
   return deck.pop();
 };
-const once = (kept, key, make) => kept[key] || (kept[key] = make()); // draw it the first time, reuse it ever after
-const during = (a, end, rise, fall = rise, start = 0) => Math.min(smooth(start, start + rise, a), 1 - smooth(end - fall, end, a)); // 0, up to 1, and back to 0 by the end
+const once = (kept, key, make) => kept[key] || (kept[key] = make()); // Creates something the first time and returns the same thing from then on.
+const during = (a, end, rise, fall = rise, start = 0) => Math.min(smooth(start, start + rise, a), 1 - smooth(end - fall, end, a)); // Rises from 0 to 1 and returns to 0 at the end.
 function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, f = u * u * (3 - 2 * u), g = v * v * (3 - 2 * v);
   return lerp(lerp(cell(i, j), cell(i + 1, j), f), lerp(cell(i, j + 1), cell(i + 1, j + 1), f), g);
 }
-// a square of soft noise, 256 dots wide, that repeats without a seam: for clouds, smoke, and leaves that move in clumps
+// A square of soft noise, 256 dots wide, that repeats without a visible seam. Used for clouds, smoke and leaves that move in clumps.
 const SMOKE = (() => {
     const w = (x, y, P) => {
       const i = Math.floor(x),
@@ -75,19 +75,19 @@ const SMOKE = (() => {
   smoke = (x, y) => SMOKE[(Math.floor(y) & 255) << 8 | Math.floor(x) & 255];
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16),
   bay = (x, y) => BAY[(x & 3) + ((y & 3) << 2)];
-// every dot in a box
+// Calls f for every dot in a box.
 const grid = (x0, x1, y0, y1, f) => {
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) f(x, y);
 };
-// evenly over an oval
+// Spreads points evenly over an oval.
 const scatter = (R, n, x, y, a, b, f) => {
   for (let i = 0; i < n; i++) {
     const k = R() * 6.28, q = Math.sqrt(R());
     f(x + Math.cos(k) * q * a, y + Math.sin(k) * q * b);
   }
 };
-const swung = (a) => (r, w) => [Math.sin(a) * r + Math.cos(a) * w, Math.cos(a) * r - Math.sin(a) * w]; // for something that hangs and swings: r along it, w across, at an angle a
-// how many seconds since the last time it was asked about the same thing (any object), and never more than most: the page may have been asleep meanwhile. For whatever adds up its own time
+const swung = (a) => (r, w) => [Math.sin(a) * r + Math.cos(a) * w, Math.cos(a) * r - Math.sin(a) * w]; // For something that hangs and swings: r is the distance along it, w across it, and a the angle.
+// The seconds since the last call with the same object, but never more than `most`, because the page may have been paused. Use it for anything that adds up its own time.
 const tick = (it, t, most = .2) => {
   const dt = clamp(t - (it.ticked ?? t), 0, most);
   it.ticked = t;

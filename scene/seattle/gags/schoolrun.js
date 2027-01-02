@@ -1,13 +1,13 @@
-/* ---------- the school bus stops. By day it picks up the children from across the street, after dark it brings them home. The door is on its right. So if it comes from the right, they get in on the far side, where we can't see them; if it comes from the left, they cross in front of it and climb in before our eyes ---------- */
+/* ---------- the school bus stops. By day it picks up the children from across the street, and after dark it brings them home. Its door is on the right. If it comes from the right, they get in on the far side, out of sight. If it comes from the left, they cross in front of it and get in on our side ---------- */
 const PUPILS = [{h: 17, top: K.RED, leg: K.DENIM, skin: K.SKINB, hair: K.INK, bag: K.GOLD}, {h: 15, top: K.TEAL, leg: K.INK, skin: K.SKINA, hair: K.AUBURN, bag: K.PINK, long: 1}, {h: 19, top: K.PLUM, leg: K.TAN, skin: K.SKINC, hair: K.INK, bag: K.TEAL}, {h: 16, top: K.MOSS, leg: K.DENIM, skin: K.SKINA, hair: K.BLOND, bag: K.RED, bun: 1}];
 const SCHOOLRUN = {on: [], home: false}, TROT = 44;
-const boarding = (bus, i) => ONROAD.turned ? [bus + fromNose(27), 339] : [bus + 30 + i * 9, 324], canBoard = (bus, i) => { const [x, y] = boarding(bus, i); return roomFor(x, y, 8) && (ONROAD.turned || roomFor(x, 317, 8)); };   // no parked car in front of the door
-function busStop() {                                // home: it is evening, and they are on their way back. It stops where no tree is in the way
+const boarding = (bus, i) => ONROAD.turned ? [bus + fromNose(27), 339] : [bus + 30 + i * 9, 324], canBoard = (bus, i) => { const [x, y] = boarding(bus, i); return roomFor(x, y, 8) && (ONROAD.turned || roomFor(x, 317, 8)); };   // No parked car may block the door.
+function busStop() {                                // home: it is evening, and they are on their way back. The bus stops where no tree hides it.
   const {M} = lookingAt(), home = NIGHT.on, park = parkAt(BUSSTOP, clamp(74, inView(6), inView(W - 156)), at => [0, 1, 2, 3].every(i => canBoard(at, i))); if (!park) return false;
   const {at: bus, wait, still} = park, doors = doorsInView(), many = doors.length ? Math.min(2 + (Math.random() * 3 | 0), [0, 1, 2, 3].filter(i => canBoard(bus, i)).length) : 0;
   boardedBefore(); const free = LOAD.seats.flatMap((o, n) => o ? [] : [n]);
   SCHOOLRUN.home = home; SCHOOLRUN.nearDoor = ONROAD.turned; SCHOOLRUN.on = shuffled(PUPILS).slice(0, many).map((o, i) => {
-    const door = doors[i % doors.length], d = DOORS[door], way = wayTo(doorstep(door), boarding(bus, i), {more: [park.box]}), takes = way.long / TROT, late = !home && i === many - 1 ? 3.4 : 0;   // nobody steps in front of it before it stands still. And there is always one who is late
+    const door = doors[i % doors.length], d = DOORS[door], way = wayTo(doorstep(door), boarding(bus, i), {more: [park.box]}), takes = way.long / TROT, late = !home && i === many - 1 ? 3.4 : 0;   // Nobody steps in front of the bus before it stands still. One child is always late.
     return {o, i, door, way, seat: free[i], sets: home ? still + .8 + i * .9 : Math.max(clock + .3 + i * .8, still + (ONROAD.turned ? 2.4 : .4) + i * .5 - takes) + late, takes};
   });
   LOAD.run = SCHOOLRUN.on; const last = Math.max(still + 2, ...SCHOOLRUN.on.map(k => home ? k.sets + 1.2 : k.sets + k.takes)); leavesAt(BUSSTOP, last + .9); const [one] = SCHOOLRUN.on, end = SCHOOLRUN.on[many - 1], at = t => t - clock; if (!one) { say('NOBODY AT THIS STOP. EMPTY BATCH.', 'schoolbus'); return; }
@@ -15,7 +15,7 @@ function busStop() {                                // home: it is evening, and 
     : [['schoolbus', 'ALL ABOARD! BATCH SIZE: ' + many + '.', wait + .4], ['door' + one.door, 'DID YOU PACK YOUR CONTEXT?', at(one.sets) + .8], ['pupil' + end.i, 'WAIT! CLAUDE ATE MY HOMEWORK!', at(end.sets) + .5], ['schoolbus', 'NEXT STOP: SUPERVISED LEARNING.', at(last) + .7]]);
 }
 afoot(t => SCHOOLRUN.on.flatMap(k => {
-  const {home} = SCHOOLRUN, a = t - k.sets, s = (home ? k.takes - a : a) * TROT, step = SCHOOLRUN.nearDoor ? .6 : 0, up = a < 0 ? -a / step : (a - k.takes) / step; if (!home && a < 0 && a > -.5) return [comesOutOf(k.door)]; if (home ? a < -step || a > k.takes : a < 0 || a > k.takes + step) return [];   // the last bit is up the step, or down it
+  const {home} = SCHOOLRUN, a = t - k.sets, s = (home ? k.takes - a : a) * TROT, step = SCHOOLRUN.nearDoor ? .6 : 0, up = a < 0 ? -a / step : (a - k.takes) / step; if (!home && a < 0 && a > -.5) return [comesOutOf(k.door)]; if (home ? a < -step || a > k.takes : a < 0 || a > k.takes + step) return [];   // The last part of the path is the step of the bus.
   return [{...strides(k.way, s, home), moving: true, walked: a * TROT, who: k.o, door: k.door, name: 'pupil' + k.i, hop: up > 0 ? up * 7 : a * 5 & 1}];
 }));
 gag('schoolbus', {

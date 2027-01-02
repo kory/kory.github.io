@@ -1,7 +1,7 @@
 /* ---------- sparks, petals, hearts, fireworks ---------- */
-// whatever is left in the air stays over the place where it began, also when you walk on. So it remembers where the screen was: for the sky, or for the street
+// Particles stay above the place where they began, even if the visitor moves on. They remember the position of the view, either for the sky or for the street.
 const anchor = (y) => lookingAt()[y < SCENE.horizon + oy ? 'L' : 'M'], moved = (o, y) => o.seen - anchor(y);
-// How near they are, they have from whatever throws them: what is being drawn just then, or what has just been clicked. So a splash in the water stays behind the roofs. row: if it is somewhere else, the row it stands on. Only what belongs to neither, such as a glint that says look here, is in front of everything
+// They take their depth from whatever throws them: the thing being drawn or the thing that was clicked. A splash in the water therefore stays behind the roofs. row: the row to use in other cases. Particles that belong to nothing, such as a glint, are in front of everything.
 const burst = (x, y, n, make) => {
   const row = FOOT ? rowOf(FOOT) : clickedRow;
   for (let i = 0; i < n; i++) {
@@ -13,10 +13,10 @@ const burst = (x, y, n, make) => {
     );
   }
 };
-// up and out
+// Upwards and to the sides.
 const spray = (x, y, n, [x0, x1], [y0, y1], colours, more) =>
   burst(x, y, n, (i) => ({ vx: rnd(x0, x1), vy: rnd(y0, y1), c: colours[i % colours.length], ...more }));
-// all around
+// In all directions.
 const sparkle = (x, y, n, [slow, fast], [brief, long], rise = (v) => v, wait = 0) =>
   burst(
     x,
@@ -38,7 +38,7 @@ const hearts = (x, y) =>
     5,
     () => ({ x: x + rnd(-9, 9), y: y - rnd(0, 5), vy: rnd(-18, -11), vx: rnd(-3, 3), life: 1.6, c: ink(K.PINK, 6), heart: 1 }),
   );
-// solid below 1 lets it dissolve
+// An opacity below 1 makes it dissolve.
 const HEART = drawing(
     5,
     5,
@@ -65,12 +65,12 @@ const shed = (m) => ({ x, y }) =>
       s: 2,
     }),
   );
-// the words go beside the smoke, not over it
+// The words go beside the smoke.
 const toots = (text, x, y, drift, q) => ({ n, z }) => {
   say(text, n, 0, { beside: z.x0 > 40 ? -1 : 1 });
   spray(x(z), z.y0 + y, 12, drift, [-16, -5], [ink(SIDE, q)], { life: 2, s: 2 });
 };
-// one of them. With a row, that is where they fly, and whatever stands nearer is in front of them. Without, they are in front of everything
+// One firework. With a row, nearer things cover it. Without one, it is in front of everything.
 function spark(b, t) {
   const a = Math.max(0, t - b.t0),
     from = b.x + moved(b, b.at),
@@ -82,7 +82,7 @@ function spark(b, t) {
     const tail = Math.min(22, a * 90), l = 16 * Math.min(1, left * 2.4);
     streak(x, y, x - b.vx * tail * .011, y - b.vy * tail * .011, c, l, l * (1 - tail / 22));
     dots(x, y, CROSS.slice(0, 2), c, 9);
-  } else if (b.trail) { // a firework: each spark slows, droops and drags a glowing tail
+  } else if (b.trail) { // Each spark of a firework slows down, sinks, and leaves a glowing trail.
     if (t < b.t0) return;
     if (b.flash && a < 1.2) sheen(from, b.y, 28, 24, b.c, 7 * smooth(0, .3, a) * (1 - smooth(.3, 1.2, a)));
     for (let i = b.trail; i >= 0; i--) {
@@ -106,7 +106,7 @@ const sparksFly = (some, t) => {
     behindNearer(() => some.forEach((b) => groundedAt(b.row, () => spark(b, t))));
   }
 };
-// in the rain, whatever flies further away than the fog begins is in the fog as well, like the ship or the orca it comes from. So it is painted before the rain (frame.js), and all the others after it
+// In the rain, particles beyond the edge of the fog are also in the fog, like the ship or the orca they come from. They are painted before the rain (frame.js), and all others after it.
 const inTheFog = (b) => b.row !== null && WEATHER.rain > 0 && b.row < rowAt(SCENE.haze[0]);
 const foggedSparks = (t) => sparksFly(bits.filter(inTheFog), t);
 function reactions(t) {
@@ -115,4 +115,4 @@ function reactions(t) {
   for (const b of bits) if (b.row === null) spark(b, t);
   bubbles(t);
 }
-const glitter = (x, z) => sparkle(x, z.y0 + 6, 16, [16, 30], [.8, 1.4]); // a little applause over whatever is at z
+const glitter = (x, z) => sparkle(x, z.y0 + 6, 16, [16, 30], [.8, 1.4]); // A little applause above whatever is at z.

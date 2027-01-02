@@ -1,15 +1,15 @@
-/* ---------- somebody's dinner, and somebody's ride. Both stop at a house, any house, and one person walks from the car to the door or the other way ---------- */
+/* ---------- deliveries and rides. Both vehicles stop at any house, and one person walks between the car and the door ---------- */
 const RIDELIGHT = fixture({power: POWER.BATTERY, light: [44, 1]});
-// at: the car. row: 339 is on our side of it, 324 on the other. Whoever drives gets out on the left, and passengers on the right. If it has pulled in (aside), all of that is so much further up, and the far side of it is the sidewalk
+// The position beside a car. at: the left end of the car. Row 339 is on our side of it, 324 on the far side. Drivers use the left side and passengers the right. If the car has pulled in (aside), both are further up, and the far side is the sidewalk.
 const besideCar = (at, u, left, aside) => [at + fromNose(u), left !== ONROAD.turned ? 339 - aside : aside ? 309 : 324];
-// pulls over near one of the doors in view: {door, d, way: from the car to the door, still: when it stands}, or nothing
-function curbside(stop, u, left, across = false) {   // across: right across the driveway of the garage
+// The car stops near one of the visible doors. Returns {door, d, way: from the car to the door, still: when it stands}, or null.
+function curbside(stop, u, left, across = false) {   // across: it blocks the driveway of the garage.
   const door = doorsInView(10).find(i => !across || Math.abs(DOORS[i].x - DRIVEWAY) < 120); if (door === undefined) return null; const d = DOORS[door], long = bodyOf(ONROAD.c);
   const park = parkAt(stop, across ? DRIVEWAY : clamp(d.x - long / 2, inView(6), inView(W - long - 6)), (at, aside) => roomFor(...besideCar(at, u, left, aside), 6), across && [[DRIVEWAY, DRIVEWAY]]); if (!park) return null;
   return {...park, door, d, way: wayTo(besideCar(park.at, u, left, park.aside), doorstep(door, 0, 1), {more: [park.box]})};
 }
 
-/* ---------- dinner. Only after dark ---------- */
+/* ---------- food delivery, only after dark ---------- */
 const FOODGUY = {h: 24, top: K.CREAM, leg: K.DENIM, skin: K.SKINC, hair: K.INK, hat: K.MOSS, lead: 1}, HANDSFREE = {...FOODGUY, lead: 0}, DINNER = act(0, {plan: null, door: 0, eaten: 0}), DINNERSTOP = stops(8);
 const TAKEOUT = drawing(9, 11, 4, 10, p => { p.box(-3, -7, 4, 1, K.TAN, 5); p.box(-3, -7, 4, -6, K.TAN, 6.6); p.box(3, -6, 4, 1, K.TAN, 3.4); p.line(-1, -9, 1, -9, K.BROWN, 5); p.put(-2, -8, K.BROWN, 5); p.put(2, -8, K.BROWN, 5); p.box(-1, -4, 2, -2, K.KELLY, 5); });
 const EATING = [
@@ -17,7 +17,7 @@ const EATING = [
   ['ONE BURRITO. FOUR FEES.', 'THE FRIES ARE COLD. THE APP SAYS THEY ARE HOT.', 'HE TRUSTS THE MODEL.'],
   ['PHOTO TAKEN. IT WAS MY THUMB.', 'I ORDERED SUSHI. THIS IS A CHARGER.', 'CLOSE ENOUGH. SAME EMBEDDING.'],
 ];
-// eaten: when somebody has taken it in
+// eaten: when somebody has taken the food inside.
 const takesFood = (still, door, plan) => getsOut(DINNER, DINNERSTOP, still, plan, {door, stay: plan.secs + 9, eaten: still + STEPS_OUT + plan.when('back') + 3.4});
 function dropFood() {
   const across = !shutter.open && !GARAGE.out && !playing(SAWING) && reachable(DRIVEWAY) && oneOf(PARKSBADLY, [true, false]);
@@ -25,9 +25,9 @@ function dropFood() {
   const t = takesFood(still, door, errand([{way, speed: 44, doing: 'bring'}, {at: front, secs: 1.3, doing: 'drop'}, {at: front, secs: 1.9, doing: 'photo'}, {way, from: 1, to: 0, speed: 58, doing: 'back'}], true)), [first, second, third] = nextLine(EATING, 'dinners');
   play([['eats', '1 MILE. ONLY $$$$$$$$.', wait + .4], ['foodguy', first, t('drop') + .2], ['door' + door, second, t('back') + 2.6], ['kory', third, t('back') + 5.6]]); return true;
 }
-/* ---------- the same, right across a driveway. The garage opens, and somebody would like a word ---------- */
-const DRIVEWAY = 251, STANDOFF = act(0, {plan: null}), PARKSBADLY = [], IRATE = [18, 20, 22, 24].map(h => ({h, top: K.RED, leg: K.SKINA, skin: K.SKINA, hair: K.GREY, silver: 1, coat: 1, slim: 1.25})), POINTING = IRATE.map(o => ({...o, lead: 1}));   // bigger, the nearer he comes. In his bathrobe
-// i: the man, f: who brings the food, k: Kory
+/* ---------- the same, but the car blocks a driveway. The garage opens, and its owner complains ---------- */
+const DRIVEWAY = 251, STANDOFF = act(0, {plan: null}), PARKSBADLY = [], IRATE = [18, 20, 22, 24].map(h => ({h, top: K.RED, leg: K.SKINA, skin: K.SKINA, hair: K.GREY, silver: 1, coat: 1, slim: 1.25})), POINTING = IRATE.map(o => ({...o, lead: 1}));   // He gets larger as he comes closer. He wears a bathrobe.
+// i: the man. f: the courier. k: Kory.
 const ROWS_OVER_IT = [
   [['i', 'HEY! THAT IS A DRIVEWAY!'], ['f', 'TWO SECONDS!'], ['i', 'THAT WAS TWO SECONDS AGO!'], ['f', 'DO YOU WANT A FRY?'], ['i', '...TWO FRIES.'], ['k', 'DEADLOCK RESOLVED. COST: TWO FRIES.']],
   [['i', 'MOVE! THE! CAR!'], ['f', 'AN AI SAID I CAN PARK HERE!'], ['i', 'IT MADE THAT UP!'], ['f', 'IT SOUNDED VERY SURE.'], ['i', 'SO DO I!'], ['k', 'TWO MODELS. NO GROUND TRUTH.']],
@@ -46,16 +46,16 @@ afoot(t => {
   const b = STANDOFF, a = t - b.at - 1.1, on = playing(b, t); if (on && firstIn(b, 'opens')) Object.assign(shutter, {open: true, at: t, secs: b.stay});
   const o = on && b.plan.now(a); if (!o) return []; const n = clamp(Math.floor((o.y - 266) / 11), 0, 3), who = IRATE[n], step = o.moving ? footing(o.walked / stride(who.h)) : -1, up = o.doing === 'yell' && t * 1.9 % 1 < .55;
   if (o.doing === 'inside') return [{x: o.x, y: o.y, name: 'irate', tall: 16, then: (X, Y) => inGarage(lookingAt().M, () => cast(pose(stooped(who), step, person), X, Y, o.d))}];
-  return [{x: o.x, y: o.y, d: o.d, p: pose(up ? POINTING[n] : who, step, person), name: 'irate', tall: who.h, hop: up && t * 1.9 % 1 < .15 ? 1 : 0, then(X, Y) {   // the belt, and light enough to see who is yelling at whom
+  return [{x: o.x, y: o.y, d: o.d, p: pose(up ? POINTING[n] : who, step, person), name: 'irate', tall: who.h, hop: up && t * 1.9 % 1 < .15 ? 1 : 0, then(X, Y) {   // The belt, and enough light to see who is speaking.
     fill(X - 2, X + 3, Y - Math.round(who.h * .5), Y - Math.round(who.h * .5) + 1, ink(K.SNOW, 6)); RIDELIGHT.shine(X, Y - 12, Y + 6);
   }}];
 });
 afoot(t => {
   const f = DINNER, a = t - f.at; if (!f.plan || a < -STEPS_OUT || a > f.stay) return []; const o = f.plan.now(a), d = DOORS[f.door], all = [], has = o && o.doing === 'bring';
-  if (t > f.eaten - 2.2 && firstIn(f, 'opens')) answer(f.door, true);   // somebody comes to get it as soon as nobody is looking
+  if (t > f.eaten - 2.2 && firstIn(f, 'opens')) answer(f.door, true);   // Somebody fetches the food as soon as nobody is watching.
   if (!has && t < f.eaten) all.push({x: d.x + 9, y: d.foot + NARROW + 1.5, p: TAKEOUT});
   if (o) all.push({...o, who: has || o.doing === 'photo' ? FOODGUY : HANDSFREE, name: 'foodguy', tall: 24, then(X, Y, d, L, [x, y]) {
-    if (has) blit(TAKEOUT, x + d, y + 9 + (o.moving && t * 7 & 1 ? 1 : 0)); if (o.doing === 'photo') { fill(x, x + 2, y - 3, y + 1, ink(K.INK, 2)); if (NIGHT.level) light(x, y - 2, 26, [.7, .85, 1], .5 * NIGHT.level, Y); }   // by the light of his phone
+    if (has) blit(TAKEOUT, x + d, y + 9 + (o.moving && t * 7 & 1 ? 1 : 0)); if (o.doing === 'photo') { fill(x, x + 2, y - 3, y + 1, ink(K.INK, 2)); if (NIGHT.level) light(x, y - 2, 26, [.7, .85, 1], .5 * NIGHT.level, Y); }   // The light of his phone.
   }});
   return all;
 });
@@ -65,10 +65,10 @@ gag('eats', { walks: true,
   start: () => dropFood(),
 });
 
-/* ---------- a ride. Somebody is picked up, or comes home ---------- */
+/* ---------- a ride: somebody is picked up or brought home ---------- */
 const FARES = [{h: 25, top: K.TEAL, leg: K.INK, skin: K.SKINB, hair: K.INK, bag: K.PLUM}, {h: 23, top: K.RED, leg: K.DENIM, skin: K.SKINA, hair: K.BLOND, long: 1}, {h: 26, top: K.GREY, leg: K.TAN, skin: K.SKINC, hair: K.INK, shades: 1}, {h: 24, top: K.PLUM, leg: K.INK, skin: K.SKINA, hair: K.AUBURN, bun: 1, bag: K.TEAL}, {h: 22, top: K.MOSS, leg: K.DENIM, skin: K.SKINA, hair: K.GREY, hat: K.TAN}].map(o => ({...o, lead: 1}));
 const RIDE = act(0, {way: null, home: false, door: 0, who: FARES[0]}), RIDESTOP = stops(8), HURRIED = 42;
-// c: the car, r: the rider, k: Kory
+// c: the car. r: the passenger. k: Kory.
 const PICKUPS = [
   [['c', 'I AM OUTSIDE.'], ['r', 'SO AM I. WHERE ARE YOU?'], ['c', 'BEHIND YOU.'], ['k', 'TWO AGENTS. ZERO COORDINATION.']],
   [['c', 'AIRPORT?'], ['r', 'NO. THAT HOUSE OVER THERE.'], ['c', '...THAT IS FOUR DOORS DOWN.'], ['r', 'IT LOOKED LIKE RAIN.']],
@@ -86,7 +86,7 @@ function giveRide() {
 afoot(t => {
   const r = RIDE, a = t - r.at; if (!r.way || a > r.stay || a < -STEPS_OUT) return []; const takes = r.stay - STEPS_OUT - .2, s = clamp((r.home ? a : takes - a) / takes) * r.way.long, inside = r.home ? aboard(a) : aboard(Math.max(a, 0), takes);
   if (r.home ? a > takes : a < 0) return r.home ? [] : [comesOutOf(r.door)];
-  return [{...strides(r.way, s, !r.home), who: r.who, door: r.door, name: 'rider', inside, then(X, Y, d, L, [x, y]) { fill(x, x + 1, y - 3, y, ink(K.INK, 2)); if (NIGHT.level) light(x, y - 2, 22, [.7, .85, 1], .4 * NIGHT.level, Y); }}];   // looking at the phone all the way
+  return [{...strides(r.way, s, !r.home), who: r.who, door: r.door, name: 'rider', inside, then(X, Y, d, L, [x, y]) { fill(x, x + 1, y - 3, y, ink(K.INK, 2)); if (NIGHT.level) light(x, y - 2, 22, [.7, .85, 1], .4 * NIGHT.level, Y); }}];   // The passenger looks at the phone all the way.
 });
 const rideUp = () => summon(freshPick(RIDECARS), giveRide, ['road']);
 surprise(rideUp); surprise(() => NIGHT.level > .5 ? summon(EATSCAR, dropFood, ['road']) : rideUp());

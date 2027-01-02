@@ -1,16 +1,16 @@
-/* ---------- the northern lights: click the mountains after dark. Curtains hanging in real space, sixty miles up: they snake towards us and away again, near folds towering overhead,
-   far ones sinking to the horizon, and wherever a fold turns edge-on the light piles up. Everything below takes on their colour ---------- */
+/* ---------- the northern lights, which appear when the mountains are clicked after dark. The curtains hang in a three-dimensional space, sixty miles up. Near folds rise overhead and far ones sink to the horizon.
+   Where a fold is seen from its edge, the light is brighter. Everything below takes on their colour ---------- */
 const AURORA = act(80, {w: 0, h: 0}), TONES = 96;
 const dancing = t => t >= AURORA.at ? during(t - AURORA.at, AURORA.stay, 6, 9) * NIGHT.level : 0;
-// the fewer lamps there are down here, the more there is to see up there: when the power is out, it is half as bright again, and lights up the whole street
+// The fewer lamps there are below, the better the northern lights can be seen. During a power failure they are half as bright again and light up the whole street.
 const unspoilt = () => SCENE.defaultPower?.out ?? 0;
-const storm = t => during(t - AURORA.at - 18, 44, 10, 14);        // it begins as one quiet green arc, then breaks up into swirls of pink and violet, then settles
-// the colour at each height, from the hem to where it is lost among the stars; calm, and at the height of the storm
+const storm = t => during(t - AURORA.at - 18, 44, 10, 14);        // They begin as a quiet green arc, break up into pink and violet swirls, and then calm down.
+// The colour at each height, from the lower edge to the top. One row is for the calm state, one for the peak.
 const SKYINKS = [[[0, [150, 255, 120]], [.1, [70, 255, 120]], [.32, [38, 236, 150]], [.55, [40, 190, 190]], [.78, [84, 110, 214]], [1, [130, 60, 190]]], [[0, [255, 60, 150]], [.08, [255, 110, 170]], [.15, [140, 245, 150]], [.25, [40, 235, 160]], [.36, [70, 150, 235]], [.52, [150, 80, 240]], [.75, [205, 60, 215]], [1, [235, 50, 140]]]]
   .map(stops => Array.from({length: TONES}, (_, i) => { const q = i / (TONES - 1), k = Math.max(1, stops.findIndex(([at]) => at >= q)), [a, c] = stops[k - 1], [b, d] = stops[k]; return mix(c, d, clamp((q - a) / (b - a))); }));
 const CURTAINS = [{near: 1.95, sway: .62, curls: 4.2, curl: .15, bright: 1.05, seed: 1.3, speed: 1}, {near: 2.9, sway: .7, curls: 6.5, curl: .1, bright: .8, seed: 6.2, speed: -.7}, {near: 1.45, sway: .3, curls: 3.4, curl: .17, bright: .8, seed: 11.7, speed: .6, wild: 1}];
-// They hang over the whole street, as far away as the stars, and stay where they are when you look around. HALF: how far to either side
-// every curtain is thousands of rays side by side, each a thin strip that adds its light to whatever is there already: red is how much, green is how much times how high up it is
+// They hang above the whole street, as far away as the stars, and don't move when the visitor looks around. HALF: how far they reach to each side.
+// Each curtain consists of thousands of thin rays that add up. Red stores the amount, and green the amount times the height.
 const RAYS = shader(`flat in vec4 RAY; flat in float BRIGHT_; out vec4 SUM; void main() {
   float up = RAY.y - float(P.y), q = up / RAY.z; if (up < 0. || q > 1.) discard; float off = 1. - abs(float(P.x) - (RAY.x - RAY.w * up)); if (off <= 0.) discard;
   float e = smoothstep(0., .075, q) * (exp(-q * 2.9) + .24 * exp(-sq((q - .5) / .24))) * (1. - smoothstep(.72, 1., q)) * BRIGHT_ * off; SUM = vec4(e, e * q, 0, 0); }`, `
@@ -24,7 +24,7 @@ void main() {
   float foot = h - TALL * .92 / away - 3., tall = TALL * (.62 + rays * .62 + rush * .2) / pow(away, .7), lean = across * .11 + sin(turn) * .03;   // rays draw together far overhead
   RAY = vec4(x0, foot, tall, lean); BRIGHT_ = l; float x1 = x0 - lean * tall; vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1), at = mix(vec2(min(x0, x1) - 2., foot - tall - 1.), vec2(max(x0, x1) + 3., foot + 2.), c); gl_Position = vec4(at / vec2(VIEW) * 2. - 1., 0, 1);
 }`, '');
-// the soft light in the air around the curtains: a small copy, six times smaller, and blurred both ways. And how much light there is overhead, softly, column by column
+// The soft light around the curtains is a blurred copy at a sixth of the size. It also provides the amount of light overhead for each column.
 const SMALLER = shader(`uniform sampler2D FROM; out vec4 SUM; void main() { vec4 s = vec4(0); ivec2 most = textureSize(FROM, 0); for (int j = 0; j < 6; j++) for (int i = 0; i < 6; i++) { ivec2 p = P * 6 + ivec2(i, j); if (p.x < most.x && p.y < most.y) s += texelFetch(FROM, p, 0); } SUM = s / 36.; }`, BOX, ''),
   BLURRED = shader(`uniform sampler2D FROM; uniform ivec2 WAY; out vec4 SUM; const float SHARE[7] = float[7](1., 6., 15., 20., 15., 6., 1.); void main() { vec4 s = vec4(0); for (int i = 0; i < 7; i++) s += texelFetch(FROM, clamp(P + WAY * (i - 3), ivec2(0), VIEW - 1), 0) * SHARE[i]; SUM = s / 64.; }`, BOX, ''),
   ADDED = shader(`uniform sampler2D FROM; out vec4 SUM; void main() { int h = textureSize(FROM, 0).y; float s = 0.; for (int y = 0; y < h; y += 3) s += texelFetch(FROM, ivec2(P.x, y), 0).r; SUM = vec4(s * 7. / float(h), 0, 0, 0); }`, BOX, ''),
@@ -38,7 +38,7 @@ function weave(t, L) {
   const rays = o.rays.light; workOut(SMALLER, o.bloom, bw, bh, {FROM: rays}); workOut(BLURRED, o.spare, bw, bh, {FROM: o.bloom.light, WAY: [1, 0]}); workOut(BLURRED, o.bloom, bw, bh, {FROM: o.spare.light, WAY: [0, 1]});
   workOut(ADDED, o.column, w, 1, {FROM: rays}); workOut(SPREADOUT, o.over, w, 1, {FROM: o.column.light});
 }
-const TONE = texture('colour', TONES, 2, Uint32Array.from(SKYINKS.flat().map(pack)));   // the colours, calm in the first row and stormy in the second
+const TONE = texture('colour', TONES, 2, Uint32Array.from(SKYINKS.flat().map(pack)));   // The colours: calm in the first row, stormy in the second.
 const LAID = `uniform sampler2D RAYS_, TONE; uniform float N, WILD;
 vec3 toneAt(float q) {
   q = clamp(q, 0., ${TONES - 1}.); ivec2 i = ivec2(q, 0), next = ivec2(min(i.x + 1, ${TONES - 1}), 0), storm = ivec2(0, 1);
@@ -60,8 +60,8 @@ void main() {
 function northernLights(t, L) {
   const n = dancing(t); if (n <= 0) return; weave(t, L); wash(OVERHEAD, {RAYS_: AURORA.rays.light, BLOOM: AURORA.bloom.light, TONE, N: n * (1 + .5 * unspoilt()), WILD: storm(t)}, [0, 0, W, AURORA.h]);
 }
-function auroraOnWater(t, L, wtop) {                 // the same light upside down, broken up by the ripples
+function auroraOnWater(t, L, wtop) {                 // The same light upside down in the water, broken up by ripples.
   const n = dancing(t); if (n > 0) wash(REFLECTED, {RAYS_: AURORA.rays.light, TONE, N: n * (1 + .5 * unspoilt()), WILD: storm(t), T: t, L, TOP: wtop}, [0, wtop + 1, W, wtop + SCENE.water]);
 }
-// and they shine on everything below, like the sun, the moon and fireworks (lights.js): three wide lights high up that wander and breathe, green at first, violet in the storm
+// They light everything below, like the sun and the moon do (lights.js): three wide lights high up that move and pulse slowly, green at first and violet at the peak.
 casts(t => { const n = dancing(t); return n <= 0 ? [] : [0, 1, 2].map(i => ({x: W * (.17 + .33 * i) + Math.sin(t * .07 + i * 2) * W * .12, colour: mix([.22, 1, .5], [.72, .4, 1], storm(t) * .75), strong: n * (.36 + .1 * Math.sin(t * .31 + i * 2.1)) * (1 + 1.1 * unspoilt()), lights: .3 + .25 * unspoilt(), high: 72, reach: W * .22, row: SCENE.horizon - 34 + oy})); });

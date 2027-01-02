@@ -1,13 +1,13 @@
-/* ---------- people on foot: how they get somewhere without walking into anything, and when it is their turn to be drawn ---------- */
-// The scene says what its ground is like (footing, scene.js). All of it is measured in the world: x along the street, y the row where somebody's feet are
+/* ---------- people on foot: how they find their way around obstacles, and when they are drawn ---------- */
+// SCENE.walkable describes the ground. Positions are in the world: x along the street, y the row of somebody's feet.
 const STEP = [4, 3], BLOCKED = 400;
-// is there room for somebody to stand here? Whatever stops for people should stop where they can get to it: parkAt(..., fits), road.js
+// Whether somebody can stand here. Pass it to parkAt, so that vehicles stop where people can reach them.
 const roomFor = (x, y, wide = 6) => !inTheWay().some(([a, b, c, d]) => x > a - wide && x < c + wide && y > b - 2 && y < d + 2);
-// What is in the way? Nobody has to keep a list. It is whatever the painted sheets show standing on the ground (footing.sheets), and every drawing that hasn't moved for a while: a stand, a parked car, somebody who sells fish.
-// solid(): what can't be seen that way, a low hedge that is painted as part of the ground, or a car that the view doesn't reach
+// Obstacles are found automatically. They are everything that stands on the painted sheets (walkable.sheets), and every drawing that hasn't moved for a while, such as a stand or a parked car.
+// walkable.solid() adds what can't be found this way, such as a low hedge that is painted as part of the ground, or a car outside the view.
 const STOOD = new Map(), PATIENCE = 1.2;
 let stoodAt = -9, painted = null;
-function whoStands(t) { // called once a frame, looks twice a second
+function whoStands(t) { // Runs every frame, but only looks twice a second.
   if (t - stoodAt < .5 && t >= stoodAt) return;
   stoodAt = t;
   const { area: [x0, y0, x1, y1], slide, row } = SCENE.walkable, { M, N } = lookingAt();
@@ -17,16 +17,16 @@ function whoStands(t) { // called once a frame, looks twice a second
     const [a, b] = feetOf(p), L = lerp(M, N, slide(y)), x = Math.round(left + L + (flip ? p.w - b : a)), wide = b - a;
     if (wide < 3 || x + wide < x0 || x > x1) continue;
     const key = (x >> 1) + ',' + (y >> 1), was = STOOD.get(key);
-    if (was && (t - was.last < 1 || was.last - was.since >= PATIENCE)) was.last = t; // it is still there, or stood there before
+    if (was && (t - was.last < 1 || was.last - was.since >= PATIENCE)) was.last = t; // It is still there, or stood there before.
     else STOOD.set(key, { box: [x, y - 3, x + wide, y + 1], since: t, last: t });
   }
-  // it has gone, if it would be in view and isn't there any more. Out of view it stays, but only if it has stood there, and wasn't just passing by
+  // Something that should be visible and isn't has gone. Outside the view it stays on the list, but only if it stood there and wasn't just passing.
   for (const [key, { box: [a, , c, y], since, last }] of STOOD) {
     const L = lerp(M, N, slide(y));
     if (last < t && (last - since < PATIENCE || a - L > 4 && c - L < W - 4)) STOOD.delete(key);
   }
 }
-// the part of a drawing that touches the ground: its lowest four rows
+// The part of a drawing that touches the ground: its lowest four rows.
 const feetOf = (p) =>
   p.feet_ ||= (() => {
     const [, , , low] = inked(p);
@@ -41,7 +41,7 @@ const feetOf = (p) =>
     }
     return [a, b];
   })();
-// how long it takes somebody to walk off the street, all of it, so that nobody has to vanish: a gag lasts until the last one is gone. d: which way, speed: in dots a second
+// The seconds somebody needs to leave the street completely. A gag should last that long, so that nobody vanishes. d is the direction, speed is in dots per second.
 const tillOff = (x, d, speed, room = 40) => {
   const [lo, hi] = streetEnds();
   return Math.max(0, d > 0 ? hi + room - x : x - lo + room) / speed;
@@ -60,9 +60,9 @@ const inTheWay = () => {
   );
   return [...solid(), ...painted, ...[...STOOD.values()].filter((o) => o.last - o.since >= PATIENCE).map((o) => o.box)];
 };
-// the way from one spot to another, round whatever stands there: a route (motion.js). more: what else is in the way just now, [x0, y0, x1, y1] on the ground: a car that has stopped, say. wide: how much room they need on either side
-// Nothing is altogether impossible, only very expensive. So somebody who starts out in the middle of a flower bed still gets out of it, and by the shortest way
-// out, into: they come from in there first, or go in there at last, straight through whatever it is: the back of a truck, which hides them until they are out of it. high: how high its floor is, if there is a ramp to walk down (rampDown). clear: how far they go straight on beyond the foot of it, before they turn: until the last of them is off it
+// The path from one spot to another around all obstacles, as a route (motion.js). more: further obstacles as [x0, y0, x1, y1] on the ground, such as a car that has stopped. wide: the room needed on either side.
+// Obstacles are very expensive to cross, but never impossible. Somebody who starts inside a flower bed can therefore leave it by the shortest way.
+// out, into: they start or end inside something, such as the back of a truck, which hides them in there. high: the height of its floor, if there is a ramp (rampDown). clear: how far they go straight on after the ramp before they turn.
 function wayTo(from, to, { more = [], wide = 6, out = null, into = null, high = 0, clear = 0 } = {}) {
   const grid = groundGrid(), price = prices(grid, [...inTheWay(), ...more], wide), cells = cheapest(grid, price, from, to);
   const corners = pulledTight(grid, price, [from, ...cells.slice(1, -1).map(grid.middle), to]);
@@ -73,7 +73,7 @@ function wayTo(from, to, { more = [], wide = 6, out = null, into = null, high = 
   }
   return way;
 }
-// the ground as a grid of cells (STEP), numbered row by row: cell(x, y) is the number of one, middle(i) the spot in the middle of it
+// The ground as a grid of cells (STEP), numbered row by row. cell(x, y) is the number of a cell, and middle(i) the spot at its centre.
 const groundGrid = () => {
   const { area: [x0, y0, x1, y1] } = SCENE.walkable,
     [w, h] = STEP,
@@ -87,7 +87,7 @@ const groundGrid = () => {
     middle: (i) => [x0 + (i % cols + .5) * w, y0 + ((i / cols | 0) + .5) * h],
   };
 };
-// what a step costs in every cell: what the scene says (toll), and BLOCKED wherever one of the boxes is
+// The cost of a step in every cell: the scene's toll, or BLOCKED inside an obstacle.
 const prices = ({ size, cell, middle }, boxes, wide) => {
   const { area: [x0, y0, x1, y1], toll } = SCENE.walkable,
     [w, h] = STEP,
@@ -102,8 +102,8 @@ const prices = ({ size, cell, middle }, boxes, wide) => {
   }
   return price;
 };
-// the cheapest way, cell by cell (A*). What lies equally far is kept together on a shelf, so nothing has to be sorted
-const CHEAPEST = .6; // no ground costs less than this, or it would not be the cheapest way any more that it finds
+// The cheapest path through the cells (A*). Cells with a similar distance share a shelf, so no sorting is needed.
+const CHEAPEST = .6; // No ground may cost less than this. Otherwise the search would no longer find the cheapest path.
 function cheapest({ cols, rows, size, cell, middle }, price, from, to) {
   const goal = cell(...to), start = cell(...from), [gx, gy] = middle(goal), [w, h] = STEP;
   const cost = new Float32Array(size).fill(Infinity),
@@ -115,7 +115,7 @@ function cheapest({ cols, rows, size, cell, middle }, price, from, to) {
   cost[start] = 0;
   shelve(start);
   for (let shelf = 0; shelf < shelves.length && !done[goal]; shelf++) {
-    for (const i of shelves[shelf] || []) { // it may still grow while we go through it
+    for (const i of shelves[shelf] || []) { // The list may grow while it is processed.
       if (done[i]) continue;
       done[i] = 1;
       const cx_ = i % cols, cy_ = i / cols | 0;
@@ -137,7 +137,7 @@ function cheapest({ cols, rows, size, cell, middle }, price, from, to) {
   for (let i = goal; i >= 0; i = came[i]) cells.unshift(i);
   return cells;
 }
-// and then pulled tight: straight on for as long as that costs no more than the steps did. Gives the corners that are left
+// Straightens the path wherever a straight line costs no more than the steps. Returns the remaining corners.
 function pulledTight({ cell }, price, spots) {
   const straight = ([a, b], [c, d]) => {
     const long = Math.hypot(c - a, d - b), n = Math.max(1, Math.ceil(long / 3));
@@ -156,7 +156,7 @@ function pulledTight({ cell }, price, spots) {
   }
   return [...corners, spots[spots.length - 1]];
 }
-// where somebody is after s dots of the way, and which way they face. home: they are on their way back
+// The position and direction after s dots of a path. home: they are on their way back.
 const strides = (way, s, home) => {
   const here = way.at(clamp(s / (way.long || 1))),
     next = way.at(clamp((s + (home ? -4 : 4)) / (way.long || 1))),
@@ -166,11 +166,11 @@ const strides = (way, s, home) => {
     y: here.y,
     d: Math.abs(dx) > .3 ? Math.sign(dx) : here.d * (home ? -1 : 1),
     moving: s > 0 && s < way.long,
-    walked: home ? way.long - s : s, // for their feet: it only ever grows, or they would walk backwards on the way home
+    walked: home ? way.long - s : s, // The distance for the legs. It only ever grows, because otherwise people would walk backwards on the way home.
   };
 };
-// out along a way, a while at the end of it, and home again: where they are at t, or null while they aren't out. sets: when they go, home: when they turn round, even if they haven't got there yet
-// speed, back: how fast, there and back. d: which way they face while they are there. They are there as long as it says so (there)
+// The position at time t of somebody who walks out, stays for a while and returns, or null while they aren't out. sets: when they leave. home: when they turn round, even if they haven't arrived.
+// speed, back: the speed in each direction. d: the direction they face at the destination. The result has the field there while they stay.
 const thereAndBack = (way, t, { sets, home = Infinity, speed = 44, back = speed, d = 1 }) => {
   const out = (Math.min(t, home) - sets) * speed, s = Math.min(out, way.long) - Math.max(0, t - home) * back;
   if (s < 0) return null;
@@ -178,20 +178,20 @@ const thereAndBack = (way, t, { sets, home = Infinity, speed = 44, back = speed,
   const { x, y } = way.at(1);
   return { x, y, d, moving: false, there: true };
 };
-// in how many seconds from now that part of it begins, as play wants to know: const when = whenIn(at, plan), and then when('rings') + .5. at: when the errand began, or will
+// Returns a function for use with play: when('rings') is the number of seconds from now until that step begins. at: the time when the errand begins.
 const whenIn = (at, plan) => (doing) => at - clock + plan.when(doing);
-// whoever pulled over waits until the one who got out (at) has done that errand and is back inside
+// Keeps a vehicle waiting until the errand is over and the person is back inside.
 const waitsFor = (stop, plan, at) => leavesAt(stop, at + plan.secs + STEPS_OUT + .1);
-// all of it: somebody gets out as soon as the car stands still, runs their errand (fromCar), gets in again, and it drives off. it: the act that is, and gets to know the plan. Gives when(doing)
+// The complete sequence: somebody gets out when the vehicle has stopped, runs an errand that was created with fromCar, and gets in again. Then the vehicle drives off. it: the act, which receives the plan. Returns when(doing).
 const getsOut = (it, stop, still, plan, more) => {
   const at = still + STEPS_OUT;
   Object.assign(it, { plan, at, stay: plan.secs, ...more });
   waitsFor(stop, plan, at);
   return whenIn(at, plan);
 };
-// several things in a row. steps: {way, speed, from, to} to walk (part of) a way, with to < from for backwards, or {at: [x, y], secs, d} to stay somewhere (where the last one ended, if at is left out); doing: any name for it
-// fromCar: they get out of a car first, and into it again at the end (inside). That takes STEPS_OUT each time, before the first step and after the last
-// now(a), a seconds in: where they are {x, y, d, moving, walked, s}, what they are doing, how far along that is (k) and for how long already (since), or nothing once it is over. when(doing): when that begins
+// Several steps in a row. Each step is {way, speed, from, to} to walk along a path, with to < from for walking back, or {at: [x, y], secs, d} to stay. Without at, they stay where the last step ended. doing is a name of your choice.
+// fromCar: they get out of a car first and into it again at the end (inside). Each takes STEPS_OUT seconds, in addition to the steps.
+// now(a) describes the state after a seconds: {x, y, d, moving, walked, s}, plus doing, its progress k and its age since. It returns null after the end. when(doing) is the second when a step begins.
 const errand = (steps, fromCar = false) => {
   let secs = 0, spot = null;
   const all = steps.map((o) => {
@@ -223,7 +223,7 @@ const errand = (steps, fromCar = false) => {
     },
   };
 };
-const INCLINE = 18; // how long a ramp is
+const INCLINE = 18; // The length of a ramp.
 const rampArt = sheet(INCLINE + 5, 24, 4, 18, (p, high) => {
   for (let u = -4; u < INCLINE; u++) {
     const top = Math.round(-high * (1 - Math.max(0, u) / INCLINE));
@@ -231,7 +231,7 @@ const rampArt = sheet(INCLINE + 5, 24, 4, 18, (p, high) => {
     p.box(u, top + 2, u + 1, top + 4, K.INK, 3);
   }
 });
-// the ramp out of a truck: afoot((t) => rampDown(way, open)). It slides out as far as it is open, 0 to 1. x is the foot of it
+// The ramp of a truck, for use in afoot: rampDown(way, open). open goes from 0 to 1, and x is the foot of the ramp.
 const rampDown = (way, open) => {
   if (!way?.ramp || open <= 0) return [];
   const { x, y, ahead, high } = way.ramp;
@@ -246,7 +246,7 @@ const rampDown = (way, open) => {
     },
   }];
 };
-// how high up it is there: on a ramp, or on the floor of the truck behind it. Whoever is afoot gets it by themselves, each for the spot they stand on. For what they carry or push: ask, while it is being drawn
+// The height above the ground on a ramp or on the floor of a truck. People in afoot are raised automatically. Call this for things they carry or push.
 const heightAt = (x, y) =>
   Math.max(
     0,
@@ -255,22 +255,22 @@ const heightAt = (x, y) =>
       return Math.abs(y - r.y) < 3 && up < r.deep ? r.high * clamp(up / INCLINE) : 0;
     }),
   );
-// how long it takes to get in or out of a car. aboard(a, takes): how much of somebody is still in there, 1 to 0, a seconds after they are out, or before they get in again takes seconds later. More than 1: not to be seen
+// The time it takes to get in or out of a car. aboard(a, takes) returns how much of somebody is still inside, from 1 to 0. Above 1 they are invisible.
 const STEPS_OUT = .9, aboard = (a, takes = Infinity) => Math.max(0, -a, a - takes) / STEPS_OUT;
-// everybody who is out and about: afoot((t) => [{x, y, p, d, name, tall, hop, then}, ...]), and null for whoever isn't out. p: the drawing, d: which way it faces, name and tall: for clicks, then(X, Y, d, L, [x, y]): whatever else there is to draw, once they stand there. x, y: where their hand is, if the engine knows what they look like (who). inside: 1 while they sit in the car beside them, 0 once they are out (aboard). carried: it isn't on the ground, and finds out for itself how high it is (heightAt)
-// Each is drawn together with whatever is just as far away (footing.floors), in front of what is behind them and behind what is in front. Nobody has to think about that any more
-// today: they belong to today, and dissolve along with it when another world comes (worlds.js)
-// pushes: how far something sticks out in front of them, a mower for instance. Whoever is out for a walk stops for it (passers.js)
+// Adds people: afoot((t) => [{x, y, p, d, name, tall, hop, then}, ...]). Return null for somebody who isn't out. then(X, Y, d, L, [x, y]) draws whatever they hold. Its last argument is the position of the hand, if who is given. docs/reference/people.md lists all fields.
+// Everybody is drawn with the layer that matches their row (walkable.floors), so that nearer things cover them.
+// today: they belong to the present and dissolve when another world appears (worlds.js).
+// pushes: how far something extends in front of them, such as a mower. Walkers stop for it (passers.js).
 const PEDESTRIANS = [],
   afoot = (who) => {
     who.file = FILE;
     PEDESTRIANS.push(who);
     return who;
   },
-  // what time it is for them: while they wait at the kerb, theirs stands still (waitsAtKerb). For anything else that has to know how far they have got: const COOK = afoot(...), and then timeOf(COOK, t)
+  // The time of a group of people. It pauses while they wait at the kerb (waitsAtKerb). Keep the result of afoot to use it: const COOK = afoot(...), then timeOf(COOK, t).
   timeOf = (who, t = clock) => t - (KERBS.get(who)?.lag || 0);
-// who: what somebody looks like, instead of a drawing (p). Then they walk if they are moving, and stand if they aren't, and nobody has to think of their legs
-// walked: how far they have come, as strides and errand say it. late: part of a step, so that not everybody is in step
+// who: the description of a person, in place of a drawing (p). Their legs then move automatically.
+// walked: the distance so far, as returned by strides and errand. late: a part of a step, so that people don't walk in step with each other.
 const onFoot = (o) =>
   !o.who || o.p ? o : {
     ...o,
@@ -281,12 +281,12 @@ const handOf = (who, X, Y, d) => {
   const [hx, hy] = pose(who, -1, person).hand;
   return [X + d * hx, Y + hy];
 };
-/* ---------- who is away ----------
-   Somebody who is always there (in the garden, on a treetop) and has been taken along by a gag: for the time being they aren't where they usually are, and nobody else can have them either. The gag says so, and everybody else only asks
-     trips(() => [{name, from, back}, ...], walk)     who, and from when to when. walk: their afoot, if they wait at the kerb in it
-     isAway(name)                                       is that one away just now?
-     tripOf(name)                                     and on which trip: what the gag said about it
-     backBy(name, name, ...)                          when the last of them is back again, from whatever is on or planned */
+/* ---------- people who are away from their usual place ----------
+   A gag may use somebody who normally stands in a fixed place. It announces this with trips, so that the same person never appears twice.
+     trips(() => [{name, from, back}, ...], walk)     who is away, and from when to when. walk: their afoot function, if they wait at the kerb in it
+     isAway(name)                                     whether this person is away now
+     tripOf(name)                                     the entry that the gag returned for this person
+     backBy(name, name, ...)                          the time when the last of them returns, including planned trips */
 const TRIPS = [], trips = (list, walk) => TRIPS.push({ list, walk });
 const tripOf = (name, t = clock) => {
   for (const { list, walk } of TRIPS) {
@@ -298,8 +298,8 @@ const tripOf = (name, t = clock) => {
 const isAway = (name, t) => !!tripOf(name, t);
 const backBy = (...names) =>
   Math.max(-99, ...TRIPS.flatMap(({ list }) => list().filter((o) => names.includes(o.name)).map((o) => o.back)));
-// door: the front door that is theirs. It opens as they come near, and when they come out of it
-// comesOutOf(door): instead of somebody, for a moment before they come out, so that it is open by then
+// door: their own front door. It opens when they approach it or come out.
+// comesOutOf(door): return this shortly before somebody comes out, so that the door is open in time.
 const COMES_NEAR = 22,
   opensFor = ({ x, y, door, inside = 0 }) => {
     if (door === undefined || inside >= 1) return;
@@ -311,8 +311,8 @@ const comesOutOf = (door) => {
   return { x, y, door };
 };
 let outNow = { t: NaN, all: [], slopes: [] };
-// is something being pushed along right in front of somebody who walks at x, in that row?
-// something that drives along where people walk, or stands right across it, from a to b in the world, in that row (say it again on every frame): whoever it is in front of stops until it is gone
+// Whether something is being pushed right in front of somebody who walks at x in this row.
+// Call this on every frame for something that moves along the pavement or blocks it, from a to b in this row. Everybody behind it stops until it has gone.
 let ROLLING = [];
 const rollsBy = (a, b, y) => {
   ROLLING = ROLLING.filter((o) => clock - o.t < .15 && o.t <= clock);
@@ -327,13 +327,13 @@ const pushedAt = (x, y, d, ahead) =>
     const [a, b] = [o.x, o.x + (o.d || 1) * o.pushes].sort((p, q) => p - q), gap = d > 0 ? a - 6 - x : x - b - 6;
     return gap > -6 && gap < ahead;
   });
-// for everybody who walks along a pavement, at x in that row, facing d: 'wait' or 'hurry', if there is something to look out for up to `ahead` dots in front of them. Nothing else has to be asked
+// For people who walk along a pavement: returns 'wait' or 'hurry' if something is up to `ahead` dots in front of them, otherwise an empty string.
 const heeds = (t, x, y, d, ahead) =>
-  bowing() ? 'wait' : SCENE.mind(t, x, d, ahead, y) || (pushedAt(x, y, d, ahead) ? 'wait' : '');
-// and the other way round: is there anybody out for a walk between a and b, in that row? For whoever pushes it, who waits then
+  allStill() ? 'wait' : SCENE.mind(t, x, d, ahead, y) || (pushedAt(x, y, d, ahead) ? 'wait' : '');
+// Whether somebody is out for a walk between a and b in this row. People who push something ask this and wait.
 const somebodyAt = (a, b, y) =>
   WALKERS.some(({ here }) => here && Math.abs(clock - here.t) < .3 && here.a < b && here.b > a && Math.abs(here.y - y) < 6);
-// everybody from one list (afoot), at their own time: it stands still for them while one of them would step in front of something that is passing. Once one of them is on the road, the rest don't stop any more: then it is up to the traffic to wait
+// Returns the people of one afoot function at their own time. That time stops while one of them would step in front of a vehicle. Once one of them is on the road, the others keep walking and the traffic waits.
 const KERBS = new Map(), KERBTIME = 8;
 function waitsAtKerb(who, t) {
   if (!KERBS.has(who)) KERBS.set(who, { lag: 0, held: 0, last: [] });
@@ -346,7 +346,7 @@ function waitsAtKerb(who, t) {
   }
   const near = SCENE.road && car && t < car.t + .3 ? car : null, row = near?.row, on = (y) => y > row - 11 && y < row + 4;
   let steps = false, out = false;
-  const same = o.last.length === now.length; // or nobody knows who is who
+  const same = o.last.length === now.length; // Without this, nobody could tell who is who.
   if (near) {
     now.forEach((p, i) => {
       if (!p.p || p.inside > .3) return;
@@ -355,7 +355,7 @@ function waitsAtKerb(who, t) {
         out = true;
         if (Math.abs(dy) > .01) CROSSING.people.push(p.x);
       } else if (dy && Math.sign(row - 3 - p.y) === Math.sign(dy) && on(p.y + Math.sign(dy) * 6)) {
-        const far = near.speed * 1.5 * near.d; // where it will be a moment from now
+        const far = near.speed * 1.5 * near.d; // Where it will be in a moment.
         if (near.speed > 3 && p.x > Math.min(near.a, near.a + far) - 9 && p.x < Math.max(near.b, near.b + far) + 9) steps = true;
       }
     });
@@ -363,13 +363,13 @@ function waitsAtKerb(who, t) {
   if (steps && !out && o.held < KERBTIME && same) {
     o.lag += dt;
     o.held += dt;
-    return o.last.map((p) => p.who ? { ...p, p: pose(p.who, -1, person) } : p); // and they stand, instead of stopping in mid-step
+    return o.last.map((p) => p.who ? { ...p, p: pose(p.who, -1, person) } : p); // They stand, so that they don't freeze in the middle of a step.
   }
   o.held = Math.max(0, o.held - dt);
   o.last = now;
   return now;
 }
-// called by drawOnto, for every layer of the picture: whoever is on foot in the rows that belong to it (walkable.floors)
+// Called by drawOnto for every layer. Draws the people whose rows belong to it (walkable.floors).
 function passBy(layer, t) {
   const { floors } = SCENE.walkable, i = floors.findIndex((f) => f.layer === layer);
   if (i < 0) return;
@@ -378,7 +378,7 @@ function passBy(layer, t) {
   const here = outNow.all.filter(({ y }) => y >= from && y < to).sort((a, b) => a.y - b.y);
   if (here.length) behindNearer(() => apart(...here.map((o) => () => drawAfoot(o, up, t))));
 }
-// once a frame: asks every list where its people are
+// Once a frame, asks every afoot function where its people are.
 function whoIsOut(t) {
   CROSSING.people = [];
   const all = PEDESTRIANS.flatMap((who) =>
@@ -387,16 +387,16 @@ function whoIsOut(t) {
   all.forEach(opensFor);
   outNow = { t, all, slopes: all.filter((o) => o.slope).map((o) => o.slope) };
 }
-function drawAfoot(o, up, t) { // up: how much higher that part of the picture is drawn
+function drawAfoot(o, up, t) { // up: how much higher this part of the picture is drawn.
   const { p, d = 1, name, tall = 21, inside = 0 } = o,
     { M, N } = lookingAt(),
     L = lerp(M, N, SCENE.walkable.slide(o.y)),
     X = o.x - L,
     Y = o.y - up + oy;
   if (!onScreen(X, 40) || inside >= 1) return;
-  // somebody who gets out of a car (inside: 1 to 0). On our side of it we see them step out of the door. On the other they rise from behind it
-  const { car } = CROSSING, beside = car && o.x > car.a - 8 && o.x < car.b + 8; // the one that has just stopped may have pulled in, so it stands further up
-  const door = inside > 0 && beside && o.y > car.row;
+  // Somebody getting out of a car, with inside going from 1 to 0. On our side they step out of the door. On the far side they rise from behind the car.
+  const { car } = CROSSING, beside = car && o.x > car.a - 8 && o.x < car.b + 8; // A car that has pulled in at the kerb stands further up.
+  const door = inside > 0 && (o.car ? o.y > o.car.y : beside && o.y > car.row);
   const lift = (o.hop || 0) + (o.slope || o.carried ? 0 : heightAt(o.x, o.y)) -
       (door ? -3 * smooth(.3, .45, inside) : 14 * inside),
     at = X;
@@ -411,14 +411,22 @@ function drawAfoot(o, up, t) { // up: how much higher that part of the picture i
   else draw();
   if (name && !(o.today && elsewhere(t))) zoneAt(name, X, Y - lift, 6, tall, 1);
 }
-/* a car door, cut out of the drawing of the car itself. A vehicle says where its doors are: doors: [[from, to], ...], seen from its nose. Without that, it is wherever somebody gets out
-   The hinge is at the front, and behind it one looks into the car. Which part of the drawing is a door: from just below the roof down to the sill */
-const SILL = -7;
+// car: in the list of afoot, the parked car that somebody gets in or out of, as {x, y, w, art, turned, doors}. x is its left end in the world, and y its row on the ground. It isn't needed for the vehicle on the road.
+// byTheCar returns the spot next to such a car, u dots behind its front. left: on its left side, where the driver gets in. Cars face left, or right if they are turned.
+const byTheCar = ({ x, y, w, turned }, u, left = true) => [x + (turned ? w - u : u), left === !turned ? y + 4 : y - 14];
+const carBeside = ({ car, x: at, y: foot }, X, Y) => {
+  if (car) return { ...car, x: Math.round(X + car.x - at), y: Y + car.y - foot, body: car.w };
+  const { x, y: row, turned, look, c } = ONROAD;
+  return { x, y: row, turned, art: look?.art, body: bodyOf(c), doors: c.doors };
+};
+/* An open car door, cut out of the drawing of the car. A vehicle lists its doors as doors: [[from, to], ...], measured from its front. Without that list, a door is assumed wherever somebody gets out.
+   The hinge is at the front. A sliding door is [from, to, 'slides'] and moves towards the back. In both cases, the inside of the car shows behind the door. The door reaches from just below the roof to the sill. */
+const SILL = -7, DOORTOP = 33; // No door is higher than this, so things on the roof, such as police lights or a surfboard, stay where they are.
 const doorOf = (art, [x0, x1]) =>
   once(art.doors_ ||= {}, x0 + ',' + x1, () => {
     const dots = [],
       top = (x) => {
-        let y = -art.oy;
+        let y = -DOORTOP;
         while (y < SILL && !art.at(x, y)) y++;
         return y + 2;
       };
@@ -436,19 +444,21 @@ const doorOf = (art, [x0, x1]) =>
         })),
     };
   });
-// u: how far they have got, 0 to 1. First the door opens, then they get up in there, then they are out, and it falls shut behind them
+// u: the progress from 0 to 1. The door opens, they get up inside, step out, and the door closes behind them.
 const throughCarDoor = (o, X, Y, u, L, draw) => {
-  const { x, y, turned, look, c } = ONROAD, art = look?.art, body = bodyOf(c);
+  const { x, y, turned, art, body, doors: listed } = carBeside(o, X, Y);
   if (!art) return draw();
   facing(turned, x, body, () => {
     const at = across(X) - x,
-      doors = c.doors || [[Math.round(at) - 9, Math.round(at) + 9]],
+      doors = listed || [[Math.round(at) - 9, Math.round(at) + 9]],
       door = doors.reduce((a, b) => Math.abs(a[0] + a[1] - 2 * at) <= Math.abs(b[0] + b[1] - 2 * at) ? a : b),
       { panel, hole } = doorOf(readable(art), door),
-      stoops = o.p ? Math.max(0, o.p.oy - inked(o.p)[2] + 5 - panel.oy) : 0, // nobody's head comes out through the roof
+      stoops = o.p ? Math.max(0, o.p.oy - inked(o.p)[2] + 5 - panel.oy) : 0, // Keeps the head below the roof.
       open = smooth(0, .35, u) * (1 - smooth(.72, 1, u)),
-      k = 1 - .78 * open,
-      free = x + door[0] + Math.round((door[1] - door[0]) * k);
+      slides = !!door[2],
+      wide = door[1] - door[0],
+      k = slides ? 1 : 1 - .78 * open,
+      free = slides ? x + door[0] : x + door[0] + Math.round(wide * k);
     groundedAt(y + 1, () => {
       if (open > .02) {
         blit(hole, x + door[0], y);
@@ -460,8 +470,9 @@ const throughCarDoor = (o, X, Y, u, L, draw) => {
               tucked(o.p, x + (door[0] * .4 + door[1] * .6), y - 3 + stoops + Math.round(5 * (1 - smooth(.25, .5, u))), y + SILL),
           );
         }
+        if (slides) return blit(panel, x + door[0] + Math.round(wide * open), y);
         spun(panel, x + door[0], y + Math.round(open), 0, k, 1 + .05 * open);
-        fill(free, free + 1, y - panel.oy + 4, y + SILL + 2, ink(K.INK, 2)); // how thick it is
+        fill(free, free + 1, y - panel.oy + 4, y + SILL + 2, ink(K.INK, 2)); // The thickness of the door.
       }
     });
   });

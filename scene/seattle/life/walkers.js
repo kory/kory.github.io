@@ -1,21 +1,21 @@
-const coolBaby = sheet(24, 26, 12, 22, (p, f, m = K.PINK) => {                               // the hidden boss of the street: up out of the pram, shades on
+const coolBaby = sheet(24, 26, 12, 22, (p, f, m = K.PINK) => {                               // The baby stands up in the pram and wears sunglasses.
   const w = [0, 1.6, 0, -1.6][f & 3]; p.tube(0, 1, 0, -4, 2.8, 2.6, m, 5); for (const k of [-1, 1]) { p.tube(k * 2.4, -4, k * 5.4, -8 + w * k, 1.1, 1, m, 5.4); p.ell(k * 5.8, -9 + w * k, 1.3, 1.3, K.SKINA, 6); }
   p.ell(0, -9, 4, 3.8, K.SKINA, 6, 0, .6); p.line(0, -14, 1, -13, K.HONEY, 5); p.put(-1, -13, K.HONEY, 5); p.box(-4, -11, 4, -10, K.INK, 1); for (const x of [-3, 1]) { p.box(x, -10, x + 3, -8, K.INK, 0); p.put(x, -10, K.TEAL, 7); } p.box(-1, -7, 2, -6, K.RED, f & 2 ? 2 : 5);
 });
-const pram = sheet(26, 24, 8, 21, (p, f, empty, down) => {   // down: the hood, all the way over the baby, because it rains
+const pram = sheet(26, 24, 8, 21, (p, f, empty, down) => {   // down: the hood covers the whole baby, because it rains.
   p.tube(-6, -13, 0, -8, .6, .6, K.INK, 4); p.poly([[0, -12], [13, -12], [11, -5], [2, -5]], K.TEAL, 4); p.poly([[0, -12], [1, -17], [5, -19], [8, -12]], K.TEAL, 5.4); if (!empty && !down) p.ell(9, -13, 2, 2, K.SKINA, 5); if (down) { p.poly([[4, -18], [9, -18], [14, -14], [14, -10], [6, -11]], K.TEAL, 6); p.line(8, -17, 9, -12, K.TEAL, 3.4); p.line(13, -14, 14, -11, K.TEAL, 3.4); p.box(10, -12, 13, -11, K.SKINA, 5); } for (const x of [2, 11]) { p.line(x, -5, x, -2, K.INK, 4); p.ell(x, -2, 2.4, 2.4, K.INK, 2); p.put(x + Math.cos(f / CYCLE * 6.28) * 1.4, -2 + Math.sin(f / CYCLE * 6.28) * 1.4, K.GREY, 6); } });
 const withPram = ({x, y, d, o, go, L}) => { const a = ago('baby'), up = during(a, 4.6, .22, .4), px = x + d * o.h * .52, hop = up > 0 ? Math.round(Math.abs(Math.sin(a * 9)) * 1.4) : 0, wheel = footing(go / 14), hy = y - 7 - up * 6 - hop; zone('baby', px + (d > 0 ? -1 : -14), y - 19 - up * 9, px + (d > 0 ? 14 : 1), y); if (up > 0) { const jig = Math.floor(a * 9) & 3; cast(coolBaby(jig), px + d * 8, hy, d); } throwShade(pram(wheel, false, false), px, y, d, L); cast(pram(wheel, up > 0, !up && hiding(1.2, .1) > 0), px, y - (hop > 0 ? 1 : 0), d); };
-// two seats, one behind the other and a little higher, after a photo: black, with a silver frame and leather on the handles. And in it the same baby twice
-const TWINS = [[10, -17.5], [23.5, -12.5]], twinPram = sheet(46, 34, 11, 30, (p, f, empty, covered) => {   // covered: under a clear rain cover, both of them
+// A double pram after a photo: two seats behind each other, the rear one slightly higher, in black with a silver frame and leather handles. Both babies are identical.
+const TWINS = [[10, -17.5], [23.5, -12.5]], twinPram = sheet(46, 34, 11, 30, (p, f, empty, covered) => {   // covered: both are under a clear rain cover.
   const frame = (...how) => p.tube(...how, .7, .6, K.GREY, 6), hood = pts => { p.poly(pts, K.INK, (x, y) => 4.4 + (pts[2][1] + 3 - y) * .5); }, wheel = (x, y, r) => { p.ell(x, y, r, r, K.INK, 1.4); p.ell(x, y, r * .45, r * .45, K.GREY, 6); p.put(x + Math.cos(f / CYCLE * TURN) * r * .7, y + Math.sin(f / CYCLE * TURN) * r * .7, K.GREY, 5); };
   p.poly([[8, -8], [21, -7], [18, -3], [10, -3]], K.INK, 2.2); frame(-5, -18, 22, -3); frame(4, -4, 13, -14); p.tube(-8, -19, -4, -18, 1, 1, K.BROWN, 5.6);
-  p.poly([[-1, -19], [10, -22], [12, -14], [8, -9], [3, -11]], K.INK, 1.6); p.poly([[12, -14], [23, -17], [26, -9], [21, -4], [17, -5]], K.INK, 1.6);   // the backs of the seats, in the shade of the hoods
+  p.poly([[-1, -19], [10, -22], [12, -14], [8, -9], [3, -11]], K.INK, 1.6); p.poly([[12, -14], [23, -17], [26, -9], [21, -4], [17, -5]], K.INK, 1.6);   // The backs of the seats, shaded by the hoods.
   p.poly([[1, -18], [5, -10], [14, -9], [15, -14], [6, -15]], K.INK, 3); hood([[-1, -18], [0, -22], [4, -25.5], [9, -25], [12.5, -21], [6, -19]]); p.poly([[14, -13], [18, -5], [27, -4], [28, -8], [19, -10]], K.INK, 3); hood([[12, -13], [13, -17], [17, -20.5], [22, -20], [26, -16], [19, -14]]);
   if (!empty) for (const [x, y] of TWINS) { p.tube(x - 1, y + 5, x + 2.5, y + 6, 1.8, 1.4, K.GOLD, 5.4); p.ell(x, y + 1.4, 2.4, 2.4, K.SKINA, 5.4); p.put(x - 1, y - 1, K.HONEY, 5); p.put(x, y - 1, K.HONEY, 6); p.put(x + 1.6, y + 1, K.INK, 1); }
-  if (covered) for (const [x, y] of TWINS) for (let v = -5; v < 9; v++) for (let u = -5; u < 6; u++) { const r = Math.hypot(u / 5.4, (v - 1.5) / 6.6); if (r < 1 && (r > .8 && u + v < -1 || (u + v * 3 & 7) === 0 && u < 3)) p.put(x + u, y + v, K.GREY, r > .8 ? 5.4 : 6.4); }   // you can see them through it, and it shines a little
+  if (covered) for (const [x, y] of TWINS) for (let v = -5; v < 9; v++) for (let u = -5; u < 6; u++) { const r = Math.hypot(u / 5.4, (v - 1.5) / 6.6); if (r < 1 && (r > .8 && u + v < -1 || (u + v * 3 & 7) === 0 && u < 3)) p.put(x + u, y + v, K.GREY, r > .8 ? 5.4 : 6.4); }   // The cover is transparent and slightly shiny.
   p.tube(14, -14, 17, -12, .7, .7, K.BROWN, 5.6); p.tube(27.5, -9.5, 30, -7.5, .7, .7, K.BROWN, 5.6); wheel(4, -3.4, 3.4); wheel(23, -2.8, 2.8);
 });
-// whatever one of them does, the other does at the very same moment
+// Both babies always do the same thing at the same moment.
 const withTwins = ({x, y, d, o, go, L}) => {
   const a = Math.min(ago('twin0'), ago('twin1')), up = during(a, 4.6, .22, .4), px = x + d * o.h * .55, wheel = footing(go / 20), art = twinPram(wheel, up > 0, !up && hiding(1.9, .1) > 0), jig = Math.floor(a * 9) & 3;
   if (up > 0) for (const [u, v] of TWINS) cast(coolBaby(jig, K.GOLD), px + d * (u - 1), y + v + 6 - up * 5 - Math.round(Math.abs(Math.sin(a * 9)) * 1.4), d); throwShade(art, px, y, d, L); cast(art, px, y, d); TWINS.forEach(([u, v], i) => zone('twin' + i, px + d * u - 5, y + v - 5 - up * 9, px + d * u + 5, y + v + 7));
@@ -35,7 +35,7 @@ outWalking(
   {side: 0, at: .56, v: 7.5, who: [[0, {h: 22, top: K.PLUM, leg: K.INK, skin: K.SKINB, hair: K.BROWN, long: 1, push: 1}, null, withPram]]},
   {side: 0, at: .93, v: -8, who: [[0, {h: 23, top: K.RED, leg: K.MOSS, skin: K.SKINA, hair: K.BROWN, bag: K.DENIM, lead: 1}, SPOT]], calls: 1},
   {side: 1, at: .56, v: 9, who: [[0, {h: 27, top: K.MOSS, leg: K.DENIM, skin: K.SKINB, hair: K.INK, hat: K.GREY, push: 1}, null, withTwins]]});
-// coffee to go. This is Seattle, so many of them have one, and somebody else every time the page opens. Held out in front, so that nothing spills
+// Coffee to go. Many people have one, and who does changes on each visit. They hold it out in front of them.
 const CUP = drawing(4, 6, 1, 5, p => { p.box(-1, -4, 2, 0, K.SNOW, 7); p.box(-1, -3, 2, -1, K.MOSS, 4); p.box(-1, -5, 2, -4, K.BROWN, 4); });
 const sipping = o => o.h > 20 && !o.push && !o.run && once(o, 'sips', () => Math.random() < (o.lead ? .35 : .65));
 const holdsCoffee = ({o, x, y, d}) => {

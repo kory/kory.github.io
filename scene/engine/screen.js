@@ -1,8 +1,8 @@
-/* ---------- the screen: its size, and what part of the world it shows ---------- */
+/* ---------- the screen: its size, and the part of the world that it shows ---------- */
 const cv = document.getElementById('view'), still = matchMedia('(prefers-reduced-motion: reduce)');
-let zoomed = 1, shown = 1; // how many of the canvas's dots, across and down, make one of ours: always a whole number, so that all of them are the same size. shown: how many of the screen's own dots that is. If the scene wants something in between (zoom), the finished picture is made a little smaller
+let zoomed = 1, shown = 1; // How many dots of the canvas make up one dot of the picture. It is always a whole number, so that all of them have the same size. shown: how many pixels of the screen that is. If zoom asks for something in between, the finished picture is scaled down slightly.
 let W = 0, H = 0, cx = 256, oy = 0, clock = 0, aim = 0, look = 0;
-// cx is the middle of the view, in world units: home, plus however far a finger has dragged it
+// cx is the middle of the view in the world: home plus the distance that the visitor has dragged it.
 let home = 256, strolled = 0, reach = [14, 616];
 const stroll = (d) => {
   const lo = reach[0] + W / 2, hi = reach[1] - W / 2;
@@ -18,8 +18,8 @@ function resize() {
     tall = w / h < .8,
     most = SCENE.wide - 20;
   let size = Math.max(1, SCENE.zoom(w, h, tall, dpr));
-  if (w / size > most) size = Math.max(size, Math.min(Math.ceil(w / most), Math.floor(h / SCENE.least))); // on very wide screens zoom in a little, but never crop the sky or the garden
-  // one dot more than fits on either side, so that the picture can slide a little under the edges (slid)
+  if (w / size > most) size = Math.max(size, Math.min(Math.ceil(w / most), Math.floor(h / SCENE.least))); // Very wide screens zoom in a little, without cutting off the sky or the garden.
+  // One extra dot on each side, so that the picture can slide a little under the edges (slid).
   const k = Math.ceil(size - .001),
     side = w / size > most ? (w / size - most) / 2 : 0,
     nw = Math.min(most, Math.ceil(w / size) + 2),
@@ -47,7 +47,7 @@ function resize() {
   stroll(0);
   SCENE.resized();
 }
-// the picture is painted in whole dots, and one dot is several of the screen's own. Walking past in whole dots would be a stutter: two, one, one, two... So the finished picture slides along by what is left over, in the screen's own dots
+// The picture is painted in whole dots, and one dot covers several pixels. Moving by whole dots would stutter, so the finished picture is shifted by the remaining pixels.
 const slid = () => Math.round((cx - W / 2 - Math.round(cx - W / 2)) * zoomed);
-// for whatever is stuck to the screen instead of standing in the world: it doesn't slide along
+// For things that stay in place on the screen and don't belong to the world.
 const onGlass = (x) => x + slid() / zoomed;

@@ -1,13 +1,13 @@
-/* ---------- rain, and all that comes with it. The scene only says whether it is raining (SCENE.raining). The sun goes away and its shadows with it, everything turns grey, fog swallows whatever is far off, and the ground gets wet and takes its time to dry ---------- */
-/* what is true by itself, each from 0 to 1:
+/* ---------- rain and its consequences. The scene only says whether it is raining (SCENE.raining). The sun and its shadows disappear, the picture turns grey, fog hides distant things, and the ground gets wet and dries slowly ---------- */
+/* The state of the weather. Each value goes from 0 to 1. The first four change on their own:
      rain     how hard it is raining
-     rained   how soaked everything outdoors is from it, roofs and trees and all. It takes its time to dry
-     storm    how far a downpour has put the street under water. For wind, trees, and whoever talks about the weather
-     leaked   the same, but from a burst pipe, say, and be it on a sunny day (SCENE.leaks)
-   and what follows from that, so nobody has to put it together, and nobody can set it:
-     flood    how far the street is under water, whatever from
-     wet      is the ground wet, whatever from? For whoever walks or drives on it
-   murk: how dirty the water in the street is. calms: how many times faster than usual it clears up this time. The animals hurry only a little. hid: how many seconds small creatures have had to hide, or, once it is dry, still have before they come out */
+     rained   how wet everything outdoors is. It dries slowly
+     storm    how far a downpour has flooded the street. Wind, trees and remarks about the weather depend on it
+     leaked   the same for a flood without rain, such as a burst pipe (SCENE.leaks)
+   These two are calculated from the others and can't be set:
+     flood    how far the street is under water, for whatever reason
+     wet      how wet the ground is, for whatever reason. People and vehicles use it
+   murk is how dirty the water is. calms is how many times faster than usual the sky clears. hid counts the seconds that small animals have been hiding, and runs down again before they come out. */
 const WEATHER = {
     rain: 0,
     rained: 0,
@@ -25,22 +25,22 @@ const WEATHER = {
     calms: 1,
   },
   HIDES = 9,
-  // how far somebody has got on their way to shelter: 0 is out and about, 1 is not to be seen. lag: how long until they notice, takes: how long it takes them. When it clears up they come back the same way, whoever left last being the first
+  // How far somebody has got on the way to shelter: 0 is outside, 1 is out of sight. lag: the seconds until they notice the rain. takes: the seconds they need. Afterwards they return in the reverse order.
   hiding = (lag = 0, takes = 2) => clamp((WEATHER.hid - lag) / takes),
-  // it was raining before anybody came
+  // It was already raining when the visitor arrived.
   rainedAlready = (pours) => Object.assign(WEATHER, { rain: 1, rained: 1, storm: pours ? 1 : 0, hid: HIDES }),
-  fairWeather = () => WEATHER.rain < .4, // for whoever only comes out when it is nice
-  foggedIn = () => WEATHER.rain > .8, // hardly anything can be seen out there any more
-  clearSky = () => 1 - WEATHER.rain; // how much of the sun and the moon gets through, 0 to 1
-/* ---------- the wind. It blows to the right. How hard, the scene says (SCENE.windy): 0 is a light breeze, 1 a gale, 1.5 a storm, and more than that nothing is made for. Unless it says otherwise, it picks up with the rain. Whatever moves in the wind asks here, and nowhere else ----------
-     wind(x, t)              how strong it is there just now, from 0 to 1 in a breeze, and up to 3 in a gale and 4 in a storm, in gusts that come along the street
-     airTime(t)              the time for whatever sways: it runs quicker the harder it blows, and never jumps
-     flagInWind(x, t, hard)  a flag: [its time, how high its waves are, how much it hangs]
-     adrift()                how far something light is carried to the side for every row it falls */
+  fairWeather = () => WEATHER.rain < .4, // For those who only come out in good weather.
+  foggedIn = () => WEATHER.rain > .8, // Almost nothing is visible in the distance any more.
+  clearSky = () => 1 - WEATHER.rain; // How much light of the sun and the moon gets through, from 0 to 1.
+/* ---------- the wind. It blows to the right. SCENE.windy sets its strength: 0 is a light breeze, 1 a gale and 1.5 a storm, which is the maximum. By default it grows with the rain. Everything that moves in the wind uses these functions ----------
+     wind(x, t)              the strength at this place now: 0 to 1 in a breeze, up to 3 in a gale and 4 in a storm. Gusts travel along the street
+     airTime(t)              the time for anything that sways. It runs faster in a stronger wind and never jumps
+     flagInWind(x, t, hard)  the movement of a flag as [its time, the height of its waves, how much it hangs down]
+     adrift()                how far something light drifts to the side for each row it falls */
 const WIND = { speed: 0, ahead: 0 }, airTime = (t) => t + WIND.ahead;
 const wind = (x, t) => {
   const a = airTime(t), gust = Math.max(0, Math.sin(a * .37 - x * .006) + Math.sin(a * .23 - x * .004 + 2) * .6);
-  return .5 + .5 * Math.sin(a * .6 - x * .012) + WIND.speed * (.55 + .9 * gust) + 2.6 * BOW.deep * clamp((BOW.x - x) / 70, -1, 1); // trees bow with their joints
+  return .5 + .5 * Math.sin(a * .6 - x * .012) + WIND.speed * (.55 + .9 * gust) + treesToo(x);
 };
 const flagInWind = (
     x,
@@ -48,11 +48,11 @@ const flagInWind = (
     hard = 1,
   ) => [airTime(t) * hard, hard + Math.min(1.9, WIND.speed * (.5 + .35 * wind(x, t))), 1 - Math.min(1.5, WIND.speed * 1.1)],
   adrift = () => lerp(-.67, 1.5, WIND.speed);
-// when people would rather be inside: after dark, and in the rain. at: since when, or since when no longer. Whoever goes home goes by this
-const HOMETIME = { on: false, at: -99, rain: false }; // rain: is it raining? Then it is no evening to sit outside, either
+// Whether people prefer to be inside: after dark and in the rain. at: the time when this last changed. Everybody who goes home uses it.
+const HOMETIME = { on: false, at: -99, rain: false }; // rain: whether it is raining, because then nobody sits outside.
 function weather(t) {
   const o = WEATHER, dt = clamp(t - o.seen, 0, 10), hard = +SCENE.raining(t), on = hard > 0;
-  const inside = HOMETIME.rain = on && (HOMETIME.rain || t < 1 || !dryGagOn()); // whoever is in the middle of something outdoors finishes that first (gags.js)
+  const inside = HOMETIME.rain = on && (HOMETIME.rain || t < 1 || !dryGagOn()); // People who are in the middle of something outdoors finish it first (gags.js).
   if (HOMETIME.on !== (NIGHT.on || inside)) {
     Object.assign(HOMETIME, { on: !HOMETIME.on, at: NIGHT.on && !inside ? NIGHT.at : t < 1 ? -99 : t });
   }
@@ -64,14 +64,14 @@ function weather(t) {
   o.leaked = fills(o.leaked, clamp(SCENE.leaks(t)), 6);
   const murk = clamp(SCENE.murky(t));
   o.murk = o.flood < .05 ? murk : o.murk + clamp(murk - o.murk, -dt / 4, dt / 4);
-  if (!bowing()) o.hid = clamp(o.hid + (on ? dt : -dt * Math.min(o.calms, 1.35)), 0, HIDES);
+  if (!allStill()) o.hid = clamp(o.hid + (on ? dt : -dt * Math.min(o.calms, 1.35)), 0, HIDES);
   WIND.speed += clamp(SCENE.windy(t) - WIND.speed, -dt / 8 * o.calms, dt / 4);
   WIND.ahead += dt * WIND.speed * 1.3;
   if (on || !o.rain && !o.flood && !o.hid) o.calms = 1;
   NIGHT.lamps = Math.max(NIGHT.level, smooth(.2, .9, o.rain) * .85);
 }
-// one rule for every dot, by what the picture knows about it: how far away it is, whether it lies or stands, and what it is made of
-// FROM: how far the middle ground and the foreground have moved, the row where the foreground begins, and one bit for every material that is smooth
+// One rule for every dot. It uses the distance, whether the dot lies flat, and the material.
+// FROM: how far the middle ground and the foreground have moved, the row where the foreground begins, and one bit for every smooth material.
 const RAINED = shader(
   EDGES + AWAY + `
 uniform sampler2D PICTURE, SUM; uniform float T, N, RAIN, RAINEDON, STORM; uniform vec2 HAZE; uniform vec4 GAP; uniform ivec4 FROM; uniform float FLOOD, MURK; uniform int FLOODS;
@@ -131,7 +131,7 @@ void main() {
   COLOUR = vec4(clamp(c, 0., 1.), 1); DEPTH = vec4(0); DIMGLOW(sky ? RAIN * (1. - open) : f * .4);   // lamps shine through, but not far
 }`,
 );
-// how deep the puddle is there, 0 to 1: the same ones as the shader paints. x: in the world, row: on the screen
+// The depth of a puddle at this spot, from 0 to 1. The shader paints the same puddles. x is in the world, row on the screen.
 const puddleAt = (x, row) => {
   const { wet, flood } = WEATHER;
   return wet *
@@ -140,14 +140,14 @@ const puddleAt = (x, row) => {
       smooth(.52 - flood * .34, .64 - flood * .3, noise(x * .045, row * .19 + 9) * .7 + noise(x * .14, row * .5) * .3),
     );
 };
-// in which row a painted sheet begins to be solid ground, all the way across
+// The first row in which a painted sheet is solid ground across its whole width.
 const beginsAt = (p) =>
   p.begins ??= Array.from({ length: p.h }, (_, y) => y).find((y) => {
     let n = 0;
     for (let x = 0; x < p.w; x++) if (p.deep[y * p.w + x] & 1) n++;
     return n > p.w * .6;
   }) ?? p.h;
-// feet splash through the puddles, for as long as it is wet. What wheels throw up is in road.js. who: whoever it is, x: where they are in the world, y: their foot on the screen, big: how much of a splash
+// Splashes from feet while the ground is wet. Splashes from wheels are in road.js. who: the person. x: their position in the world. y: their foot on the screen. big: the size of the splash.
 const WADED = new Map();
 const wades = (who, x, y, L, big = 1) => {
   if (WEATHER.wet < .3 || WEATHER.flood > .3) return;

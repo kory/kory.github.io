@@ -1,8 +1,8 @@
-/* ---------- cars, seen from the side, heading left. Each draws itself into a sheet, so many dots long ---------- */
-// wheels at every x: the arch above them [y, across, down, shade], the tyre, the hub [size, colour, shade], and a glint
+/* ---------- cars, seen from the side and facing left. Each function draws one car of the given length into a sheet ---------- */
+// Wheels at each x: the arch above [y, across, down, shade], the tyre, the hub [size, colour, shade], and a highlight.
 const tyres = (p, xs, y, r, arch, [size, ...hub], glint, dark = .6) => { for (const x of xs) { if (arch) p.ell(x, ...arch.slice(0, 3), K.INK, arch[3]); p.ell(x, y, r, r, K.INK, dark); p.ell(x, y, size, size, ...hub); p.put(x, y, ...glint); } };
-// everybody on this street drives something with a bit of character
-// each is measured in lengths and heights of itself, from its back wheels' shadow: car.box(.1, .5, .2, .3, ...) is a box a tenth of the way along and half way up. dash: a few pixels to the right, whatever the size
+// The cars of the street. Each has a recognisable shape.
+// Positions are shares of the car's length and height, measured from the front wheel's side: car.box(.1, .5, .2, .3, ...) begins a tenth of the way along and half way up. dash: a few dots to the right, independent of the size.
 const chassis = (p, L, h) => {
   const X = q => q * L, Y = q => -q * h, P = pts => pts.map(([q, r]) => [X(q), Y(r)]);
   return {X, Y, box: (a, b, c, d, ...how) => p.box(X(a), Y(b), X(c), Y(d), ...how), line: (a, b, c, d, ...how) => p.line(X(a), Y(b), X(c), Y(d), ...how), dash: (a, b, dots, d, ...how) => p.line(X(a), Y(b), X(a) + dots, Y(d), ...how),

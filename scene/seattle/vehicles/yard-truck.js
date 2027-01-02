@@ -1,4 +1,4 @@
-/* ---------- Ken's Yard Service: a white pickup from a photo, with a big sign board standing in the bed. What he does when he stops: gags/yardwork.js ---------- */
+/* ---------- Ken's Yard Service: a white pickup with a large sign in the bed, drawn from a photo. What he does is in gags/yardwork.js ---------- */
 const yardTruckArt = portrait(88, 48, p => {
   p.poly([[1, -7], [1, -15], [4, -18], [20, -20], [28, -31], [31, -32], [43, -32], [45, -30], [45, -20], [86, -20], [87, -18], [87, -7]], WHITE, (x, y) => (y < -30 ? 7 : y < -18 ? 6.4 : 6 + (y + 16) * -.12)); p.box(2, -7, 87, -5, DARK, 1.6);
   p.poly([[22, -20], [29, -29], [40, -29], [40, -20]], GLASS, 1.6); p.line(25, -22, 30, -27, GLASS, 5); p.box(42, -31, 43, -7, WHITE, 3.4); p.box(24, -19, 25, -8, WHITE, 3.8); p.box(37, -17, 40, -16, DARK, 2); p.box(19, -22, 22, -19, DARK, 2);   // cab, door, handle, mirror

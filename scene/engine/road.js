@@ -1,7 +1,7 @@
-/* ---------- the road: what a car looks like by day and by night, who drives by, who gets sent for, and where they stop ---------- */
-// everything on the road is drawn by this: where to click it, its shadow, the thing itself, and its tail lights. tail: where the light is, if it can't be found on the drawing
+/* ---------- the road: what cars look like by day and by night, which vehicle comes next, how to send for one, and where they stop ---------- */
+// Draws any vehicle: its clickable area, its shadow, the vehicle and its tail lights. tail: the position of the light, if it can't be found in the drawing.
 const HEADLIGHT = [1, .88, .6];
-// headlights are for the dark: by day, and on a parked car, the lamps are plain glass
+// Headlights are only on in the dark. By day, and on parked cars, they look like plain glass.
 const parkedInks = (inks = LUT) =>
   inks.map((c, i) => {
     const m = madeOf(i), s = shadeIn(i);
@@ -10,8 +10,8 @@ const parkedInks = (inks = LUT) =>
 let DAYLAMPS = null;
 const lampless = () => DAYLAMPS ||= parkedInks(DAY.paints),
   layCar = (art, x, y, d = 1) => cast(art, x, y, d, NIGHT.lamps > .1 || clock - party < 14 || NIGHT.warp ? LUT : lampless());
-// on the road ahead, and on whoever is there: a long cone of light, the haze in it, and the lamp itself. It swells while the car is still out of the picture, or it would pop up at the edge
-// clear: how far it is to whoever drives in front. The haze ends there, softly, instead of running across them
+// The light in front of a car: a long cone on the road, haze, and the lamp itself. It grows while the car is still outside the picture, so that it doesn't appear suddenly at the edge.
+// clear: the distance to the car in front. The haze fades out there.
 const headlamps = (x, y, [u, v] = [0, -8], clear = Infinity) => {
   const n = NIGHT.lamps * smooth(0, 75, mirror ? mirror - x + 85 : W + 85 - x);
   if (!n) return;
@@ -19,10 +19,10 @@ const headlamps = (x, y, [u, v] = [0, -8], clear = Infinity) => {
   torch(X, Y, 215, HEADLIGHT, 1.25 * n, y + 1);
   if (far > 8) beam(X, Y, far, 1.6 + far * SPREADS, BEAM, (4 + 3.5 * far / 130) * n, (y + 1 - Y) * far * SINKS);
   const wide = Math.max(5, Math.min(9, clear + 2));
-  sheen(X - wide * .25, Y, wide, wide * .85, BEAM, 9 * n); // around the lamp, a little ahead of it: not on the car it belongs to, nor on the next one
+  sheen(X - wide * .25, Y, wide, wide * .85, BEAM, 9 * n); // The light starts slightly ahead of the lamp, so that it doesn't fall on the car itself.
   sheen(X - 1, Y, 4, 4, BEAM, 7 * n);
 };
-// water thrown up by the wheels: a little on a wet street, more in every puddle, and sheets of it in a flood. The box begins at the wheel, and it flies backwards. K: the time, how much, and which wheel
+// Water from the wheels: a little on a wet street, more in puddles, and a whole sheet in a flood. The box begins at the wheel, and the water flies backwards. K: the time, the amount, and the number of the wheel.
 const SPRAY = brush(`
   float s = 0.; vec2 here = vec2(AT.x - 3, BIG.y - 1 - AT.y); int w_ = int(K.z);
   for (int i = 0; i < 26; i++) {
@@ -32,7 +32,7 @@ const SPRAY = brush(`
   // in deep water it is a whole sheet, thick at the wheel and torn to drops further back
   float u = here.x / (7. + 15. * K.y), top = K.y * 10. * sqrt(max(0., u)) * (1. - u * .7) * (.8 + .25 * sin(K.x * 7. - here.x * .35 + K.z) + .2 * sin(K.x * 11. - here.x * .9)); if (K.y > .9 && u > 0. && u < 1. && here.y < top && (cell(int(here.x - K.x * 46.) >> 1, int(here.y) + w_) * .6 + cell(int(here.x - K.x * 62.), int(here.y) * 3 + w_) * .4) > .16 + u * .62 - (1. - here.y / top) * .16) s = max(s, .62 + .3 * here.y / top);
   if (s <= 0.) discard; solid(mix(C2, C, s), 0);`);
-// where a vehicle touches the ground: the middle of every tyre, from the drawing itself
+// Where a vehicle touches the ground: the middle of each tyre, found in the drawing.
 const wheelsOf = (art) =>
   once(art, 'wheels_', () => {
     const { w, d, ox } = art, row = inked(art)[3] - 1, at = [];
@@ -46,7 +46,7 @@ const wheelsOf = (art) =>
     }
     return at;
   });
-const trafficSpeed = () => clamp((roadTime(clock) - roadTime(clock - .1)) / .1) * CROSSING.go; // how fast the traffic goes just now, 0 to 1: it may be braking, or standing
+const trafficSpeed = () => clamp((roadTime(clock) - roadTime(clock - .1)) / .1) * CROSSING.go; // The current speed of the traffic, from 0 to 1. Vehicles may be braking or standing.
 function splashes(art, x, y, L) {
   const { wet, flood } = WEATHER;
   if (wet < .15) return;
@@ -64,9 +64,9 @@ function splashes(art, x, y, L) {
     });
   });
 }
-// the colour of water, as dirty as it is on the street just now
+// The colour of water, mixed with the dirt that is on the street.
 const muddy = (c, q) => madeLike(c, blend(c, ink(SLUDGE, q), Math.round(14 * WEATHER.murk * WEATHER.flood)));
-let REARS = []; // where the cars in the same row end, those that have been drawn so far
+let REARS = []; // The ends of all cars in the same row that have been drawn so far.
 const driveBy = (name, tall, tail) => (art, x, y, bump, L) => {
     const top = y - Math.max(tall, art.oy - inked(art)[2]);
     zone(name, x, top, x + art.w - 12, y);
@@ -85,15 +85,15 @@ const driveBy = (name, tall, tail) => (art, x, y, bump, L) => {
       splashes(art, x, y, L);
     });
   },
-  // most vehicles are only a drawing: {name, tall, tail, art}, as in driveBy. more(x, y, bump, L): whatever there is on it that moves or shines
+  // Most vehicles are a single drawing: {name, tall, tail, art}, as in driveBy. more(x, y, bump, L) draws anything that moves or shines.
   plainly = (c, x, y, bump, L) => {
     driveBy(c.name, c.tall, c.tail)(c.art, x, y, bump, L);
     c.more?.(x, y, bump, L);
   },
   neighbour = (...how) => driveBy(SCENE.commuter, 22)(...how);
-// the ordinary cars, which come between the interesting ones
+// Ordinary cars, which come between the interesting vehicles.
 const ORDINARY = [],
-  // some of them, for a queue: other ones every time
+  // Some ordinary cars for a queue, chosen at random.
   someCars = (n) => shuffled([...ORDINARY]).slice(0, n),
   ordinary = (...arts) => {
     ORDINARY.push(...arts);
@@ -106,22 +106,22 @@ const ORDINARY = [],
       neighbour(art, x, y, bump, L);
     },
   });
-// the part of the street that can be seen at all, by whoever looks around: nobody may come or go inside it. lead: how much of a vehicle is ahead of its x, long: how much behind
+// The left and right end of the street that visitors can see by looking around. Vehicles only appear and disappear outside it. lead: the part of a vehicle in front of its x. long: the part behind it.
 const streetEnds = () => [Math.min(reach[0], Math.round(home - W / 2)), Math.max(reach[1], Math.round(home + W / 2))],
   startOf = (c) => SCENE.road.from + (c.lead || 0),
   hasLeft = (c, x) => x < streetEnds()[0] - (c.long || 120) - 30,
-  // the same drive, for somebody who comes from the left: everything is worked out as if they came from the right, and then turned round
+  // Converts a position for a vehicle that comes from the left. Everything is calculated as if it came from the right and then mirrored.
   fromLeft = (c, x) => streetEnds()[0] + streetEnds()[1] - bodyOf(c) - x;
-// and for somebody who has been sent for it is enough if it has left the picture, and a good bit more: nobody wants to wait for what can't be seen. at: as if it came from the right
+// A vehicle that was sent for only has to be well outside the picture before the next one comes. Nobody should wait for something they can't see. at: the position as if it came from the right.
 const wellPast = ({ c, turned }, at, L) => {
   const room = 110;
   return turned ? fromLeft(c, at) - (c.long || 0) > L + W + room : at + Math.max(c.long || 0, bodyOf(c)) < L - room;
 };
-// how long something is on the road: never less than it takes until its very end has left the street
+// How long a vehicle stays on the road: at least until its end has left the street.
 const staysFor = (c) => c.stays || Math.max(c.wait, (startOf(c) - streetEnds()[0] + (c.long || 120) + 30) / c.speed);
-// who is next: whoever has been sent for, or somebody by chance (freshPick), and never two ordinary cars in a row
-// They come from either side: turned means from left to right, and then everything about them is drawn back to front (facing, draw.js). shown: how much of it is in the picture already, x, y: where its left end is there, and its wheels
-// file: the gag that it has been clicked into. trip: which drive it is, a number that stays the same until it has gone. look: what was drawn of it last, and parts: how many vehicles it consists of (turnRound)
+// Chooses the next vehicle: the next one that was sent for, or a random one (freshPick). Two ordinary cars never follow each other.
+// turned: it drives from left to right and is drawn mirrored (facing, draw.js). shown: how much of it is in the picture. x, y: the left end and the row of the wheels, on the screen.
+// file: the gag that it was clicked into. trip: a number for this drive. look: what was drawn of it last. parts: the number of vehicles it consists of (turnRound).
 const ONROAD = {
     c: null,
     since: 0,
@@ -138,7 +138,7 @@ const ONROAD = {
     file: '',
   },
   bodyOf = (c) => c.body ?? (c.art ? c.art.w - 10 : 80);
-// u dots behind the nose of the one that is on the road, measured from its left end
+// The position of something u dots behind the front of the current vehicle, measured from its left end.
 const fromNose = (u) => ONROAD.turned ? bodyOf(ONROAD.c) - u : u;
 const nextUp = (since) => {
   GUEST.now = GUEST.next.shift() || null;
@@ -154,7 +154,7 @@ const nextUp = (since) => {
     turned: GUEST.now ? GUEST.now.turned : eitherWay(c),
   });
 };
-// where a car's headlamp is: whatever is painted as a lamp at the very front of the drawing
+// The position of a headlight: the lamp at the very front of the drawing.
 const headOf = (art) =>
   once(art, 'head_', () => {
     const { w, d, ox, oy } = art, dots = [];
@@ -169,7 +169,7 @@ const headOf = (art) =>
       ? [Math.min(...dots.map(([x]) => x)) - ox, Math.round(dots.reduce((a, [, y]) => a + y, 0) / dots.length) - oy]
       : [0, -8];
   });
-// where a car's tail light is: the red part at the very back of the drawing
+// The position of a tail light: the red part at the very back of the drawing.
 const tailOf = (art) =>
   once(art, 'tail_', () => {
     const { w, h, d, ox, oy } = art;
@@ -184,7 +184,7 @@ const tailOf = (art) =>
     return [back - ox - 1, n ? Math.round(sum / n) - oy : -11];
   });
 const BRAKES = pack([255, 58, 44]);
-function tailLights(x, y, [u, v]) { // on whenever they drive, and brighter while somebody has pulled them over
+function tailLights(x, y, [u, v]) { // They are on while it drives and brighter while it stands.
   const n = NIGHT.lamps;
   const a = clock - road.stop.at,
     brake = a >= 0 ? during(a, road.stop.stay, .2, .3) : 0,
@@ -192,14 +192,14 @@ function tailLights(x, y, [u, v]) { // on whenever they drive, and brighter whil
     X = x + u,
     Y = y + v;
   fill(X - 1, X + 1, Y - 1, Y + 2, BRAKES, 12 + 4 * brake);
-  if (n) light(X + 5, y - 4, 26, [1, .16, .12], 2.2 * n * on, y + 2); // it has no beam: it glows all around, and most of that is seen on the road behind
+  if (n) light(X + 5, y - 4, 26, [1, .16, .12], 2.2 * n * on, y + 2); // It has no beam. It glows in all directions, mostly visible on the road behind.
   if (brake > .5) put(X, Y, pack([255, 190, 170]));
   halo(X + 1, Y, 9 + 5 * n, 7 + 3 * n, BRAKES, (3 + 5 * n) * on);
 }
-// somebody can be sent for: they come next, and if the road is empty, at once. arrives(): what happens as soon as they are in the picture. where: which zones they take up, until they have gone
-// All of that belongs to this one drive and not to the vehicle: the same one may just be passing by chance, and that isn't the one that was sent for
-//   sentFor(c)       on its way, or there already        stillToCome(c)   on its way, and not in the picture yet
-//   isGuest(c)       on the road, because it was sent for       sendAway(c)      it needn't come any more, unless it is on the road already
+// Sends for a vehicle. It comes next, or immediately if the road is empty. arrives(): runs as soon as it is in the picture. where: the zones it occupies until it has gone.
+// This belongs to a single drive. The same vehicle can also pass by chance, and then it doesn't count as sent for.
+// sentFor(c): on its way or already there. stillToCome(c): on its way and not visible yet.
+// isGuest(c): on the road because it was sent for. sendAway(c): it doesn't have to come any more, unless it is already on the road.
 const GUEST = { next: [], now: null },
   eitherWay = (c) => !c.oneWay && Math.random() < .5,
   summon = (c, arrives = null, where = onRoad(), turned = eitherWay(c)) => {
@@ -212,7 +212,7 @@ const GUEST = { next: [], now: null },
   sendAway = (c) => {
     GUEST.next = GUEST.next.filter((o) => o.c !== c);
   };
-// the road itself can be taken: a game, a march. It is sent for like a vehicle, only that there is nothing to see of it: it waits until the last car has gone (arrives), and as long as it stays, nobody drives there. close(...): for how long, and then as summon
+// Something can occupy the whole road, such as a parade. It is sent for like a vehicle, but there is nothing to draw. It waits for the last car to leave (arrives), and no traffic comes while it lasts. close(...) takes the duration, and otherwise the same as summon.
 const closure = () => ({
     wait: 0,
     speed: 0,
@@ -223,32 +223,32 @@ const closure = () => ({
       return home - SCENE.road.from;
     },
   }),
-  // secs: or the act it is for. Then it is free again as soon as that is over
+  // secs: the duration, or an act. With an act, the road is free again when the act is over.
   close = (c, secs, begins, where) => {
     Object.assign(c, { stays: secs.stay === undefined ? secs : Infinity, act: secs.stay === undefined ? null : secs });
     summon(c, begins, where, false);
   },
-  // is somebody driving there just now?
+  // Whether something is driving on the road at the moment.
   busyRoad = () => !!ONROAD.c && !ONROAD.c.everywhere && ONROAD.shown > -20 && ONROAD.shown < W + bodyOf(ONROAD.c) + 20;
-// whoever was sent for has driven out of the picture, with everything behind them. The street goes on for a while out there, but nobody has to wait for that
+// Whether a vehicle that was sent for has left the picture completely. The street continues outside the picture, but nobody has to wait for that.
 const hasPassed = () =>
   !!GUEST.now && !GUEST.now.c.everywhere && ONROAD.shown > W + Math.max(GUEST.now.c.long || 0, bodyOf(GUEST.now.c) + 12);
-// an ordinary car, wherever it is needed
+// Draws an ordinary car at any position.
 const onTheRoad = (name, art, x, y, bump, L) => {
   if (!onScreen(across(x), 110, 110)) return;
   driveBy(name, 22)(art, x, y, bump, L);
 };
-// how far something still rolls once it starts to brake
+// The distance it still rolls after it begins to brake.
 const brakingWay = (speed) => speed * BRAKE / 2;
-// what a vehicle takes up on the ground while it stands on the road with its left end at `at`, for wayTo({more}). aside: how many rows further up, at the kerb
+// The ground that a vehicle covers when its left end is at `at`. Pass it to wayTo({more}). aside: how many rows further up it stands at the kerb.
 const groundOf = (at, long, aside = 0) => {
   const foot = SCENE.walkable.row(SCENE.road.y + oy) - aside;
   return [at, foot - 9, at + long, foot + 1];
 };
-// Where something stands on the street is always said in the world. Whoever thinks in the picture, 40 dots from its left edge, say, asks where that is: inView(40)
+// Positions on the street are always in the world. inView(40) converts a position 40 dots from the left edge of the picture.
 const inView = (u) => u + lookingAt().M;
-// pull over at a spot where it can be seen: it drives on until then. Tells how many seconds that takes, or nothing if somebody else is standing there
-const pullUp = (stop, spot, gap = null) => { // gap: the one at the kerb that it takes (kerbSpot)
+// Lets the vehicle stop at this position. It continues driving until it gets there. Returns the seconds until then, or null if another vehicle is standing there.
+const pullUp = (stop, spot, gap = null) => { // gap: the gap at the kerb that it uses (kerbSpot).
   if (!hail(stop)) return null;
   const { x, c: { speed } } = ONROAD,
     far = spot - inView(x),
@@ -257,23 +257,23 @@ const pullUp = (stop, spot, gap = null) => { // gap: the one at the kerb that it
   if (gap) Object.assign(stop, { aside: gap.up, by: gap.by, backs: gap.by && .4 + gap.by / 24 });
   return wait;
 };
-// can whoever is on the road still stop there, and in full view?
+// Whether the vehicle can still stop there in full view.
 const reachable = (at) => {
   const { c, x } = ONROAD, slows = brakingWay(c.speed), { M } = lookingAt(), long = bodyOf(c);
   return at - M >= 4 && at - M <= W - long - 4 && (ONROAD.turned ? at - M >= x + slows : at - M <= x - slows);
 };
-// the nearest gap at the kerb, if whoever is on the road pulls in at all (pullsIn) and can still get there: {at: where in the world, up: how many rows further up that is, by}. want: in the world
-// by: if it is a little too late for that one (BACKS dots at most), it stops behind it and backs in, by this much
+// The nearest gap at the kerb that the vehicle can still reach, if it uses gaps at all (pullsIn). want: a position in the world. Returns {at, up, by}: the position, how many rows further up that is, and the distance to back in.
+// by: if it is slightly too late, by at most BACKS dots, the vehicle stops past the gap and backs in by this distance.
 const BACKS = 50;
 const kerbSpot = (want, fits = () => true, gaps = null) => {
   const { turned, c, x } = ONROAD, { kerb, y, nearer = 0 } = SCENE.road;
   if (!kerb || !c.pullsIn) return null;
   const { M } = lookingAt(), slows = brakingWay(c.speed), up = y + (turned ? nearer : 0) - kerb.y, long = bodyOf(c);
-  const first = x + M + (turned ? slows : -slows), // the first place where it could stand still
+  const first = x + M + (turned ? slows : -slows), // The first position where it could stand still.
     far = ({ at, by }) => Math.abs(at - want) + (by ? 30 : 0);
   return (gaps || kerb.gaps(long)).flatMap(([a, b]) => [
     ...[want, first].map((at) => Math.round(clamp(at, a, b))),
-    ...Array.from({ length: Math.max(0, Math.floor((b - a) / 4)) }, (_, i) => Math.round(a) + i * 4), // and all along it: a hydrant may be in the way of the door just there
+    ...Array.from({ length: Math.max(0, Math.floor((b - a) / 4)) }, (_, i) => Math.round(a) + i * 4), // All positions along the gap are tried, because a hydrant may block the door at some of them.
   ])
     .map((at) => ({ at, up, by: Math.max(0, turned ? first - at : at - first) }))
     .filter(({ at, by }) =>
@@ -281,9 +281,9 @@ const kerbSpot = (want, fits = () => true, gaps = null) => {
     )
     .sort((p, q) => far(p) - far(q))[0] || null;
 };
-// Of all the places it can still get to, it takes one where you can see it (openest, inview.js), and not too far from the one it wanted. fits(at): is that a good place otherwise?
-// Whoever has pullsIn (how many dots further it would go for that) doesn't stand in the road if there is a gap at the kerb: it pulls in there. The scene says where the gaps are (road.kerb). aside: how many rows further up it stands then
-// Gives {at, wait, still, aside, box}. box: what it takes up on the ground, for wayTo. fits(at, aside). gaps: other places at the kerb than the usual ones, [[from, to], ...]: where nobody should park, say
+// Chooses a position near the desired one where the vehicle is clearly visible (openest, inview.js). fits(at, aside): whether a position is acceptable.
+// A vehicle with pullsIn uses a gap at the kerb if one is close enough. Its value is the extra distance it would drive. The scene lists the gaps in road.kerb. aside: how many rows further up it then stands.
+// Returns {at, wait, still, aside, box}. box: the ground it covers, for wayTo. gaps: other gaps than the usual ones as [[from, to], ...], for example where parking isn't allowed.
 const parkAt = (stop, want, fits = () => true, gaps = null) => {
   const { turned, c, x } = ONROAD, slows = brakingWay(c.speed), { M } = lookingAt(), long = bodyOf(c);
   const gap = kerbSpot(want, fits, gaps);
@@ -296,17 +296,17 @@ const parkAt = (stop, want, fits = () => true, gaps = null) => {
   if (wait === null) return null;
   return { at, wait, still: clock + wait + BRAKE + stop.backs, aside, box: groundOf(at, long, aside) };
 };
-// the open door at the back of a truck. x: where the truck ends, tall: how high the door is, open: 0 to 1. The ramp that goes with it: rampDown, afoot.js
+// The open door at the back of a truck. x: the end of the truck. tall: the height of the door. open: 0 to 1. Use it together with rampDown (afoot.js).
 const tailDoor = (x, y, tall, open) => {
   if (open > 0) fill(x, x + Math.ceil(3 * open), y - tall, y - 9, ink(SLATE, 3));
 };
-// how far up at the kerb whoever has stopped is by now: in while it brakes, and out again as it starts
+// How many rows up towards the kerb a stopped vehicle is at the moment. It moves in while braking and out again when it starts.
 const pulledIn = (t) => {
   const { at, stay, aside = 0, backs } = road.stop, a = t - at;
   const into = backs ? smooth(BRAKE + .4 + (backs - .4) * .25, BRAKE + backs - .1, a) : smooth(.1, BRAKE, a);
   return aside ? aside * into * (1 - smooth(stay - BRAKE, stay - .1, a)) : 0;
 };
-// and backwards into it, slowly. The road's own clock stands still meanwhile, so it is moved back along the road
+// Backs slowly into a gap. The clock of the road stands still meanwhile, so it is moved back along with the vehicle.
 const backingIn = (t) => {
   const s = road.stop, on = ONROAD;
   if (!s.by || s.done === 1 || t < s.at + BRAKE) return;
@@ -314,11 +314,11 @@ const backingIn = (t) => {
   on.since += (k - s.done) * s.by / on.c.speed;
   s.done = k;
   const { car } = CROSSING;
-  if (car) rollsBy(car.a, car.b, car.row); // on foot, they wait for it
+  if (car) rollsBy(car.a, car.b, car.row); // People on foot wait for it.
 };
-/* a vehicle turns round, where nobody can see it: it drives on until it is out of the picture, and comes back from there
-     turnRound(then)        do that, and then what, as soon as half of it is back in view. False if it can't, because it is standing there for something else
-     tooFarAlong()          is the one on the road so close to the end of the picture that it couldn't stop in full view any more? Then it has to turn round first. A gag that is clicked does that by itself (gags.js), unless somebody gets out and does the rest on foot (walks) */
+/* Turning round. The vehicle drives out of the picture and comes back from there, so nobody sees it turn.
+     turnRound(then)        starts this, and calls then() when half of the vehicle is visible again. Returns false if the vehicle is standing there for something else
+     tooFarAlong()          whether the vehicle is so close to the edge of the picture that it can't stop in full view any more. A gag then turns it round before it begins (gags.js), unless the gag has the option walks */
 const UTURN = { then: null, due: false, trip: -1 };
 const turnRound = (then = null) => {
   if (UTURN.due) return true;
@@ -332,8 +332,8 @@ const tooFarAlong = () => {
   const x = car.a - lookingAt().M, slows = brakingWay(c.speed);
   return turned ? x + slows > W - bodyOf(c) - 4 : x - slows < 4;
 };
-// people and traffic look out for each other. A way across the street is worked out before anybody knows what will come along. So whoever is about to step onto the road waits at the kerb while something is passing (waitsAtKerb, afoot.js), and whatever drives brakes for everybody who is on the road already
-// car: where it was on the last frame, from a to b in the world, which way (d), how fast, in which row, and when. people: where somebody is crossing just now. go: how much of its speed it has, 0 to 1. stands: for how long it has been held up
+// People and traffic watch out for each other. A path is planned before anybody knows what will drive by. People therefore wait at the kerb while something passes (waitsAtKerb, afoot.js), and vehicles brake for anybody who is already on the road.
+// car: the vehicle on the last frame, from a to b in the world, with its direction, speed, row and time. people: where somebody is crossing. go: the current share of its speed. stands: the seconds it has been held up.
 const CROSSING = { car: null, people: [], go: 1, stands: 0 }, PATIENT = 10;
 function brakes(t) {
   const o = CROSSING, { car } = o, dt = tick(o, t);
@@ -342,30 +342,30 @@ function brakes(t) {
     const gap = (x - (car.d > 0 ? car.b : car.a)) * car.d;
     return gap > -6 && gap < 16 + car.full * .42;
   });
-  const waits = inFront && o.stands < PATIENT && t >= road.stop.at; // on its way to a stop it has been told where to be, and when
+  const waits = inFront && o.stands < PATIENT && t >= road.stop.at; // A vehicle that is about to stop already knows its position and time.
   o.stands = inFront ? o.stands + dt : Math.max(0, o.stands - dt);
   o.go = clamp(o.go + (waits ? -dt / .55 : dt / .8));
-  road.lost += Math.max(0, roadTime(t) - roadTime(t - dt)) * (1 - o.go); // only time that would have gone by: whoever stands still already isn't pushed back
+  road.lost += Math.max(0, roadTime(t) - roadTime(t - dt)) * (1 - o.go); // Only time that would have passed is added, so a standing vehicle doesn't move backwards.
 }
-// whose turn is it? now: on the road's own clock
+// Decides whether the next vehicle should come. now: the time on the clock of the road.
 function whoIsNext(now, t, L) {
   const on = ONROAD;
-  if (!on.c) nextUp(now - 4.55); // the first one is there already
+  if (!on.c) nextUp(now - 4.55); // The first vehicle is already there when the page opens.
   if (UTURN.trip !== on.trip) Object.assign(UTURN, { then: null, due: false });
   backingIn(t);
   while (!UTURN.due && now - on.since >= on.stay) nextUp(on.since + on.stay);
   if (GUEST.now?.c.act && !GUEST.now.arrives && !isOn(GUEST.now.c.act)) nextUp(now);
-  const at = startOf(on.c) - (now - on.since) * on.c.speed; // in the world: it isn't gone just because nobody is looking
+  const at = startOf(on.c) - (now - on.since) * on.c.speed; // In the world, because it still exists when nobody can see it.
   if (GUEST.next.length && !GUEST.now && !UTURN.due && (at > streetEnds()[1] + 60 || hasLeft(on.c, at) || wellPast(on, at, L))) {
     nextUp(now);
   }
 }
-// where it has got to, in the world. To the nearest 64th of a dot: seconds this fine tremble in their last decimals, and whatever has stopped on the edge between two dots would jump back and forth, words and all
+// The current position in the world, rounded to 1/64 of a dot. Small errors in the time would otherwise make a standing vehicle jump back and forth.
 const drivenTo = (now) => {
   const { c, since, turned } = ONROAD, at = Math.round((startOf(c) - (now - since) * c.speed) * 64) / 64;
   return turned ? fromLeft(c, at) : at;
 };
-// whoever turns round does it out of sight, far enough to be able to stop again at the very edge
+// Turns the vehicle round outside the picture, far enough away that it can still stop at the edge.
 function comesBack(now, L) {
   const on = ONROAD, { c } = on, at = drivenTo(now), out = Math.max(24, brakingWay(c.speed)) + 8;
   if (on.turned ? at - L <= W + out : at - L + bodyOf(c) >= -out) return;
@@ -397,7 +397,7 @@ function passing(t, L) {
   };
   if (c.everywhere || on.shown >= -90 && on.shown <= W + (c.long || 120)) drivesBy(t, L);
 }
-// it is in the picture: whatever was to happen as soon as it is there, and then the vehicle itself
+// The vehicle is in the picture. First runs whatever should happen on its arrival, and then draws it.
 function drivesBy(t, L) {
   const on = ONROAD, { c, x, y, turned } = on, body = bodyOf(c), bump = Math.sin(t * 11) > .8 ? 1 : 0, guest = GUEST.now;
   acting(guest ? guest.where : ROAD, () => {
@@ -406,7 +406,7 @@ function drivesBy(t, L) {
       guest.arrives = null;
       arrives();
     }
-    // groundedAt: whatever is painted or mounted on it stands where it stands, so the light sees one thing, and no edges around the lettering
+    // groundedAt gives everything mounted on the vehicle the same depth, so the light treats it as one object.
     onlyToday(t, () =>
       facing(turned, x, body, () =>
         inBeat(x, () =>
@@ -415,16 +415,16 @@ function drivesBy(t, L) {
             Object.assign(on, { parts: 0, drawing: true });
             worthSeeing(y, () => c.draw ? c.draw(x, y, bump, L) : plainly(c, x, y, bump, L), true);
             on.drawing = false;
-          })))); // it does its own driving, and whatever is said on the way is said on the road
+          })))); // With everywhere, the vehicle controls its own movement. Anything said on the way counts as said on the road.
   }, guest ? guest.file : on.file);
-  // it has come back, and has been drawn, so that whatever happens next knows where it is
+  // It has returned and has been drawn, so the next step knows its position.
   if (UTURN.then && !UTURN.due && on.shown >= Math.min(body, W) / 2) {
     const { then } = UTURN;
     UTURN.then = null;
     then();
   }
 }
-// who drives by now and then: how many seconds until the next one may come, the speed, how to draw it (draw, or a name and a drawing: plainly), where its doors are (doors, afoot.js), and if need be how long it is (long), how much of that is the vehicle itself (body), how often it comes compared to the others (often), and whether it only ever comes from the right (oneWay)
+// Registers a vehicle that drives by now and then. docs/reference/vehicles.md lists its fields: wait, speed, draw or art, doors, long, body, often and oneWay.
 const DRIVERS = [],
   drives = (vehicle) => {
     DRIVERS.push(vehicle);

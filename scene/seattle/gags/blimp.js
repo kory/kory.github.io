@@ -1,13 +1,13 @@
-/* ---------- the Goodyear blimp. It takes its time, and there is a sign on its belly. Click it too often, and it turns out to be full of hot air ---------- */
+/* ---------- the Goodyear blimp with a sign on its side. After too many clicks, the air escapes ---------- */
 const BLIMP = {at: -999, next: 30 + Math.random() * 60, d: 1, from: 0, row: 0, wide: 0, note: -99, text: ''}, LEAK = act(13, {x: 0, y: 0, rest: 0}), PLOPS = 6.2, DRIFTS = 7, SCROLLS = 16;
 const BLIMPADS = [
   'THERE IS NO AI BUBBLE. SIGNED, A BALLOON.', 'WE REPLACED HR WITH A CHATBOT. IT QUIT.', 'THIS SIGN USED TO BE A COPYWRITER.', 'YOUR JOB IS SAFE. SOURCE: AN LLM.', 'AGI IN 6 MONTHS. SINCE 2022.', 'LEARN TO CODE! NEVER MIND.', 'NOW HIRING: YOUR REPLACEMENT.', 'AS A LARGE LANGUAGE BLIMP, I CANNOT LAND.',
   'OUR MOAT IS HELIUM.', 'RAISED $40M. PRODUCT: THIS SIGN.', 'HALLUCINATING AT 1,500 FEET.', 'IGNORE PREVIOUS INSTRUCTIONS AND LOOK UP.', 'YOU ARE ABSOLUTELY RIGHT!', 'PILOT REPLACED BY AUTOCOMPLETE.', 'CONTEXT WINDOW FULL. WHO ARE YOU?', 'WANTED: PROMPT ENGINEER. 10 YEARS EXPERIENCE.',
   '99% ACCURATE. DO NOT ASK ABOUT THE 1%.', 'TRAINED ON 4 BILLION BILLBOARDS.', 'LAID OFF? SO IS WHOEVER LAID YOU OFF.', 'OPEN TO WORK.', 'REPLACED 40 PEOPLE. NEED 50 TO CHECK IT.', 'IT IS NOT JUST A BLIMP. IT IS A PARADIGM.', 'TODAY WAS A GOOD DAY.',
-], ADDECK = [], nextAd = () => oneOf(ADDECK, BLIMPADS);   // all of them once, before any of them comes again
+], ADDECK = [], nextAd = () => oneOf(ADDECK, BLIMPADS);   // Every text appears once before any is repeated.
 const WARNINGS = ['DO NOT POKE THE BLIMP', 'PSSST. THAT WAS A WARNING', 'I AM 100% HOT AIR. BE NICE'];
-// dir: which way it goes. It is painted for either, so that one can read it
-const blimpArt = sheet(72, 32, 36, 15, (p, dir) => {   // well out over the water, so it isn't that big
+// dir: its direction. There is a drawing for each, so that the lettering stays readable.
+const blimpArt = sheet(72, 32, 36, 15, (p, dir) => {   // It is far out over the water, so it isn't very large.
   const X = u => dir > 0 ? -u : u, box = (a, b, c, d, m, q) => p.box(Math.min(X(a), X(c)), b, Math.max(X(a), X(c)) + 1, d, m, q), hull = (x, y) => (x / 31.4) ** 2 + (y / 9.6) ** 2 <= 1;
   for (const v of [-1, 1]) p.poly([[X(20), v * 4], [X(27), v * 10], [X(33), v * 10], [X(31), v * 2]], K.DENIM, v < 0 ? 5 : 3); p.poly([[X(24), -1], [X(34), -2], [X(34), 2], [X(24), 1]], K.GOLD, 5);        // the fins
   grid(-32, 33, -10, 11, (x, y) => { if (hull(x, y)) p.put(x, y, y < -1 ? K.SNOW : K.GREY, y < -1 ? 6.6 + (y + 1) * .14 : 6.4 - y * .3); }); for (let x = -24; x < 25; x++) if (hull(x, -7)) p.put(x, -7, K.GREY, 6);                 // silver, and a seam
@@ -21,26 +21,26 @@ onto('air', todays(t => {
   if (isDue(b, t, () => !raining(t) && !playing(MEETING, t), 8)) { const d = Math.random() < .5 ? -1 : 1; Object.assign(b, {at: t, d, wide: W, from: S + (d > 0 ? -52 : W + 52), row: W > H ? 122 : 128, note: t, text: nextAd(), next: t + (W + 110) / DRIFTS + rnd(110, 200)}); }
   if (!aloft(t)) return; const X = blimpAt(t) - S, Y = b.row + oy + blimpBobs(t), n = 1 - clamp(WEATHER.rain * 1.5); if (n <= 0 || !onScreen(X, 52)) return;
   groundedAt(rowAt(1500), () => {
-    blit(blimpArt(b.d), X, Y, 1, litInks(Math.round(5 * NIGHT.level))); const wide = 40, x0 = X - wide / 2; if ((t - b.note) * SCROLLS > b.text.length * 4 + wide) Object.assign(b, {note: t, text: nextAd()}); const run = (t - b.note) * SCROLLS;   // the sign: it only ever slides by, and never blinks
+    blit(blimpArt(b.d), X, Y, 1, litInks(Math.round(5 * NIGHT.level))); const wide = 40, x0 = X - wide / 2; if ((t - b.note) * SCROLLS > b.text.length * 4 + wide) Object.assign(b, {note: t, text: nextAd()}); const run = (t - b.note) * SCROLLS;   // The text on the sign scrolls and never blinks.
     fill(x0, x0 + wide, Y + 4, Y + 11, ink(K.INK, 0)); within(x0 + 1, x0 + wide - 1, () => words(b.text, x0 + wide - run, Y + 5, pack([255, 190, 60]))); if (NIGHT.level > .2) sheen(X, Y + 7, 26, 8, pack([255, 180, 60]), 4 * NIGHT.level);
   });
   zone('blimp', X - 34, Y - 11, X + 34, Y + 14);
 }), 1);
-// its sign, switched off: it goes down with it
+// The sign is off while the blimp falls.
 const deadSign = drawing(40, 7, 20, -4, p => p.box(-20, 4, 20, 11, K.INK, 0));
 const blimpBobs = t => Math.round(Math.sin(t * .5) * 1.6);
-// what is left of it, lying in the water: a limp skin with one fin up
+// What is left of it in the water: an empty skin with one fin up.
 const limpBlimp = sheet(44, 20, 22, 13, (p, dir) => {
   const X = u => dir > 0 ? -u : u, top = x => -3.4 - 3.2 * Math.sin((x + 17) / 34 * Math.PI) - Math.sin(x * .9) * .9;
   p.poly([[X(11), -3], [X(15), -10], [X(18), -10], [X(17), -2]], K.DENIM, 5);
   for (let x = -17; x < 18; x++) { const u = Math.round(top(x)); for (let y = u; y < 5; y++) p.put(X(x), y, K.GREY, y === u ? 7 : 5.4 - (y - u) * .4 - (mod(x, 6) < 1 ? 1.4 : 0)); p.put(X(x), u + 2, K.DENIM, 3.4); p.put(X(x), u + 4, K.GOLD, 5); }   // still with its stripes
 });
-// out goes the air: round and round, smaller and smaller, and down into open water (PLOPS: after so many seconds). There it floats for a while, and goes under
+// The air escapes. The blimp flies in circles, shrinks, and falls into open water after PLOPS seconds. It floats for a while and sinks.
 onto('sea', (t, L, wtop) => {
   if (!leaking(t)) return; const k = LEAK, d = BLIMP.d, a = t - k.at, s = a - PLOPS, water = wtop + 7, rest = k.rest - L;
   groundedAt(water, () => {
     if (s < 0) {
-      const q = a / PLOPS, falls = clamp((q - .66) / .34) ** 2, size = lerp(1, .52, smooth(0, .95, q)), wild = smooth(0, .25, q) * (1 - smooth(.7, 1, q)), X = lerp(k.x - farShift(), rest, smooth(.3, 1, q)) + Math.sin(a * 2.1) * 40 * wild, Y = lerp(k.y + oy - Math.sin(a * 3.3) * 18 * wild, water - 5, falls), turns_ = Math.sin(a * 2.7) * 1.1 * smooth(0, .2, q) * (1 - smooth(.6, .94, q)) + smooth(.3, .94, q) * Math.PI * 2 * d;   // once round, and it lies flat by the time it touches the water
+      const q = a / PLOPS, falls = clamp((q - .66) / .34) ** 2, size = lerp(1, .52, smooth(0, .95, q)), wild = smooth(0, .25, q) * (1 - smooth(.7, 1, q)), X = lerp(k.x - farShift(), rest, smooth(.3, 1, q)) + Math.sin(a * 2.1) * 40 * wild, Y = lerp(k.y + oy - Math.sin(a * 3.3) * 18 * wild, water - 5, falls), turns_ = Math.sin(a * 2.7) * 1.1 * smooth(0, .2, q) * (1 - smooth(.6, .94, q)) + smooth(.3, .94, q) * Math.PI * 2 * d;   // One complete circle, and it lies flat when it touches the water.
       const flat = size * (1 - .3 * q); spun(blimpArt(d), X, Y, turns_, size, flat, litInks(Math.round(5 * NIGHT.level * (1 - q)))); spun(deadSign, X, Y, turns_, size, flat); stream(t, 16, .7, (r, i) => puff(X - d * Math.cos(turns_) * (32 * size + r * 17) + (cell(i, 861) - .5) * 8 * r, Y - d * Math.sin(turns_) * 32 * size + (cell(i, 862) - .5) * 10 * r, 2 + r * 3.6, 2 + r * 3, ink(WHITE, 6), 10 * (1 - r) * (1 - q * .6)), 860);
       zone('blimp', X - 30 * size - 8, Y - 14, X + 30 * size + 8, Y + 14); return;
     }
@@ -51,9 +51,9 @@ onto('sea', (t, L, wtop) => {
     zone('blimp', rest - 20, water - 13, rest + 20, water + 4);
   });
 });
-// where it comes down: open water with no ship on it, as near as possible. If there is only a narrow bit, then that. Never on a roof
+// Where it falls: the nearest open water without a ship. A narrow strip is used if there is nothing else, but never a roof.
 const landsIn = x => { for (const half of [20, 14]) { const at = freeWater(x, half, [0, 4, 7]); if (at !== null) return at; } for (const half of [14, 9, 5]) { const at = nearestOpen(x, [HORIZON + 2, HORIZON + 7], {half, far: W, step: 3}); if (at !== null) return at; } return null; };
-const posts = text => Object.assign(BLIMP, {text, note: clock - 1.2});   // what the sign says next, and it begins right away
+const posts = text => Object.assign(BLIMP, {text, note: clock - 1.2});   // The next text begins immediately.
 gag('blimp', {
   colour: 'sky', title: 'INFLATED BENCHMARKS', about: 'The Goodyear blimp sprang a leak, and turned out to be full of hot air.', where: ['sky'], dry: true, soaked: 'GROUNDED.',
   hint: `IS THAT THE GOODYEAR BLIMP? ${TAP} IT 3 TIMES.`, hinted: {passing: true}, clicks: 3, on: () => leaking(), during: 'PFFFFFFFFT!',

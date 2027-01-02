@@ -1,24 +1,17 @@
-/* ---------- other worlds: for a while the same street is in another time, or under snow, and then it comes back ----------
-   A scene describes each of them once, and nobody else has to know about it:
-     world('twenties', {
-       during: JUMP,                    the act that it is for
-       begins: 9, ends: 24,             how many seconds into that it starts to spread, and today does again
-       from: () => [x, row],            where on the screen it spreads from
-       look: 'c = ...;',                what becomes of every colour c (0 to 255) there, as a line of a shader. shimmer: [r, g, b], the colour of the edge as it passes
-       instead: {ferry: (t, L) => ...}, what is there in place of something of ours, or null if there is nothing. Whoever draws that one says: inWorld('ferry', t, draw, ...what the other one needs to know)
-       adds: {road: (t, L, a) => ...},  what is only there, on which layer (drawOnto). a: how many seconds the act is on
-       wears: (x, y) => ...,            something for the head of everybody who walks by
-     });
-   It spreads from one spot, and so does today when it is over: a wide, ragged ring, and whatever it passes over dissolves from one into the other, dot by dot. Never all at once
-   Whatever isn't mentioned is there in every world. What belongs to today, and goes away with it, says so once, where it is drawn: onto('lawn', todays(draw)), or today: true for somebody on foot. Vehicles do anyway. Clicks go to whichever of the two one sees
-   A gag belongs to today as well, unless it says worlds: 'twenties', a list, or 'any' (gags.js). And nothing of ours begins by itself over there: onCue, isDue, stroller and surprise all know */
-const SWEEP = 4, RING = 110, SPREAD = { dist: null, sheet: null, size: 0, from: '', r: 0, mode: 0 }; // mode: 0 today, 1 the other world spreading, 2 there, 3 today spreading
-const WORLDS = {}, SWAPPED = new Set(), JOURNEY = { pretend: null }; // SWAPPED, pretend: only while building (dev.js)
+/* ---------- worlds: for a while the same street is in another time or season, and then it returns ----------
+   world(name, options) defines one. docs/reference/worlds-and-effects.md describes the options, and docs/how-to/create-a-world.md shows how to make one.
+   The change starts at one spot and spreads as a wide, ragged ring. Everything that the ring passes dissolves dot by dot into its other version. The present returns in the same way.
+   Things that no world mentions stay visible in all of them. Things that belong to the present are marked once, where they are drawn: with todays, onlyToday or inWorld, or with today: true for people in afoot. Vehicles need no mark. Clicks go to whichever version is visible.
+   Gags belong to the present unless they have the option worlds. onCue, isDue, stroller and surprise start nothing while another world is visible ---------- */
+const SWEEP = 4, RING = 110, SPREAD = { dist: null, sheet: null, size: 0, from: '', r: 0, mode: 0 }; // mode: 0 the present, 1 the other world is spreading, 2 the other world, 3 the present is returning.
+const WORLDS = {}, SWAPPED = new Set(), JOURNEY = { pretend: null }; // SWAPPED and pretend are only used in the --dev build (dev.js).
 const world = (
   name,
   { during, begins, ends, from, look = '', shimmer = [255, 226, 170], instead = {}, adds = {}, wears = null, ...odd },
 ) => {
-  if (DEV && Object.keys(odd).length) throw new Error(`world: nothing is called '${Object.keys(odd)[0]}'. See engine/worlds.js`);
+  if (DEV && Object.keys(odd).length) {
+    throw new Error(`world: nothing is called '${Object.keys(odd)[0]}'. See docs/reference/worlds-and-effects.md`);
+  }
   const w = WORLDS[name] = { name, during, begins, ends, from, instead, wears, file: FILE };
   for (const [where, draw] of Object.entries(adds)) {
     onto(where, (t, ...at) => {
@@ -38,7 +31,7 @@ void main() {
     if (visiting(t)?.world === w && worldNow(t)) wash(LOOK, { DIST: SPREAD.sheet || RANDOM, RING: [SPREAD.r, SPREAD.mode] });
   }, -2);
 };
-// where are we, or about to be: {world, a: seconds since it began, begins, ends, from}, or nothing
+// The current visit to another world, or null: {world, a: seconds since it began, begins, ends, from}.
 function visiting(t = clock) {
   if (JOURNEY.pretend) return JOURNEY.pretend(t);
   for (const w of Object.values(WORLDS)) {
@@ -52,7 +45,7 @@ function worldNow(t) {
   const { a, begins, ends, from: [x0, y0] } = e;
   o.mode = a < begins || a > ends + SWEEP ? 0 : a < begins + SWEEP ? 1 : a < ends ? 2 : 3;
   if (!(o.mode & 1)) return o.mode;
-  const key = [W, H, levelGround, x0, y0].join(); // once for the whole frame, and not again for every part of it that is drawn a little higher
+  const key = [W, H, levelGround, x0, y0].join(); // Calculated once for the whole frame, even if parts of it are drawn higher up.
   if (o.from !== key) {
     o.from = key;
     o.dist = new Float32Array(W * H);
@@ -68,12 +61,12 @@ function worldNow(t) {
   o.r = ((a - (o.mode === 1 ? begins : ends)) / SWEEP) ** 1.15 * (o.size + RING);
   return o.mode;
 }
-// how much of the other world there is at that dot
+// How much of the other world there is at this dot.
 const farAway = (i) => {
   const k = clamp((SPREAD.r - SPREAD.dist[i]) / RING);
   return SPREAD.mode === 1 ? k : 1 - k;
 };
-// draws what belongs to today, or to the other world, or, where the ring is passing, some of each. Only what there is more of can be clicked
+// Draws the present version, the other one, or a part of each while the ring is passing. Only the version that is mostly visible can be clicked.
 function bothWorlds(t, today, there) {
   const mode = worldNow(t);
   if (!mode) return today && today();
@@ -83,7 +76,7 @@ function bothWorlds(t, today, there) {
     if (!draw) return;
     const zones = ZONES.length;
     forNow(() => {
-      veil = { side, share }; // which dots that is, the card works out for itself (gpu.js)
+      veil = { side, share }; // The graphics card works out which dots these are (gpu.js).
       draw();
     });
     if (elsewhere(t) !== (side === 2)) ZONES.length = Math.min(ZONES.length, zones);
@@ -91,9 +84,9 @@ function bothWorlds(t, today, there) {
   share(1, today, (x, y) => 1 - spot(x, y));
   share(2, there, spot);
 }
-// what is only there today: drawn on the spot, or as a layer for onto
+// For things that only exist in the present. onlyToday draws immediately, and todays wraps a function for onto.
 const onlyToday = (t, draw) => bothWorlds(t, draw, null), todays = (draw) => (t, ...at) => onlyToday(t, () => draw(t, ...at));
-// something that may look different in another world. draw: how it is today. about: what the other one needs to know
+// Something that may look different in another world. draw: the present version. about: what the other version needs to know.
 const inWorld = (name, t, draw, ...about) => {
   if (DEV) SWAPPED.add(name);
   const { instead } = visiting(t)?.world || { instead: {} };
@@ -103,11 +96,11 @@ const wornThere = (t, x, y) => {
   const { wears } = visiting(t)?.world || {};
   if (wears) bothWorlds(t, null, () => wears(x, y));
 };
-// for whatever can only be one or the other: are we in another world, more or less?
+// Whether the scene is mostly in another world, for things that can't be in between.
 const elsewhere = (t = clock) => {
   const mode = worldNow(t);
   return mode === 2 || !!mode && SPREAD.r > SPREAD.size / 2 === (mode === 1);
 };
-// may that gag happen where we are? What is up in the air, or waits for nobody, may anywhere
+// Whether a gag can happen in the current world. Weather, minor gags and gags with anytime can happen anywhere.
 const belongsHere = ({ worlds = 'today', weather, anytime, minor }, t = clock) =>
   worlds === 'any' || weather || anytime || minor || [worlds].flat().includes(elsewhere(t) ? visiting(t).world.name : 'today');

@@ -1,6 +1,6 @@
-/* ---------- a tyre on a rope, and a boy who is on it from morning until the sun goes down ---------- */
+/* ---------- a tyre swing. A boy uses it from morning until sunset ---------- */
 const SWING = {x: 25, y: 238, rope: 17, phase: 0, last: 0, wide: .5, push: -99, home: 0, door: 0}, BOY = {h: 15, top: K.RED, leg: K.DENIM, skin: K.SKINB, hair: K.AUBURN, run: 1, shoe: K.SNOW};
-const tyreSwing = sheet(56, 44, 28, 6, (p, k, boy) => {   // k: how far over, -8 to 8. Everything hangs from 0, 0 and leans together
+const tyreSwing = sheet(56, 44, 28, 6, (p, k, boy) => {   // k: the angle, from -8 to 8. Everything hangs from 0, 0 and leans together.
   const a = k / 8 * .85, q = swung(a), line = (r, w, s, v, ...m) => p.tube(...q(r, w), ...q(s, v), ...m), R = SWING.rope;
   p.line(...q(0, 0), ...q(R, 0), K.TAN, 5); if (boy) { const kick = k / 8 * 2.4; line(R + 4, 1, R + 3 - kick * .4, 5, 1.1, 1, K.DENIM, 3); line(R + 3 - kick * .4, 5, R + 6 - kick, 7.4 + kick * .4, .8, .7, K.SKINB, 4.6); p.ell(...q(R + 6 - kick, 8 + kick * .4), 1.2, 1, K.SNOW, 6); }
   for (let i = 0; i < 40; i++) { const t = i / 40 * TURN, [x, y] = q(R + 4 + Math.cos(t) * 4, Math.sin(t) * 3.6); p.ell(x, y, 1.1, 1.1, K.INK, 1.6 + (Math.sin(t) < 0 ? 1 : 0)); }
@@ -8,11 +8,11 @@ const tyreSwing = sheet(56, 44, 28, 6, (p, k, boy) => {   // k: how far over, -8
     const [hx, hy] = q(R - 5, -1); p.ell(hx, hy, 2.7, 2.7, K.SKINB, 5.6); p.ell(hx - .5, hy - 1.7, 2.8, 1.7, K.AUBURN, 5); p.put(hx + 1, hy, K.INK, 0); p.put(hx + 2, hy + 1, K.RED, 4); line(R - 1, -.4, R - 5.4, .8, .8, .8, K.RED, 5.6); p.ell(...q(R - 6, .4), 1, 1, K.SKINB, 5.6); }
 });
 function swinging(t, L) {
-  const s = SWING, dt = tick(s, t), away = isAway('swing', t), night = HOMETIME.on && !away; s.wide += ((s.home > 0 || away ? .05 : night ? .12 : t - s.push < 5 ? 1 : .62) - s.wide) * dt * (night ? 1.6 : .9); s.phase += dt * 2.5;   // he works his way up, and it dies down once he's off
+  const s = SWING, dt = tick(s, t), away = isAway('swing', t), night = HOMETIME.on && !away; s.wide += ((s.home > 0 || away ? .05 : night ? .12 : t - s.push < 5 ? 1 : .62) - s.wide) * dt * (night ? 1.6 : .9); s.phase += dt * 2.5;   // He gains height slowly, and the swing comes to rest after he has left.
   s.home = clamp(s.home + (night ? s.wide < .22 || s.home > 0 ? dt : 0 : -dt) / 6.6); const X = s.x - L, Y = s.y + oy, i = DOORS.findIndex(d => d.x === 62), on = s.home === 0 && !away;
   if (!onScreen(X, 60)) return; shade(X + Math.sin(s.phase) * s.wide * 14, Y + 30, 7.5, 1.6);
   cast(tyreSwing(Math.round(Math.sin(s.phase) * s.wide * 8), on), X, Y, 1); if (!away) zoneAt('swing', X + Math.round(Math.sin(s.phase) * s.wide * 14), Y + 28, 7, 20, 1);
-  if (on || away || s.home >= 1) return; const k = s.home, over = clamp(k / .5), up = clamp((k - .5) / .32), inside = clamp((k - .82) / .18), hop = k < .06 ? arch(k / .06) * 3 : 0, x = lerp(s.x + 2, 66, over) - L, y = Math.round(lerp(268, DOORS[i].foot, up) + oy - hop);   // across the grass, up the path, and in
+  if (on || away || s.home >= 1) return; const k = s.home, over = clamp(k / .5), up = clamp((k - .5) / .32), inside = clamp((k - .82) / .18), hop = k < .06 ? arch(k / .06) * 3 : 0, x = lerp(s.x + 2, 66, over) - L, y = Math.round(lerp(268, DOORS[i].foot, up) + oy - hop);   // He walks across the grass, up the path, and into the house.
   if (night ? k > .45 && k < .6 : k > .9) openUp(i);
   const d = night ? 1 : -1, p = pose(BOY, footing(t * 26 / (stride(15) * 1.5)), person); if (inside > 0) throughDoor(i, p, inside, 1, L); else named('swing', () => place(p, x, y, d, L));
 }

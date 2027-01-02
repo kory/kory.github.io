@@ -10,7 +10,7 @@
 //   "pictures": {"__SKY__": "art/sky.jpg"} }   and as a picture
 // All files share one scope, the engine's first, then the kit's. So a name can only be used once
 import { minify } from "npm:terser@5.36.0";
-const ENGINE = ["maths", "scene", "colours", "fixtures", "sprites", "motion", "screen", "gpu", "draw", "bow", "glow", "shapes", "lights", "stage", "speech", "sparks", "bubbles", "clicks", "gags", "shadows", "backdrop", "night", "weather", "worlds", "figures", "doors", "passers", "afoot", "inview", "road", "frame"], LAST = ["loop"];
+const ENGINE = ["maths", "scene", "colours", "fixtures", "sprites", "motion", "screen", "gpu", "draw", "effects", "glow", "shapes", "lights", "stage", "speech", "sparks", "bubbles", "clicks", "gags", "shadows", "backdrop", "night", "weather", "worlds", "figures", "doors", "passers", "afoot", "inview", "road", "frame"], LAST = ["loop"];
 
 const here = new URL(".", import.meta.url).pathname, dev = Deno.args.includes("--dev"), name = Deno.args.find((a) => !a.startsWith("--")) ?? "seattle", home = `${here}${name}/`;
 const read = (f: string) => Deno.readTextFileSync(f), scene = JSON.parse(read(home + "scene.json"));
@@ -36,7 +36,7 @@ for (const [word, f] of Object.entries<string>(scene.pictures ?? {})) put(word, 
   }
 }
 // a lamp that says what it runs on (engine/fixtures.js) has to name a source that the scene has, and so has the scene's defaultPower. Misspelled, it would run on something else, and nobody would notice
-const has = [...(own.map((f) => read(`${home}${f}.js`)).join("\n").match(/= sources\(\{(.*)\}\);/)?.[1] ?? "").matchAll(/(?:^|, )([A-Z]+): /g)].map(([, n]) => `POWER.${n}`);
+const has = [...(own.map((f) => read(`${home}${f}.js`)).join("\n").match(/= sources\(\{(.*)\}\);/)?.[1] ?? "").matchAll(/(?:^|,)\s*([A-Z]+): /g)].map(([, n]) => `POWER.${n}`);
 for (const f of files) for (const [all, , from] of read(f).replace(/^\/\*[^]*?\*\/|^\s*\/\/.*$/gm, "").replace("defaultPower: null", "").matchAll(/(\bfixture\(\{[^}]*?\bpower|\bdefaultPower): ([^,}\s]+)/g)) if (!has.includes(from)) {
   console.error(`${f.replace(here, "")} says ${from}, but this scene has no such source: ${all.slice(0, 80)}\n  It has ${has.join(", ") || "none"}`); Deno.exit(1);
 }

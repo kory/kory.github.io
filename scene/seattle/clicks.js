@@ -1,6 +1,6 @@
-/* ---------- who says what, and what happens when you click ---------- */
+/* ---------- what people say, and what happens after a click ---------- */
 let lampOn = true;
-// the garden itself
+// The garden.
 clicks({
   lamp() { lampOn = !lampOn; }, yardlamp() { yardLampOn = !yardLampOn; },
   bench: lines('I HAVE HEARD EVERY BREAKUP ON THIS STREET.', 'CREAK. THAT WAS ME, NOT YOU.', 'RESERVED FOR SUNSETS.'),

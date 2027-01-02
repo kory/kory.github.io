@@ -1,12 +1,12 @@
-/* ---------- people at home, seen through the windows (windows.js): they come in from one side, do their thing for a while, and wander off again ---------- */
-// WINDOWS.nobody(l): not in this window just now, because something else is going on there. WINDOWS.wide: a window has to be at least this wide and this tall to be worth standing at. In smaller ones, down to WINDOWS.small, the people are smaller too: those houses are further off
+/* ---------- people at home, seen through the windows (windows.js): they enter from one side, do something for a while, and leave again ---------- */
+// WINDOWS.nobody(l): keeps people out of a window that is used for something else. WINDOWS.wide: the smallest size of a window where somebody stands. In smaller windows, down to WINDOWS.small, people are smaller too, because those houses are further away.
 Object.assign(WINDOWS, {nobody: () => false, wide: [7, 9], small: [3, 5]});
-const bust = (p, o, x = 0, y = 0, asleep) => {        // from the waist up, standing at the sill
+const bust = (p, o, x = 0, y = 0, asleep) => {        // People are drawn from the waist up, standing at the window.
   p.tube(x, 0, x, y - 3.6, 2.7, 2.3, o.top, 5); if (o.long) p.box(x - 3, y - 9, x + 3, y - 4, o.hair, 3);
   p.ell(x, y - 7, 2.4, 2.5, o.skin, 5.6, 0, .4); p.ell(x, y - 9, 2.7, 1.5, o.hair, 4.4); if (o.bun) p.ell(x, y - 11, 1.3, 1.2, o.hair, 5); eyes(p, [x - 1, x + 1], y - 7, asleep);
 };
 const sleeve = (p, o, x0, y0, x1, y1, x2, y2) => { p.tube(x0, y0, x1, y1, 1, .9, o.top, 5.6); p.tube(x1, y1, x2, y2, .9, .8, o.skin, 5.6); };
-// what there is to do. draw(p, who, f): f goes from 0 to 3, speed: how often a second. say: when somebody pokes the window
+// The things they do. draw(p, who, f): f goes from 0 to 3. speed: how many steps a second. say: the answer to a click on the window.
 const PASTIMES = [
   {speed: 2, say: 'I AM GROWING A DECISION TREE.', draw(p, o, f) { bust(p, o, -2); sleeve(p, o, 0, -4, 1, -5, 2, -6 + (f & 1)); p.box(1, -8 + (f & 1), 4, -5 + (f & 1), K.TEAL, 5); p.box(3, -2, 6, 0, K.RED, 4); for (const [u, v] of [[3, -3], [4, -4], [5, -3], [2, -4], [6, -4]]) p.put(u, v, K.MOSS, 6); if (f & 1) p.put(4, -5, K.SNOW, 7); }},
   {speed: 5, say: 'THIS IS NOT WORK. IT IS A SIDE PROJECT.', draw(p, o, f) { bust(p, o); sleeve(p, o, -2, -3.4, -3, -2, -2, -1 - (f & 1)); sleeve(p, o, 2, -3.4, 3, -2, 2, -1 - (f >> 1)); p.box(-3, -3, 4, 0, K.GREY, 5); p.put(0, -2, K.SNOW, 7); }},
@@ -19,7 +19,7 @@ const PASTIMES = [
   {speed: 1.6, say: 'THIS ONE SLEEPS IN MINI BATCHES.', draw(p, o, f) { const y = -[0, 1, 1, 0][f]; bust(p, o, -1); p.ell(2, -3 + y, 2.4, 2, K.CREAM, 6); p.ell(3, -6 + y, 1.8, 1.7, K.SKINA, 6, 0, .4); p.put(3, -8 + y, K.HONEY, 5); sleeve(p, o, -3, -3, -1, -1 + y, 2, -1 + y); }},
   {speed: 1.3, say: 'I LIFT WEIGHTS. ALL 70 BILLION OF THEM.', draw(p, o, f) { const y = -[3, 7, 11, 7][f]; bust(p, o); sleeve(p, o, -2, -4, -4, -4 + y * .2, -3, y); sleeve(p, o, 2, -4, 4, -4 + y * .2, 3, y); p.box(-5, y, 6, y + 1, K.GREY, 6); for (const x of [-5, 4]) p.box(x, y - 2, x + 2, y + 3, K.INK, 2); }},
 ];
-// the same for the little windows
+// The same for small windows.
 const speck = (p, o, x = 0, y = 0) => { p.box(x - 2, y - 2, x + 3, 0, o.top, 5); p.box(x - 1, y - 5, x + 2, y - 2, o.skin, 5.6); p.box(x - 1, y - 6, x + 2, y - 5, o.hair, 4.4); if (o.long) for (const k of [-2, 2]) p.box(x + k, y - 5, x + k + 1, y - 2, o.hair, 4); eyes(p, [x - 1, x + 1], y - 4); };
 const LITTLE = [
   {speed: 3, say: 'I CAN SEE YOUR HOUSE FROM HERE.', draw(p, o, f) { speck(p, o); p.put(2, -3 - (f & 1), o.skin, 6); p.put(2, -2, o.top, 6); }},
@@ -29,22 +29,22 @@ const LITTLE = [
   {speed: 1.2, say: 'YES, MOM. WE ARE THE ONES IN THE BACK.', paces: true, draw(p, o) { speck(p, o); p.box(2, -5, 3, -3, K.INK, 1); }},
 ];
 const roomy = ([x0, y0, x1, y1], [w, h]) => x1 - x0 >= w && y1 - y0 >= h, pastimes = l => roomy(l, WINDOWS.wide) ? PASTIMES : LITTLE;
-const ROOM = [18, 16], atHome = sheet(...ROOM, 9, 15, (p, little, what, f, who) => { const o = HOMES[who]; if (what < 0) (little ? speck : bust)(p, o, 0, -(f & 1)); else (little ? LITTLE : PASTIMES)[what].draw(p, o, f, HOMES[(who + 3) % HOMES.length]); });   // what: -1 on their way in or out
-// seen through the glass, and only below the shade. The thin bars between the panes don't count, or they would cut every face in two. K: where the drawing is kept, and where it stands in the window. K2: how many rows the shade covers
+const ROOM = [18, 16], atHome = sheet(...ROOM, 9, 15, (p, little, what, f, who) => { const o = HOMES[who]; if (what < 0) (little ? speck : bust)(p, o, 0, -(f & 1)); else (little ? LITTLE : PASTIMES)[what].draw(p, o, f, HOMES[(who + 3) % HOMES.length]); });   // what: -1 while they enter or leave.
+// Seen through the glass and only below the shade. The thin bars between the panes are ignored, because they would cut every face in two. K: where the drawing is stored, and where it stands in the window. K2: how many rows the shade covers.
 const INDOORS = brush(`
   bool bar = AT.x > 0 && AT.x < BIG.x - 1 && sprite(AT - ivec2(1, 0)) + sprite(AT + ivec2(1, 0)) == 2 || AT.y > 0 && AT.y < BIG.y - 1 && sprite(AT - ivec2(0, 1)) + sprite(AT + ivec2(0, 1)) == 2;
   if (sprite(AT) == 0 && !bar || AT.y < int(K2.x)) discard; ivec2 at = AT - ivec2(floor(K.zw)); if (at.x < 0 || at.y < 0 || at.x >= ${ROOM[0]} || at.y >= ${ROOM[1]}) discard;
   int v = paintOf(texelFetch(DRAWINGS, ivec2(K.xy) + at, 0)); if (v == 0) discard; solid(ink(v), 0);`);
-// who is at window i, and for how long already. Everybody has hours of their own
+// Who is at window i, and for how long. Everybody has their own hours.
 function whoIsIn(l, i, t) {
   if (l.gone || !l.glass?.any || !roomy(l, WINDOWS.small) || WINDOWS.nobody(l)) return null;
   const every = 22 + cell(i, 700) * 16, turn = t / every + cell(i, 701) * 20, n = Math.floor(turn), a = (turn - n) * every, stay = every * (.6 + cell(n, i + 40) * .3); if (cell(n * 7 + i, 702) > .36 || a > stay) return null;
   return {what: cell(n + i * 5, 703) * pastimes(l).length | 0, who: cell(n * 3 + i, 704) * HOMES.length | 0, a, stay, from: cell(n + i, 705) < .5 ? -1 : 1};
 }
-// somebody in this window: a drawing as large as ROOM, off and rise: how far they are from the middle and below the sill. A gag can put its own people there (and then says so in WINDOWS.nobody)
+// Draws somebody in this window, with a drawing of the size ROOM. off, rise: the distance from the middle and below the sill. A gag can show its own people this way, and should then list the window in WINDOWS.nobody.
 function inWindow(l, art, t, L, {off = 0, rise = 0} = {}) {
   const [x0, y0, x1, y1] = l, w = x1 - x0, h = y1 - y0; if (!l.glass?.any) return; const {u, v} = spriteAt(art), down = Math.max(0, Math.round(shadeAt(l, t) * h));
-  INDOORS(x0 - L, y0 + oy, w, h, {art: l.glass, row: litInks(11 * NIGHT.level * WINDOWLAMP.on | 0), k: [u, v, Math.floor(w / 2) - 9 + Math.round(off), h - ROOM[1] + 1 + rise], k2: [down, 0, 0, 0]});   // at night the lamp is on in there
+  INDOORS(x0 - L, y0 + oy, w, h, {art: l.glass, row: litInks(11 * NIGHT.level * WINDOWLAMP.on | 0), k: [u, v, Math.floor(w / 2) - 9 + Math.round(off), h - ROOM[1] + 1 + rise], k2: [down, 0, 0, 0]});   // At night, the lamp is on in the room.
 }
 function indoors(t, L) {
   LIGHTS.forEach((l, i) => {
@@ -53,5 +53,5 @@ function indoors(t, L) {
     inWindow(l, atHome(+(list === LITTLE), busy || does.cat ? what : -1, Math.floor(a * (busy ? does.speed : 5)) & 3, who), t, L, {off, rise});
   });
 }
-// somebody at the window answers, and the shade stays where it is. It is only for windows with nobody in them
+// Somebody at the window answers, and the shade stays open. It only closes at windows where nobody is.
 clicks({window(e) { const l = LIGHTS[e.i], o = !l[5] && whoIsIn(l, +e.i, clock); if (o) takeTurns(e.n, [pastimes(l)[o.what].say, 'YES, I CAN SEE YOU TOO.', 'THIS IS WHY WE BOUGHT BLINDS.']); else pullShade(e); }});

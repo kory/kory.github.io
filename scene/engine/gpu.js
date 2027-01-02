@@ -1,19 +1,20 @@
-/* ---------- the graphics card (WebGL 2). Nothing here knows what it is painting ----------
-   A frame is a long list of strokes, painted in the order they were asked for: one dot (put), a drawing (blit), a glow, a shadow. They are collected and sent off together (flush).
-     brush(glsl, helpers)   a new kind of stroke, a few lines of shader that decide about one dot (and functions of its own, if it needs any). Gives a function: (x, y, w, h, {c, c2, l, k, k2, art, row, flip, overlay}) => paints with it
-     shader(glsl) and wash  a whole shader of its own, laid over part of the picture. For skies, water, and whatever has to look at the picture as it is so far (PICTURE)
-   There are four layers, painted together: colour, depth (and which paint it was), glow, and how much that glow covers. The last number of each only says how solid the stroke is there, so that it can cover one layer and leave another alone.
-   In a shader: P is the dot on the screen; paint(colour, how solid), shine(colour, how strong), retouch(colour) and outshine(colour before, colour after) do the work; cell, bay, noise and smoke are the same as in maths.js ---------- */
+/* ---------- the graphics card (WebGL 2). This file doesn't know what it is painting ----------
+   A frame is a list of strokes: a dot (put), a drawing (blit), a glow, a shadow. They are collected and sent to the card together (flush), which paints them in the order they were added.
+     brush(glsl, helpers)   defines a new kind of stroke with a few lines of shader code that run for each dot. Returns a function (x, y, w, h, {c, c2, l, k, k2, art, row, flip, overlay}) that paints with it
+     shader(glsl), wash     a complete shader that is run on a part of the picture. It can read what has been painted so far (PICTURE)
+   Four layers are painted together: colour, depth (with the kind of paint), glow, and how much that glow covers. The last value of each layer is its opacity, so a stroke can change one layer and leave another alone.
+   In a shader, P is the dot on the screen. Finish with paint(colour, opacity), shine(colour, strength), retouch(colour) or outshine(before, after). cell, bay, noise and smoke are the same as in maths.js.
+   docs/how-to/write-a-shader.md is a guide, and docs/explanation/rendering.md explains the design ---------- */
 const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false });
-// adding up light takes finer numbers than colours do. Nearly every card can paint with them, but it has to be asked first
-// and asking whether a shader is done, without waiting for it, only works for those that are built after this
+// Adding up light needs more precise numbers than colours do. Nearly every graphics card supports this, but it has to be requested first.
+// This lets us ask whether a shader is ready without waiting for it. It only works for shaders that are built after this line.
 let sideBySide = null;
 const finer = () => {
   sideBySide = gl.getExtension('KHR_parallel_shader_compile');
   gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
 };
 
-const ABOVE = 64; // a depth counts rows from this far above the picture (deepAt, draw.js)
+const ABOVE = 64; // Depths count rows from this far above the picture (deepAt, draw.js).
 const COMMON = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D RANDOM, SMOKES; uniform ivec2 VIEW;
@@ -46,20 +47,20 @@ void shine(vec3 c, float l) { if (l < .1) discard; float b = floor(min(255., l *
 // how deep it is, how far it really is past this dot (slide), and what it is made of: 12 bits, 4 and 3, and 10, on a layer that has 10 bits for each
 vec4 depthOf(int deep, vec2 slide, int what) { ivec2 q = ivec2(slide * vec2(16, 8)); return vec4(float(deep & 1023), float(deep >> 10 & 3 | q.x << 2 | q.y << 6), float(max(what - 1, 0) >> 3), 1023.) / 1023.; }
 `;
-// everything is upright: row 0 is the top one, on the layers just as in the code. Only the very last step, onto the page, turns it over
+// Row 0 is the top row on every layer, as in the code. Only the last step, onto the page, flips the picture.
 const BOX = `
 uniform ivec4 AREA; void main() {
   vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4((vec2(AREA.xy) + c * vec2(AREA.zw - AREA.xy)) / vec2(VIEW) * 2. - 1., 0, 1);
 }`;
 
-/* ---------- shaders and textures: made the first time they are needed, and made again if the card forgets them ---------- */
-const MADE = []; // everything that lives on the card. Whatever is made there is on this list by itself, with what the card gave for it in `on`. So nothing is missing when the card forgets it all. lost(): what else has to start over then
+/* ---------- shaders and textures: created when they are first needed, and again if the card loses them ---------- */
+const MADE = []; // Everything that lives on the graphics card. Each object is added when it is created, and `on` holds what the card returned for it. This is how all of them can be restored after a loss. lost() resets anything else.
 const shader = (frag, vert = BOX, layers = LAYERS) => {
   const it = { frag, vert, layers, on: null };
   MADE.push(it);
   return it;
 };
-// hand it to the browser, which builds it in the background. Asking anything about it makes everything wait until it is done, so that comes later (compiled)
+// Hands a shader to the browser, which compiles it in the background. Any question about it would force everything to wait, so questions come later (compiled).
 function build(it) {
   const id = it.id = gl.createProgram();
   if (typeof it.frag === 'function') it.frag = it.frag();
@@ -73,16 +74,16 @@ function build(it) {
   });
   gl.linkProgram(id);
 }
-// The page never stands still for a shader. The first picture comes as soon as all it needs is done (builtFirst). The other shaders follow one by one, and until one is done, whatever it paints is left out
+// The page never waits for a shader. The first picture appears when the shaders it needs are ready (builtFirst). The others follow one by one, and whatever they paint is missing until then.
 const buildFirst = (list) =>
   list.forEach((it) => {
     it.first = true;
     build(it);
   });
-// a browser that can't be asked gets a good second
+// A browser that can't tell us gets 1.5 seconds.
 const done = (it) =>
   sideBySide ? gl.getProgramParameter(it.id, sideBySide.COMPLETION_STATUS_KHR) : it.first || performance.now() - it.since > 1500;
-const builtFirst = async (soFar) => { // soFar: is told how many of them are done, 0 to 1
+const builtFirst = async (soFar) => { // soFar: called with the share that is ready, from 0 to 1.
   const list = MADE.filter((it) => it.first);
   const warm = new Set();
   for (let n; (n = list.filter(done).length) < list.length;) {
@@ -95,7 +96,7 @@ const builtFirst = async (soFar) => { // soFar: is told how many of them are don
     }
     await new Promise((ok) => setTimeout(ok, 8));
   }
-  list.forEach(compiled); // all before the first stroke: any question to the card waits until it has painted everything so far
+  list.forEach(compiled); // All of them before the first stroke, because any question to the card waits until it has painted everything.
 };
 const buildRest = () => {
   const next = MADE.find((it) => it.vert && !it.on);
@@ -103,19 +104,19 @@ const buildRest = () => {
   if (usable(next)) warmUp(next);
   setTimeout(buildRest, 50);
 };
-// built is not ready: the card does the last part of the work when a shader paints for the first time, and everything waits for that. So each of them paints nothing at all once, long before somebody asks for it
+// A compiled shader isn't quite ready. The card finishes its work when the shader paints for the first time, and everything waits for that. Each shader therefore paints nothing once, long before it is needed.
 function warmUp(it) {
-  const targets = it.onto?.() || (it.layers === LAYERS ? [LAYER.now, LAYER.after] : null); // onto: what it paints on, if that is something else
+  const targets = it.onto?.() || (it.layers === LAYERS ? [LAYER.now, LAYER.after] : null); // onto: what it paints on, if that is something special.
   if (!LAYER || !targets) return;
   const { id, slots } = compiled(it);
-  it.strokes ? reading(LISTED, new Uint8Array(SIZE)) : reading(NOLIST); // one stroke, no dots wide
+  it.strokes ? reading(LISTED, new Uint8Array(SIZE)) : reading(NOLIST); // One stroke without any dots.
   for (const on of targets) {
     paintOn(on);
     gl.useProgram(id);
     for (const { unit } of Object.values(slots)) {
       if (unit === undefined) continue;
       gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, textured(RANDOM)); // anything but what is being painted on
+      gl.bindTexture(gl.TEXTURE_2D, textured(RANDOM)); // Any texture except the one that is being painted on.
     }
     if (slots.AREA) gl.uniform4iv(slots.AREA.at, NOTHING);
     mixing(it.onto ? null : 'over');
@@ -123,8 +124,8 @@ function warmUp(it) {
   }
   gl.flush();
 }
-// while the first shaders are being built there is time to go through the whole first frame once, without painting anything: every drawing it needs, every sheet and every shadow is worked out by then (loop.js)
-let rehearsing = null; // the brushes it has needed so far
+// While the first shaders are compiled, the first frame is run once without painting. This prepares every drawing, sheet and shadow that it needs (loop.js).
+let rehearsing = null; // The brushes that were needed.
 const rehearse = () => {
   const needed = rehearsing = new Set();
   render(clock);
@@ -167,7 +168,7 @@ function compiled(it) {
   }
   return it.on = { id, slots };
 }
-// use a shader, with these values: numbers, lists of numbers, or textures, by the names they have in there
+// Uses a shader with these values: numbers, lists of numbers or textures, under their names in the shader.
 const ONE = [0];
 function using(it, values) {
   const { id, slots } = compiled(it);
@@ -185,14 +186,14 @@ function using(it, values) {
 }
 const KINDS = {
   byte: ['R8', 'RED', 'UNSIGNED_BYTE'],
-  dots: ['RG8', 'RG', 'UNSIGNED_BYTE'], // paint: two bytes each
+  dots: ['RG8', 'RG', 'UNSIGNED_BYTE'], // Paint, with two bytes for each dot.
   colour: ['RGBA8', 'RGBA', 'UNSIGNED_BYTE'],
   depth: ['RGB10_A2', 'RGBA', 'UNSIGNED_INT_2_10_10_10_REV'],
   number: ['R32F', 'RED', 'FLOAT'],
   numbers: ['RGBA32F', 'RGBA', 'FLOAT'],
   light: ['RGBA16F', 'RGBA', 'HALF_FLOAT'],
 };
-// a texture. data: a typed array, a function that makes one, or nothing. smooth: colours in between are mixed
+// A texture. data: a typed array, a function that returns one, or nothing. smooth: mixes neighbouring colours.
 const texture = (kind, w, h, data = null, smooth = false) => {
   const it = { kind, w, h, data, smooth, on: null, fresh: true };
   MADE.push(it);
@@ -218,7 +219,7 @@ function textured(it) {
   it.fresh = false;
   return it.on;
 }
-// part of it, straight away
+// Changes a part of it immediately.
 const update = (it, x, y, w, h, data) => {
   const [, format, type] = KINDS[it.kind];
   gl.bindTexture(gl.TEXTURE_2D, textured(it));
@@ -226,8 +227,8 @@ const update = (it, x, y, w, h, data) => {
   gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl[format], gl[type], raw(data));
 };
 const RANDOM = texture('number', 256, 256, RT), SMOKES = texture('number', 256, 256, SMOKE);
-const EVERYWHERE = { RANDOM: () => RANDOM, SMOKES: () => SMOKES, VIEW: () => [W, H] }; // what every shader can ask for
-// a short list of colours that change at night (fadesAtNight), as a texture one dot high
+const EVERYWHERE = { RANDOM: () => RANDOM, SMOKES: () => SMOKES, VIEW: () => [W, H] }; // Values that every shader can use.
+// A short list of colours that changes at night (fadesAtNight), as a texture one dot high.
 const inksOf = new Map();
 const liveInks = (list) => {
   let it = inksOf.get(list);
@@ -244,15 +245,15 @@ const liveInks = (list) => {
   return it;
 };
 
-/* ---------- lists of numbers for a shader to read: the corners of a model, the dots of a tree, the strokes of a frame ---------- */
-// feed({size, ways, data, each}, ...): size: how many bytes one entry has. ways: what is in it, in the order of the shader's locations: [how many, type, at which byte]. data: the numbers, if they never change. each: one entry for every copy (quad(n)), and not for every corner
-// Without any list it is for a shader that works everything out by itself
+/* ---------- lists of numbers that a shader reads: the corners of a model, the dots of a tree, the strokes of a frame ---------- */
+// feed({size, ways, data, each}, ...). size: the bytes of one entry. ways: its contents in the order of the shader's locations, as [how many, type, first byte]. data: the numbers, if they never change. each: one entry for each copy (quad(n)) and not for each corner.
+// Without a list, it is for shaders that need no input.
 const feed = (...lists) => {
   const it = { lists, on: null, from: 0 };
   MADE.push(it);
   return it;
 };
-// which entry is the first to be read
+// Sets the first entry to be read.
 const readFrom = (it, first) => {
   let i = 0;
   it.from = first;
@@ -264,7 +265,7 @@ const readFrom = (it, first) => {
     }
   });
 };
-// the next thing to be painted reads from this. fresh: new numbers for it, if they change all the time
+// The next thing to be painted reads from this list. fresh: new numbers, if they change all the time.
 function reading(it, fresh = null) {
   const born = !it.on;
   if (born) it.on = gl.createVertexArray();
@@ -285,20 +286,20 @@ function reading(it, fresh = null) {
     readFrom(it, 0);
   }
   if (!fresh) return;
-  if (it.from) readFrom(it, 0); // new numbers are read from the start
+  if (it.from) readFrom(it, 0); // New numbers are read from the start.
   gl.bindBuffer(gl.ARRAY_BUFFER, it.all[0]);
   gl.bufferData(gl.ARRAY_BUFFER, fresh, gl.STREAM_DRAW);
 }
 
-/* ---------- something to paint on: one texture, or several at once ---------- */
-// easel({colour, depth}): and then it.colour, it.depth are its textures
+/* ---------- surfaces to paint on: one texture, or several at once ---------- */
+// easel({colour, depth}) creates one. Its textures are then it.colour and it.depth.
 const easel = (named) => {
   const it = { ...named, layers: Object.values(named), on: null };
   MADE.push(it);
   return it;
 };
 const forget = (it) => {
-  for (const q of [it, ...it.layers || []]) { // an easel goes with all its layers
+  for (const q of [it, ...it.layers || []]) { // All layers of an easel are deleted with it.
     const at = MADE.indexOf(q);
     if (at < 0) continue;
     MADE.splice(at, 1);
@@ -306,7 +307,7 @@ const forget = (it) => {
     if (q.near) gl.deleteRenderbuffer(q.near);
   }
 };
-let looked = false; // has nothing been painted since the last look (lookAgain)?
+let looked = false; // Whether nothing has been painted since the depth was last copied (lookAgain).
 function paintOn(it, w = W, h = H) {
   looked = false;
   if (!it.on) {
@@ -315,7 +316,7 @@ function paintOn(it, w = W, h = H) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, it.on);
     ids.forEach((id, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, id, 0));
     gl.drawBuffers(ids.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
-    if (it.models) { // what is in front of what, for models
+    if (it.models) { // Used by models to sort their own faces.
       gl.bindRenderbuffer(gl.RENDERBUFFER, it.near = gl.createRenderbuffer());
       gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, it.near);
@@ -323,9 +324,9 @@ function paintOn(it, w = W, h = H) {
   } else gl.bindFramebuffer(gl.FRAMEBUFFER, it.on);
   gl.viewport(0, 0, w, h);
 }
-// what a frame is painted on, one after the other.
-//   now: the picture as it is being painted    sum: how much light falls where    lit: the picture, once the light has fallen on it    after: the same, and the glows of now with it, for what comes last
-//   before: how it looked just before a wash    seen: how deep everything was at the last look (lookAgain)    shade: how many leaves are between a dot of ground and the light
+// The surfaces that a frame is painted on, one after the other.
+// now: the picture while it is being painted. sum: how much light falls where. lit: the picture with that light. after: the same with all glows, for whatever is drawn last.
+// before: a copy from just before a wash. seen: the depths at the time of the last copy (lookAgain). shade: how many leaves are between the ground and the light.
 let LAYER = null, EASEL = null;
 function newLayers() {
   if (LAYER) { for (const it of Object.values(LAYER)) forget(it); }
@@ -343,14 +344,14 @@ function newLayers() {
     shade: easel({ leaves: sheet('byte') }),
   };
 }
-// from here on, everything is painted on this one
+// From here on, everything is painted on this surface.
 const paintingOn = (it) => {
   flush();
   EASEL = it;
 };
-// everything painted in there is hidden, dot by dot, by what has been painted already and stands nearer to us (a bigger FOOT). What lies flat on the ground hides nobody
+// Everything drawn inside is hidden, dot by dot, by anything nearer that has already been painted (a larger FOOT). Flat things hide nothing.
 let hides = false;
-const lookAgain = () => { // remember how deep everything is that has been painted so far
+const lookAgain = () => { // Copies the depth of everything that has been painted so far.
   flush();
   if (looked) return;
   paintOn(EASEL);
@@ -360,19 +361,19 @@ const lookAgain = () => { // remember how deep everything is that has been paint
   looked = true;
 };
 const behindNearer = (draw) => {
-  if (!turns) lookAgain(); // in there, what is painted along the way sorts itself (inDepth)
+  if (!turns) lookAgain(); // Inside inDepth, things are sorted in another way.
   forNow(() => {
     hides = true;
     draw();
   });
 };
-/* ---------- from the furthest to the nearest ----------
-   Whatever is painted in there waits until all of it is known, and is then painted by the row its foot is on: the nearer, the later. In what order it was said makes no difference, except between things on the same row
-   What knows no row of its own goes with whatever was painted just before it. What lies on the ground comes before everything that stands on it. Trees and models wait in the same line (inTurn) */
+/* ---------- painting from far to near ----------
+   Everything drawn inside inDepth is collected first and then painted in the order of the rows it stands on. The order of your calls only matters for things on the same row.
+   Something without a row of its own stays with whatever was drawn just before it. Flat things are painted before everything that stands on them. Trees and models are sorted in the same way (inTurn). */
 const SHADOWS = 10000, STANDING = 20000;
-let turns = null; // {row: the last one, others: [which stroke it is in place of] -> what to do}
-// in there, every draw is a thing of its own. Within one, whatever doesn't say where it stands goes with the last part that did: a phone with the hand that holds it. But never with a neighbour's: then it stands where its own lower edge is
-// What a scene adds with onto, and people on foot, are kept apart by themselves
+let turns = null; // {row: the last row, others: [number of the stroke it replaces] -> what to do}
+// Each function draws a separate thing. Within one, a part without a position belongs to the last part that had one, such as a phone and the hand that holds it. It never belongs to a neighbour. If nothing else is known, it stands at its own lower edge.
+// Everything added with onto, and everybody on foot, is kept separate automatically.
 const apart = (...draws) => {
   for (const draw of draws) {
     if (turns) turns.row = 0;
@@ -388,7 +389,7 @@ const inDepth = (draw) => {
     flush();
   });
 };
-// something the card draws by itself, in one go. deep: which row it stands on (deepAt). lies: it is a shadow, on the ground
+// Something that the card draws in one step. deep: the row where it stands (deepAt). lies: it is a shadow on the ground.
 const inTurn = (deep, draw, lies = false) => {
   if (!turns) {
     flush();
@@ -430,8 +431,8 @@ const mixing = (how) => {
   gl.enable(gl.BLEND);
   gl.blendFunc(...MIXED[how].map((k) => gl[k]));
 };
-const NOLIST = feed(); // for a shader that works everything out by itself
-// lay a shader over the picture, or over [x0, y0, x1, y1] of it. If it asks for PICTURE, it gets what has been painted so far
+const NOLIST = feed(); // For shaders that need no input.
+// Runs a shader over the picture, or over the part [x0, y0, x1, y1]. If it uses PICTURE, it receives everything painted so far.
 function wash(it, values = {}, area = [0, 0, W, H]) {
   const a = [Math.max(0, area[0] | 0), Math.max(0, area[1] | 0), Math.min(W, area[2] | 0), Math.min(H, area[3] | 0)];
   if (a[2] <= a[0] || a[3] <= a[1] || !usable(it)) return;
@@ -448,7 +449,7 @@ function wash(it, values = {}, area = [0, 0, W, H]) {
   mixing('over');
   quad();
 }
-// a shader that fills an easel of its own, w by h: something worked out beforehand, for another one to use
+// Runs a shader that fills a surface of its own, w by h. Another shader can then use the result.
 function workOut(it, on, w, h, values = {}, { n = 1, add = false, wipe = true } = {}) {
   if (!usable(it)) return;
   reading(NOLIST);
@@ -459,27 +460,27 @@ function workOut(it, on, w, h, values = {}, { n = 1, add = false, wipe = true } 
   quad(n);
 }
 
-/* ---------- drawings, side by side on two big textures: one of paints (Sprite), one of finished colours (image) ---------- */
+/* ---------- drawings, stored side by side on two large textures: one for paints (Sprite), one for finished colours (image) ---------- */
 const shelves = (kind, w, h) => {
   const on = { sheet: texture(kind, w, h), era: 0 };
   on.sheet.lost = () => clearOut(on);
   clearOut(on);
   return on;
 };
-// empty again: whatever was on it is out of date (era), and gets a new place when it is needed
+// Empties it. Everything that was stored there is outdated (era) and gets a new place when it is needed.
 const clearOut = (on) => {
   on.era++;
   on.x = on.y = on.tall = 0;
 };
 const ATLAS = shelves('dots', 2048, 2048), IMAGES = shelves('colour', 2048, 1024);
-// start over with empty ones before they are full, at the beginning of a frame, when nothing is waiting to be painted. In the middle of one it would spoil the order from far to near
+// Starts over at the beginning of a frame, before a texture is full. In the middle of a frame this would disturb the order from far to near.
 const tidyShelves = () => {
   freshInks();
   for (const on of [ATLAS, IMAGES]) {
     if (on.y > on.sheet.h * .8) clearOut(on);
   }
 };
-// where a drawing is. When the shelves are full they are cleared, and whatever is still in use comes back by itself
+// The place of a drawing. After the texture has been emptied, drawings that are still in use are uploaded again.
 function shelved(on, p, w, h, data) {
   const s = p.slot;
   if (s && s.era === on.era) return s;
@@ -500,10 +501,10 @@ function shelved(on, p, w, h, data) {
   return slot;
 }
 const spriteAt = (p) => shelved(ATLAS, p, p.w, p.h, p.d);
-// finished paint, w by h. Where it is 0 there is nothing
+// Finished paint, w by h. The value 0 is transparent.
 const image = (w, h, paint) => ({ w, h, paint, slot: null });
 const imageAt = (p) => shelved(IMAGES, p, p.w, p.h, p.paint);
-// the sets of colours in use in this frame, one in each row. sent: how many of them the card has already. A set must not change before the next frame
+// The sets of colours used in this frame, one in each row. sent: how many of them the card already has. A set must not change until the next frame.
 const PALETTE = { rows: new Map(), sent: 0, all: new Uint32Array(INKCOUNT * 64), sheet: texture('colour', INKCOUNT, 64) };
 const freshInks = () => {
   PALETTE.rows.clear();
@@ -523,7 +524,7 @@ function inkRow(inks) {
 
 /* ---------- strokes ---------- */
 const MOST = 20000,
-  EACH = 16, // how many numbers there are to a stroke, four bytes each
+  EACH = 16, // The number of values in a stroke, with four bytes each.
   SIZE = EACH * 4,
   LIST = new ArrayBuffer(MOST * SIZE),
   SHORTS = new Int16Array(LIST),
@@ -533,8 +534,8 @@ const TURN_OF = new Int32Array(MOST),
   BYROW = new Uint32Array(MOST),
   SORTED = new ArrayBuffer(MOST * SIZE),
   SORTEDWHOLES = new Uint32Array(SORTED);
-let strokes = 0, cut = null; // cut: [x0, x1], while something shows only between two edges (within)
-// the two that everything else is made of, a box in one colour and a drawing. All others: brush()
+let strokes = 0, cut = null; // cut: [x0, x1] while something only shows between two edges (within).
+// The two basic strokes: a box in one colour, and a drawing. All others are created with brush().
 const BLOCK = 0,
   PICTURED = 1,
   BRUSHES = [
@@ -542,14 +543,14 @@ const BLOCK = 0,
     { glsl: 'int v = sprite(AT); if (v == 0) discard; solid(ink(v), v);', helpers: '', solid: true, lot: 0 },
   ];
 const NOTHING = [0, 0, 0, 0];
-// kind: which brush. l: 0 to 16. k: four numbers for the brush. overlay: it is laid over what is there, like a shadow or a stain. So it has no depth of its own and doesn't change any, it doesn't count for the size of anything (measured), and it stays put in a mirror, at a party and when somebody bows
-// where something is: on which dot, and how far on towards the next one, to the nearest sixteenth. Everything goes by this, or the scenery and whoever stands in it would hop against each other as the view slides
+// kind: the brush. l: 0 to 16. k: four numbers for the brush. overlay: it lies on top of what is there, like a shadow or a stain. It has no depth of its own, doesn't count for the size of things (measured), and isn't affected by mirroring, the party or effects.
+// Rounds a position to a dot and a sixteenth of the way to the next one. Everything uses this function. Otherwise people and scenery would hop against each other when the view slides.
 const dotAt = (x) => Math.round(x * 16) >> 4, pastDot = (x) => (Math.round(x * 16) & 15) / 16;
-// x and y needn't be whole: the stroke is painted on the dot they fall in, and what is left over goes along with it (slide), for the last step to put right (show)
-// whatever floats about (sparks, foam, the lamp on a mast) knows no foot of its own. If it doesn't move along with the scenery behind it, it still has to say where between two dots it is, or it would hop. front: the nearest thing painted so far. bed: how far the scenery has slid. Whoever moves along is a whole number of dots away from that, exactly; being nearly there is a coincidence, and over again a moment later
+// x and y don't have to be whole numbers. The stroke is painted on the nearest dot, and the remainder is stored with it (slide). The last step corrects for it (show).
+// Floating things, such as sparks or foam, have no depth of their own. If they don't move with the scenery, they still have to record their position between two dots, or they would hop. front: the nearest thing painted so far. bed: how far the scenery has moved. Things that move with the scenery are always a whole number of dots away from it.
 const BEHIND = { front: 0, bed: 0 };
 const inStepWithBed = (x, y, off = x - BEHIND.bed) => Math.abs(off - Math.round(off)) < 1e-6 && y === Math.round(y);
-// how much room something takes up on the screen, with everything that belongs to it: a ladder, a sign, a hat. Light, smoke and water don't count, only what is solid
+// Measures the area that something takes up on the screen, including everything that belongs to it. Only solid paint counts. Light, smoke and water don't.
 let extent = null;
 const measured = (draw) => {
   const mine = [Infinity, Infinity, -Infinity, -Infinity], around = extent;
@@ -558,14 +559,14 @@ const measured = (draw) => {
     draw();
   });
   if (!(mine[0] < mine[2])) return null;
-  if (around) { // it is a part of something else that is being measured
+  if (around) { // It is a part of something larger that is also being measured.
     for (const k of [0, 1]) around[k] = Math.min(around[k], mine[k]);
     for (const k of [2, 3]) around[k] = Math.max(around[k], mine[k]);
   }
   return mine;
 };
 function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, overlay, k2 = NOTHING) {
-  if (bent?.c && !overlay) [x, y, flip] = bentStroke(x, y, w, h, flip); // a detail of somebody who bows (bow.js)
+  if (leading?.to && !overlay) [x, y, flip] = goesAlong(x, y, w, h, flip); // A detail of somebody who takes part in an effect (effects.js).
   if (!overlay) y += hop;
   if (mirror && !overlay) {
     x = mirror - x - w + 1;
@@ -586,7 +587,7 @@ function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, overlay, k2 = NO
   const says = !overlay && (FOOT !== null || !along),
     deep = says ? FOOT ?? (turns?.row || Math.max(BEHIND.front, deepAt(y + h))) : overlay && FOOT !== null ? FOOT : 0;
   if (turns) {
-    // first whatever lies on the ground, then the shadows that fall on it, then everything that stands there
+    // First everything flat on the ground, then the shadows on it, then everything that stands.
     if (overlay && FOOT === null) TURN_OF[strokes] = SHADOWS + deepAt(y);
     else if (isFlat(deep)) TURN_OF[strokes] = deepAt(y);
     else TURN_OF[strokes] = STANDING + (deep ? turns.row = deep : turns.row || deepAt(y + h));
@@ -600,7 +601,7 @@ function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, overlay, k2 = NO
   SHORTS[s + 5] = v;
   SHORTS[s + 6] = cut ? cut[0] : 0;
   SHORTS[s + 7] = cut ? cut[1] : W;
-  // the order of all this: STROKES, below, which also takes it apart again
+  // The layout of these values is defined in STROKES below, which also reads them.
   WHOLES[i + 4] = c;
   WHOLES[i + 5] = kind | (flip ? 256 : 0) | (veil ? veil.side << 9 : 0) | row << 16 | slide << 22 |
     (says ? 1 << 30 : 0) | (hides ? 1 << 31 : 0);
@@ -615,9 +616,9 @@ function stroke(kind, x, y, w, h, c, l, k, c2, u, v, row, flip, overlay, k2 = NO
   FLOATS[i + 14] = k2[2];
   FLOATS[i + 15] = k2[3];
 }
-// In a brush: AT is the dot within the stroke, BIG how big that is, C and C2 its colours, L how solid, K and K2 four numbers each, FLIPPED whether it is turned round; sprite(at) and picture(at) look into art, ink(i) into row
+// Inside a brush: AT is the dot within the stroke, BIG the stroke's size, C and C2 its colours, L its opacity, K and K2 four numbers each, and FLIPPED whether it is mirrored. sprite(at) and picture(at) read from art, and ink(i) from row.
 
-// Building all brushes takes a while, and most of them are for gags that nobody has clicked yet. So there are two lots, and nobody has to say which is which, because the rehearsal finds out (rehearse): 0 is whatever the first picture needs, and 1 all the rest, which is built as soon as that is there. Until then, what it paints is left out
+// Compiling all brushes takes a while, and most belong to gags that nobody has clicked yet. They are divided into two groups by the rehearsal (rehearse). Group 0 is needed for the first picture. Group 1 is compiled afterwards, and whatever it paints is missing until then.
 const brush = (glsl, helpers = '') => {
   const kind = BRUSHES.push({ glsl, helpers, solid: (glsl + helpers).includes('solid('), lot: 0 }) - 1;
   return (x, y, w, h, { c = 0, l = 16, k = NOTHING, k2 = NOTHING, c2 = 0, art, row, flip = false, overlay = false } = {}) => {
@@ -701,7 +702,7 @@ function paintStrokes(from, n) {
   reading(LISTED, new Uint8Array(from, 0, n * SIZE));
   paintOn(EASEL);
   mixing('over');
-  for (let i = 0; i < n;) { // in their order, as many at a time as belong to the same lot
+  for (let i = 0; i < n;) { // In the original order, as many at a time as belong to the same group.
     const lot = lotOf(i), first = i;
     while (i < n && lotOf(i) === lot) i++;
     if (!usable(STROKES[lot])) continue;
@@ -721,9 +722,9 @@ function paintStrokes(from, n) {
 /* ---------- the start and the end of a frame ---------- */
 const GROUND = shader(`uniform int FIRST;
 void main() { COLOUR = NOGLOW; DEPTH = P.y < FIRST ? vec4(0, 0, 0, 1) : depthOf(clamp(P.y + ${ABOVE}, 1, 2000) * 2 + 1, vec2(0), 0); }`);
-// a clean background: sky above the horizon, flat ground or water below
+// An empty background: sky above the horizon, flat ground or water below.
 const wipe = () => workOut(GROUND, EASEL, W, H, { FIRST: Math.max(0, SCENE.horizon + oy) });
-// every dot is somewhere between where it was painted and one further right and down (slide). So up to four of them can reach this spot on the screen: the nearest one wins, and where something has just moved away, whatever is beside it fills in
+// Every dot lies somewhere between its own position and the next one to the right and down (slide). Up to four dots can therefore reach the same spot on the screen. The nearest one wins, and its neighbours fill any gap.
 const FINISH = shader(
   `uniform sampler2D PAINT, DEEP, GLOWS, COVERS; uniform int ZOOM, NUDGE; out vec4 OUT; void main() {
   vec2 at = (vec2(clamp(ivec2(P.x + NUDGE, VIEW.y * ZOOM - 1 - P.y), ivec2(0), VIEW * ZOOM - 1)) + .5) / float(ZOOM); ivec2 p = ivec2(at), best = p; vec2 f = fract(at), own = slideOf(texelFetch(DEEP, p, 0)); int most = -1;
@@ -733,7 +734,7 @@ const FINISH = shader(
   BOX,
   '',
 );
-// onto the page, glows last of all
+// Copies the picture to the page and adds the glows.
 function show() {
   flush();
   if (!usable(FINISH)) return;
@@ -753,16 +754,16 @@ function show() {
   quad();
 }
 
-/* ---------- looking back: how deep is it at one spot (and at the eight around it)? For clicks ---------- */
+/* ---------- reading the depth at one spot and the eight dots around it, for clicks ---------- */
 function whatIsAt(x, y) {
-  const dots = new Uint32Array(9); // ten bits each: see depthOf
+  const dots = new Uint32Array(9); // Ten bits each (depthOf).
   flush();
   paintOn(LAYER.now);
   gl.readBuffer(gl.COLOR_ATTACHMENT1);
   gl.readPixels(clamp((x | 0) - 1, 0, W - 3), clamp((y | 0) - 1, 0, H - 3), 3, 3, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, dots);
   return { deep: dots[4] & 4095, around: Array.from(dots, (d) => d & 4095) };
 }
-// the card can be taken away (a phone asleep, a driver starting over). When it comes back, everything on it is made again
+// The browser can take the graphics card away, for example while a phone sleeps. When it returns, everything is created again.
 if (gl) {
   finer();
   cv.addEventListener('webglcontextlost', (e) => e.preventDefault());

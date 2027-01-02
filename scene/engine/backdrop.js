@@ -1,19 +1,19 @@
-/* ---------- everything that stands still: a few big painted sheets, one behind the other, whose leaves rustle; and trees that bend ---------- */
+/* ---------- everything that stands still: large painted sheets with moving leaves, and trees that bend ---------- */
 const CLUMP = (() => {
   const v = SMOKE.slice(0, 65536), o = [...v].sort((a, b) => a - b), lo = o[2000], hi = o[63000];
   return v.map((q) => clamp((q - lo) / (hi - lo), 0, .999));
 })();
-// which paints are made of these materials: a table to look them up in
+// A table that says which paints are made of these materials.
 const kinds = (...list) => new Uint8Array(INKCOUNT).map((_, v) => v && list.includes(madeOf(v))),
   LEAFY = kinds(FIR, HEDGE, LEAF),
   FLAT = kinds(GRASS, WALK, STREET);
-// the big sheets, from back to front, and the trees that stand in front of them. Make a sheet with paintedSheet() and paint on it while loading. lies: which paints lie flat on the ground. open: the row where open ground begins: whatever is painted like that further up is a roof. stands(v, x, y, foot): the row where something upright stands, if that isn't simply where the ground below it ends
+// The sheets from back to front, and the trees in front of them. Create a sheet with paintedSheet() and paint on it while the page loads. lies: the paints that lie flat on the ground. open: the row where open ground begins; such paint above it is a roof. stands(v, x, y, foot): the row where something upright stands, if the ground below it doesn't show that.
 const SHEETS = [],
   TREES = [],
   paintedSheet = (more) => {
     const p = Object.assign(new Sprite(SCENE.wide, SCENE.tall, -SCENE.left, 0), { lies: FLAT }, more);
-    // paint something on it that stands on the ground, all of it on the same spot: a bird bath, a lamp post. People walk round it, and whoever is behind it is hidden
-    // name: if it can be clicked, all of it can, without saying where it is
+    // Paints an object that stands on the ground, such as a bird bath. People walk around it and can be hidden behind it.
+    // name: makes the whole object clickable.
     p.standing = (draw, name) => {
       const q = new Sprite(p.w, p.h, p.ox, p.oy);
       draw(q);
@@ -35,7 +35,7 @@ const SHEETS = [],
     SHEETS.push(p);
     return p;
   };
-// how far the leaves at (x, y) of a painted sheet have been blown aside just now, in dots: for whatever sits in them, or hangs there. The same sum as in LAYERED. STORMY: how much further that is in a storm, at most, than in a breeze
+// How far the leaves at (x, y) are blown aside at the moment, in dots. Use it for things that sit or hang in them. LAYERED uses the same formula. STORMY: how much further they move in a storm than in a breeze, at most.
 const STORMY = 6;
 const bentBy = (x, y, t) => {
   const T = airTime(t), g = WIND.speed, gust = Math.max(0, Math.sin(T * .37 - x * .006));
@@ -43,7 +43,7 @@ const bentBy = (x, y, t) => {
     (.6 + .4 * Math.sin(T * 2.1 + x * .05));
   return Math.floor(SCENE.bend(y) * Math.min(STORMY, sway) + .5);
 };
-// everything about a sheet on one texture: its paint, how deep it is, and, wherever a leaf could reach, which clump it stirs with
+// All data of a sheet in one texture: the paint, the depth, and the clump of leaves that could reach each dot.
 function bake(p) {
   const { w, h, d } = p,
     deep = depths(p),
@@ -57,12 +57,12 @@ function bake(p) {
       for (let g = 1; g <= reach; g++) near |= LEAFY[d[i - g]];
       all[i * 4] = v & 255;
       all[i * 4 + 1] = deep[i] & 255;
-      all[i * 4 + 2] = deep[i] >> 8 | v >> 8 << 4; // the rest of both of them
+      all[i * 4 + 2] = deep[i] >> 8 | v >> 8 << 4; // The remaining part of both.
       if (reach && near && (!v || LEAFY[v])) all[i * 4 + 3] = 1 + CLUMP[(y * 3 & 255) << 8 | x * 3 & 255] * 254;
     }
   }
   p.deep = deep;
-  // where something painted on it touches the ground: [x0, y, x1], for whoever has to walk round it (afoot.js)
+  // Where an object on the sheet touches the ground, as [x0, y, x1]. Path finding needs it (afoot.js).
   const feet = new Uint8Array(w * h);
   deep.forEach((v, i) => {
     if (v && !(v & 1) && v >> 1 < h) feet[(v >> 1) * w + i % w] = 1;
@@ -83,8 +83,8 @@ function bake(p) {
   p.bytes = all;
   p.bends = texture('number', h, 1, bends);
 }
-// take a piece out of a painted sheet, all of the paints in which, between [x0, y0, x1, y1] in the world: a drawing of its own, that turns round (x, y). back() puts it where it was
-// which: the paints, or a function of the dot. under: what comes to light where it was (removable); otherwise there is nothing there, and whatever is further away shows
+// Cuts a piece out of a sheet and returns it as a drawing that turns around (x, y). The piece lies between [x0, y0, x1, y1] in the world. back() puts it back.
+// which: the paints to cut out, or a function for each dot. under: what appears in its place (removable). Without it, whatever is further away shows through.
 function liftOut(p, [x0, y0, x1, y1], which, x, y, under = null) {
   if (!p.sheet) bake(p);
   const w = x1 - x0, h = y1 - y0, art = new Sprite(w, h, x - x0, y - y0), part = new Uint8Array(w * h * 4), kept = [];
@@ -92,7 +92,7 @@ function liftOut(p, [x0, y0, x1, y1], which, x, y, under = null) {
     for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) each((v + y0) * p.w + u + x0 + p.ox, v * w + u);
   };
   const paste = () => {
-    p.standers = null; // its shadow goes, and comes back, with it (shadeSheet)
+    p.standers = null; // Its shadow disappears and returns with it (shadeSheet).
     all((i, k) => part.set(p.bytes.subarray(i * 4, i * 4 + 4), k * 4));
     update(p.sheet, x0 + p.ox, y0, w, h, part);
   };
@@ -107,7 +107,7 @@ function liftOut(p, [x0, y0, x1, y1], which, x, y, under = null) {
   if (under) {
     const deep = depths(p);
     for (const [i] of kept) {
-      const v = p.d[i], far = p.deep[i] = Math.min(deep[i], y - 1 << 1); // it stood behind it, whatever it looks like
+      const v = p.d[i], far = p.deep[i] = Math.min(deep[i], y - 1 << 1); // It stood behind the object, whatever its paint says.
       p.bytes.set([v & 255, far & 255, far >> 8 | v >> 8 << 4], i * 4);
     }
   }
@@ -122,43 +122,43 @@ function liftOut(p, [x0, y0, x1, y1], which, x, y, under = null) {
   };
   return { art, back };
 }
-// something on a painted sheet that may have to go one day, a whole house for example: paint() paints it, somewhere within the box. lift(x, y) takes it out again later (liftOut), and whatever had been painted there before is back in its place
+// Something on a sheet that may be removed later, such as a whole house. paint() paints it inside the box. lift(x, y) cuts it out (liftOut) and restores what had been painted there before.
 const removable = (p, box, paint) => {
   const [x0, y0, x1, y1] = box,
     now = () =>
       Uint16Array.from({ length: (x1 - x0) * (y1 - y0) }, (_, k) => p.at(x0 + k % (x1 - x0), y0 + Math.floor(k / (x1 - x0))));
-  // painted on an empty spot, so that it is known for every dot whether it belongs to this. By its colour alone nobody could tell its roof from the one behind it
+  // It is painted on an empty area first, so that every dot that belongs to it is known. Its colours alone wouldn't distinguish its roof from the one behind it.
   const under = now(),
     put_ = (all) => all.forEach((v, k) => p.d[(y0 + Math.floor(k / (x1 - x0))) * p.w + x0 + p.ox + k % (x1 - x0)] = v);
   put_(new Uint16Array(under.length));
   paint();
   const mine = now(), with_ = mine.map((v, k) => v || under[k]);
   put_(with_);
-  // is this dot still the one that was painted here? Along its upper edges the light may have made it brighter since
+  // Whether this dot is still the one that was painted. The light may have brightened it along upper edges.
   const same = (i, was) => {
     const v = p.d[i];
     return v === was || v && !p.d[i - p.w] && madeOf(v) === madeOf(was) && shadeIn(v) > shadeIn(was);
   };
   const lift = (x, y) => {
     const piece = liftOut(p, box, (i, k) => mine[k] && same(i, mine[k]), x, y, under);
-    mine.forEach((v, k) => piece.art.d[k] = v); // all of it, also what a bush in front of it was hiding
+    mine.forEach((v, k) => piece.art.d[k] = v); // All of it, including the parts that were hidden by a bush.
     return piece;
   };
   return { lift };
 };
-// how deep the painted backdrop is, dot by dot, worked out once from the bottom up: the ground lies flat, and whatever is on it stands where the ground below it ends
+// The depth of every dot of a sheet, calculated once from the bottom up. The ground lies flat, and objects stand where the ground below them ends.
 function depths(p) {
   const { w, h, d, lies, stands, bare, ox, upright, stood, open = 0 } = p, out = new Uint16Array(w * h);
   for (let x = 0; x < w; x++) {
-    for (let y = h - 1, foot = 0, hill = 0; y >= 0; y--) { // hill: where the bare land behind everything stands. A house in front of it is another matter
+    for (let y = h - 1, foot = 0, hill = 0; y >= 0; y--) { // hill: where the bare land in the background stands. A house in front of it has its own depth.
       const i = y * w + x, v = d[i];
       if (bare && (lies[bare[i]] || !hill)) hill = y;
       if (!v) {
         foot = 0;
         continue;
       }
-      if (upright?.[i] && stood[i] === v) { // painted as something that stands (standing), and nothing else has been painted over it since
-        foot = y; // what shows above it is further back
+      if (upright?.[i] && stood[i] === v) { // It was painted with standing, and nothing has been painted over it.
+        foot = y; // Whatever appears above it is further back.
         out[i] = upright[i] * 2;
         continue;
       }
@@ -185,7 +185,7 @@ void main() {
   paint(texelFetch(INKS, ivec2(v, 0), 0).rgb, 1.);
   DEPTH = depthOf((int(here.g * 255. + .5) | (int(here.b * 255. + .5) & 15) << 8) + MORE, vec2(SLIDE, 0), v);
 }`);
-// the lamps painted on a sheet go out, or on again: all that run on the same source
+// Turns the lamps on a sheet off or on, for all lamps with the same power source.
 function switchLamps(p, source) {
   p.switched ||= new Map();
   let it = p.switched.get(source);
@@ -210,12 +210,12 @@ function switchLamps(p, source) {
   for (let y = y0; y < y1; y++) part.set(p.bytes.subarray((y * p.w + x0) * 4, (y * p.w + x1) * 4), (y - y0) * w * 4);
   update(p.sheet, x0, y0, w, y1 - y0, part);
 }
-function layer(p, shift, t) { // foliage rustles in small clumps; everything else holds still
+function layer(p, shift, t) { // Draws a sheet. Leaves rustle in small clumps, and everything else stays still.
   if (!p.sheet) bake(p);
   p.lamps?.forEach((_, source) => {
     if (isOut(source) !== !!p.switched?.get(source)?.out) switchLamps(p, source);
   });
-  p.top = oy; // the row where it begins
+  p.top = oy; // The row where it begins.
   const left = Math.round(cx - W / 2) - dotAt(-shift) + p.ox;
   flush();
   BEHIND.front = Math.max(BEHIND.front, p.front + (oy + ABOVE << 1));
@@ -246,16 +246,16 @@ function layer(p, shift, t) { // foliage rustles in small clumps; everything els
       deep: deepAt(z.foot + oy),
     });
   }
-  shadeSheet(p, -left); // and what stands on it throws a shadow on it
+  shadeSheet(p, -left); // Objects on the sheet throw shadows on it.
   lookAgain();
 }
-/* ---------- trees: a list of joints, bent by the wind (the card works that out), and thousands of dots that each belong to one of them ---------- */
-// the paint of a dot says one more thing: whether it is a leaf
+/* ---------- trees: a list of joints that the graphics card bends in the wind, and thousands of dots that each belong to one joint ---------- */
+// The paint of a dot also records whether it is a leaf.
 const LEAFBIT = 8192;
-// once: where every joint sits in still air, which bough it moves with, and all its dots. One dot: joint, how far along it, how far to the side; or bough, x, y; and its paint
+// Prepares a tree once: the position of every joint without wind, the bough it moves with, and all dots. A dot is a joint with a distance along and across it, or a bough with x and y, and a paint.
 function rest(T) {
   const dots = [],
-    box = T.box = [Infinity, Infinity, -Infinity, -Infinity], // how far the leaves reach, from the foot of the trunk
+    box = T.box = [Infinity, Infinity, -Infinity, -Infinity], // How far the leaves reach from the foot of the trunk.
     dot = (joint, leaf, x, y, v) => {
       dots.push(joint, x, y, v + (leaf ? LEAFBIT : 0));
       if (leaf) {
@@ -293,7 +293,7 @@ function rest(T) {
           return T.pink && petal === BLOOM
             ? dye(K.PINK, s)
             : 1 + (T.maple && cell(id >> 1, 47) < (-20 - b.ey) / 30 ? CLAY : petal) * 8 + s;
-        }; // the maple next door: coral at the top, still green below
+        }; // The maple next door: coral at the top, still green below.
       dot(b.limb, true, x, y, c(up));
       dot(b.limb, true, x + 1, y, c(up - .5));
       dot(b.limb, true, x, y - 1, c(up + .6));
@@ -315,7 +315,7 @@ function rest(T) {
     T.length,
     2,
     Float32Array.from([...T.flatMap((b) => [b.a, b.len, b.par, 0]), ...T.flatMap((b) => [b.r, b.ph, b.d, 0])]),
-  ); // what the wind needs to know about every joint
+  ); // What the wind needs to know about every joint.
   T.list = feed({ size: 16, ways: [[4, 'FLOAT', 0]], data: T.dots }, {
     size: 4,
     ways: [[1, 'FLOAT', 0]],
@@ -323,7 +323,7 @@ function rest(T) {
   });
   T.still = true;
 }
-// how many leaves lie on top of each other where this one is, for every dot: one at the edge of a tree, eight or more in the middle. To see something through them, all of them have to go (TREE)
+// How many leaves lie on top of each other at each dot: one at the edge of a tree, eight or more in the middle. To see through them, all of them have to disappear (TREE).
 function layersOf(T, dots) {
   const at = new Map(), spots = [], key = (x, y) => Math.round(y) * 4096 + Math.round(x);
   for (let i = 0; i < dots.length; i += 4) {
@@ -332,7 +332,7 @@ function layersOf(T, dots) {
     spots.push(spot);
     if (leaf || b.r < 1) at.set(spot, (at.get(spot) || 0) + 1);
   }
-  return Float32Array.from(spots, (spot) => { // and around it, because of the wind
+  return Float32Array.from(spots, (spot) => { // Also the surroundings, because of the wind.
     let sum = 0, many = 0;
     for (let v = -2; v <= 2; v++) {
       for (let u = -2; u <= 2; u++) {
@@ -343,7 +343,7 @@ function layersOf(T, dots) {
     return many ? Math.max(1, sum / many) : 1;
   });
 }
-// where a dot of a tree is just now, in this wind: from the foot of the trunk, y upwards negative. For the tree, and for its shadow (shadows.js)
+// The position of a dot in the current wind, measured from the foot of the trunk. The tree and its shadow both use it (shadows.js).
 const INTHEWIND = `
 layout(location = 0) in vec4 DOT; uniform sampler2D JOINTS; uniform float T, WIND, GALE;
 // how much the wind turns one joint. Whatever grows on it turns along
@@ -383,14 +383,14 @@ function drawTree(T, shift, t) {
   if (!onScreen(X, 190)) return;
   if (!T.still) rest(T);
   T.deep = deepAt(Y);
-  // a click goes through the leaves to whatever is behind them, and only if there is nothing, it is for the tree (findZone, clicks.js). Unless the tree is solid
+  // A click passes through leaves to whatever is behind them. It only counts for the tree if nothing is there (findZone, clicks.js), or if the tree is solid.
   if (T.name) {
     ZONES.push({ name: T.name, x0: X + T.box[0], y0: Y + T.box[1], x1: X + T.box[2], y1: Y + T.box[3], deep: T.deep, tree: T });
   }
   treeShade(T, X, Y, t);
   inTurn(deepAt(Y), () => treeAt(T, X, Y, shift, t));
 }
-// all its dots, ready to be drawn
+// All dots, ready to be drawn.
 function dotsOf(T) {
   if (!T.still) rest(T);
   reading(T.list);
@@ -416,7 +416,7 @@ function treeAt(T, X, Y, shift, t) {
   mixing('over');
   gl.drawArrays(gl.POINTS, 0, T.many);
 }
-// a tree throws the shadow of its own leaves: the same dots as the tree, in the same wind (INTHEWIND, backdrop.js), laid down on the ground away from the light. First it is counted how many are in the way of the light, and then the ground gets that much darker, once
+// A tree casts the shadow of its own leaves. The same dots are laid on the ground, away from the light. They are counted first, and then the ground is darkened once according to the count.
 const LEAFSHADE = shader(
     `flat in float MUCH; out vec4 SUM; void main() { SUM = vec4(MUCH); }`,
     `${INTHEWIND}
@@ -429,7 +429,7 @@ void main() {
   float n = texelFetch(SHADE, P, 0).r * 16.; int d = deepOf(texelFetch(SEEN, P, 0)); if (n < .5 || !isFlat(d) && d > DEEP + 2) discard;   // not on what stands nearer to us
   paint(INK, floor(DARK * (1. - pow(.9, n)) + .5) / 16.);
 }`);
-// whatever the card draws by itself throws its shadow like this. count(): draw it once more, laid down on the ground, on a layer that counts how much is in the way (16 is opaque). Then the ground there gets darker, once. y: the row where it stands
+// Used for everything that the graphics card draws by itself. count() draws the object flat on the ground, on a layer that counts how much light is blocked (16 is opaque). Then the ground is darkened once. y: the row where it stands.
 function layShade(y, area, count) {
   const dark = 8 * gloom(), deep = deepAt(y);
   if (dark < 1) return;
@@ -448,7 +448,7 @@ function layShade(y, area, count) {
     }, area);
   }, true);
 }
-// how a shadow falls from there: how far to the side and how far down the picture for each dot of height. x: in the world, tall: about how high it is
+// How a shadow falls from here: the distance sideways and down for each dot of height. x is in the world, and tall is the approximate height.
 const slant = (x, y, tall) => ({ LEAN: fan(x, y - levelGround) * SHORT, DOWN: shadowFalls(y - oy, SHORT, tall) });
 function treeShade(T, X, Y, t) {
   layShade(Y, [X - 190, Y, X + 190, Y + 70], () => {

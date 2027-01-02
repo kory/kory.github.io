@@ -1,17 +1,17 @@
-/* ---------- moving: arcs, stops, streams, and ways to walk ---------- */
-const arch = (k) => Math.sin(k * TURN / 2), settle = (k) => 1 - (1 - k) ** 2; // up and down again; rolling to a stop. Both go from 0 to 1
-// whatever is thrown, or flies over there: where it is, k of the way from one spot to the other, `high` above the straight line in the middle. With high below 0 it hangs instead: a wire. e: how far along it is, if it doesn't go at an even speed
+/* ---------- movement: arcs, stops, streams of particles, and paths ---------- */
+const arch = (k) => Math.sin(k * TURN / 2), settle = (k) => 1 - (1 - k) ** 2; // arch rises and falls again. settle slows down to a stop. Both take and return values from 0 to 1.
+// The position of something that flies from one spot to another, after a share k of the way. high: the height above the straight line in the middle. With a negative value it hangs down, like a wire. e: the share of the distance, if the speed isn't constant.
 const inAnArc = (k, [x0, y0], [x1, y1], high, e = k) => [lerp(x0, x1, e), lerp(y0, y1, e) - arch(k) * high];
-// a timetable of [when, ...]: which two entries q lies between, and how far along
+// In a table of [when, ...], finds the two entries around q and the progress between them.
 const legAt = (table, q) => {
   const n = Math.max(1, table.findIndex((row) => row[0] > q)), from = table[n - 1], to = table[n];
   return { n, from, to, k: (q - from[0]) / (to[0] - from[0]) };
 };
-// smoke, steam, dust, drops: n of them, one after another without end. q goes from 0 to 1 for each; with a seed they come at odd moments instead of evenly
+// Calls one(q, i) for n particles in an endless stream, such as smoke or drops. q goes from 0 to 1 for each. With a seed, they start at irregular moments.
 const stream = (t, n, speed, one, seed) => {
   for (let i = 0; i < n; i++) one((t * speed + (seed === undefined ? i / n : cell(i, seed))) % 1, i);
 };
-// a walk along a list of corners, there and back. at(q): where you are q of the way along, how far that is on foot, and which way you were heading.
+// A path along a list of corners. at(q) returns the position after a share q of the way, the distance on foot, and the direction.
 const route = (corners, steep = 1) => {
   const far = [0];
   for (let k = 1; k < corners.length; k++) {
@@ -29,7 +29,7 @@ const route = (corners, steep = 1) => {
     },
   };
 };
-// anything that opens: flip() it when clicked, and since() tells how long ago that was. It shuts itself if forgotten
+// Something that opens. flip() switches it, and since() returns the seconds since then. It closes by itself after a while.
 const hinge = (secs) => ({ open: false, at: -99, secs }),
   flip = (h) => {
     h.open = !h.open;
@@ -43,7 +43,7 @@ const since = (h, t) => {
   }
   return t - h.at;
 };
-// how far open, 0 to 1
+// How far it is open, from 0 to 1.
 const ajar = (h, t, rise, fall = rise, late = 0) => {
   const a = since(h, t);
   return h.open ? smooth(late, rise, a) : 1 - smooth(0, fall, a);

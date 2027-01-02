@@ -1,4 +1,4 @@
-/* ---------- what everybody has to say when nothing else is going on. Each of them has a life of their own ---------- */
+/* ---------- what everybody says when nothing else is going on ---------- */
 talks({
   robot: ["I'VE BEEN AT THIS KERB SINCE TUESDAY.", "SOMEBODY'S BURRITO IS GETTING COLD. IT'S INSIDE ME.", "A KID PUT A STICKER ON MY CAMERA. EVERYTHING IS UNICORN NOW.", "DON'T PITY ME. TIP ME.", "I WAS TOLD THERE'D BE RAMPS."],
   kory: ["I CAME OUT TO WATER SOMETHING. TWO HOURS AGO.", "I MOWED ONCE. KEN CRIED.", "I SPENT A WEEKEND AUTOMATING A 5 MINUTE CHORE. WORTH IT.", "MY DAD JOKES ARE OVERFIT TO MY KIDS.", "I'M NOT LAZY. I'M DOING EARLY STOPPING.", "THE DOG GETS MORE VISITORS THAN MY GITHUB.", "I'M NOT TALKING TO MYSELF. IT'S A STANDUP.", "THE HEDGE STARTED IT."],

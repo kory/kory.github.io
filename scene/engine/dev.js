@@ -1,6 +1,6 @@
-/* ---------- for previews and tests only: the build leaves this file out of the published scene ---------- */
-// SCENE_AT: show this second and hold still. SCENE_SETUP: a function run first, given the things below. SCENE_TEST: print fingerprints. SCENE_FILM: time the real loop.
-// the finished picture, glows and all, top row first
+/* ---------- tools for previews and tests. The published script doesn't contain this file ---------- */
+// SCENE_AT: show this second and stop. SCENE_SETUP: a function to run first. SCENE_TEST: print fingerprints of many pictures. SCENE_FILM: measure the real loop.
+// The finished picture including the glows, top row first.
 function snapshot() {
   const out = new Uint32Array(W * H),
     get = (i) => {
@@ -20,10 +20,10 @@ function snapshot() {
   return out;
 }
 function devTools() {
-  // nobody plays in a zone that doesn't exist: boxOfZone says so
+  // Every zone that a gag uses must exist (boxOfZone reports it).
   for (const g of GAGS) if (Array.isArray(g.where)) g.where.forEach(boxOfZone);
   if (DOORS.length && SCENE.homes) DOORS.forEach((_, i) => plotOf(i));
-  // and nobody is drawn on a layer that the scene never draws: they would simply not be there
+  // Every layer that something is drawn on must exist. Otherwise it would simply be invisible.
   if (window.SCENE_AT) clock = window.SCENE_AT;
   render(clock);
   const layers = [...DRAWNON],
@@ -32,6 +32,11 @@ function devTools() {
     floor = floors.find((f) => !layers.includes(f.layer))?.layer;
   if (lost) {
     throw new Error(`onto('${lost}', ...): the scene never calls drawOnto('${lost}', t, L). It draws: ${layers.join(', ')}`);
+  }
+  for (const { name, how } of EFFECTS) { // Every kind of creature must be listed in every effect.
+    const missing = [...KINDSALIVE].find((kind) => !(kind in how)), odd = Object.keys(how).find((kind) => !KINDSALIVE.has(kind));
+    if (missing) throw new Error(`effect('${name}'): what does '${missing}' do? Say it in how, or null if nothing`);
+    if (odd) throw new Error(`effect('${name}'): nobody is a '${odd}'. There is: ${[...KINDSALIVE].join(', ')}`);
   }
   if (floor) throw new Error(`walkable.floors: the scene never calls drawOnto('${floor}', t, L). It draws: ${layers.join(', ')}`);
   if (PEDESTRIANS.length && !floors.length) {
@@ -45,7 +50,7 @@ function devTools() {
     for (let i = 0; i < buf.length; i++) h = Math.imul(h ^ buf[i], 16777619);
     return (h >>> 0).toString(36);
   };
-  // nothing may be left out because its shader isn't done yet, or no two runs would look the same
+  // All shaders are finished first. Otherwise some things would be missing, and no two runs would look the same.
   if (window.SCENE_TEST) {
     for (const it of MADE) {
       if (it.vert) {
@@ -54,7 +59,7 @@ function devTools() {
       }
     }
   }
-  if (window.SCENE_TEST) { // sixteen quiet moments, then everything clicked at nine different times and watched for a while
+  if (window.SCENE_TEST) { // Sixteen quiet moments. Then everything is clicked at nine different times.
     const out = [], clicked = [];
     for (const lk of [0, 2.7]) {
       for (const t of [.5, 7, 20, 33.3, 47, 64, 90.1, 133]) {
@@ -94,8 +99,8 @@ function devTools() {
         render(clock);
         clicked.push(print());
       }
-    } // the second round shuts whatever the first one opened
-    // and everything the light and the weather can do, one after the other: night, rain, a flood by night, the ring of the past passing, and everybody bowing
+    } // The second round closes what the first one opened.
+    // Every state of light and weather: night, rain, a flood at night, every world, and every effect.
     const moods = [], was = { raining: SCENE.raining };
     const MOODS = {
       night: () => Object.assign(NIGHT, { on: true, at: -99, far: 1 }),
@@ -113,12 +118,14 @@ function devTools() {
           JOURNEY.pretend = (t) => ({ world, a: t % 20, begins: 1, ends: 12, from: [W * .6, H * .7 - levelGround] });
         }]),
       ),
-      bow: () => Object.assign(BOW, { deep: .8, x: home }),
+      ...Object.fromEntries(
+        EFFECTS.map((fx) => [fx.name, () => FX.pretend = { fx: { ...fx, toward: () => home }, much: .8 }]),
+      ),
     };
     const calm = (raining) => {
       Object.assign(NIGHT, { on: false, at: -99, far: 0 });
       Object.assign(WEATHER, { rain: 0, rained: 0, storm: 0, leaked: 0, hid: 0 });
-      BOW.deep = 0;
+      FX.pretend = null;
       SCENE.raining = raining;
       JOURNEY.pretend = null;
     };
@@ -142,12 +149,12 @@ function devTools() {
         throw new Error(`world('${w.name}'): nobody ever draws '${odd}' with inWorld. There is: ${[...SWAPPED].join(', ')}`);
       }
     }
-    // does everything glide along with the ground? Time stands still, the view slides on in three equal steps, and everything has to move in equal steps too. Whatever was rounded on the way hops
+    // Whether everything glides with the ground. Time stops, the view moves in three equal steps, and everything must move in equal steps too. Positions that were rounded too early show up as hops.
     const paint = stroke, hops = {};
     let seen = [];
     stroke = (...a) => {
       const by = [...new Error().stack.matchAll(/at (?:Object\.)?([\w.]+) \(/g)].map((m) => m[1]);
-      if (!by.includes('throwShade')) seen.push([a[0], a[1], by.slice(1, 6).join(' < ')]); // shadows lie on the ground's own dots
+      if (!by.includes('throwShade')) seen.push([a[0], a[1], by.slice(1, 6).join(' < ')]); // Shadows follow the dots of the ground.
       paint(...a);
     };
     for (const t of [600, 640, 700, 760]) {
@@ -163,7 +170,7 @@ function devTools() {
             render(clock);
             return seen;
           });
-          // only lists of the same length: if something has just left the picture, everybody after it has moved up a place
+          // Only lists of equal length are compared. If something has just left the picture, everything after it has moved up.
           const byWhom = [a, b, c].map((list) => Map.groupBy(list, ([kind, , by]) => kind + ' ' + by));
           for (const [by, all_] of byWhom[0]) {
             const [p, q, r] = [all_, byWhom[1].get(by), byWhom[2].get(by)];
@@ -215,7 +222,7 @@ function devTools() {
         }
         console.log('KINDS ' + [...done]);
       },
-    }); // run: anything at all, inside the scene
+    }); // run: executes any code inside the scene.
   }
   render(clock);
   cv.classList.add('ready');

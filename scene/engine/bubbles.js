@@ -1,5 +1,5 @@
-/* ---------- the boxes with what somebody says: where they go, how they keep out of each other's way, and what they look like. What is said, and when, is in speech.js ---------- */
-// a golden ticket: a gag has just begun. An edge and paper in the colour of that gag, a star on the corner, and every few seconds a soft shine passes over it. Until then only a part of it is filled in, from the left, in a stronger colour than the rest, so that one sees at a glance how far it is. K: how long it has been there, and how much of it is filled in
+/* ---------- speech bubbles: where they go, how they avoid each other, and what they look like. What is said, and when, is decided in speech.js ---------- */
+// The box of a gag that has just begun: an edge and paper in the gag's colour, a star in the corner, and a soft shine every few seconds. Before that, a stronger colour fills it from the left and shows the progress. K: how long it has been visible, and how much is filled.
 const STARGLOW = pack([255, 250, 224]),
   STAR = [[0, -2], [0, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [0, 1], [0, 2]],
   TICKET = brush(`
@@ -7,9 +7,9 @@ const STARGLOW = pack([255, 250, 224]),
   bool rim = edge == 0 || e.x + e.y == 2; float shine_ = K.y < 1. ? 0. : max(0., 1. - abs(float(AT.x) + float(AT.y) * .6 + 24. - mod(K.x * 34., 190.)) / 9.);
 vec3 c = rim ? mix(mix(C, vec3(1.), .18), C * .82, at.y) : mix(mix(C2, vec3(1.), K.y < 1. ? .3 : .5), mix(C2, C, K.y < 1. ? .16 : .26), floor(at.y * 4. + bay(AT.x, AT.y)) / 4.); solid(mix(c, vec3(1., 1., .94), shine_ * (rim ? .8 : .55)), 0);`);
 let spokenAt = 0;
-// a hint is on blue paper, and has a light bulb on it. In the book, too (kit/gagbook.js)
+// A hint has blue paper and a light bulb, in the book as well (kit/gagbook.js).
 const HINTPAPER = pack([205, 229, 255]), BULB = ['.###.', '#####', '#####', '.###.', '.===.', '.===.', '..=..'];
-// and whoever has to wait for something is on grey paper, with an hourglass. Or with the sun or the moon, if it only happens then
+// Somebody who has to wait gets grey paper with an hourglass, or with the sun or the moon if the gag depends on the time of day.
 const WAITPAPER = pack([214, 208, 222]),
   WAITINK = pack([120, 84, 132]),
   SUNLET = ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'],
@@ -30,13 +30,15 @@ function bubbles(t) {
   keptApart(shown, t);
   for (const o of shown) bubble(o, t);
 }
-// above whoever says it, or wherever there is room beside the menu
+// The area of the speaker. Words with a position (at) also stay when the speaker has disappeared.
+const speakerOf = ({ name, at }) => zoneOf(name) || at && { x0: at[0], x1: at[0], y0: at[1], y1: at[1] };
+// Above the speaker, or wherever there is room next to the menu.
 function placed(t) {
   const shown = [];
   for (const b of sayings) {
     const a = t - b.t0;
     if (a < 0 || !b.aside && sayings.some((o) => o.name === b.name && !o.aside && o.t0 > b.t0 && o.t0 <= t)) continue;
-    const z = zoneOf(b.name);
+    const z = speakerOf(b);
     if (!z) continue;
     const s = b.beside,
       at = b.at && [b.glass ? onGlass(b.at[0]) : b.at[0] + moved(b, b.at[1]), b.at[1]] ||
@@ -47,7 +49,7 @@ function placed(t) {
       tall = b.lines.length * 7 + 4,
       pop = a < .12 ? 2 : 0;
     let x = clamp(at[0] - (s ? s < 0 ? w - 4 : 4 : w / 2) + b.aside, onGlass(1), onGlass(W - w - 1)),
-      under = b.at ? b.under : z.under, // a zone may say under: true, if there is something to see above it
+      under = b.at ? b.under : z.under, // A zone can have under: true if there is something to see above it.
       y = Math.round(Math.max(1, (under ? at[1] : at[1] - tall - 4) - b.up + pop)),
       aside = false;
     for (const [x0, y0, x1, y1] of signs(t)) {
@@ -60,14 +62,14 @@ function placed(t) {
             x = z.x1 + 5 + w < W ? z.x1 + 5 : z.x0 - 5 - w;
           }
         }
-      } // under the menu: beside whoever is talking, instead of above
+      } // Below the menu, it goes beside the speaker.
     }
     shown.push({ b, x, y, w, tall, at, under, aside, s, mark, tint, from: [x, y] });
   }
   return shown;
 }
 function keptApart(shown, t) {
-  // if two boxes touch, the older one moves up out of the way, and stays up for as long as the other is there, even if its speaker walks off and comes back
+  // If two boxes touch, the older one moves up. It stays there as long as the other one exists, even if its speaker walks away and returns.
   const free = shown.filter((o) => !o.b.aside && !o.b.at && !o.s && !o.aside).sort((p, q) => q.b.t0 - p.b.t0),
     clash = (p, q) => p.x < q.x + q.w + 1 && p.x + p.w + 1 > q.x && p.y < q.y + q.tall + 3 && p.y + p.tall + 3 > q.y;
   free.forEach((old, i) => {
@@ -82,7 +84,7 @@ function keptApart(shown, t) {
       old.y = Math.max(1, y - b.lifted);
     }
   });
-  // and they glide there
+  // They glide to the new place.
   const glide = 1 - Math.exp(-clamp(t - spokenAt, 0, .1) * 14);
   spokenAt = t;
   for (const o of shown) {
@@ -94,7 +96,7 @@ function keptApart(shown, t) {
 }
 function bubble({ b, x, y, w, tall, at, under, aside, s, mark, tint }, t) {
   b.box = [x, y, x + w, y + tall];
-  const z = zoneOf(b.name),
+  const z = speakerOf(b),
     told = mark || b.hint || b.waits || b.golden,
     faint = b.aside ? 9 : 16,
     solid_ = told ? faint : Math.min(faint, 14),
@@ -102,7 +104,7 @@ function bubble({ b, x, y, w, tall, at, under, aside, s, mark, tint }, t) {
     paper = b.hint ? HINTPAPER : b.waits ? WAITPAPER : filling && tint ? tint.empty : mark ? mark.paper : PLAINPAPER;
   const gold = b.golden && tint ? still.matches ? b.golden[1] : lerp(...b.golden, smooth(.1, .8, t - b.t0)) : 0;
   if (gold < 1) {
-    if (mark) { // a frame in its colour
+    if (mark) { // The frame in the gag's colour.
       fill(x, x + w, y - 1, y + tall + 1, mark.ink, faint);
       fill(x - 1, x + w + 1, y, y + tall, mark.ink, faint);
     }
@@ -114,7 +116,7 @@ function bubble({ b, x, y, w, tall, at, under, aside, s, mark, tint }, t) {
     TICKET(x - 1, y - 1, w + 2, tall + 2, { c: tint.ink, c2: gold < 1 ? tint.filled : tint.paper, k: [t - b.t0, gold, 0, 0] });
   }
   const at_ = clamp(at[0], x + 3, x + w - 5), left = x > z.x0;
-  for (let j = 0; j < 3 && (aside || !b.aside); j++) { // the little tail, narrower and narrower: [x0, x1, y0, y1]
+  for (let j = 0; j < 3 && (aside || !b.aside); j++) { // The pointed tail, which gets narrower: [x0, x1, y0, y1].
     const part = aside
       ? [left ? x - 3 + j : x + w + 2 - j, (left ? x - 3 + j : x + w + 2 - j) + 1, y + 6 - j, y + 7 + j]
       : [at_ + (s < 0 ? j : 0), at_ + (s < 0 ? 3 : 3 - j), under ? y - 1 - j : y + tall + j, under ? y - j : y + tall + j + 1];

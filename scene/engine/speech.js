@@ -1,5 +1,5 @@
-/* ---------- words: a tiny font, and speech bubbles that keep out of each other's way ---------- */
-// five rows a letter, each the three dots of one octal digit
+/* ---------- text: a tiny font, and what people say ---------- */
+// Each letter has five rows. Each row is an octal digit whose three bits are its dots.
 const FONT = {
   '"': '55000',
   '%': '51245',
@@ -52,10 +52,10 @@ const FONT = {
   ' ': '00000',
   $: '36236',
 };
-// who says what next. Most people take their lines in order; vehicles, boats and flags shuffle theirs like a deck of cards: all of them once, in any order, before any comes up again
+// Chooses the next line of a list. Most people say their lines in order. Vehicles, boats and flags shuffle theirs, and every line comes up once before any is repeated.
 const said = {}, decks = {};
 const nextLine = (list, who) => {
-  const key = who + list; // somebody can have several lists, and each has its own order
+  const key = who + list; // Somebody can have several lists, and each has its own order.
   if (!SCENE.mixed.test(who)) return list[said[key] = ((said[key] ?? -1) + 1) % list.length];
   const deck = decks[key] ||= [];
   if (!deck.length) {
@@ -64,7 +64,7 @@ const nextLine = (list, who) => {
   }
   return list[said[key] = deck.pop()];
 };
-// spell something out, dot by dot, in the little font: 4 dots across per letter, 5 high
+// Draws text dot by dot in the small font: each letter is 4 dots wide and 5 high.
 const letters = (text, x, y, dot) => {
   spelled = true;
   [...text].forEach((ch, n) =>
@@ -75,8 +75,8 @@ const letters = (text, x, y, dot) => {
     })
   );
 };
-// the same, with its middle there
-// gap: how much room there is between two words. A long name on a short side can do with less
+// The same, centred.
+// gap: the space between two words. A long name on a short side can use less.
 const centred = (text, middle, y, dot, gap = 5) => {
   const all = text.split(' '), wide = (word) => word.length * 4 - 1;
   let x = Math.round(middle - (all.reduce((sum, word) => sum + wide(word) + gap, -gap)) / 2);
@@ -94,7 +94,7 @@ const wrap = (text) => {
   }
   return out;
 };
-// where the page's own words and buttons are, in the picture's dots, so that nobody talks behind them
+// The positions of text and buttons on the page, in dots, so that speech bubbles avoid them.
 let posted = [], postedAt = -9;
 const signs = (t) => {
   if (t >= postedAt && t - postedAt < 1) return posted;
@@ -110,8 +110,8 @@ const signs = (t) => {
     ];
   });
 };
-// how much of the box of the next thing that is said is a golden ticket (gags.js), which has the colour of that gag (markOf): [from, to], from 0 to 1. It pours in from the left. Every click on the way to a gag adds its share, and when the gag begins, it is full.
-// Only the first thing that is said gets it, and nothing after that. What starts by itself is never golden
+// How much of the next speech bubble is filled with the gag's colour (markOf), as [from, to] between 0 and 1. Each click on the way to a gag fills it a little further, and it is full when the gag begins.
+// Only the first remark gets this. Things that start by themselves never do.
 let golden = null;
 const gilded = (from, to, run) => {
   golden = to > 0 ? [from, to] : null;
@@ -121,16 +121,16 @@ const gilded = (from, to, run) => {
     golden = null;
   }
 };
-// for a gag that begins by itself, or later than it was clicked. name: what was clicked for it
+// For a gag that begins by itself, or later than it was clicked. name: what was clicked.
 const opening = (run, name = '') => {
   const g = CLICK[name]?.gag;
   if (g) BEGUN.set(g.file, g);
   return playsPart(g?.file, name, () => gilded(1, 1, run));
 };
 const OPENED = { done: false };
-// how: {up, aside: so many dots higher, or further to the right; beside: -1 to the left of whoever says it, 1 to the right; at: [x, y], a spot in the picture instead of somebody; under: below that spot; glass: it is a spot on the screen, and not in the world}
+// The options of say. up, aside: dots to move the bubble up or to the right. beside: -1 to the left of the speaker, 1 to the right. at: [x, y], a position in the picture. under: below that position. glass: the position is on the screen and not in the world.
 const say = (text, name, wait = 0, { up = 0, aside = 0, beside = 0, at = null, under = false, glass = false } = {}) => {
-  if (SCENE.opens?.[0] === name && !OPENED.done && text) { // first things first, and then whatever it was
+  if (SCENE.opens?.[0] === name && !OPENED.done && text) { // The opening line comes first, followed by the original text.
     OPENED.done = true;
     const gold = golden;
     golden = null;
@@ -154,15 +154,15 @@ const say = (text, name, wait = 0, { up = 0, aside = 0, beside = 0, at = null, u
     golden: text ? golden : null,
     beside,
     file: actFile(),
-    marked: !!(STAGE.acts && STAGE.file) || isRunning(actFile(), name) || !!text && golden?.[1] >= 1, // it is part of a gag, and not just small talk (markOf)
+    marked: !!(STAGE.acts && STAGE.file) || isRunning(actFile(), name) || !!text && golden?.[1] >= 1, // It belongs to a gag and isn't small talk (markOf).
   };
   sayings.push(b);
   if (text) golden = null;
   return b;
 };
-/* whose words are these? Everything that belongs to one gag has the same colour: a frame, and paper with a little of it. Two gags that go on at the same time never look alike. It begins while you are still clicking: the box fills up in the colour of the gag to come (golden). Small talk has none, and is fainter
-   Nobody has to say anything for it: it is what a gag says as it starts, every line of a scene (play), and whatever is said from the same file, or by somebody in its cast, while it is on
-   colour: 'red'    a gag may say which one suits it, by name (TINTS) or as [red, green, blue], 0 to 255. Without that, or if another gag looks like that just now, it gets any of the others */
+/* The colours of speech bubbles. Everything that belongs to one gag has the same frame and tinted paper, and two gags that run together never look alike. While a visitor is still clicking, the box fills up with the colour of the gag (golden). Small talk has no colour and is fainter.
+   This happens automatically for the first lines of a gag, for its dialogues (play), and for anything said from its file or by its cast while it is on.
+   A gag can ask for a colour with colour: 'red' (one of TINTS) or [red, green, blue] from 0 to 255. If it doesn't, or if another gag has a similar colour, it gets any free one. */
 const TINTS = {
   red: [206, 48, 56],
   orange: [214, 104, 20],
@@ -179,8 +179,8 @@ const TINTS = {
   brown: [134, 86, 48],
   slate: [92, 98, 120],
 };
-const WEARS = new Map(), // whose colour is which: {rgb, ink, paper, filled, empty, seen: when it was last needed}
-  BEGUN = new Map(), // which gag of a file has been clicked last
+const WEARS = new Map(), // The colour of each gag: {rgb, ink, paper, filled, empty, seen: when it was last needed}.
+  BEGUN = new Map(), // The gag of a file that was clicked last.
   FORGETS = 5,
   ALIKE = 75;
 const tintFor = (wanted, others) => {
@@ -192,11 +192,11 @@ const tintFor = (wanted, others) => {
     rgb = (left.length ? left : all)[Math.random() * (left.length || all.length) | 0];
   }
   const mixed = (much) => pack(rgb.map((v) => Math.round(lerp(255, v, much))));
-  return { rgb, ink: pack(rgb), paper: mixed(.15), filled: mixed(.36), empty: mixed(.05) }; // on the way to a gag: filled, as far as the box has been filled in, and empty, the rest of it
+  return { rgb, ink: pack(rgb), paper: mixed(.15), filled: mixed(.36), empty: mixed(.05) }; // While the visitor is still clicking: filled is the colour of the filled part, and empty that of the rest.
 };
 const markOf = (b) => {
   if (!b.marked && !b.golden) return null;
-  // somebody from another file who is in its cast belongs to it as well
+  // Somebody from another file who is in the gag's cast belongs to it as well.
   b.gag ??= GAGS.find((g) => g.cast?.includes(b.name) && g.on()) ?? BEGUN.get(b.file) ??
     GAGS.find((g) => g.file === b.file && (g.start && g.on?.() || g.colour && !g.start)) ?? b.file;
   let mine = WEARS.get(b.gag);

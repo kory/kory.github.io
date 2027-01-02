@@ -1,4 +1,4 @@
-/* ---------- when the little ones are in bed, somebody older comes out of the baseball house and looks at a phone. The parents are away. Three clicks, and it gets out of hand ---------- */
+/* ---------- when the little ones are in bed, a teenager comes out of the baseball house and looks at a phone. The parents are away. After three clicks there is a party ---------- */
 const PARTYLIGHTS = fixture();
 const TEEN = {h: 22, top: K.PLUM, leg: K.INK, skin: K.SKINB, hair: K.INK, slim: .9}, RAGER = act(60, {over: 0}), RAID = stops(12), PHONE = pack([170, 215, 255]), DISCO = packed([255, 70, 170], [70, 220, 255], [190, 110, 255]), partyHouse = () => DOORS.findIndex(d => d.x === 343);
 const CROWD = Array.from({length: 13}, (_, i) => ({h: 19 + cell(i, 500) * 4, top: [K.RED, K.TEAL, K.GOLD, K.PINK, K.MOSS, K.SNOW, K.DENIM][i % 7], leg: i % 3 ? K.DENIM : K.INK, skin: [K.SKINA, K.SKINB, K.SKINC, K.SKIND, K.SKINE][i % 5], hair: [K.INK, K.BROWN, K.BLOND, K.AUBURN][i % 4], long: i & 1, x: 318 + (i * 37 % 104), y: 253 + cell(i, 502) * 15, late: 1.6 + i * .55}));
@@ -8,15 +8,15 @@ function teenager(t, L) {
   const x = lerp(347, 360, (out - .2) / .8) - L, y = 251 + oy, moving = out < 1, d = moving ? on ? 1 : -1 : (t * .13 % 1 < .7 ? 1 : -1); named('teen', () => place(pose(TEEN, moving ? footing(t * .9) : -1, person), x, y, d, L)); if (moving) return;
   const X = x + d * 4, Y = y - 12; dots(X, Y, [[0, 0], [0, 1]], PHONE); halo(X, Y, 5, 5, PHONE, 6, y + 1);
 }
-// as long as the teenager is out there, nobody else is home: no answer at the door, and nobody at the windows
+// While the teenager is outside, nobody else is home: nobody answers the door or appears at the windows.
 const NOTHOME = ['NOBODY IS HOME. I AM JUST A BACKGROUND PROCESS.', 'MY PARENTS ARE OUT. OF DISTRIBUTION.', '404. PARENTS NOT FOUND.', 'THEY WILL BE BACK. PROBABLY. I GIVE IT 80 PERCENT.'];
 Object.assign(DOORS[partyHouse()], {empty: () => TEEN.out, noAnswer(silent) { if (!silent && !playing(RAGER)) say(nextLine(NOTHOME), 'teen', .8); }});
-const atTheParty = ([x0, y0, x1, y1]) => x0 > 300 && x1 < 400 && y0 > 217 && y1 < 246;   // every window of the brick house, on both sides of the door. The blue one next to it is only the garage
-const isOver = at => { RAGER.over = at; RAGER.stay = Math.min(RAGER.stay, at - RAGER.at + 10); };   // by then the last one is gone
+const atTheParty = ([x0, y0, x1, y1]) => x0 > 300 && x1 < 400 && y0 > 217 && y1 < 246;   // All windows of the brick house, on both sides of the door. The blue building next to it is only the garage.
+const isOver = at => { RAGER.over = at; RAGER.stay = Math.min(RAGER.stay, at - RAGER.at + 10); };   // By then the last guest has left.
 const partying = t => playing(RAGER, t) ? smooth(1.5, 3.5, t - RAGER.at) * (RAGER.over ? 1 - smooth(0, 1.6, t - RAGER.over) : 1) : 0;
 function rager(t, L) {
   if (!playing(RAGER, t)) return; const a = t - RAGER.at, on = partying(t), {over} = RAGER; if (a > 17 && !over && firstIn(RAGER, 'police')) summon(COPS, breaksItUp); if ((a > 50 || !NIGHT.on || raining(t)) && !over) isOver(t);
-  // three colours, taking turns slowly, out of every window and over the lawn. The light does the rest
+  // Three colours take turns slowly in every window and on the lawn.
   PARTYLIGHTS.carries(() => DISCO.forEach((c, i) => { const l = on * Math.max(0, Math.sin(t * 2.2 + i / 3 * TURN)); light(318 + i * 34 - L, 230 + oy, 125, c, l, 252 + oy); light(310 + i * 42 - L, 238 + oy, 90, c, l * .8, 268 + oy); for (const w of LIGHTS) if (atTheParty(w)) stencil(w.glass, w[0] - L, w[1] + oy, c, l * 12); }));
   if (on > .3 && PARTYLIGHTS.on > .5) stream(t, 9, .3, (q, i) => { const x = 304 + cell(i, 503) * 92 + Math.sin(q * 7 + i) * 4 - L, y = 224 - q * 46 + oy, c = DISCO[i % 3], l = (1 - q) * 16 | 0; dots(x, y, [[0, 0], [1, 0], [0, 1], [1, 1], [2, -4], [2, -3], [2, -2], [2, -1], [2, 0], [3, -4], [4, -3]], c, l); });
   [...CROWD.entries()].sort(([, p], [, q]) => p.y - q.y).forEach(([i, o]) => {

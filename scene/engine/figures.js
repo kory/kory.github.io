@@ -1,8 +1,12 @@
 /* ---------- people and dogs ---------- */
 const CYCLE = 16, stride = (H) => H * .74, joint = (x, y, a, l) => [x + Math.sin(a) * l, y + Math.cos(a) * l];
-function person(o, f) { // drawn walking to the right
+const personAlive = living('person'),
+  dogAlive = living('dog'),
+  dogAheadAlive = living('dogAhead'),
+  residentAlive = living('resident');
+function person(o, f) { // The person walks to the right.
   const H = o.h,
-    p = living(new Sprite(Math.ceil(H * 1.7), Math.ceil(H * 1.15) + 3, Math.ceil(H * .7), Math.ceil(H * 1.12))),
+    p = personAlive(new Sprite(Math.ceil(H * 1.7), Math.ceil(H * 1.15) + 3, Math.ceil(H * .7), Math.ceil(H * 1.12))),
     idle = f < 0,
     a = idle ? 0 : f / CYCLE * TURN,
     run = o.run ? 1.45 : 1,
@@ -65,7 +69,7 @@ function person(o, f) { // drawn walking to the right
   if (o.long && o.hood === undefined) p.ell(hx - H * .04, hy + H * .05, H * .05, H * .095, o.hair, 3.4);
   p.ell(hx, hy, H * .066, H * .078, o.skin, 5);
   p.put(hx + H * .07, hy + H * .01, o.skin, 5);
-  if (o.hood !== undefined) { // pulled up, and only the face looks out
+  if (o.hood !== undefined) { // The hood is up, and only the face is visible.
     p.ell(hx - H * .03, hy - H * .004, H * .082, H * .098, o.hood, 4.2);
     p.ell(hx - H * .012, hy - H * .05, H * .082, H * .056, o.hood, 5.6);
     p.ell(hx + H * .045, hy + H * .018, H * .034, H * .048, o.skin, 5.4);
@@ -85,19 +89,19 @@ function person(o, f) { // drawn walking to the right
     p.ell(hx - H * .005, hy - H * .06, H * .072, H * .045, o.hat, 5);
     p.line(hx, hy - H * .04, hx + H * .11, hy - H * .035, o.hat, 3.4);
   }
-  if (o.helmet !== undefined) { // against the sun, with a brim all the way round
+  if (o.helmet !== undefined) { // A sun hat with a brim all the way round.
     p.ell(hx - H * .005, hy - H * .075, H * .08, H * .06, o.helmet, 6.4);
     p.line(hx - H * .12, hy - H * .035, hx + H * .13, hy - H * .035, o.helmet, 5);
   }
   if (o.bag !== undefined) p.ell(-H * .1, hip - H * .17, H * .055, H * .09, o.bag, 4);
-  o.wears?.(p, { H, hip, sh, hx, hy, o }); // whatever only this one wears. H: how tall they are, hip: its row, sh: [x, y] of the shoulders, hx, hy: the middle of the head
+  o.wears?.(p, { H, hip, sh, hx, hy, o }); // Clothes that only this person wears. H: the height. hip: the row of the hip. sh: [x, y] of the shoulders. hx, hy: the middle of the head.
   p.hand = drawArm(a, 0, o.lead || o.push);
   return p;
 }
-function dog(o, f) { // a trot: opposite corners move together
+function dog(o, f) { // The dog trots, so opposite corners move together.
   const L = o.l,
     H = L * o.tall,
-    p = living(new Sprite(Math.ceil(L * 2.1) + 4, Math.ceil(L * 1.5) + 6, Math.ceil(L * 1.05) + 2, Math.ceil(L * 1.4) + 2)),
+    p = dogAlive(new Sprite(Math.ceil(L * 2.1) + 4, Math.ceil(L * 1.5) + 6, Math.ceil(L * 1.05) + 2, Math.ceil(L * 1.4) + 2)),
     a = f / CYCLE * TURN,
     by = -H * 1.02 - Math.abs(Math.sin(a)) * .5,
     r = Math.max(.6, L * .055),
@@ -129,9 +133,9 @@ function dog(o, f) { // a trot: opposite corners move together
   p.neck = [L * .45, by - L * .15];
   return p;
 }
-const footing = (q) => mod(Math.floor(q * CYCLE), CYCLE), // which step of it: never a negative one, that would be somebody who stands still
+const footing = (q) => mod(Math.floor(q * CYCLE), CYCLE), // The number of the step. It is never negative, because -1 means standing still.
   striding = (o, s) => pose(o, footing(s / stride(o.h)), person);
-// what somebody wears just now. In the rain whoever is out puts on a jacket and pulls up the hood, each at a moment of their own, and small dogs get a coat. slicker: its colour, if not that of what they wear anyway. Children's are yellow. bold: never wears one
+// The clothes of the moment. In the rain, people put on a jacket with a hood, each at a slightly different time, and small dogs get a coat. slicker: the colour of the jacket. Children's jackets are yellow. bold: never wears one.
 const WARDROBE = new Map();
 const rainwear = (o) => {
   if (WARDROBE.has(o)) return WARDROBE.get(o);
@@ -148,8 +152,8 @@ const pose = (o, f, make) => {
   const wears = make === person || make === dog ? dressed(o) : o;
   return once(wears.poses ||= [], f, () => make(wears, f));
 };
-function dogAhead(o, f, back) { // the same dogs, facing us or going away
-  const p = living(new Sprite(18, 20, 9, 17)),
+function dogAhead(o, f, back) { // The same dogs from the front or from behind.
+  const p = dogAheadAlive(new Sprite(18, 20, 9, 17)),
     H = o.l * o.tall,
     wide = o.l * .17 + (o.fluff ? .5 : 0),
     low = -H * .55,
@@ -178,8 +182,8 @@ function dogAhead(o, f, back) { // the same dogs, facing us or going away
   p.neck = [0, top + 1];
   return p;
 }
-function resident(o, f, walk, back, knock) { // facing us, or seen from behind: f steps the feet, or waves when not walking; knock raises a hand
-  const p = living(new Sprite(24, 28, 12, 25)),
+function resident(o, f, walk, back, knock) { // A person from the front or from behind. f moves the feet, or the hand when they aren't walking. knock raises a hand.
+  const p = residentAlive(new Sprite(24, 28, 12, 25)),
     k = (o.h || 21) / 21,
     up = walk ? [0, 1, 0, -1][f] : 0,
     wave = walk ? 0 : [0, 1, 2, 1][f];
@@ -238,7 +242,7 @@ function resident(o, f, walk, back, knock) { // facing us, or seen from behind: 
   p.hand = [3.9 * k, -7.2 * k];
   return p;
 }
-// some dogs to choose from. l: how long, tall: in lengths, c and sock: colours, fluff: a big tail, perk: ears up
+// Some dogs to choose from. l: the length. tall: the height compared to it. c, sock: colours. fluff: a big tail. perk: pointed ears.
 const GOLDEN = { l: 15, tall: .52, c: K.TAN, fluff: 1 },
   LAB = { l: 13, tall: .5, c: K.INK, collar: K.GOLD },
   CORGI = { l: 12, tall: .3, c: K.TAN, sock: K.SNOW, perk: 1, collar: K.TEAL },

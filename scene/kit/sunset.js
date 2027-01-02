@@ -1,11 +1,11 @@
-/* ---------- a photograph of a sunset, kept alive: the sky folds slowly, the water below it glitters, and the sun sits in front. Needs three things in scene.json: the photo's own colours (__PAL__), and the picture ---------- */
-// sun: where it is, in the world. rise: how many rows higher the photo sits. picture: the photo itself
+/* ---------- a photo of a sunset that moves: the sky drifts slowly and the water glitters. It needs the picture and its palette (__PAL__) in scene.json ---------- */
+// sun: its position in the world. rise: how many rows higher the photo is placed. picture: the photo itself.
 const SUN = [0, 0], SUNSET = SCENE.sunset = {rise: 0, picture: null};
 const PAL = '__PAL__'.split(',').map(h => rgb(parseInt(h, 16))), PACKED = PAL.map(c => { const g = (c[0] + c[1] + c[2]) / 3, q = mix(c.map(v => clamp((g + (v - g) * 1.1) * 1.03, 0, 255)), [255, 190, 200], .05); return pack(q); }), CUBE = new Uint8Array(32768);
 for (let i = 0; i < 32768; i++) { const r = (i >> 10) * 8 + 4, g = (i >> 5 & 31) * 8 + 4, b = (i & 31) * 8 + 4; let m = 1e9; PAL.forEach((c, k) => { const d = (c[0] - r) ** 2 * .9 + (c[1] - g) ** 2 * 1.3 + (c[2] - b) ** 2 * .8; if (d < m) { m = d; CUBE[i] = k; } }); }
 fadesAtNight('sky', PACKED, midnight);
-const sunny = (x, wide) => Math.exp(-(((x - SUN[0]) / wide) ** 2));                   // 1 below the sun, fading to either side
-// the photo, folded by drifting air, and then every dot becomes the nearest of the photo's own colours. Used by the sky and the water
+const sunny = (x, wide) => Math.exp(-(((x - SUN[0]) / wide) ** 2));                   // 1 below the sun, and less towards either side.
+// Moving air distorts the photo, and then each dot takes the nearest colour of the photo's palette. The sky and the water both use this.
 const PHOTO = `
 uniform sampler2D PIC, CUBE, INKS; uniform float T, L, OY; uniform vec2 SUN;
 vec3 photo(float u, float v) {

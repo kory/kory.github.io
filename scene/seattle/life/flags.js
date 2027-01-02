@@ -1,7 +1,7 @@
-/* ---------- flags on two porches, blowing the way the clouds go, and the eagle who approves of both ---------- */
+/* ---------- flags on two porches, which move with the wind, and an eagle who likes both ---------- */
 const FLAGS = [{x: 247, y: 233}, {x: 82, y: 234}];
-// both are worked out backwards, from each dot on the screen to its place on the flag, so that no stripe is ever torn. K: the time, how hard it flaps, and how much it hangs
-// Every column of the cloth rides up and down with the wave, and not only in whole dots: what is left over goes along with it (SLIDE, engine/gpu.js), so it flows
+// Each dot of the screen is traced back to its place on the flag, so the stripes are never torn. K: the time, the strength of the movement, and how far the flag hangs down.
+// Every column of the cloth moves with the wave. The remainder between two dots is stored with it (SLIDE, engine/gpu.js), which makes the movement smooth.
 const cloth = (m, q) => `solid(ink(${dye(m)} + clamp(int(floor(${q.toFixed(1)} + ripple * .7 + .5)), 0, 7)), 0);`;
 const waves_ = (long, fast, hang, high) => `float px = float(AT.x) - 6., ripple = sin(px * ${long} - K.x * ${fast}), lift = px * ${hang} * K.z + ripple * max(0., px) * ${high} * K.y + SLIDE.y; SLIDE.y = fract(lift); int v = AT.y - 5 - int(floor(lift)), u = AT.x - 6 + int(nearest(float(v) * .45));`;
 const STARSANDSTRIPES = brush(`                      // by the book: thirteen stripes, red at the top and red at the bottom; the blue as deep as seven of them and two fifths as long as the flag; stars in staggered rows
@@ -13,10 +13,10 @@ const STARSANDSTRIPES = brush(`                      // by the book: thirteen st
 function flags(t, L) {
   FLAGS.forEach((o, i) => { const flies = () => inBeat(o.x, () => flag(o, i, t, L)); if (i) inWorld('twelves', t, flies); else flies(); });
 }
-// a storm is too much for them: first one and then the other tears off and is gone, over the roofs. When it is calm again, a new one goes up
+// A storm tears off one flag and then the other. When it is calm again, new ones appear.
 const TORN = 1.3, FAREWELLS = ['FREEDOM!', 'GOING LONG!'];
 function flag(o, i, t, L) {
-    const homeless = !i && DOORS[OLDHOUSE.door].gone; if (homeless && o.off === undefined) o.off = t;   // it hangs on that house: when that comes down, off it goes
+    const homeless = !i && DOORS[OLDHOUSE.door].gone; if (homeless && o.off === undefined) o.off = t;   // The flag hangs on that house, so it disappears with it.
     const {x, y} = o, X = x - L, Y = y + oy, cloth = i ? TWELVES : STARSANDSTRIPES, [wide, high] = i ? [27, 21] : [31, 25];
     if (o.off === undefined && WIND.speed > TORN + i * .1 && wind(x, t) > 2.2) { o.off = t; if (onScreen(X, 0) && !showtime()) say(FAREWELLS[i], 'flag' + i); } if (!homeless && o.off !== undefined && WIND.speed < .3) { o.off = undefined; o.up = t; }
     const a = t - o.off, u = X + 3 + a * 34 + a * a * 40, v = Y - 22 - a * 30 + Math.sin(a * 4) * 5; if (!homeless && a > .6 && a < 2 && onScreen(u, 0)) FLAGS.seen = t; if (a >= 0 && u < W + 40) { groundedAt(300 + oy, () => cloth(u, v, wide, high, {row: LUT, k: [airTime(t) * 1.6, 3, -.6 + Math.sin(a * 5) * .8, 0]})); zone('flag' + i, u, v, u + wide, v + high); }
@@ -26,8 +26,8 @@ function flag(o, i, t, L) {
     zone('flag' + i, X, Y - 19, X + (i ? 25 : 33), Y - 1);
 }
 
-const saluting = t => t - SALUTE.at >= .5 && t - SALUTE.at < 5.5, SALUTE = {at: -99};   // everybody who hears the flag
-const EAGLE = {side: 0, at: -99, next: 11, tops: null}, FLIGHT_TIME = 8, eagleDrawn = sheet(40, 34, 20, 24, (p, f) => {   // facing right. 0 to 3 the wings going round, 4 perched, 5 perched and shouting, 6 saluting
+const saluting = t => t - SALUTE.at >= .5 && t - SALUTE.at < 5.5, SALUTE = {at: -99};   // Everybody who reacts to the flag.
+const EAGLE = {side: 0, at: -99, next: 11, tops: null}, FLIGHT_TIME = 8, eagleDrawn = sheet(40, 34, 20, 24, (p, f) => {   // The eagle faces right. 0 to 3: the wings move. 4: perched. 5: perched and shouting. 6: saluting.
   if (f < 4) {
     const w = [-11, -5, 7, -4][f]; p.tube(-1, -5, -6, -5 + w * .7, 2.2, 1.7, K.BROWN, 2.6); p.tube(-6, -5 + w * .7, -9, -5 + w * 1.05, 1.6, .8, K.INK, 4);                 // the far wing
     p.poly([[-7, -6], [-13, -7], [-13, -3], [-7, -4]], K.SNOW, 6); p.ell(-1, -5, 7, 2.9, K.BROWN, 4); p.ell(6.4, -6.2, 2.8, 2.3, K.SNOW, 6.6); p.box(9, -7, 12, -5, K.GOLD, 6); p.put(11, -5, K.GOLD, 5); p.put(7, -7, K.INK, 0); p.box(-1, -3, 2, -2, K.GOLD, 5);
@@ -37,8 +37,8 @@ const EAGLE = {side: 0, at: -99, next: 11, tops: null}, FLIGHT_TIME = 8, eagleDr
   p.ell(2.2, -13.6 - up, 2.9, 2.7, K.SNOW, 6.6); p.ell(1.4, -11.4, 2.8, 1.6, K.SNOW, 5.6); p.put(3, -14 - up, K.INK, 0); p.put(2, -15 - up, K.SNOW, 4); p.put(3, -15 - up, K.SNOW, 4); p.box(5, -14 - up, 8, -13 - up, K.GOLD, 6); p.put(7, -13 - up, K.GOLD, 5); if (up) { p.box(5, -12, 7, -11, K.GOLD, 5); p.put(5, -13, K.RED, 4); }
   if (f === 6) { p.tube(-1, -9, 7, -9.4, 2, 1.7, K.BROWN, 5.4); p.tube(7, -9.4, 4.6, -15.4, 1.6, 1, K.BROWN, 6); p.tube(4.6, -15.4, 3, -16.2, .9, .7, K.BROWN, 3); }   // one wing to the brow
 });
-const eagleArt = f => f > 3 ? living(eagleDrawn(f)) : eagleDrawn(f);
-function eagle(now, L) {                               // from the top of one big evergreen to the top of the other, and back
+const eagleAlive = living('eagle'), eagleArt = f => f > 3 ? eagleAlive(eagleDrawn(f)) : eagleDrawn(f);
+function eagle(now, L) {                               // From the top of one large evergreen to the other, and back.
   const treetop = x => { let best = TALL, at = x; for (let u = x - 14; u < x + 15; u++) for (let y = 90; y < 220; y++) if (mid.is(u, y, FIR)) { if (y < best) { best = y; at = u; } break; } return [at, best + 2]; };
   const e = EAGLE, t = landed('eagle', now, t => t >= e.at && t - e.at < FLIGHT_TIME); e.tops ||= [treetop(139), treetop(499)]; if (t < e.at) { e.at = -99; e.next = t + 11; } if (t > e.next && clock > backBy('eagle')) { e.at = t; e.next = t + FLIGHT_TIME + 15; e.side ^= 1; }
   const k = clamp((t - e.at) / FLIGHT_TIME), q = smooth(0, 1, k), [x0, y0] = e.tops[e.side ^ 1], [x1, y1] = e.tops[e.side], d = (e.side ? 1 : -1) * (k < 1 ? 1 : -1), shout = ago('eagle') < 1.6;
@@ -49,10 +49,10 @@ hintAt('eagle', 1, 'IS THAT A BALD EAGLE?');
 clicks({
   eagle({n, cx, z}) { say('GO HAWKS!', n); say('GO HAWKS!', 'picnic', 1.5); glitter(cx, z); if (clock - EAGLE.at > FLIGHT_TIME) EAGLE.next = clock + 1.5; },
 });
-// the other flag: gags/seahawks.js
+// The other flag is in gags/seahawks.js.
 const ROCKETS = act(7);
 gag('flag0', {
-  ends() { ROCKETS.at = -99; },   // what is up in the air still goes off 
+  ends() { ROCKETS.at = -99; },   // Fireworks that are already in the air still explode.
   colour: 'red', title: 'FREEDOM UNITS', about: 'You clicked the flag until there were fireworks.',
   dry: true, on: ROCKETS, during: 'LOOK UP!',
   hint: `FEELING PATRIOTIC? ${TAP} THE FLAG 3 TIMES.`, hinted: {name: 'flag0'}, clicks: 3, where: ['sky'], always() { SALUTE.at = clock; hush(); },

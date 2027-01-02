@@ -1,8 +1,8 @@
-/* ---------- Dubs, the husky of the University of Washington, out for a walk with his handler. Click him, and the whole marching band comes down the street. Somebody who went to Washington State has to watch. Dog, handler and uniforms from photos ---------- */
+/* ---------- Dubs, the husky of the University of Washington, on a walk with his handler. A click brings the marching band, and a Washington State graduate has to watch. Dog, handler and uniforms are drawn from photos ---------- */
 const DAWGWALK = stroller({name: 'dubs', row: 369, speed: 15, every: [60, 150], first: 20 + Math.random() * 60}), HANDLER = {h: 26, top: K.PLUM, leg: K.INK, skin: K.SKINA, hair: K.BROWN, pony: 1, shoe: K.SNOW, lead: 1, bold: 1, slim: .95};   // a purple hoodie with a gold W, black leggings, white sneakers
 const dabbed = (o, f) => { const p = person(o, f); let n = 0, x = 0, y = 99; for (let v = -24; v < -12; v++) for (let u = -3; u < 6; u++) if (madeOf(p.at(u, v)) === K.PLUM) { if (v < y) y = v; x += u; n++; } const u = Math.round(x / (n || 1)) + 1; for (const [a, b] of [[-1, 2], [0, 3], [1, 2]]) if (p.at(u + a, y + b)) p.put(u + a, y + b, K.GOLD, 7); return p; };
-// black on top, white below, white legs and a white face with a black cap, the tail curled over his back, and a purple bandana. cap: what he has in his mouth, in the end
-const dubs = creature(46, 36, 22, 31, (p, f, still, cap) => {
+// Black above, white below, with white legs, a white face and a black cap. His tail curls over his back, and he wears a purple bandana. cap: what he holds in his mouth at the end.
+const dubs = creature('dubs', 46, 36, 22, 31, (p, f, still, cap) => {
   const a = f / 8 * TURN, sw = still ? 0 : Math.sin(a), by = -9 - (still ? 0 : Math.max(0, sw) * 1.4), leg = (x, th, d) => { const k = joint(x, by + 1.6, th, 3.8), ft = joint(k[0], k[1], th * .4, 3.6); p.tube(x, by + 1, k[0], k[1], 2, 1.5, K.SNOW, 5.4 - d); p.tube(k[0], k[1], ft[0], Math.min(-.8, ft[1]), 1.5, 1.5, K.SNOW, 6 - d); };
   leg(-5, -sw * .7 + .15, 1.6); leg(5, sw * .7 + .1, 1.6); const w = still ? Math.sin(a) * 1.2 : 0;
   p.tube(-8, by - 2, -11.4, by - 7, 2.2, 2.6, K.INK, 2.6); p.tube(-11.4, by - 7, -7.6 + w, by - 10.4, 2.6, 2, K.INK, 2.4); p.tube(-7.6 + w, by - 10.4, -5 + w, by - 8, 1.8, 1.2, K.SNOW, 6);   // up, and over
@@ -15,12 +15,12 @@ const dubs = creature(46, 36, 22, 31, (p, f, still, cap) => {
   if (cap) { p.ell(hx + 7, hy + 4, 3, 2, K.RED, 3.4); p.line(hx + 7, hy + 5.4, hx + 12, hy + 5.4, K.RED, 2); p.put(hx + 7, hy + 4, K.GREY, 7); }
   p.neck = [5, by - 5];
 });
-/* the band. White jackets with a purple W, purple trousers with a stripe of gold down the side, white gloves, white shoes, and a white shako with a purple band and far too much golden tinsel */
+/* The band: white jackets with a purple W, purple trousers with a gold stripe, white gloves and shoes, and a white hat with a purple band and gold tinsel. */
 const BANDSMEN = [K.SKINA, K.SKINB, K.SKINC, K.SKINA, K.SKIND].map((skin, i) => ({h: 24, top: K.SNOW, leg: K.PLUM, skin, hair: [K.BROWN, K.INK, K.INK, K.BLOND, K.INK][i], shoe: K.SNOW, lead: 1, bold: 1}));
 const uniformed = (o, f) => {
   const p = person(o, f), at = (x, y) => madeOf(p.at(x, y)); for (let y = -11; y < -1; y++) { let last = null; for (let x = -12; x < 13; x++) if (p.at(x, y) && at(x, y) === K.PLUM) last = x; if (last !== null) p.put(last - 1, y, K.GOLD, 6); }
   const [hx, hy] = p.hand; p.box(hx - 1, hy - 1, hx + 1, hy + 1, K.SNOW, 7); let chest = 99; for (let y = -24; y < -8 && chest === 99; y++) if (p.at(1, y) && at(1, y) === K.SNOW) chest = y; for (const [u, v] of [[-1, 2], [1, 2], [-1, 3], [0, 3], [1, 3]]) if (p.at(u, chest + v)) p.put(u, chest + v, K.PLUM, 4);
-  p.brow = [1, -24]; return p;   // where the shako sits. Always there: the head goes up and down by a dot with every step, and a stiff hat that follows it only jitters
+  p.brow = [1, -24]; return p;   // The row of the hat. It doesn't follow the small movements of the head, because a stiff hat would only appear to shake.
 };
 const shako = sheet(16, 20, 7, 17, (p, sway) => { p.box(-3, -5, 3, 1, K.SNOW, 6.6); p.box(-3, -5, 3, -4, K.SNOW, 7); p.box(-3, -2, 3, 0, K.PLUM, 4); p.box(2, 0, 5, 1, K.INK, 1); p.put(1, -3, K.GOLD, 7); p.tube(0, -6, sway * .5, -8, 1.2, 1.8, K.GOLD, 5.4); for (const [x, y] of [[-2, -8], [2, -9], [0, -11], [-1, -10]]) p.put(x + sway * .6, y, K.GOLD, 7); });
 const INSTRUMENTS = {
@@ -34,14 +34,14 @@ const instrument = sheet(40, 42, 18, 30, (p, name) => INSTRUMENTS[name](p)), ALL
 const wFlag = sheet(30, 24, 2, 21, (p, f) => { for (let x = 1; x < 25; x++) { const r = Math.round(Math.sin(x * .36 - f / 8 * TURN) * (x / 25) * 2); for (let y = -19; y < -5; y++) p.put(x, y + r, K.PLUM, 4.4 - Math.cos(x * .36 - f / 8 * TURN)); for (const [u, v] of pattern(['##...##', '##.#.##', '##.#.##', '#######', '.##.##.'])) if (u + 9 === x) p.box(x, v * 2 - 17 + r, x + 1, v * 2 - 15 + r, K.GOLD, 7); } });
 const BANDTIME = act(0, {d: 1, mid: 0, half: 0, comes: 0, sets: 0, band: [], ways: null, cap: Infinity, rival: null, open: false}), BANDSTREET = closure(), STEPPING = 38, BANDROWS = [323, 339], BANDGAP = 25;
 const WSUALUM = {h: 22, top: K.RED, leg: K.GREY, skin: K.SKINA, hair: K.BROWN, hat: K.RED, bold: 1}, CAPLESS = {...WSUALUM, hat: undefined, poses: null};
-// how far the band is from where it stops: it comes marching, plays, and marches on
+// The distance between the band and the place where it stops. It marches in, plays, and marches on.
 const bandAt = t => { const b = BANDTIME, a = t - b.at; return a < b.comes ? -b.d * STEPPING * (b.comes - a) : a < b.sets ? 0 : b.d * STEPPING * (a - b.sets); };
 function strikeUp(x, row) {
   const b = BANDTIME, {M} = lookingAt(), [lo, hi] = streetEnds(), d = x > (lo + hi) / 2 ? -1 : 1, cols = clamp(Math.floor(W * .5 / BANDGAP), 4, 10), half = cols * BANDGAP / 2, mid = M + clamp(W / 2 - d * 24, half + 6, W - half - 6), far = d > 0 ? mid - lo + half + 30 : hi - mid + half + 30;
   Object.assign(b, {at: clock, open: true, d, mid, half, comes: far / STEPPING, cap: Infinity, band: BANDROWS.flatMap((y, r) => Array.from({length: cols}, (_, i) => ({x: ((i + .5) / cols - .5) * half * 2 + (r ? BANDGAP / 2 : 0), y, o: BANDSMEN[(i * 2 + r * 3) % 5], plays: ALLPLAY[(i * 4 + r * 2) % 9], id: i + r * cols})))});
-  b.band = b.band.filter(Boolean); b.band.filter(o => o.y === BANDROWS[1])[cols >> 1].name = 'bandsman0'; const wants = mid + d * (half + 40), open = Array.from({length: 40}, (_, i) => wants + (i & 1 ? -1 : 1) * (i >> 1) * 5).find(u => u - M > (d > 0 ? 20 : 74) && u - M < W - (d > 0 ? 74 : 20) && [0, 12, 24, 36].every(v => roomFor(u + d * v, 343))) ?? clamp(wants, M + 26, M + W - 26);   // not behind a parked car
+  b.band = b.band.filter(Boolean); b.band.filter(o => o.y === BANDROWS[1])[cols >> 1].name = 'bandsman0'; const wants = mid + d * (half + 40), open = Array.from({length: 40}, (_, i) => wants + (i & 1 ? -1 : 1) * (i >> 1) * 5).find(u => u - M > (d > 0 ? 20 : 74) && u - M < W - (d > 0 ? 74 : 20) && [0, 12, 24, 36].every(v => roomFor(u + d * v, 343))) ?? clamp(wants, M + 26, M + W - 26);   // It doesn't stop behind a parked car.
   b.ways = wayTo([x, row], [open, 343]); b.lead = b.ways.at(1).x;
-  const post = [clamp(b.lead + d * 60, M + 12, M + W - 12), 354], out = wayTo([d > 0 ? hi + 20 : lo - 20, 368], post), pace = Math.max(36, out.long / (b.comes + 1.5)), leaves = Math.max(.1, b.comes + 1.5 - out.long / pace);   // on our side, from the other end of the street
+  const post = [clamp(b.lead + d * 60, M + 12, M + W - 12), 354], out = wayTo([d > 0 ? hi + 20 : lo - 20, 368], post), pace = Math.max(36, out.long / (b.comes + 1.5)), leaves = Math.max(.1, b.comes + 1.5 - out.long / pace);   // On our side, from the other end of the street.
   const quarrel = nextLine(APPLECUP, 'applecup'), talks = b.comes + 3, ends = talks + quarrel.length * 2.5; b.cap = ends + .3; b.sets = b.cap + 5.6; b.stay = b.sets + (half * 2 + hi - lo) / STEPPING + 3;
   b.rival = errand([{at: [hi + 90, 368], secs: leaves, doing: 'away'}, {way: out, speed: pace, doing: 'comes'}, {at: post, d: -d, secs: Math.max(1, b.cap + 7 - leaves - out.long / pace), doing: 'moans'}, {way: out, from: 1, to: 0, speed: 30, doing: 'home'}]); b.stay = Math.max(b.stay, b.rival.secs + .2);
   play([['bandsman0', 'BOW DOWN TO WASHINGTON!', Math.max(1, b.comes - 2.5)], ['handler', 'GO DAWGS!', b.comes], ...quarrel.map(([who, text], i) => [who, text, talks + i * 2.5]), ['dubs', 'YOINK.', b.cap + .2], ['cougar', 'MY HAT! BAD DOG! BAD!', b.cap + 1.8], ['kory', nextLine(['THAT IS THE APPLE CUP RIGHT THERE.', 'WINNER TAKES ALL. ESPECIALLY THE HAT.'], 'yoink'), b.cap + 4.2]]);
@@ -62,14 +62,14 @@ afoot(t => {
   w.rest(t, 90, 180); const a = t - b.at, [lo, hi] = streetEnds(), gone = bandAt(t), off = a > b.sets, k = clamp(a * 40 / b.ways.long), at = strides(b.ways, k * b.ways.long);
   { const x = off ? b.lead + gone : at.x, jump = clamp((a - b.cap) / .6); if (x > lo - 70 && x < hi + 70) pair(x, at.y, k < 1 ? at.d : b.d, off ? Math.abs(gone) : k * b.ways.long, k === 1 && !off, arch(jump) * 9); }
   const marching = gone !== 0, beat_ = marching ? Math.abs(gone) / stride(24) : t * 1.3;
-  for (const o of b.band) {                          // all of them in step
+  for (const o of b.band) {                          // All of them march in step.
     const x = b.mid + o.x + gone; if (x < lo - 30 || x > hi + 30) continue; const p = pose(o.o, marching ? footing(beat_) : -1, uniformed), sway = Math.round(Math.sin(beat_ * TURN + o.id * .2) * 1.4);
     all.push({x, y: o.y, d: b.d, p, name: o.name, tall: 24, hop: marching ? 0 : Math.max(0, Math.sin(t * 8.2)) * 1.2, then(X, Y, d) {
       const big = o.plays === 'tuba', [hx, hy] = big ? [0, p.hand[1]] : p.hand; blit(instrument(o.plays), X + d * hx, Y + hy, d); blit(shako(sway), X + d * p.brow[0], Y + p.brow[1], d);
       if (o.id % 5 === 1) stream(t + o.id, 1.3, 1.8, (q, i) => note(X + d * 8 + Math.sin(q * 6 + i) * 4, Y - 34 - q * 20, 15 * (1 - q)), 890);
     }});
   }
-  { const x = b.mid + b.d * (b.half + 10) + gone, p = pose(BANDSMEN[0], marching ? footing(beat_) : -1, uniformed); if (x > lo - 30 && x < hi + 30) all.push({x, y: 329, d: b.d, p, tall: 24, then(X, Y, d) { const [hx, hy] = p.hand, u = X + d * hx; fill(u, u + 1, Y + hy - 30, Y + hy + 3, ink(K.GOLD, 6)); blit(wFlag(Math.floor(t * 9) & 7), u, Y + hy - 11); blit(shako(0), X + d * p.brow[0], Y + p.brow[1], d); }}); }   // and the flag goes ahead. It blows with the wind like all the others, whichever way they march
+  { const x = b.mid + b.d * (b.half + 10) + gone, p = pose(BANDSMEN[0], marching ? footing(beat_) : -1, uniformed); if (x > lo - 30 && x < hi + 30) all.push({x, y: 329, d: b.d, p, tall: 24, then(X, Y, d) { const [hx, hy] = p.hand, u = X + d * hx; fill(u, u + 1, Y + hy - 30, Y + hy + 3, ink(K.GOLD, 6)); blit(wFlag(Math.floor(t * 9) & 7), u, Y + hy - 11); blit(shako(0), X + d * p.brow[0], Y + p.brow[1], d); }}); }   // The flag goes ahead. It follows the wind like all other flags, in whichever direction they march.
   const q = b.rival.now(a); if (q && q.doing !== 'away') {
     const lost = a > b.cap + .1;
     all.push({...q, who: lost ? CAPLESS : WSUALUM, name: 'cougar', hop: lost && q.doing === 'moans' && a < b.cap + 4 ? Math.abs(Math.sin(t * 9)) * 3 : 0});

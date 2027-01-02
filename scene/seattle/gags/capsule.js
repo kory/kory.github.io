@@ -1,4 +1,4 @@
-/* ---------- an X on the lawn of the yellow house on the right. Two kids dig there, and it is a time capsule from 1999. Most of it is broken, and nearly all of the predictions are wrong ---------- */
+/* ---------- an X on the lawn of the yellow house on the right. Two kids dig there and find a time capsule from 1999. Most of it is broken, and nearly all its predictions are wrong ---------- */
 const CAPSULE = act(0, {opens: 0, ways: []}), DIGAT = [642, 282], DIGGERS = [{h: 17, top: K.RED, leg: K.DENIM, skin: K.SKINB, hair: K.INK, push: 1}, {h: 19, top: K.PLUM, leg: K.TAN, skin: K.SKINC, hair: K.INK, long: 1, push: 1}], DIGS = 3.6, FINDSAT = [1.6, 5.4, 8.4, 11.6], FINDSFOR = [3.4, 2.7, 2.9, 8];
 const crossArt = drawing(15, 8, 7, 5, p => { for (const s of [-1, 1]) p.line(-5 * s, -3, 5 * s, 1, K.RED, 5, 2); }), spadeArt = drawing(9, 18, 4, 15, p => { p.line(0, -13, 0, -4, K.TAN, 5); p.box(-2, -14, 3, -13, K.TAN, 6); p.poly([[-2, -5], [3, -5], [2, 1], [-1, 1]], K.GREY, 5); });
 const heapArt = sheet(40, 14, 20, 11, (p, k) => { p.ell(-10, 0, 3 + k * .7, 1.5 + k * .6, K.HONEY, 4); p.ell(2, 0, 2 + k * .8, 1 + k * .25, K.INK, 1.4); p.box(-19, 2, 20, 4, K.HONEY, 0, 0); for (let x = -19; x < 20; x++) for (let y = 1; y < 3; y++) p.d[(y + 11) * 40 + x + 20] = 0; });
@@ -26,7 +26,7 @@ onto('lawn', todays((t, L) => {
   if (a > c.opens + FINDSAT[3] + 7 && a < c.opens + 23) rainsABit(t);
   zoneAt('capsule', X + 2, Y, 13, 15, 3);
 }));
-// the last one comes true at once: only a few drops, and only here
+// The last prediction comes true at once: a few drops of rain, only here.
 const rainsABit = t => { const n = during(t - CAPSULE.at - CAPSULE.opens - FINDSAT[3] - 7, 4.4, .6, 1.2), [x, y] = DIGAT, X = x - lookingAt().M, Y = y - NARROW + oy; groundedAt(Y + 6, () => { stream(t, Math.round(26 * n), 1.9, (q, i) => { const u = X + (cell(i, 964) - .5) * 64, v = Y - 62 + q * 64; streak(u, v, u - 1, v + 3, ink(WATER, 6)); }, 963); for (const [dx, dy, r] of [[-12, 0, 9], [0, -4, 12], [13, 1, 9]]) puff(X + dx, Y - 69 + dy, r * 1.5, r * .7, ink(WHITE, 5), 16 * n); }); };
 afoot(t => {
   const c = CAPSULE, a = t - c.at; if (!playing(c, t)) return []; const leaves = c.opens + 21.4;

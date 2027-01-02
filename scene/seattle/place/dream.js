@@ -1,7 +1,7 @@
-/* ---------- the angel's hallucination, after dark: the sky, and only the sky, turns into a Van Gogh, slowly, and slowly back. (By day everything just sways, and is very sure of itself: that part is in gags/hallucination.js) ---------- */
+/* ---------- the angel's hallucination after dark: the sky slowly turns into a painting by Van Gogh, and back. The daytime version is in gags/hallucination.js ---------- */
 const deepness = t => playing(dream, t) ? during(t - dream.at, dream.stay, 4, 4) * smooth(.5, 1, NIGHT.level) : 0;
 const NIGHTBLUES = [0x101c4c, 0x1a3478, 0x24509c, 0x3a72b8, 0x5e9aca, 0x96c4d4, 0xcfe0b8], STARLIGHT = [0xb8681c, 0xe09a26, 0xf4c63c, 0xfbe27a, 0xfff4c0, 0xfffbe4, 0xfffbe4], PAINTS = [NIGHTBLUES, STARLIGHT].map(l => l.map(c => pack(rgb(c))));
-// the two great whirls, and the stars: across (in sky-widths of 580 dots, .5 is the middle of the street), down, how big (of the sky's height), which way round, how much gold
+// The two large swirls and the stars: the position across (in widths of 580 dots, so .5 is the middle of the street) and down, the size compared to the height of the sky, the direction, and the amount of gold.
 const WHIRLS = [[.43, .46, .5, 1, .16], [.61, .66, .36, -1, .1], [.2, .3, .3, 1, .9], [.86, .26, .36, -1, 1], [.07, .66, .2, 1, .9], [.33, .13, .15, -1, .95], [.55, .15, .17, 1, .95], [.71, .2, .14, 1, .9], [.77, .7, .18, -1, .9], [.95, .72, .17, 1, .9], [.28, .72, .16, -1, .9], [-.06, .3, .28, -1, .9], [1.07, .3, .3, 1, .9], [1.19, .64, .34, -1, .9], [1.32, .24, .28, 1, .95]];
 const glslOf = v => v.toFixed(4), DREAMT = shader(`uniform float A, HIGH, L, LEFT; uniform sampler2D PAINTS;
 const float WHIRLS[${WHIRLS.length * 5}] = float[](${WHIRLS.flat().map(glslOf)});
@@ -19,5 +19,5 @@ void main() {
 function dreamSky(t) {
   const l = 8 * deepness(t), h = Math.min(H, HORIZON + oy + 2); if (l > .1) wash(DREAMT, {A: t - dream.at, HIGH: h, LEFT: Math.round(cx - W / 2) - SCENE.sit(false).home + 290, L: l, PAINTS: DREAMPAINT}, [0, 0, W, h]);
 }
-// by day the colours go a little wrong instead
+// By day, the colours become slightly wrong.
 const trippy = c => { const [r, g, b] = bytes(c); return pack(mix([r, g, b], [g, b, r], .8)); };

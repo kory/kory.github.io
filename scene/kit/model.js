@@ -1,5 +1,5 @@
-/* ---------- a model in three dimensions, from any side ----------
-   Every face: what it is made of, how light, and its corners [to the front, up, sideways]. For the graphics card it is a list of triangles; the card turns them, and finds out what is in front of what */
+/* ---------- three-dimensional models that can be seen from any side ----------
+   Each face has a material, a shade, and a list of corners as [forward, up, sideways]. The graphics card receives them as triangles, turns them, and works out which ones are in front. */
 const CORNERS = `layout(location = 0) in vec3 CORNER; uniform vec4 TURNED; uniform vec2 SIZED;
 vec4 turned() {                                      // [across, towards us, up, how big]. TURNED: sine and cosine of yaw and of pitch. SIZED: how big, and how much we look down on it
   float f = CORNER.x, y = CORNER.y - 6., g = f * TURNED.w - y * TURNED.z, h = 6. + f * TURNED.z + y * TURNED.w, z = g * TURNED.y - CORNER.z * TURNED.x; return vec4(g * TURNED.x + CORNER.z * TURNED.y, z, h, SIZED.x / (1. - z / 130.));   // what is further away is smaller

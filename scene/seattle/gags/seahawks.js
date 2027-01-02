@@ -1,12 +1,12 @@
-/* ---------- game day: click the flag of the twelves, and the offense takes the field, which is the street, as soon as the last car has gone. Three plays, dealt like cards ---------- */
+/* ---------- game day. A click on the flag with the 12 brings a football team onto the street as soon as the road is free. There are three plays, shuffled like cards ---------- */
 const HAWK = {top: K.DENIM, dark: 1.6, leg: K.DENIM, hat: K.DENIM, trim: K.MOSS, skin: K.SKIND}, RIVAL = {top: K.SNOW, dark: 5.6, leg: K.GREY, hat: K.RED, trim: K.SNOW, skin: K.SKINB};
-// where the hands go: elbow and hand, for the arm behind and the arm in front, measured from the shoulders
+// The positions of elbow and hand for both arms, measured from the shoulders.
 const REACHES = {
   cock: [[4, 1, 8, -1], [-4, -1, -4, -6]], threw: [[-2, 4, 1, 6], [4, -2, 8, -4]], reach: [[1, -5, 4, -9], [3, -4, 6, -9]], glory: [[-4, -3, -4, -9], [4, -3, 4, -9]], ouch: [[-5, -3, -3, -6], [5, -3, 3, -6]],
   shrug: [[-4, 2, -8, 0], [4, 2, 8, 0]], set: [[1, 5, 3, 7], [2, 5, 5, 7]], dance0: [[-4, -3, -5, -8], [3, 4, 6, 3]], dance1: [[-4, 4, -6, 3], [4, -3, 5, -8]], stiff: [[4, -1, 9, -2], [-2, 3, 2, 4]], carry: [[-3, 3, 0, 5], [-2, 3, 2, 4]], me: [[-4, 2, -8, 0], [3, 3, 0, 2]],
 };
 const PIGSKIN = drawing(7, 5, 3, 2, p => { p.ell(.5, .5, 3, 1.8, K.BROWN, 4.6); p.box(0, 0, 2, 1, K.SNOW, 7); });
-const footballer = sheet(48, 42, 24, 36, (p, hawk, pose, f, back, ball) => {   // facing right. back: the one with the 24
+const footballer = sheet(48, 42, 24, 36, (p, hawk, pose, f, back, ball) => {   // They face right. back: the player with the number 24.
   const o = hawk ? HAWK : RIVAL, helmet = (x, y) => { if (back) for (const k of [0, 1.6]) p.tube(x - 2 - k, y + 1, x - 3.6 - k, y + 5, 1, .7, K.INK, 2); p.ell(x, y, 3.6, 3.5, o.hat, hawk ? 2 : 4); p.box(x + 1, y - 1, x + 3, y + 2, o.skin, 5); p.line(x + 1, y + 2, x + 4, y + 1, K.GREY, 6); p.line(x - 2, y - 3, x + 1, y - 4, o.trim, 7); }, has = (x, y) => { p.ell(x, y, 2.8, 1.7, K.BROWN, 4.6); p.put(x, y, K.SNOW, 7); };
   if (pose === 'down') { p.tube(-9, -2.6, 0, -3, 2.4, 3.2, o.top, o.dark); for (const k of [0, 1]) { p.tube(-9, -2.6, -13, -6 - k * 2, 1.6, 1.4, o.leg, 3.4 - k); p.tube(-13, -6 - k * 2, -17, -3 - k * 3, 1.3, 1.1, K.SNOW, 5); } p.tube(1, -4, 0, -9 - (f & 1), 1.2, 1, o.skin, 5); helmet(5, -3.6); if (ball) has(-2, -6.4); return; }
   if (pose === 'dive') { for (const k of [0, 1]) p.tube(-5, -8, -14, -7 - k * 2, 1.7, 1.2, o.leg, 3.4 - k); p.tube(-6, -8, 4, -10, 2.8, 3.4, o.top, o.dark); p.tube(4, -11, 13, -12, 1.4, 1.1, o.skin, 5); helmet(8, -12); if (ball) has(15, -13); return; }
@@ -14,12 +14,12 @@ const footballer = sheet(48, 42, 24, 36, (p, hawk, pose, f, back, ball) => {   /
   const leg = (turn, k) => { const th = run ? Math.sin(turn) * .8 : k ? .22 : -.22, bend = run ? Math.max(0, Math.cos(turn)) * 1.3 + .1 : low ? .9 : .06, knee = joint(0, hip, low ? .7 : th, 5.4), foot = joint(...knee, (low ? .7 : th) - bend, 5.2); p.tube(0, hip, ...knee, 1.9, 1.6, o.leg, hawk ? 2.6 - k : 4.6 - k); p.tube(...knee, foot[0], Math.min(-.8, foot[1]), 1.4, 1.2, K.SNOW, 5.6 - k); p.box(foot[0] - 1, Math.min(-1, foot[1]), foot[0] + 3, Math.min(-1, foot[1]) + 1, K.INK, 3); };
   const swing = d => { const u = Math.sin(a) * d * .9, e = joint(0, 0, u, 4); return [...e, ...joint(...e, u + 1.5, 4)]; }, arms = pose === 'run' ? [swing(1), swing(-1)] : REACHES[pose], hand = ([x0, y0, x1, y1], k) => { p.tube(lean, top, lean + x0, top + y0, 1.7, 1.3, o.top, o.dark + 1 - k); p.tube(lean + x0, top + y0, lean + x1, top + y1, 1.2, 1, o.skin, 5 - k); };
   hand(arms[0], 1); leg(a + TURN / 2, 1); leg(a, 0); p.tube(0, hip, lean, top + 1, 2.8, 3.4, o.top, o.dark); p.ell(lean, top, 4.6, 2.5, o.top, o.dark + .8); p.line(lean - 4, top + 1, lean - 3, top + 1, o.trim, 7); p.box(-2, hip - 1, 3, hip, o.trim, 6);
-  pattern(back ? ['###.#.#', '..#.#.#', '###.###', '#.....#', '###...#'] : hawk ? ['###', '..#', '.##', '..#', '###'] : ['###', '#.#', '###', '#.#', '###']).forEach(([x, y]) => p.put(Math.round(lean * .5) + x - (back ? 3 : 1), Math.round(top) + y, hawk ? K.SNOW : K.RED, hawk ? 7 : 4));   // 24, 3, and an 8, which looks the same from both sides
+  pattern(back ? ['###.#.#', '..#.#.#', '###.###', '#.....#', '###...#'] : hawk ? ['###', '..#', '.##', '..#', '###'] : ['###', '#.#', '###', '#.#', '###']).forEach(([x, y]) => p.put(Math.round(lean * .5) + x - (back ? 3 : 1), Math.round(top) + y, hawk ? K.SNOW : K.RED, hawk ? 7 : 4));   // 24, 3, and an 8, which looks the same from both sides.
   helmet(lean * 1.4 + .4, top - 5); hand(arms[1], 0); if (ball) { const [, , x, y] = arms[1]; has(lean + x + (pose === 'cock' ? 0 : 1), top + y - (pose === 'cock' ? 1.6 : .4)); }
 });
 const GAMEDAY = {at: -99, kind: '', left: 0, wide: 0, deck: [], stay: 0};
 const TEAMLIGHTS = () => [ink(K.MOSS, 7), ink(K.DENIM, 2), ink(K.SNOW, 7)], SKITTLES = () => [K.RED, K.GOLD, K.MOSS, K.PLUM, K.TULIP ?? K.PINK].map(m => ink(m, 6));
-// spot: where the middle of it is in the world, if it needs a clear view. A path: [when, where, how]: in between they are on their way. Everything is measured in screen widths from the middle, and in seconds
+// spot: the middle of the play in the world, if it needs a clear view. A path is a list of [when, where, how]. Distances are in screen widths from the middle, and times in seconds.
 const onPath = (path, a) => { const {from, to, k} = legAt(path, clamp(a, path[0][0], path[path.length - 1][0] - .001)); return {u: lerp(from[1], to[1], clamp(k)), how: from[2] || (Math.abs(to[1] - from[1]) > .004 ? 'run' : 'glory'), d: Math.sign(to[1] - from[1]) || 1, k: clamp(k)}; };
 const EXIT = .85, PLAYS = {
   bomb: {stay: 17, goal: .3, lines: [['qb', 'BLUE 42! SUDO HIKE!', 1.8], ['catcher', 'I AM OPEN! LIKE THE WEIGHTS!', 3.3], ['catcher', 'TOUCHDOWN SEAHAWKS!!!', 7.8], ['rival0', 'I WAS TRAINED ON OLD DATA.', 9.8], ['kory', 'ZERO SHOT. ONE PASS.', 11.8]], glory: 7.6,
@@ -41,8 +41,8 @@ const EXIT = .85, PLAYS = {
 };
 function gameday(t, L) {
   const g = GAMEDAY; if (!playing(g, t)) return; const a = t - g.at, now = PLAYS[g.kind], at = u => g.left + u * g.wide - L, ends = during(a, g.stay, 1.2, 1.6), G = at(now.goal);
-  reveal(at(-.42), at(.42), 270 + oy, 326 + oy);     // the whole field, from the start: they are faster than the leaves
-  streak(G + 6, 304 + oy, G - 8, 330 + oy, ink(K.SNOW, 7), 15 * ends, 15 * ends, 2); for (const [x, y] of [[G + 7, 305], [G - 8, 331]]) fill(x - 1, x + 1, y - 6 * ends + oy, y + oy, pack([255, 128, 40]));   // the goal line, in chalk, and its pylons
+  reveal(at(-.42), at(.42), 270 + oy, 326 + oy);     // The leaves open for the whole field from the start, because the players are faster than the leaves.
+  streak(G + 6, 304 + oy, G - 8, 330 + oy, ink(K.SNOW, 7), 15 * ends, 15 * ends, 2); for (const [x, y] of [[G + 7, 305], [G - 8, 331]]) fill(x - 1, x + 1, y - 6 * ends + oy, y + oy, pack([255, 128, 40]));   // The goal line in chalk, and its pylons.
   for (const o of [...now.who].sort((p, q) => p.y - q.y)) {
     const {u, how, d, k} = onPath(o.path, a), X = at(u), Y = o.y - 7 + oy; if (!onScreen(X, 26)) continue; const flung = o.fling && a > o.fling && a < o.fling + .7, running = how === 'run' || how === 'carry' || how === 'stiff', f = running ? Math.floor(mod(Math.abs(u) * g.wide / 24, 1) * 8) : how === 'dance' ? t * 5 & 1 : how === 'down' ? t * 2 & 1 : 0;
     const lift = how === 'dive' ? arch(k) * 8 : flung ? arch((a - o.fling) / .7) * 26 : how === 'glory' ? Math.abs(Math.sin(t * 6)) * 3 : 0, faces = o.foe && !running && how !== 'down' ? -1 : running || how === 'dive' ? d : 1;

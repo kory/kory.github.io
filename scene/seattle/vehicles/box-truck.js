@@ -1,4 +1,4 @@
-/* ---------- a plain white box truck, with somebody's furniture in it: gags/furniture.js ---------- */
+/* ---------- a plain white truck for moving furniture (gags/furniture.js) ---------- */
 const boxTruckArt = portrait(104, 56, p => {
   p.poly([[1, -8], [1, -18], [4, -21], [8, -33], [11, -36], [27, -36], [27, -8]], WHITE, (x, y) => y < -33 ? 7 : 6 + (y + 16) * -.06); p.poly([[7, -21], [11, -32], [20, -32], [20, -21]], GLASS, 1.6); p.line(10, -23, 14, -30, GLASS, 5); p.box(22, -34, 23, -9, WHITE, 3.6); p.box(17, -18, 20, -17, DARK, 2); p.box(3, -25, 6, -20, DARK, 2);   // cab
   p.box(29, -50, 103, -9, WHITE, (x, y) => y < -48 ? 7 : 6.2 + (y + 30) * -.03); for (let x = 36; x < 102; x += 11) p.line(x, -47, x, -11, WHITE, 5); p.line(29, -50, 102, -50, SLATE, 5); p.line(29, -10, 102, -10, SLATE, 4); p.box(29, -50, 30, -9, SLATE, 5); p.box(101, -50, 103, -9, SLATE, 4);   // the box, ribs and corners

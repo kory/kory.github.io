@@ -1,4 +1,4 @@
-/* ---------- the music of the street (kit/sound.js). By day something easygoing that swings a little, after dark something slower with more room in it ---------- */
+/* ---------- the music of the street (kit/sound.js): a light swing by day, and something slower after dark ---------- */
 music({
   bpm: 80, swing: .58, keys: 'keys', lead: 'vibes', loud: 1,
   chords: 'Fmaj9 Dm9 Gm9 Csus Am7 Dm9 Bbmaj9 Bbm6 Fmaj9 Em7/A7 Dm9 G13 Gm9 C9 Fmaj9 Bbmaj9/Csus',

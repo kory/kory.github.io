@@ -1,5 +1,5 @@
-/* ---------- one chicken, minding her own business on the lawn at the bottom right: one has to go a little to the right to see her. She is patient, up to a point; five pokes, and the whole flock turns up ---------- */
-const HEN = act(11, {x: 634, y: 391}), FLOCK = 64, henArt = creature(26, 26, 12, 21, (p, f) => {   // facing right, round as an egg, all chest and no neck: 0 standing, 1 pecking, 2 wings up, 3 wings down
+/* ---------- a chicken on the lawn at the bottom right, outside the first view. After five clicks she loses her patience, and the whole flock arrives ---------- */
+const HEN = act(11, {x: 634, y: 391}), FLOCK = 64, henArt = creature('hen', 26, 26, 12, 21, (p, f) => {   // She faces right. 0 is standing, 1 pecking, 2 wings up, 3 wings down.
   const air = f > 1, tip = f === 1 ? 3 : 0, ell = (x, y, a, b, q, m = K.SNOW) => p.ell(x, y, a, b, m, q); for (const x of [-2, 1]) if (air) p.line(x, -2, x - 3, 1, K.TAN, 6); else { p.line(x, -2, x, 0, K.TAN, 6); p.box(x, -1, x + 3, 0, K.TAN, 6); }
   for (const [x, y] of [[-8, -11], [-9, -9], [-8, -7]]) p.tube(-4, -6, x, y, 1.8, 1, K.SNOW, 5.6);                                                     // a fan of a tail
   ell(-.6, -6, 5.8, 4.9, 6.2); ell(2.6, -8.6 + tip, 3.9, 4.6, 6.8); ell(3, -11 + tip * 1.6, 3, 2.7, 7);                                              // one round shape from tail to crown
@@ -10,10 +10,10 @@ const HEN = act(11, {x: 634, y: 391}), FLOCK = 64, henArt = creature(26, 26, 12,
 });
 function chicken(t, L) {
   const step = t * .22, leg = Math.floor(step), k = smooth(.55, 1, step % 1), from = (cell(leg, 220) - .5) * 30, to = (cell(leg + 1, 220) - .5) * 30, walking = k > 0 && k < 1, X = HEN.x + lerp(from, to, k) - L, a = ago('chicken'), cross = a < .8, d = to > from ? 1 : -1, off = hiding(1.4, 3.6); if (off === 1 || !onScreen(X, 14)) return;
-  if (off) { const y = HEN.y + oy + off * 60; if (y < H + 20) named('chicken', () => place(henArt(t * 12 & 1 ? 2 : 0), X + off * 24, y, 1, L, t * 10 & 1)); return; }   // she can't fly off with the others. She runs home, and that is our house, behind us
+  if (off) { const y = HEN.y + oy + off * 60; if (y < H + 20) named('chicken', () => place(henArt(t * 12 & 1 ? 2 : 0), X + off * 24, y, 1, L, t * 10 & 1)); return; }   // She can't fly off with the others. She runs home, which is our house behind us.
   const hop = cross ? arch(a / .8) * 5 : walking ? t * 9 & 1 : 0, f = cross || playing(HEN, t) ? 2 + (t * 14 & 1) : !walking && t % 1.9 < .9 && t * 5 & 1 ? 1 : 0, p = henArt(f); named('chicken', () => place(p, X, HEN.y + oy, d, L, hop));
 }
-function revenge(t, L) {                             // out of nowhere, from both sides, straight at whoever is nearest
+function revenge(t, L) {                             // The flock comes from both sides and heads for the nearest person.
   if (!playing(HEN, t)) return; const prey = zoneOf('kory') || zoneOf('picnic'), tx = prey && onScreen(middle(prey), -8) ? middle(prey) : W / 2, ty = prey ? prey.y0 + 8 : H * .7, inks = LUT;
   for (let i = 0; i < FLOCK; i++) {
     const a = t - HEN.at - .9 - cell(i, 221) * (HEN.stay - 4), d = i & 1 ? 1 : -1, k = a / (1.5 + cell(i, 222)); if (k < 0 || k > 1) continue; const x0 = d > 0 ? -16 : W + 16, x1 = d > 0 ? W + 16 : -16, mid = clamp((tx - x0) / (x1 - x0), .15, .85);

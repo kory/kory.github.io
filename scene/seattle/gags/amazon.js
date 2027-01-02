@@ -1,7 +1,7 @@
-/* ---------- the Amazon van, and somebody who cannot stop ---------- */
+/* ---------- the Amazon van, and a driver who can't stop delivering ---------- */
 const AMAZON = stops(29), CARTONS = [], PILE = {x: 194, y: 270}, POUR = 9.6, RETURNS = 18.6, FLIGHT_OF_BOX = .7;
 [10, 10, 9, 9, 8, 8, 7, 6, 5, 4, 3].forEach((n, row) => { for (let i = 0; i < n; i++) CARTONS.push({x: PILE.x + (i - (n - 1) / 2) * 7.4 + (cell(i, 310 + row) - .5) * 2, y: PILE.y - row * 6 + (row ? 0 : cell(i, 330) * 2 | 0), wide: 6 + cell(i, 320 + row) * 3 | 0}); });
-// when each one leaves the van: a few at first, then a flood; and all of them back again, the top ones first
+// The times when each box leaves the van: a few at first, then many. They all return at the end, the top ones first.
 CARTONS.forEach((b, i) => { const k = i / CARTONS.length; b.out = 1.6 + POUR * Math.sqrt(k) + (i < 3 ? i * .35 : 0); b.back = RETURNS + (1 - k) * 4; });
 const SMALLPRINT = ['.........#...........', '###..#.#...####...##.', '#..#.##..#.#.#.#.#.##', '#..#.#...#.#.#.#.##..', '###..#...#.#.#.#..###', '#....................', '#....................'];   // prime
 const parcelVan = portrait(100, 50, p => {             // the electric one, from a photo: tall and round, dark slate blue, black below, with a light blue smile
@@ -23,8 +23,8 @@ function boxPile(t, L) {                             // on the neighbour's lawn,
   for (const b of CARTONS) if (onLawn(b, a)) { carton(b.x - L, b.y + oy, b.wide); top = Math.min(top, b.y - 6); }
   if (top < PILE.y) zone('shopper', X - 34, top + oy - (up > 0 ? 14 : 0), X + 34, PILE.y + oy);
 }
-/* or three boxes, and somebody who doesn't live there comes for them. In the first one there is glitter, in the second a raccoon, and the third one is bigger than he is */
-const raccoonArt = creature(18, 16, 9, 14, (p, blink) => {
+/* The other version: three boxes, and somebody who doesn't live there takes them. The first contains glitter, the second a raccoon, and the third is larger than the thief. */
+const raccoonArt = creature('raccoon', 18, 16, 9, 14, (p, blink) => {
   p.tube(0, 0, 0, -4, 3, 2.8, K.GREY, 3); p.ell(0, -7, 3.6, 2.9, K.GREY, 4.4); for (const k of [-1, 1]) { p.ell(k * 2.8, -9.6, 1.2, 1.2, K.GREY, 3); p.box(k * 2 - 1, -8, k * 2 + 1, -6, K.INK, .6); if (!blink) p.put(k < 0 ? -2 : 1, -7, K.SNOW, 7); p.ell(k * 2.6, -2, 1, .9, K.INK, 2); } p.box(-1, -6, 1, -4, K.SNOW, 6); p.put(0, -5, K.INK, 0); p.put(-1, -5, K.INK, 0);
 });
 const THIEF = act(0, {way: null, kind: 'pile'}), LOOTS = [{x: 172, wide: 8, high: 7, out: 1.2}, {x: 190, wide: 12, high: 10, out: 2.5}, {x: 214, wide: 24, high: 19, out: 3.9}], LOOTROW = 288, CREEP = {h: 24, top: K.GREY, leg: K.INK, skin: K.SKINA, hair: K.INK, hat: K.INK, push: 1}, THIEFDECK = [], POOF = 1.3, STEP2 = 4.4, PEEK = 6, STEP3 = 10, TAKEN2 = 12, CARRIED = 5;
@@ -33,7 +33,7 @@ const thiefAt = t => t - THIEF.at - THIEF.comes, dragged2 = b => 30 * (b - TAKEN
 onto('lawn', (t, L) => {
   const th = THIEF; if (th.kind !== 'thief' || !playing(th, t)) return; const a = t - th.still, b = thiefAt(t);
   LOOTS.forEach((o, i) => { const q = (a - o.out) / FLIGHT_OF_BOX; if (q < 1 || i === 0 && b > POOF || i === 1 && b > PEEK) return; const away = i === 2 && b > TAKEN2 ? dragged2(b) : 0, X = o.x + away - L, Y = LOOTROW - NARROW + oy + Math.min(12, away * .2); if (away && X > W + 40) return; place(lootArt(o.wide, o.high, i === 2 && b > TAKEN2 - .8), X, Y, 1, L, away && t * 12 & 1); if (i === 2) zoneAt('bigbox', X, Y, 12, 22, 0); });
-if (b > PEEK) {   // out of the box, onto his head, and away to the left
+if (b > PEEK) {   // The raccoon leaps onto his head, and they run off to the left.
     const base = LOOTROW - NARROW + oy, up = clamp((b - PEEK) / .45), off = b - STEP3 + .4, q = clamp(off / 1), runs = Math.max(0, off - 1), head = LOOTS[1].x - 9 + Math.sin(t * 6) * 5, x = off > 0 ? LOOTS[1].x - 9 - q * 30 - runs * 66 : lerp(LOOTS[1].x, head, up), y = base - (off > 0 ? lerp(18, 0, q) + arch(q) * 12 + (runs ? Math.abs(Math.sin(t * 11)) * 3 : 0) : lerp(4, 18, up) + arch(up) * 14 + Math.abs(Math.sin(t * 7)) * 2);
     if (x - L > -20) { groundedAt(base + 2, () => blit(raccoonArt(false), x - L, y, -1)); zoneAt('stowaway', x - L, y, 8, 13, 1); }
   }
@@ -59,7 +59,7 @@ drives({wait: 13, speed: 76, body: 98, pullsIn: 120, long: 130, draw: amazon});
 onto('lawn', boxPile);
 gag('amazon', {
   colour: 'orange', title: 'SAME DAY REGRET', about: 'The Amazon van unloads a mountain of boxes at one house, and then takes it all back.',
-  hello: 'YOUR PACKAGE IS 1 STOP AWAY.', where: () => ['road', plotOf(DROPSAT())],   // and the house that gets all of it
+  hello: 'YOUR PACKAGE IS 1 STOP AWAY.', where: () => ['road', plotOf(DROPSAT())],   // The house that receives all the boxes.
  
   hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: [AMAZON, THIEF], kinds: {pile: ['SAME DAY', 'They ordered everything, and sent it all back.'], thief: ['PORCH PIRATE', 'Somebody came for the boxes. The boxes were ready for him.', 'NOT EVERYBODY WHO COMES FOR A PACKAGE LIVES THERE.']}, kind: () => THIEF.kind, during: 'PLEASE SIGN FOR ALL OF IT.',
   start({n, z}) {

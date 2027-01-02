@@ -1,7 +1,7 @@
-/* ---------- click the ice cream truck and it pulls over, and whoever is young and nearby comes running. Never the same crowd twice ---------- */
-// all measured as on our side of the street. PITCHES: where the truck stops, at a gap between the parked cars, so that everybody can get to its window. ATWINDOW: where they stand, seen from the truck
+/* ---------- a click on the ice cream truck makes it stop, and the children nearby come running. The group is different each time ---------- */
+// In the rows of our side of the street. PITCHES: where the truck stops, at a gap between parked cars, so that people can reach the window. ATWINDOW: where they stand, measured from the truck.
 const PITCHES = [318, 105], ATWINDOW = [47, 62, 33, 76], TREATS = {crowd: [], back: -99}, SPRINT = 78, STROLL = 46;
-const youngster = (o, near) => { const all = {...o, poses: null}, own = y => near ? sizedAt(all, y) : all; return {   // near: one of ours, from the garden. y: where they are
+const youngster = (o, near) => { const all = {...o, poses: null}, own = y => near ? sizedAt(all, y) : all; return {   // near: one of ours, from the garden. y: their row.
   runs: (s, y) => { const o = own(y), p = pose(o, footing(s / (stride(o.h) * (o.run ? 1.5 : 1))), person); return [p, ...p.hand]; },
   waits: y => { const o = own(y); return [once(o.seen ||= {}, 'back', () => resident(o, 0, 1, true))]; },
   eats: (f, y) => { const o = own(y), k = (o.h || 21) / 21; return [once(o.seen ||= {}, f, () => resident(o, f, 0)), (5 + [0, 1, 2, 1][f] * 1.1) * k, -17.4 * k]; },
@@ -14,17 +14,17 @@ const KIDS = [
 ];
 const ORDERS = ['ONE OF EVERY FLAVOR, PLEASE. IT IS CALLED SAMPLING.', 'CAN I GET THE LONG CONTEXT CONE?', 'I WANT WHAT THEY ARE HAVING. DISTILLATION!', 'SPRINKLES ARE JUST NOISE. ADD MORE NOISE.', 'IS THERE A FREE TIER?'],
   VENDOR = ['NO FINE TUNING. THESE WEIGHTS ARE FROZEN.', 'ONE SCOOP PER REQUEST, KIDS.', 'BRAIN FREEZE IS JUST A COLD START.', 'TWO SCOOPS? THAT IS THE PRO PLAN.'], NOSALE = ['MY DEMAND FORECAST WAS TRAINED ON JULY.', 'ICE CREAM! ALSO AVAILABLE AS SOUP!', 'ZERO CUSTOMERS. NOT EVEN ON THE FREE TIER.'], PARENTS = ['THAT WAS SUPPOSED TO BE AFTER DINNER.', 'WHO GAVE THEM MY CREDIT CARD?', 'NOBODY TELL THEIR DENTIST.'];
-const canReach = (truck, aside) => ATWINDOW.map(u => truck + fromNose(u)).filter(x => roomFor(x, 339 - aside));   // where somebody can stand at the window: not where a car is parked
-function kidsCome({at: truck, still: stopped, aside, box}, extra = 0) {   // extra: how much longer it stays                     // truck: where it is going to stand, wait: in how many seconds
+const canReach = (truck, aside) => ATWINDOW.map(u => truck + fromNose(u)).filter(x => roomFor(x, 339 - aside));   // Places at the window that aren't blocked by a parked car.
+function kidsCome({at: truck, still: stopped, aside, box}, extra = 0) {   // extra: how much longer it stays. truck: the position where it will stop. wait: the seconds until then.
   const spots = canReach(truck, aside), near = shuffled(KIDS.filter(k => !HOMETIME.on && !isAway(k.name) && k.free())).filter((_, i) => i < spots.length && (!i || Math.random() < .6));
-  TREATS.crowd = near.map((k, i) => {                // nobody sets foot on the road before the truck stands still
+  TREATS.crowd = near.map((k, i) => {                // Nobody steps onto the road before the truck stands still.
     const there = wayTo(k.at, [spots[i], 339 - aside + (i & 1)], {more: [box, AROUNDHIM]}), takes = there.long / SPRINT, sets = Math.max(clock + .5 + i * .3, stopped + (k.far ? 1.5 : .3) + i * .2 - takes); return {...k, there, sets, comes: sets + takes};
   });
   const ready = Math.max(stopped + 1, ...TREATS.crowd.map(k => k.comes)), off = ready + 6.2 + extra; TREATS.crowd.forEach((k, i) => { k.served = ready + 1.6 + i * .6; k.leaves = off + (k.far ? 1.7 : .3) + i * .3; k.back = k.leaves + k.there.long / STROLL; });
   TREATS.back = Math.max(clock, ...TREATS.crowd.map(k => k.back)); return {ready, off};
 }
 const CONE = drawing(5, 8, 2, 6, p => { p.box(-1, -2, 2, 0, K.TAN, 5); p.put(0, 0, K.TAN, 4); p.ell(.5, -3.4, 2, 1.8, K.PINK, 6); p.put(0, -5, K.RED, 5); });
-// nobody stands in line in the rain: whoever is there, or on the way, turns round and goes home
+// Nobody waits in the rain. Everybody who is there or on the way goes home.
 function rainedOff(t) {
   if (!HOMETIME.rain || !firstIn(TREATS, 'rained', DRIZZLE.began)) return; if (t >= TREATS.back) return; const names = TREATS.crowd.map(k => k.name);
   TREATS.crowd = TREATS.crowd.filter(k => t >= k.sets && t < k.back); TREATS.crowd.forEach((k, i) => { if (t > k.leaves) return; const {long} = k.there, s = Math.min(long, (t - k.sets) * SPRINT); k.leaves = s < long ? t - (long - s) / STROLL : t + .4 + i * .3; k.back = k.leaves + long / STROLL; });
