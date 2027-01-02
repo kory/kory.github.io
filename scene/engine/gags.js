@@ -20,6 +20,7 @@
      rides: CONVOY,                  it is part of something that was sent for, so that isn't somebody else
      time: TIME.NIGHT,               it only happens then. The scene says which times there are (times). Clicked at another one it says otherwise, on grey paper, with the picture of that time, and when to try again
      when: (e) => ..., otherwise,    only then is it a gag at all, and what to say if not
+     worlds: 'twenties',             in which worlds it can happen (worlds.js), a list, or 'any'. Only today if left out. Elsewhere its clicks don't count, and it says otherwise, or that it is waiting
      cast: ['caller'],               who is in it besides, if they come from another file and have no line in the scene (inGag, stage.js)
      colour: 'red',                  the colour of everything that is said in it (TINTS, speech.js). Any that is free if left out
      walks: true,                    somebody gets out of the vehicle and does the rest on foot, so it can stop anywhere, and never has to turn round for it
@@ -40,7 +41,7 @@
    Wherever words are asked for: a line, a list to go through by turns, or a function. e: see clicks ---------- */
 // the book: which gags have been seen, and in which variations. The engine watches what is on, so it doesn't matter who set it off, or whether it began all by itself. It is kept for the next visit, if the scene has a name for it (SCENE.book)
 const GAGWORDS = new Set(
-  'clicks apart start hello before on during busy where anytime time waits comes rides when otherwise cannot cast weather rains ends finishes forgets forgotten walks ownWay colour bonus always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts'
+  'clicks apart start hello before on during busy where anytime time waits comes rides when otherwise cannot cast weather rains ends finishes forgets forgotten walks ownWay colour bonus always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts worlds'
     .split(' '),
 );
 const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
@@ -196,7 +197,15 @@ const bigOnes = (g) =>
   zonesOf = (g, e) => g.weather ? [] : typeof g.where === 'function' ? g.where(e) : g.where,
   mustWait = (g) =>
     !g.anytime && !g.weather &&
-    (crowdedOut(g) || engaged(g.zones, g.rides) || [...ENDING].some((o) => o !== g && o.on?.() && meets(claimsOf(o), g.zones)));
+    (crowdedOut(g) || engaged(g.zones, [g.rides, theirWorld(g)].flat()) ||
+      [...ENDING].some((o) => o !== g && o.on?.() && meets(claimsOf(o), g.zones)));
+// the gag that takes us to another world. Whoever belongs there needn't wait for it, and whoever belongs to today does
+const wayThere = (w) => GAGS.find((g) => g.acts?.includes(w.during)),
+  theirWorld = (g) => g.worlds && elsewhere() && belongsHere(g) ? [wayThere(visiting().world).file] : [],
+  awayFor = () => {
+    const g = wayThere(visiting().world);
+    return g && seenIn(g).length ? g.title : 'MY TURN';
+  };
 // which gag is it that is on there? One that has not been seen yet keeps its name to itself
 const onNow = (g) => {
   const o = bigOnes(g).find((o) => meets(o.zones, g.zones));
@@ -224,7 +233,10 @@ function whoseTurn(t) { // once a frame
   }
   if (t - since < 1.5) return;
   const z = zoneOf(n), e = z && clickedAgain({ n, i }, z);
-  if (g.dry && tooWet() || g.waits?.() || rainMustWait(g) || mustWait(g) || wrongTime(g) || e && g.when && !g.when(e)) return;
+  if (
+    !belongsHere(g) || g.dry && tooWet() || g.waits?.() || rainMustWait(g) || mustWait(g) || wrongTime(g) ||
+    e && g.when && !g.when(e)
+  ) return;
   NEXTINLINE.g = null;
   if (visible(z)) (CLICK[n] || CLICK[kind])(e);
 }
@@ -234,6 +246,7 @@ const GAGS = [], dryGagOn = () => GAGS.some((g) => g.dry && g.on?.());
 const SURPRISES = [],
   surprise = (what, file = FILE) => SURPRISES.push({ what, file }),
   somethingHappens = () => {
+    if (elsewhere()) return;
     const { what, file } = freshPick(SURPRISES);
     playsPart(file, '', what);
   };
@@ -279,6 +292,7 @@ const gag = (names, how) => {
   const click = (e) => {
     const on = g.on?.();
     if (g.when && !g.when(e) && (!on || typeof g.otherwise === 'function')) return remark(g.otherwise, e); // not just now, and nobody can do anything about that
+    if (!on && g.otherwise !== undefined && !belongsHere(g)) return remark(g.otherwise, e);
     // something may be in the way. It builds up all the same, and only the last click is told so
     let held = null;
     if (g.dry && tooWet()) held = () => heldUp(g, e, g.soaked ?? SCENE.soaked, 'BETTER WEATHER');
@@ -300,6 +314,11 @@ const gag = (names, how) => {
     };
     held ||= queue();
     const count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks, e) };
+    if (!belongsHere(g)) {
+      if (count.n + 1 >= count.of) return heldUp(g, e, g.busy ?? SCENE.busy, awayFor());
+      remark(g.busy ?? SCENE.busy, e);
+      return onGrey(e, HOURGLASS, 'WAITING FOR: ' + awayFor());
+    }
     if (held && count.n + 1 >= count.of) {
       makeRoom(g);
       if (!(g.dry && tooWet())) held = queue();

@@ -152,7 +152,7 @@ onto('road', (t, L) => {                             // the concrete comes by ro
 afoot(t => {
   const b = BUYER, s = DEAL, on = playing(s, t) || !!s.walk, all = [], [lo, hi] = streetEnds(), board = (X, Y, d) => blit(clipboard, X + d * 6, Y - 11);
   if (!on) {                                          // just having a look at the street
-    if (timeNow(t) === 2) b.s = -1; const o = b.walk(t, !HOMETIME.rain && !olden(t), t - b.talks < 3 || inLine('developer'));
+    const o = b.walk(t, !HOMETIME.rain, t - b.talks < 3 || inLine('developer'));
     return o ? [{x: o.x, y: 301, d: o.d, who: SUIT, moving: !o.stands, walked: o.s, name: 'developer', tall: 25, today: true, then: board}] : [];
   }
   b.rest(t, 80, 160); if (s.walk) {   // off he goes. If something else is still going on over there, he waits at the door until it is over
@@ -182,7 +182,7 @@ const lotInView = () => onScreen(LOT.x - lookingAt().M, -24);
 gag('developer', {
   colour: 'gold', title: 'OVERFIT TO THE LOT', about: 'A developer talks an old lady out of her house and puts a three-story box on the lot, after years of waiting for a permit. The neighbors picket until the old house is put back.', where: () => buildingSite(), anytime: true, finishes: true,
   clicks: 3, before: [SPIELS], busy: SPIELS, hint: 'THE GUY WITH THE CLIPBOARD WANTS TO BUY A HOUSE. ASK HIM.', hinted: {passing: true}, on: () => !!DEAL.walk || playing(DEAL), kind: () => playing(DEAL) ? '' : null, during: ['IT IS ZONED FOR THIS.', 'YOU WILL LOVE IT. OR NOT. IT IS SOLD.', 'CHARACTER DOES NOT PAY BY THE SQUARE FOOT.'],
-  when: () => lotInView() && !olden(clock) && !JUMP.asked, otherwise: ['TOO MANY RENTERS OVER HERE.', 'I LIKE THE YELLOW ONE BETTER.'], always() { BUYER.talks = clock; },
+  when: () => lotInView() && !JUMP.asked, otherwise: ['TOO MANY RENTERS OVER HERE.', 'I LIKE THE YELLOW ONE BETTER.'], always() { BUYER.talks = clock; },
   start({z, n}) { say('I KNOW JUST THE HOUSE.', n); setOff(middle(z) + lookingAt().M); },   // from now on that house is taken. The road he only needs later on
 });
 clicks({

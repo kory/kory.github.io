@@ -38,7 +38,7 @@ onto('trees', (t, M) => {
   const b = BLACKOUT, on = playing(b, t), [x_, top_] = POLES[on ? b.pole : 2], X = x_ - M, Y = DEADPOLE.foot + oy, top = top_ + oy;
   const afloat = ZONES.filter(z => /^(ferry|freighter|carrier|watertaxi|sail\d|surfer|orca|ufo|cargo|blimp)/.test(z.name)); POLES.forEach(([x, y], i) => zone('pole' + i, x - M - 6, y + oy - 3, x - M + 8, y + oy + 18)); WIRES.forEach(([c, d], k) => { if (!k) return; const [a, b_] = WIRES[k - 1]; for (let u = a + 10; u < c - 9; u += 8) { const q = (u - a) / (c - a), v = lerp(b_, d, q) + arch(q) * 5 + oy, near = POLES.reduce((n, p, i) => Math.abs(p[0] - u) < Math.abs(POLES[n][0] - u) ? i : n, 0); if (!afloat.some(z => z.x0 < u - M + 4 && z.x1 > u - M - 4 && z.y0 < v + 2 && z.y1 > v - 1)) zone('pole' + near, u - M - 4, v - 1, u - M + 4, v + 2); } });   // the poles, and the wire in between. A boat right behind the wire comes first
   const storms = on && b.kind === 'storm', f = fixing(t), a = t - b.at; if (storms && f < FIXES.light && !b.piece) { b.piece = DOWNLINE.lift(DEADPOLE.x, DEADPOLE.foot); perches(1); } if (b.piece && !(storms && f < FIXES.light)) { b.piece.back(); b.piece = null; perches(0); }
-  if (!on) { const over = overdraws(t); if (over && !olden(t)) { const pole = whichPole(''); BLACKOUT.found = over.found; acting(alleySide(pole), () => strikes('plug', pole), PART.file); } else stormsOut(t, X); return; }
+  if (!on) { const over = overdraws(t); if (over && !elsewhere(t)) { const pole = whichPole(''); BLACKOUT.found = over.found; acting(alleySide(pole), () => strikes('plug', pole), PART.file); } else stormsOut(t, X); return; }
   if (a > HELDUP) sendAway(CREWTRUCK);   // something is in its way: then they come through the alley from the other end
   if (!b.up && a > 3 && !inTheQueue(CREWTRUCK) && !(crewDrives() && ONROAD.shown < W + bodyOf(ONROAD.c))) acting(alleySide(), () => comesUp(t), PART.file);   // it has gone round the corner
   groundedAt(Y + 8, () => {
@@ -72,7 +72,7 @@ gag(['pole', 'citylight'], {
   colour: 'orange', title: 'SINGLE POINT OF FAILURE', about: 'The power goes out on the whole street, until the crew from City Light fixes it from the alley.', kinds: {boom: ['THE OTHER KIND OF TRANSFORMER', 'The transformer on the pole blew up.', `${TAP} ANY POWER POLE.`], storm: ['OVERHEAD LINES', 'The big storm took a whole pole down.', 'BIG STORMS AND OLD POLES DO NOT MIX.']}, kind: () => BLACKOUT.kind === 'plug' ? null : BLACKOUT.kind,   // those are in the book already (OVERDRAWN)
  
   where: ({n}) => alleySide(whichPole(n)), rides: [BUCKETTRUCK, CREWTRUCK], cast: ['lineman0', 'lineman1'], hint: `THOSE POWER POLES ARE HUMMING. ${TAP} ONE.`, on: BLACKOUT, during: ({n}) => say(n !== 'citylight' ? 'BZZT.' : 'ON OUR WAY.', n), busy: 'BZZZ.',
-  when: ({n}) => !olden(clock) && !(atHouse(whichPole(n)) && (DEAL.walk || playing(DEAL))), otherwise: 'BZZZ.', start: ({n}) => strikes('boom', whichPole(n), n === 'citylight'),
+  when: ({n}) => !(atHouse(whichPole(n)) && (DEAL.walk || playing(DEAL))), otherwise: 'BZZZ.', start: ({n}) => strikes('boom', whichPole(n), n === 'citylight'),
 });
 clicks({lineman: lines('60,000 VOLTS. ONE SANDWICH.', 'WE KEEP THE LIGHTS ON. LITERALLY.', 'NICE VIEW FROM THE ALLEY.')});
 /* the new house needs power as well: they come up beside it, and there is a line to it for as long as it stands */

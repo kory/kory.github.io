@@ -7,7 +7,7 @@ function robot(t, L) {
   const p = robotArt((free ? t * 9 : t * 5) & 1); throwShade(p, X, Y, 1, L); const n = NIGHT.lamps; if (n) { torch(X - 10, Y - 7, 90, HEADLIGHT, .75 * n, Y + 1); } cast(p, X, Y, 1); if (n) { for (const v of [0, 1]) gleam(X - 9, Y - 7 + v, BEAM, 15 * n); sheen(X - 9, Y - 6, 7, 5, BEAM, 9 * n); beam(X - 9, Y - 6, 52, 9, BEAM, 9 * n, 4); const c = pack(t * 2 & 1 ? [255, 80, 70] : [90, 230, 255]); put(X + 6, Y - 21, c, 16 * n | 0); sheen(X + 6, Y - 21, 7, 7, c, 9 * n); }   // a headlamp, and a beacon on the flagpole
   zoneAt('robot', X, Y, 8, 18, 1);
 }
-onto('kerb', (t, L) => ages(t, () => robot(t, L)));
+onto('kerb', todays(robot));
 gag('robot', {
   hint: 'THAT ROBOT COULD USE A HAND.',
   minor: true, title: 'HUMAN IN THE LOOP', about: 'You freed the delivery robot that was stuck at the curb.', on: ROBOT,

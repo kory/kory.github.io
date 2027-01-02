@@ -58,7 +58,7 @@ afoot(t => {
     const o = pose(HANDLER, stands ? -1 : footing(s / stride(26)), dabbed), f = Math.floor(stands ? t * 7 : s / 3.4) & 7, cap = on && t - b.at > b.cap + .55, dog_ = dubs(f, !!stands, cap);
     all.push({x, y, d, p: o, name: 'handler', tall: 26, then: (X, Y) => leash(X, Y, o.hand, d, X + d * 24 + d * dog_.neck[0], Y + dog_.neck[1] + 1 - hop)}); all.push({x: x + d * 24, y: y + 1.4, d, p: dog_, name: 'dubs', tall: 22, hop});
   };
-  if (!on) { const o = w.walk(t, !olden(t) && !HOMETIME.rain, t - w.talks < 3 || sentFor(BANDSTREET) || inLine('dubs')); if (o) pair(o.x, 369, o.d, o.s, o.stands); return all; }
+  if (!on) { const o = w.walk(t, !HOMETIME.rain, t - w.talks < 3 || sentFor(BANDSTREET) || inLine('dubs')); if (o) pair(o.x, 369, o.d, o.s, o.stands); return all; }
   w.rest(t, 90, 180); const a = t - b.at, [lo, hi] = streetEnds(), gone = bandAt(t), off = a > b.sets, k = clamp(a * 40 / b.ways.long), at = strides(b.ways, k * b.ways.long);
   { const x = off ? b.lead + gone : at.x, jump = clamp((a - b.cap) / .6); if (x > lo - 70 && x < hi + 70) pair(x, at.y, k < 1 ? at.d : b.d, off ? Math.abs(gone) : k * b.ways.long, k === 1 && !off, arch(jump) * 9); }
   const marching = gone !== 0, beat_ = marching ? Math.abs(gone) / stride(24) : t * 1.3;

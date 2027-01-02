@@ -14,7 +14,7 @@ function sails(t, L, wtop) {
   SAILS.forEach((o, i) => {
     const X = mod(berth('sail' + i).x + t * o.v + 290, 1030) - 290 - L, y = wtop + o.y + (Math.sin(t * .9 + i * 2) > .5 ? 1 : 0); if (!onScreen(X, 40)) return; const gust = ago('sail' + i) < 2.6 ? 2 : 0, lean = Math.round(.4 + Math.sin(t * .8 + i) * .5 + gust * .7);
     blit(sailArt(i, lean), X, y, 1, FAINT); wake(X - 4, y + 1, 5 + gust * 3, t, i * 30); shipLights(t, X, y, 1, [[0, -10, MASTHEAD, 1]]); zoneAt('sail' + i, X, y, 5, 10, 3);
-    if (!o.surf || NIGHT.level > .5) return; ages(t, () => { const a = t - WIPEOUT.at, down = playing(WIPEOUT, t), sx = X - 14 + Math.sin(t * .7), sy = y + 1;                  // out behind, by day only
+    if (!o.surf || NIGHT.level > .5) return; onlyToday(t, () => { const a = t - WIPEOUT.at, down = playing(WIPEOUT, t), sx = X - 14 + Math.sin(t * .7), sy = y + 1;                  // out behind, by day only
     if (!down || a > 4) { streak(X - 4, y - 1, sx + 3, sy - 3, ink(SLATE, 5), 9); cast(surferArt(t * 2.4 & 1), sx, sy, 1); wake(sx - 3, sy + 1, 5, t, 200); }
     else if (a < .8) cast(surferArt(a * 8 & 1 ? 3 : 2), sx - a * 4, sy - arch(a / .8) * 6, 1); else { cast(surferArt(4), sx - 3, sy + (Math.sin(t * 4) > 0 ? 1 : 0), 1); fill(sx - 9, sx - 5, sy, sy + 1, ink(K.GOLD, 6)); }
     zoneAt('surfer', sx, sy, 4, 6, 5); });
@@ -27,7 +27,7 @@ const TAXIGLASS = [[-5, -1, -5], [-5, -1, -4], [1, 6, -5], [1, 6, -4], [-1, 5, -
   p.box(-8, -10, 6, -9, K.DENIM, 7); p.put(6, -9, K.DENIM, 6); p.put(-7, -9, K.GREY, 4); p.put(-7, -8, K.GREY, 4); for (const [x, m] of [[-6, K.RED], [-5, K.GOLD], [-4, K.TEAL]]) { p.put(x, -8, K.SKINA, 5); p.put(x, -7, m, 5); }        // blue roof; three people on the back deck
   p.put(-1, -5, K.DENIM, 7); p.line(1, -11, 2, -13, K.GREY, 5); p.put(0, -11, K.GREY, 4);
 }), TAXILIGHTS = [[-3, -5, WARMTH, 1], [3, -5, WARMTH, 1], [1, -13, MASTHEAD, 1], [11, -3, STARBOARD, 1]];
-function waterTaxi(t, L, wtop) { ages(t, () => waterTaxiToday(t, L, wtop), () => { const [x, d] = shuttle(t, berth('watertaxi').x, berth('watertaxi').d, 2.4); oldShip('tug', x - L, wtop + 10, t, d); }); }
+function waterTaxi(t, L, wtop) { inWorld('watertaxi', t, () => waterTaxiToday(t, L, wtop), t, L, wtop); }
 function waterTaxiToday(t, L, wtop) {
   const [x, d] = shuttle(t, berth('watertaxi').x, berth('watertaxi').d, 2.4), X = x - L, y = wtop + 10, n = NIGHT.lamps; if (!onScreen(X, 40)) return; cast(TAXI, X, y, d); if (n) for (const [a, b, v] of TAXIGLASS) fill(d > 0 ? X + a : X - b + 1, d > 0 ? X + b : X - a + 1, y + v, y + v + 1, WARMTH, 15 * n);
   wake(X - 10 * d, y, 18, t, 90, d); shipLights(t, X, y, 2, d < 0 ? turned(TAXILIGHTS, 1) : TAXILIGHTS); zoneAt('watertaxi', X, y, 12, 12, 3);

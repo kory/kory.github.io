@@ -48,7 +48,6 @@ function krakenInFront(t, L, wtop) {
 // what it knocks off the decks: a container tumbles overboard, floats for a while, and goes down
 const AFLOAT = 50, crates = sheet(7, 5, 3, 2, (p, m) => { p.box(-2, -1, 3, 0, m, 6); p.box(-2, 0, 3, 2, m, 4.4); p.put(0, 0, m, 2.6); });
 function overboard(t, L, wtop) {
-  if (olden(t)) return;
   for (const o of OVERBOARD) {
     const q = t - o.at; if (q < 0 || q > AFLOAT) continue; const [u, v, m] = TOPS[LOOSE[o.i]], high = 4 - v, falls = (14 + Math.sqrt(196 + 92 * high)) / 46, k = Math.min(1, q / falls), x = freighterX(o.at, L) + u + o.way * 9 * Math.min(q, falls) + o.way * 1.2 * Math.max(0, q - falls) ** .6, row = wtop + 13;
     if (k < 1) { spun(crates(m), x, lerp(wtop + 4, row, k) - high - 14 * q + 23 * q * q, o.way * q * 5); continue; }

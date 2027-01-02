@@ -95,10 +95,12 @@ const STAGE = { held: [], softly: -99, where: null, acts: false, file: '', react
   ROAD = ['road'],
   onRoad = () => STAGE.acts ? STAGE.where : ROAD,
   engaged = (where = null, mine = []) =>
-    // mine: whoever was sent for, or has pulled over, on your own account doesn't count
-    STAGE.held.some((o) => clock < heldTill(o) && meets(o[1], where)) ||
+    // mine: whoever was sent for, or has pulled over, on your own account doesn't count. Nor does a whole file, if that is where you belong (theirWorld, gags.js)
+    STAGE.held.some((o) => clock < heldTill(o) && ![mine].flat().includes(o[2]) && meets(o[1], where)) ||
     clock < road.stop.at + road.stop.stay && ![mine].flat().includes(road.stop) && meets(road.stop.where, where) ||
-    [hasPassed() ? null : GUEST.now, ...GUEST.next].some((o) => o && ![mine].flat().includes(o.c) && meets(o.where, where)) ||
+    [hasPassed() ? null : GUEST.now, ...GUEST.next].some((o) =>
+      o && ![o.c, o.file].some((it) => [mine].flat().includes(it)) && meets(o.where, where)
+    ) ||
     !!where && OCCUPIED.some(({ doors, file }) => file !== PART.file && takenDoors(doors).some((i) => meets([plotOf(i)], where))), // your own house isn't in your way
   // a gag is running down here (SCENE.walkable.zones) right now, and not just waiting for its turn. onlyRoad: and it is about whatever is driving there
   staged = (onlyRoad = false) => {
@@ -181,7 +183,7 @@ const byThemselves = (script) => {
 // a gag that starts by itself, every so many seconds. If another one is on, it waits in the wings
 const onCue = (a, t) => {
   a.next ??= a.every;
-  if (t < a.next || showtime()) return false;
+  if (t < a.next || showtime() || elsewhere(t)) return false;
   a.at = t;
   a.next = t + a.every;
   STAGE.softly = Math.max(STAGE.softly, t + a.stay);
@@ -190,7 +192,7 @@ const onCue = (a, t) => {
 // what comes by itself now and then: has it been long enough (it.next)? If it can't come just then, it tries again `soon` seconds later. Whoever asks says when the next time is: it.next = ...
 const isDue = (it, t, free, soon = 6) => {
   if (!(t > it.next)) return false;
-  if (free()) return true;
+  if (!elsewhere(t) && free()) return true;
   it.next = t + soon;
   return false;
 };

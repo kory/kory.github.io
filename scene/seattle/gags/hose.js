@@ -9,7 +9,7 @@ onto('lawn', (t, L) => {
   lyingAt(LAWN12.tap[1] - NARROW + oy + 4, () => HOSEWAY.slice(1).forEach((b, i) => { const [x0, y0] = at(HOSEWAY[i]), [x1, y1] = at(b); streak(x0, y0, x1, y1, c); streak(x0, y0 + 1, x1, y1 + 1, bulge && i < 3 ? c : ink(K.KELLY, 3)); }));   // it swells behind the foot
 }, -2);
 afoot(t => {
-  const w = WATERS, all = [], p = t - PRANK.at, on = playing(PRANK, t), free = !HOMETIME.on && !olden(t) && !raining(t) && !DOORS[LAWN12.door].gone;
+  const w = WATERS, all = [], p = t - PRANK.at, on = playing(PRANK, t), free = !HOMETIME.on && !raining(t) && !DOORS[LAWN12.door].gone;
   if (!playing(w, t) && isDue(w, t, () => free && freeHouse(LAWN12.door) && !occupied(LAWN12.door) && !showtime() && !playing(YARDSTOP))) { const way = wayTo(doorstep(LAWN12.door), LAWN12.spot); w.plan = errand([{way, speed: 30, doing: 'out'}, {at: LAWN12.spot, secs: rnd(40, 70), doing: 'waters'}, {way, from: 1, to: 0, speed: 30, doing: 'goes'}]); Object.assign(w, {at: t, stay: w.plan.secs, next: t + w.plan.secs + rnd(50, 120)}); }
   const dt = tick(w, t); if (on) { w.at += dt; w.next += dt; } if (!playing(w, t) || !w.plan) return []; let o = w.plan.now(t - w.at); if (!o) return [];
   if (o.doing === 'waters' && !on && (!free || occupied(LAWN12.door) || playing(YARDSTOP))) { w.at = t - w.plan.when('goes'); o = w.plan.now(t - w.at); }   // rain does it for him, and whoever else needs the lawn can have it

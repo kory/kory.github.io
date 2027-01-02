@@ -6,8 +6,8 @@ const scooterArt = sheet(26, 32, 12, 29, (p, f) => {
 });
 const crownArt = drawing(9, 7, 4, 5, p => { p.box(-3, -2, 4, 1, K.GOLD, 6); for (const x of [-3, 0, 3]) p.put(x, -3, K.GOLD, 7); });
 const INTHEWAY = [[130, 303], [138, 299], [146, 295], [122, 300], [151, 296], [159, 300], [166, 304]], TURNSOFF = 40;   // right across the sidewalk. They come and go on the grass, and turn off it at the last moment
-onto('verge', (t, L) => {
-  const s = SCOOTERS, on = playing(s, t), a = t - s.at; if (olden(t)) return; if (!on && s.n === 0 && !s.kid && t > s.at + s.stay + 3 && !HOMETIME.rain) ridesOneBack(t);
+onto('verge', todays((t, L) => {
+  const s = SCOOTERS, on = playing(s, t), a = t - s.at; if (!on && s.n === 0 && !s.kid && t > s.at + s.stay + 3 && !HOMETIME.rain) ridesOneBack(t);
   const k = s.kid; if (k && s.n === 0 && t >= k.at + k.rides) { Object.assign(s, {n: 1, came: [-99], from: [], fell: t + .25, up: 1e9}); say(nextLine(['NOT MY SCOOTER.', 'DONE WITH IT.', 'SOMEBODY WILL PICK IT UP.'], 'dumped'), 'litterer'); }
   const lies = smooth(s.fell, s.fell + .4, t) ** 2 * (1 - smooth(s.up, s.up + .3, t));   // it has been dropped there, until somebody clicks it
   const roll = (x, y, f, boss, lift = 0, tips = 0) => { const X = Math.round(x) - L; if (onScreen(X, 20)) { const p = scooterArt(f); if (tips > 0) { const Y = y - NARROW + oy; shade(X, Y, 11, 1.6); groundedAt(Y, () => spun(p, X, Y, 0, 1, 1 - .68 * tips)); return; } throwShade(p, X, y - NARROW + oy, 1, L); groundedAt(y - NARROW + oy, () => cast(p, X, y - NARROW + oy - Math.round(lift), 1)); if (boss) groundedAt(y - NARROW + oy + 1, () => blit(crownArt, X + 4, y - NARROW + oy - 18 - Math.round(lift + (1 - boss) * 70))); } };   // boss: how far down the crown is
@@ -21,7 +21,7 @@ onto('verge', (t, L) => {
   if (s.left) for (let i = 1; i < s.left.n; i++) { const go = Math.max(0, t - s.left.at - (s.left.n - i) * .16) * ROLLING_, [x, y] = INTHEWAY[i]; roll(x + go, lerp(y, SCOOTROW, smooth(0, TURNSOFF, go)), Math.floor((x + go) / 3) & 3, 0); }   // nobody clicked again: off they go
   if (box[0] > box[2]) return; if (!on) zone('scooter', box[0] - L, box[1] - NARROW + oy, box[2] - L, box[3] - NARROW + oy);
   if (herd > 1 && (!on || a < 6)) rollsBy(box[0], box[2], 298);   // nobody gets past
-});
+}));
 // whoever brings it back
 const LITTERER = {h: 20, top: K.PLUM, leg: K.DENIM, skin: K.SKINB, hair: K.INK, hat: K.GOLD, lead: 1}, RIDES = 62;
 function ridesOneBack(t) { const [lo, hi] = streetEnds(), from = lo - 20; SCOOTERS.kid = {at: t, from, rides: (SCOOTSAT - from) / RIDES, way: wayTo([SCOOTSAT + 8, SCOOTROW - 3], [hi + 20, 300])}; }
@@ -31,7 +31,7 @@ afoot(t => {
 });
 const moreScooters = e => { const s = SCOOTERS, n = HERDS[HERDS.indexOf(s.n) + 1] ?? HERDS[2]; if (!s.out) Object.assign(s, {out: 1, turned: clock, up: Math.min(s.up, clock)}); for (let i = s.n; i < n; i++) Object.assign(s.came, {[i]: clock + (i - s.n) * .22}), s.from[i] = lookingAt().M - 24; s.n = n; say(n === 3 ? nextLine(['OH, LOOK. THREE SCOOTERS.', 'I CALLED TWO FRIENDS.'], 'three') : nextLine(['WE ARE MANY. WE ARE IN YOUR WAY.', 'THIS IS A SIDEWALK. IT IS OURS.'], 'many'), e.n); };
 gag('scooter', {
-  colour: 'lime', title: 'SWARM OF EXPERTS', about: 'One scooter was left on the grass. Then there were many, and then they had a leader. Nobody could use the sidewalk meanwhile.', clicks: 3, before: [moreScooters], clue: 'ONE SCOOTER, ON THE GRASS, LEFT OF THE MAN WHO SELLS FISH. 3 CLICKS.', hint: 'WHO LEFT THAT SCOOTER THERE? 3 TIMES!', on: SCOOTERS, during: 'DING! DING!', where: [[108, 292, 176, 312]], forgets: 24, forgotten() { const s = SCOOTERS; Object.assign(s, {left: {at: clock, n: s.n}, n: 1, out: 0, turned: clock}); say('FINE. WE ARE GOING.', 'scooter'); }, when: () => !olden(clock) && SCOOTERS.n > 0, otherwise: 'DING!',
+  colour: 'lime', title: 'SWARM OF EXPERTS', about: 'One scooter was left on the grass. Then there were many, and then they had a leader. Nobody could use the sidewalk meanwhile.', clicks: 3, before: [moreScooters], clue: 'ONE SCOOTER, ON THE GRASS, LEFT OF THE MAN WHO SELLS FISH. 3 CLICKS.', hint: 'WHO LEFT THAT SCOOTER THERE? 3 TIMES!', on: SCOOTERS, during: 'DING! DING!', where: [[108, 292, 176, 312]], forgets: 24, forgotten() { const s = SCOOTERS; Object.assign(s, {left: {at: clock, n: s.n}, n: 1, out: 0, turned: clock}); say('FINE. WE ARE GOING.', 'scooter'); }, when: () => SCOOTERS.n > 0, otherwise: 'DING!',
   hello: 'WE HAVE CHOSEN A LEADER.',
   start() {
     const s = SCOOTERS, far = streetEnds()[1] - SCOOTSAT + 60; Object.assign(s, {at: clock, stay: 6 + far / ROLLING_ + 1.6, n: 0, out: 0, turned: clock, came: [...s.came.slice(0, HERDS[2])]});

@@ -19,7 +19,7 @@ const mailTruck = portrait(68, 40, p => {             // the one with the slopin
 });
 // what falls out while he is in a hurry
 const letters_ = (x, y, d) => stream(clock, 9, .8, (q, i) => { const X = Math.round(x - d * (3 + q * 34)), Y = Math.round(y - arch(q) * (7 + cell(i, 861) * 9) + q * (11 + cell(i, 862) * 3)), m = ink(K.SNOW, 7); if (clock * 5 + i & 1) { fill(X, X + 4, Y, Y + 2, m); put(X + 1, Y, ink(K.GREY, 4)); } else fill(X, X + 3, Y, Y + 1, m); });
-const isOlden = () => olden(clock), mailTruckIsOut = () => ONROAD.c === MAILTRUCK || sentFor(MAILTRUCK);
+const mailTruckIsOut = () => ONROAD.c === MAILTRUCK || sentFor(MAILTRUCK);
 const TRUCKTALK = ['BUILT IN 1987. STILL IN PRODUCTION.', 'NO AC. NO AIRBAGS. STILL SHIPS.', 'LATENCY: 3 TO 5 BUSINESS DAYS.', 'THE STEERING WHEEL IS ON THE WRONG SIDE. ON PURPOSE.'], MAILTALK = ['YOU HAVE 1 NEW MESSAGE. ON PAPER.', 'NEITHER SNOW NOR RAIN NOR RATE LIMITS.', 'IT IS ALL COUPONS. IT IS ALWAYS COUPONS.', 'I AM THE ORIGINAL PACKET DELIVERY.', 'YOUR SPAM FILTER IS THE RECYCLING BIN.'];
 
 /* on foot */
@@ -36,7 +36,7 @@ afoot(t => {
       ...MAILDOGS.map((o, k) => { const from = r.from - r.d * k * DOGGAP, ran = a * 112, x = r.d > 0 ? Math.min(from + ran, him.x - 15 - k * DOGGAP) : Math.max(from - ran, him.x + 15 + k * DOGGAP); return {x, y: row + [0, 1.4, -.8, 1, -1.4][k], d: r.d, p: pose(o, footing(Math.abs(x) / (o.l * 1.35) + k * .3 + (runs ? 0 : t)), dog), name: 'maildog' + k, tall: 12, hop: Math.abs(Math.sin(t * 9 + k * 2)) * 1.6}; })];
   }
   if (!m.on) {
-    if (mailTruckIsOut()) m.next = Math.max(m.next, t + 15); const out = m.out && !mailTruckIsOut(); m.out = false; if (t < m.next && !out || isOlden() || playing(r, t)) return [];   // out: he is on his round already when the page opens
+    if (mailTruckIsOut()) m.next = Math.max(m.next, t + 15); const out = m.out && !mailTruckIsOut(); m.out = false; if (t < m.next && !out || elsewhere(t) || playing(r, t)) return [];   // out: he is on his round already when the page opens
     Object.assign(m, {on: true, side: Math.random() < .5 ? 0 : 1, d: Math.random() < .5 ? -1 : 1, drops: -99, told: false}); m.todo = m.side ? [] : DOORS.map((_, i) => i).sort((a, b) => (DOORS[a].x - DOORS[b].x) * m.d); const from = out ? lerp(lo, hi, rnd(.1, .9)) : m.d > 0 ? lo - 24 : hi + 24; m.todo = m.todo.filter(i => (DOORS[i].x - from) * m.d > 12); mailOn(from);
   }
   const stands = t - m.talks < 3 || inLine('mailman'), drops = t - m.drops < 1.8, o = POSTIES[m.side]; let step = 0;
@@ -60,7 +60,7 @@ onto('air', () => {
 });
 
 /* in the truck: x and everything behind it is to the right of that */
-const MAILTRUCK = {wait: 12, speed: 62, body: 68, pullsIn: 200, long: 170, get often() { return MAIL.on || playing(MAILRUN) || isOlden() ? 0 : 1; }, draw(x, y, bump, L) {
+const MAILTRUCK = {wait: 12, speed: 62, body: 68, pullsIn: 200, long: 170, get often() { return MAIL.on || playing(MAILRUN) ? 0 : 1; }, draw(x, y, bump, L) {
   driveBy('mailtruck', 33, [68, -16])(mailTruck, x, y, bump, L); if (MAILRUN.kind !== 'truck' || MAILRUN.trip !== ONROAD.trip) return;
   const b = clock - MAILSTOP.at, away = b > MAILSTOP.stay - BRAKE, late = (W + 120) * (1 - smooth(.2, 4.4, b)) + smooth(MAILSTOP.stay - 1, MAILSTOP.stay + 2, b) * 9; if (b < 0) return;
   MAILDOGS.forEach((o, k) => { const X = x + 80 + k * DOGGAP + late, Y = y + Math.round(pulledIn(clock)) + 2 + (k & 1)   /* they stay on the road */, hop = Math.round(Math.abs(Math.sin(clock * 9 + k * 2)) * 1.6), p = pose(o, footing(clock * 70 / (o.l * 1.35) + k * .3), dog); if (X > W + 40) return; throwShade(p, X, Y, -1, L); zoneAt('maildog' + k, X, Y, 8, 13, 1); cast(p, X, Y - hop, -1); }); if (away) letters_(x + 66, y - 18, -1);

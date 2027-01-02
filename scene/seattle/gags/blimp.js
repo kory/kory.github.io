@@ -15,17 +15,17 @@ const blimpArt = sheet(72, 32, 36, 15, (p, dir) => {   // well out over the wate
   box(-6, 10, 4, 13, K.DENIM, 3.4); box(-5, 11, 2, 12, K.SNOW, 7); box(5, 11, 6, 12, K.INK, 3); p.put(X(-32), 0, K.SNOW, 7);                                                                                                       // the gondola, and the tip of its nose
 });
 const blimpAt = (t = clock) => { const b = BLIMP; return b.from + b.d * (t - b.at) * DRIFTS; }, leaking = (t = clock) => playing(LEAK, t);
-const aloft = (t = clock) => t >= BLIMP.at && Math.abs(blimpAt(t) - BLIMP.from) < BLIMP.wide + 110 && !olden(t);
-onto('air', t => {
+const aloft = (t = clock) => t >= BLIMP.at && Math.abs(blimpAt(t) - BLIMP.from) < BLIMP.wide + 110 ;
+onto('air', todays(t => {
   const b = BLIMP, S = farShift(); if (leaking(t)) return;
-  if (isDue(b, t, () => !raining(t) && !olden(t) && !showtime() && !playing(MEETING, t), 8)) { const d = Math.random() < .5 ? -1 : 1; Object.assign(b, {at: t, d, wide: W, from: S + (d > 0 ? -52 : W + 52), row: W > H ? 122 : 128, note: t, text: nextAd(), next: t + (W + 110) / DRIFTS + rnd(110, 200)}); }
+  if (isDue(b, t, () => !raining(t) && !showtime() && !playing(MEETING, t), 8)) { const d = Math.random() < .5 ? -1 : 1; Object.assign(b, {at: t, d, wide: W, from: S + (d > 0 ? -52 : W + 52), row: W > H ? 122 : 128, note: t, text: nextAd(), next: t + (W + 110) / DRIFTS + rnd(110, 200)}); }
   if (!aloft(t)) return; const X = blimpAt(t) - S, Y = b.row + oy + blimpBobs(t), n = 1 - clamp(WEATHER.rain * 1.5); if (n <= 0 || !onScreen(X, 52)) return;
   groundedAt(rowAt(1500), () => {
     blit(blimpArt(b.d), X, Y, 1, litInks(Math.round(5 * NIGHT.level))); const wide = 40, x0 = X - wide / 2; if ((t - b.note) * SCROLLS > b.text.length * 4 + wide) Object.assign(b, {note: t, text: nextAd()}); const run = (t - b.note) * SCROLLS;   // the sign: it only ever slides by, and never blinks
     fill(x0, x0 + wide, Y + 4, Y + 11, ink(K.INK, 0)); within(x0 + 1, x0 + wide - 1, () => words(b.text, x0 + wide - run, Y + 5, pack([255, 190, 60]))); if (NIGHT.level > .2) sheen(X, Y + 7, 26, 8, pack([255, 180, 60]), 4 * NIGHT.level);
   });
   zone('blimp', X - 34, Y - 11, X + 34, Y + 14);
-}, 1);
+}), 1);
 // its sign, switched off: it goes down with it
 const deadSign = drawing(40, 7, 20, -4, p => p.box(-20, 4, 20, 11, K.INK, 0));
 const blimpBobs = t => Math.round(Math.sin(t * .5) * 1.6);

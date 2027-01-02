@@ -18,8 +18,8 @@ const fiberTruck = portrait(90, 44, p => {
 const FIBERTRUCK = {wait: 5, speed: 104, body: 90, pullsIn: 260, name: 'fibertruck', tall: 34, art: fiberTruck, doors: [[24, 49]]}, FIBERGUY = {h: 25, top: K.PLUM, leg: K.INK, skin: K.SKINB, hair: K.INK, hat: K.TEAL, lead: 1};
 const INDOORSY = [{h: 25, top: K.GREY, leg: K.GREY, skin: K.SKINA, hair: K.BROWN, lead: 1}, {h: 23, top: K.PINK, leg: K.PINK, skin: K.SKINC, hair: K.INK, long: 1, lead: 1}, {h: 26, top: K.TEAL, leg: K.SNOW, skin: K.SKINA, hair: K.BLOND, lead: 1}, {h: 22, top: K.PLUM, leg: K.PLUM, skin: K.SKIND, hair: K.INK, bun: 1, lead: 1}, {h: 24, top: K.SNOW, leg: K.DENIM, skin: K.SKINB, hair: K.GREY, lead: 1}];   // mostly pajamas
 const NOSIGNAL = fixture({power: POWER.BATTERY, light: [14, .3]});
-onto('trees', (t, M) => {
-  const c = CROWS, o = OFFLINE, on = playing(o, t), a = t - o.at; if (olden(t)) return; const snapped = on && a > SNAPS3 && t < o.fixed, mends = on ? smooth(o.fixed - 1.8, o.fixed - .1, t) : 1, fell = a - SNAPS3, n = on ? a < SNAPS3 ? ALLOFTHEM : t > o.fixed + 6 ? 1 : 0 : c.n;
+onto('trees', todays((t, M) => {
+  const c = CROWS, o = OFFLINE, on = playing(o, t), a = t - o.at; const snapped = on && a > SNAPS3 && t < o.fixed, mends = on ? smooth(o.fixed - 1.8, o.fixed - .1, t) : 1, fell = a - SNAPS3, n = on ? a < SNAPS3 ? ALLOFTHEM : t > o.fixed + 6 ? 1 : 0 : c.n;
   c.sag += (2 + (snapped ? 0 : n) * 1.7 - c.sag) * Math.min(1, tick(c, t) * 5);
   groundedAt(206 + oy, () => {
     const [[x0, y0], [x1, y1]] = SPAN; if (!snapped) cable(x0 - M, y0 + oy, x1 - M, y1 + oy, c.sag);
@@ -32,7 +32,7 @@ onto('trees', (t, M) => {
     const gone = snapped && fell < 4 ? {at: o.at + SNAPS3, from: 0, to: ALLOFTHEM} : c.left && t - c.left.at < 4 ? c.left : null; if (gone) for (let i = gone.from; i < gone.to; i++) { const g = t - gone.at - cell(i, 971) * .4, [u, v] = onLine(perch3(i), 8), d = i & 1 ? -1 : 1; if (g > 0) blit(gull(t * 10 + i & 3, true, true), u - M + d * (g * 50 + g * g * 40), v + oy - g * 42 - Math.sin(g * 7 + i) * 3, d); }   // all of them at once
   });
   if (snapped && fell < .3) zone('fiberline', SPAN[0][0] - M, SPAN[0][1] + oy, SPAN[1][0] - M, SPAN[1][1] + oy + 12); else zone('fiberline', SPAN[0][0] - M + 20, SPAN[0][1] + oy, SPAN[1][0] - M - 20, SPAN[0][1] + oy + 8);
-});
+}));
 // up the ladder, and over the roof to the pole. s: seconds since he got to the foot of it
 const upThere = s => {
   const {up, climbs, walks, works} = MENDS, down = up + climbs + walks + works, [x, y] = LADDER, at = s < up + climbs ? clamp((s - up) / climbs) : s < down + walks ? 1 : 1 - clamp((s - down - walks) / climbs), over = smooth(0, 1, s < down ? (s - up - climbs) / walks : 1 - (s - down) / walks);
@@ -66,7 +66,7 @@ afoot(t => {
 const moreCrows = e => { const c = CROWS, n = FLOCKS[FLOCKS.indexOf(c.n) + 1] ?? 4; for (let i = c.n; i < n; i++) c.came[i] = clock + (i - c.n) * .25; c.n = n; c.left = null; say({2: 'CAW. I INVITED A FRIEND.', 3: 'IT IS A MESH NETWORK NOW.', 4: 'WE SCALE HORIZONTALLY.'}[n], e.n); };
 gag('crow', {
   colour: 'blue', title: 'OFFLINE MODE', about: 'Too many crows sat on the fiber line. The Wi-Fi went down, and for a little while everybody on the street was outside and talking. Then Quantum Fiber came to fix it.', clue: 'THE CROW ON THE WIRE ABOVE THE BRICK HOUSE. 4 CLICKS.', hint: 'THAT WIRE CAN ONLY HOLD SO MANY CROWS. 4 CLICKS!', dry: true, finishes: true,
-  clicks: 4, before: [moreCrows], where: ['farwalk', 'road'], on: OFFLINE, rides: [FIBERTRUCK, FIBERSTOP], during: 'CAW.', when: () => !olden(clock), forgets: 24, forgotten() { const c = CROWS; c.left = {at: clock, from: 1, to: c.n}; c.n = 1; },
+  clicks: 4, before: [moreCrows], where: ['farwalk', 'road'], on: OFFLINE, rides: [FIBERTRUCK, FIBERSTOP], during: 'CAW.', forgets: 24, forgotten() { const c = CROWS; c.left = {at: clock, from: 1, to: c.n}; c.n = 1; },
   start({n}) { const c = CROWS; for (let i = c.n; i < ALLOFTHEM; i++) c.came[i] = clock + (i - c.n) * .2; say('ONE MORE WILL FIT.', n); goesDown(); c.n = 1; c.left = null; },
 });
 clicks({dweller: lines('I HAD 40 TABS OPEN.', 'IS THIS WHAT GRASS FEELS LIKE?', 'DO I LOOK LIKE MY PICTURE?'), fiberline: ({n}) => { if (!playing(OFFLINE)) takeTurns(n, ['10 GIGABITS. 4 CROWS.', 'HUMMM.']); }, fiberguy: lines('SOMEBODY HAS TO BE HOME ALL DAY.', 'THAT WILL BE 90 DOLLARS. A MONTH.'), fibertruck: lines('WE ARE HERE AND NOT HERE. SINCE TUESDAY.', 'THE UNICORN IS IN SALES.', 'DO NOT LOOK AT THE SIGNAL. IT COLLAPSES.')});

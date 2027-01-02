@@ -5,7 +5,7 @@ const CROP = ['.oooo.', '......', '....l.', '.l..Ll', 'lL.lL.', '.Ll.Ll', 'lL..L
 const GROWN = act(17, {pane: 0}), SKUNKY = pack([70, 205, 70]), GROWLIGHT = pack([255, 52, 96]), GROWS = LIGHTS.filter(([x0, y0, x1, y1]) => x0 > 446 && x1 < 474 && y0 > 185 && y1 < 199 && y1 - y0 > 4), SEASON = 45, HARVEST = 20, ANYDAY = Math.random() * 1e5, ALIBIS = ['TOMATOES! THEY ARE TOMATOES!', 'IT IS NOT WHAT IT LOOKS LIKE!', 'WE ARE GROWING A DECISION TREE!'];
 // which window it is just now, and how bright: about a quarter of the time, differently on every visit, but not right after they were nearly caught
 function growing(t) {
-  const a = t - GROWN.at; if (a >= 0 && a < GROWN.stay) return {pane: GROWN.pane, much: a < 5 ? 1 : 1 - smooth(5, 5.5, a)}; if (a >= 0 && a < 40 || !GROWS.length || olden(t)) return null;
+  const a = t - GROWN.at; if (a >= 0 && a < GROWN.stay) return {pane: GROWN.pane, much: a < 5 ? 1 : 1 - smooth(5, 5.5, a)}; if (a >= 0 && a < 40 || !GROWS.length || elsewhere(t)) return null;
   const s = t + ANYDAY, n = Math.floor(s / SEASON), much = cell(n, 840) < .6 ? during(s - n * SEASON, HARVEST, 3, 3) : 0;   // ANYDAY: the clock starts at zero with every visit, and this doesn't
   return much ? {pane: cell(n, 841) < .5 ? 0 : 1, much} : null;
 }

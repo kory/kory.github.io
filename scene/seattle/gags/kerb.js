@@ -37,7 +37,7 @@ function sets(m) {
 function kerbLife(t) {
   const m = MOVER, c = m.car; if (c && m.at === Infinity && t >= m.ready && !sentFor(OPENROAD)) close(OPENROAD, needsRoad(m), () => sets(m), []);   // as soon as the road is free
   if (c && m.at < t && t - m.at > OPENROAD.stays - .1) { if (m.coming) { sideOf(m.spot).push(c); fromCar(PARKEDIT, 'arriving', c.id, .2); if (!m.spot.ours) walksOver(c, true, t + 1.2); } m.car = null; m.at = Infinity; }
-  if (c || !onCue(KERBLIFE, t)) return; KERBLIFE.next += rnd(0, 45); if (olden(t) || JUMP.asked || playing(JUMP, t) || CALLOUT.kind || GUEST.now || GUEST.next.length) return;
+  if (c || !onCue(KERBLIFE, t)) return; KERBLIFE.next += rnd(0, 45); if (JUMP.asked || playing(JUMP, t) || CALLOUT.kind || GUEST.now || GUEST.next.length) return;
   const free = KERB.filter(s => !taken(s)), here = [...FLEET, ...PARKED.filter(c => !c.moves)]; if (free.length && (here.length < 4 || Math.random() < .5)) comesToPark(free[Math.random() * free.length | 0]); else drivesOff(here[Math.random() * here.length | 0]);
 }
 onto('trees', kerbLife, -99);   // before anything on the street is drawn, or a car would be missing for a moment

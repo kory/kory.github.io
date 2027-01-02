@@ -60,7 +60,7 @@ const FUNDING = [
   ['SERIES B! I AM SEVEN AND I HAVE A BOARD.', 'SERIES B! WE LOSE A DOLLAR PER CUP. AT SCALE.'],
 ];
 const grows = e => { const c = LEMONCO; c.stage = Math.min(3, c.stage + 1); c.grew = clock; c.popped = true; say(nextLine(FUNDING[c.stage - 1], 'round' + c.stage), e.n); };
-const lemonsOut = () => !isAway('lemonade') && !olden(clock), waters = dearly('NOW WITH FREE REFILLS. FROM ABOVE.', 'IT IS LESS LEMON THAN BEFORE. I LOWERED THE PRICE TO 98 CENTS.', 'I DO NOT CLOSE. I SCALE DOWN.'), sells = dearly('99 CENTS. OR ONE GPU.', 'IT IS MOSTLY LEMON. LEGALLY I CAN SAY THAT.', 'FREE REFILLS. RATE LIMITS APPLY.');
+const lemonsOut = () => !isAway('lemonade'), waters = dearly('NOW WITH FREE REFILLS. FROM ABOVE.', 'IT IS LESS LEMON THAN BEFORE. I LOWERED THE PRICE TO 98 CENTS.', 'I DO NOT CLOSE. I SCALE DOWN.'), sells = dearly('99 CENTS. OR ONE GPU.', 'IT IS MOSTLY LEMON. LEGALLY I CAN SAY THAT.', 'FREE REFILLS. RATE LIMITS APPLY.');
 gag('lemonade', {
   colour: 'gold', title: 'HYPE CYCLE', about: 'Every click makes the lemonade stand a bigger company, until the bubble pops.', clue: 'THE GIRL WITH THE LEMONADE IS LOOKING FOR INVESTORS. 4 ROUNDS.',
   clicks: 4, before: [grows], where: [[LEMONS - 26, 236, LEMONS + 26, 312]], dry: true, soaked: e => waters(e), hint: 'THE LEMONADE STAND IS LOOKING FOR INVESTORS. 4 ROUNDS!', on: LEMONCO, finishes: true, forgets: 24, forgotten() { LEMONCO.stage = 0; say('WE RAN OUT OF RUNWAY.', 'lemonade'); },

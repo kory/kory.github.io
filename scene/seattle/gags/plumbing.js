@@ -127,7 +127,7 @@ const CLINKS = {hydrant: ['CLINK.', 'CAREFUL. I AM UNDER A LOT OF PRESSURE.'], m
 gag(['hydrant', 'manhole', 'oneill'], {
   colour: 'red', title: 'DATA PIPELINE', about: 'Something bursts, the street is under water, and O\'Neill Plumbing comes to fix it.', kinds: {hydrant: ['MEMORY LEAK', 'The fire hydrant across the street burst.', `${TAP} THE YELLOW HYDRANT TWICE.`], sewer: ['BACKPROPAGATION', 'The sewer came back up. They dug a trench across the yellow house\'s yard and replaced the old clay pipe.', `${TAP} THE MANHOLE TWICE.`]}, kind: () => GUSHER.kind,
   where: ({n}) => ['road', 'farwalk', ...n === 'hydrant' ? [] : [plotOf(TRENCH.door)]], rides: [ONEILLVAN, PLUMBSTOP], clicks: ({n}) => n === 'oneill' ? 1 : 2, before: ({n}) => say(nextLine(CLINKS[n], 'clinks' + n), n), hint: `THAT HYDRANT LOOKS NERVOUS. ${TAP} IT TWICE.`, on: GUSHER,
-  during: ({n}) => say({hydrant: 'FSSSSHHH!', manhole: 'GLUG.', oneill: 'WE HAVE SEEN WORSE. IN 1917.'}[n], n), busy: ({n}) => say(CLINKS[n][0], n), when: () => !olden(clock), otherwise: 'CLINK.',
+  during: ({n}) => say({hydrant: 'FSSSSHHH!', manhole: 'GLUG.', oneill: 'WE HAVE SEEN WORSE. IN 1917.'}[n], n), busy: ({n}) => say(CLINKS[n][0], n), otherwise: 'CLINK.',
   start({n, z}) { if (n !== 'oneill') { bursts(n === 'manhole' ? 'sewer' : 'hydrant'); callsONeill(); return; } bursts(onScreen(TRENCH.x0 + DITCHLONG / 2 - lookingAt().M, 0) ? oneOf(PLUMBJOBS, ['hydrant', 'sewer']) : 'hydrant'); if (!plumbs()) { GUSHER.at = -99; GUSHER.stay = 0; return false; } },
 });
 const PLUMBJOBS = [];

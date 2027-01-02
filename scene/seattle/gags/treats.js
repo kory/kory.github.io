@@ -16,7 +16,7 @@ const ORDERS = ['ONE OF EVERY FLAVOR, PLEASE. IT IS CALLED SAMPLING.', 'CAN I GE
   VENDOR = ['NO FINE TUNING. THESE WEIGHTS ARE FROZEN.', 'ONE SCOOP PER REQUEST, KIDS.', 'BRAIN FREEZE IS JUST A COLD START.', 'TWO SCOOPS? THAT IS THE PRO PLAN.'], NOSALE = ['MY DEMAND FORECAST WAS TRAINED ON JULY.', 'ICE CREAM! ALSO AVAILABLE AS SOUP!', 'ZERO CUSTOMERS. NOT EVEN ON THE FREE TIER.'], PARENTS = ['THAT WAS SUPPOSED TO BE AFTER DINNER.', 'WHO GAVE THEM MY CREDIT CARD?', 'NOBODY TELL THEIR DENTIST.'];
 const canReach = (truck, aside) => ATWINDOW.map(u => truck + fromNose(u)).filter(x => roomFor(x, 339 - aside));   // where somebody can stand at the window: not where a car is parked
 function kidsCome({at: truck, still: stopped, aside, box}, extra = 0) {   // extra: how much longer it stays                     // truck: where it is going to stand, wait: in how many seconds
-  const spots = canReach(truck, aside), near = shuffled(KIDS.filter(k => !HOMETIME.on && !olden(clock) && !isAway(k.name) && k.free())).filter((_, i) => i < spots.length && (!i || Math.random() < .6));
+  const spots = canReach(truck, aside), near = shuffled(KIDS.filter(k => !HOMETIME.on && !isAway(k.name) && k.free())).filter((_, i) => i < spots.length && (!i || Math.random() < .6));
   TREATS.crowd = near.map((k, i) => {                // nobody sets foot on the road before the truck stands still
     const there = wayTo(k.at, [spots[i], 339 - aside + (i & 1)], {more: [box, AROUNDHIM]}), takes = there.long / SPRINT, sets = Math.max(clock + .5 + i * .3, stopped + (k.far ? 1.5 : .3) + i * .2 - takes); return {...k, there, sets, comes: sets + takes};
   });

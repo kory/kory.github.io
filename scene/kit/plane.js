@@ -14,13 +14,13 @@ function cessna(X, Y, inks, n, roll, t, aim = [0, 0], yaw = 0) {
   };
   const cabin = () => { if (broad) bar([0, -.012, -.1], [0, -.004, .05], .06, K.SNOW, 5, .062); disc([0, -.01], .068, .07, K.SNOW, 5); };
   const wing = d => () => { for (const z of [-.075, -.04, 0]) { const under = z ? 3.4 : 5.6; bar([0, -.079, z], [d * .5, -.092, z], .013, K.SNOW, under); bar([d * .42, -.0895, z], [d * .5, -.092, z], .013, K.RED, under - 1.2); } };   // half of the high wing, red tips: its underside, then the front edge
-  const biplane = () => ages(t, null, () => { for (const d of [-1, 1]) { for (const z of [-.06, -.02]) bar([0, .058, z], [d * .46, .05, z], .013, K.SNOW, z < -.05 ? 3.4 : 5.4); for (const x of [.18, .4]) bar([d * x, .052, -.02], [d * x, -.088, -.02], .006, K.BROWN, 4); } });   // a second pair of wings, for a day in the 1920s
+  const extra = () => inWorld('planeExtra', t, () => {}, bar);   // whatever it has in another world: a second pair of wings
   const glass = () => { if (front < -.2) return; shape([[-.05, -.07, .02], [.05, -.07, .02], [.062, -.022, .07], [-.062, -.022, .07]], K.DENIM, 2.4); if (n > 40 && !broad) { bar([0, -.066, .02], [0, -.024, .07], .002, K.SNOW, 5); bar([-.036, -.06, .03], [-.042, -.034, .06], .003, K.DENIM, 6.4); } };   // windshield
   const flank = () => { if (!broad) return; const x = ours * .062; for (const [a, b] of [[-.115, -.05], [-.035, .035]]) shape([[x, -.062, a], [x, -.062, b], [x, -.018, b + .008], [x, -.018, a]], K.DENIM, 2.4); bar([ours * .03, .01, -.44], [x, .02, .14], .006, K.RED, 4.4); };   // the windows, and a stripe all along it
   const nose = () => { bar([0, .012, .04], [0, .018, .15], .062, K.SNOW, 5, .054); if (front > .2) disc([0, .018, .16], .058, .047, K.SNOW, 5.8); bar([-.053, .034, .16], [.053, .034, .16], .006, K.RED, 4.4); if (front > .3) for (const d of [-1, 1]) disc([d * .03, .006, .165], .015, .009, K.INK, 1, 0); };   // cowling, a stripe, two air intakes
   const propeller = () => { if (n > 14) { const a = t * 47, x = Math.cos(a) * .086, y = Math.sin(a) * .086; bar([-x, .01 - y, .2], [x, .01 + y, .2], .004, K.GREY, 2.4); } disc([0, .01, .2], .012, .012, K.RED, 5.4); };   // propeller and spinner
   const back = () => { if (front < 0) disc([0, -.03, -.06], .05, .034, K.DENIM, 2.4); };   // the rear window
-  const parts = [[0, -.3, tail], [0, -.11, back], [-.11, -.1, float(-1)], [.11, -.1, float(1)], [0, -.08, cabin], [-.25, -.06, wing(-1)], [.25, -.06, wing(1)], [0, -.05, biplane], [ours * .062, -.04, flank], [0, .05, glass], [0, .1, nose], [0, .2, propeller]];   // where each of them is: across, and towards the nose
+  const parts = [[0, -.3, tail], [0, -.11, back], [-.11, -.1, float(-1)], [.11, -.1, float(1)], [0, -.08, cabin], [-.25, -.06, wing(-1)], [.25, -.06, wing(1)], [0, -.05, extra], [ours * .062, -.04, flank], [0, .05, glass], [0, .1, nose], [0, .2, propeller]];   // where each of them is: across, and towards the nose
   for (const [, , part] of parts.map(([x, z, part]) => [x, z * front - x * side, part]).sort((a, b) => a[1] - b[1])) part();   // farthest first
   return at;
 }

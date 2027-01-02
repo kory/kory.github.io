@@ -13,18 +13,18 @@ const crawlerArt = sheet(30, 26, 14, 23, (p, f, fat) => {   // six legs, one eye
 const bookArt = sheet(9, 8, 4, 6, (p, i, open) => { if (open) { p.poly([[-4, -4], [0, -3], [4, -4], [4, 0], [0, 1], [-4, 0]], K.SNOW, 7); p.box(0, -3, 1, 1, K.GREY, 5); } else { p.box(-2, -5, 2, 1, COVERS[i], 5); p.box(-2, -5, -1, 1, COVERS[i], 7); } });
 // how many books it has read, and how many of those it has put back, a seconds after it has come. Not in whole numbers: the rest is on its way
 const bookish = (a, [from, to]) => clamp((a - from) / (to - from)) * BOOKS;
-onto('lawn', (t, L) => {
-  const o = LIBRARY, on = playing(o, t), a = on ? t - o.at - o.comes : -99, X = SHELFAT[0] - L, Y = SHELFAT[1] - NARROW + oy; if (olden(t) || !onScreen(X, 40)) return; const out = bookish(a, READS), back = bookish(a, PUTSBACK), mouth = [X + 15, Y - 12];
+onto('lawn', todays((t, L) => {
+  const o = LIBRARY, on = playing(o, t), a = on ? t - o.at - o.comes : -99, X = SHELFAT[0] - L, Y = SHELFAT[1] - NARROW + oy; if (!onScreen(X, 40)) return; const out = bookish(a, READS), back = bookish(a, PUTSBACK), mouth = [X + 15, Y - 12];
   named('library', () => place(libraryArt(Math.round(BOOKS - Math.ceil(out) + Math.floor(back)), a > 1.3 && a < PUTSBACK[1] + .8), X, Y, 1, L));
   const flies = (n, from, to) => { const i = Math.floor(n), k = n - i; if (n <= 0 || n >= BOOKS) return; groundedAt(Y + 4, () => blit(bookArt(i, k > .3 && k < .8), ...inAnArc(k, from, to, 9))); }, shelf = [X, Y - 18]; flies(out, shelf, mouth); flies(back, mouth, shelf);
   if (a > READS[0] && a < READS[1]) stream(t, 6, 2, (q, i) => put(mouth[0] + 6 + (cell(i, 1011) - .5) * 14, mouth[1] - 8 - q * 14, ink(K.TEAL, 7), 14 * (1 - q)), 1010);   // what it makes of them
-});
+}));
 afoot(t => {
   const o = LIBRARY; if (!playing(o, t) || !o.way) return []; const a = t - o.at, e = thereAndBack(o.way, a, {sets: 0, home: o.comes + LEAVES, speed: CRAWLS, back: 40, d: -1}); if (!e) return []; const b = a - o.comes, full = (bookish(b, READS) - bookish(b, PUTSBACK)) / BOOKS, chews = b > READS[0] && b < PUTSBACK[1];
   return [{...e, d: e.moving ? -e.d : 1, p: crawlerArt(e.moving ? t * 12 & 1 : chews ? t * 5 & 1 : 0, Math.round(full * 4)), name: 'crawler', tall: 18, hop: e.moving ? t * 12 & 1 : 0}];
 });
 gag('library', {
-  colour: 'teal', title: 'TRAINING SET', about: 'A web crawler read every book in the little free library, and remembers all of them. More or less.', clue: 'THE LITTLE LIBRARY NEXT TO THE BASEBALL KIDS.', hint: 'TAKE A BOOK. LEAVE A BOOK.', dry: true, time: TIME.DAY, when: () => !olden(clock) && !isAway('baseball0'), otherwise: 'CREAK.',
+  colour: 'teal', title: 'TRAINING SET', about: 'A web crawler read every book in the little free library, and remembers all of them. More or less.', clue: 'THE LITTLE LIBRARY NEXT TO THE BASEBALL KIDS.', hint: 'TAKE A BOOK. LEAVE A BOOK.', dry: true, time: TIME.DAY, when: () => !isAway('baseball0'), otherwise: 'CREAK.',
   where: [[SHELFAT[0] - 20, 262, SHELFAT[0] + 50, 312]], on: LIBRARY, during: 'SHHH.',
   start({n}) {
     const o = LIBRARY, [, hi] = streetEnds(), way = wayTo([hi + 16, 301], [SHELFAT[0] + 20, SHELFAT[1] + 3]), T = way.long / CRAWLS; Object.assign(o, {at: clock, way, comes: T, stay: T + LEAVES + way.long / 40});

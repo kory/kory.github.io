@@ -20,7 +20,7 @@ const parksAt = {fire: (h, pane, L, turned) => { const x = middleOf(pane)[0] - L
     return x > 24 && x + 24 < W && spots.length ? openest(spots.map(s => s + L), near + L, 80) - L : null;
   }};
 function emergencyCall(kind, x, L, turned = ONROAD.turned) {                 // x: where the truck is now. If there is no house ahead of it, it has to turn round for one behind it
-  if (CALLOUT.kind || olden(clock)) return false; const houses = HOUSECALLS.filter(h => freeHouse(h.door)), reached = turned => houses.flatMap(home => (kind === 'fire' ? home.panes : [null]).map(pane => ({home, pane, turned, spot: parksAt[kind](home, pane, L, turned)}))).filter(o => o.spot !== null);
+  if (CALLOUT.kind) return false; const houses = HOUSECALLS.filter(h => freeHouse(h.door)), reached = turned => houses.flatMap(home => (kind === 'fire' ? home.panes : [null]).map(pane => ({home, pane, turned, spot: parksAt[kind](home, pane, L, turned)}))).filter(o => o.spot !== null);
   const ahead = reached(turned).filter(o => (turned ? o.spot - x : x - o.spot) > 62), behind = reached(!turned), all = ahead.length ? ahead : behind; if (!all.length) return false;
   const {home, pane, spot, turned: heads} = all[Math.random() * all.length | 0]; Object.assign(CALLOUT, {kind, home, pane, spot: spot + L, turned: heads, at: clock, there: Infinity, over: Infinity, coming: true, script: nextLine(CASEBOOK[kind], 'cases' + kind)}); openUp(home.door); say(CALLOUT.script[0], 'caller', 1.9); hold(ahead.length ? 7 : 14, ['road']); return true;
 }
@@ -80,7 +80,7 @@ afoot(t => {
   return [{x, y, p: patient(loaded ? 2 : 0, 2, loaded ? casualtyOf(CALLOUT) : NOBODY), then(X, Y) { if (loaded) zoneAt('patient', X - 4, Y, 13, 28, 0); }}, {x: x + 32 - by * 9, y: y - by * 9, p: medbot(f), ...small}];
 });
 function callout(t, L) {
-  const o = CALLOUT; if (!o.kind) { if (!olden(t) && onCue(BYITSELF, t)) { BYITSELF.next += rnd(0, 120); somethingHappens(); } return; }
+  const o = CALLOUT; if (!o.kind) { if (onCue(BYITSELF, t)) { BYITSELF.next += rnd(0, 120); somethingHappens(); } return; }
   if (t - o.at > GETS_THERE && o.coming) { o.coming = false; if (o.kind !== 'fire') { o.kind = null; return; } o.there = t - 3; o.over = t + 6; } if (t > o.over + 6 || t < o.at) { o.kind = null; o.shut = false; return; }
   if (o.kind === 'fire') behindNearer(() => groundedAt(248 + oy, () => blaze(t, L)));   // it comes out of the house, and whatever stands in front of that is in front of the fire
    else if (o.kind === 'medic' && (o.there < Infinity || o.coming)) keeledOver(t, L); outside(t, L);

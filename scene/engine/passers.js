@@ -195,7 +195,7 @@ function walkers(side, t, L) {
       together(() => {
         cast(p, x, y, way);
         if (d) SCENE.carry({ p, o, x, y, d, t });
-        SCENE.dress(t, x, y - o.h + 1);
+        wornThere(t, x, y - o.h + 1);
       });
     }
   }
@@ -216,6 +216,7 @@ const stroller = ({ row, speed, every, first = 12, ahead = 24, out = .5 }) => ({
   },
   walk(t, free = true, halt = false) {
     const dt = tick(this, t), [lo, hi] = streetEnds(), where = () => this.d > 0 ? lo - 24 + this.s : hi + 24 - this.s;
+    free &&= !elsewhere(t); // they belong to today
     if (this.out && free) Object.assign(this, { s: rnd(.1, .9) * (hi - lo), d: Math.random() < .5 ? -1 : 1 });
     this.out = false;
     if (this.s < 0) {

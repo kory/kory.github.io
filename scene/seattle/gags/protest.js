@@ -50,7 +50,7 @@ afoot(t => {
   const h = HER, p = PROTEST, on = playing(p, t), a = t - p.at, [lo, hi] = streetEnds(), all = [];
   const latte = (X, Y, d) => { const chats = t - h.talks < 4.5, [hx, hy] = herPose(-1).hand, sip = chats && (t - h.talks) % 3 > 2.2 ? 1 : 0; blit(LATTE, X + d * (hx + 1 - sip * 3), Y + hy + 1 - sip * 6); stream(t, 3, .7, (q, i) => put(X + d * hx + Math.sin(q * 6 + i) * 1.4, Y + hy - 5 - q * 7, ink(K.SNOW, 7), 7 * (1 - q) | 0)); };
   if (!on) {                                          // just out for a walk
-    const o = h.walk(t, !olden(t), t - h.talks < 4.5 || sentFor(MARCHROUTE) || inLine('activist'));
+    const o = h.walk(t, true, t - h.talks < 4.5 || sentFor(MARCHROUTE) || inLine('activist'));
     return o ? [{x: o.x, y: 366, d: o.d, p: herPose(o.stands ? -1 : footing(o.s / stride(27))), name: 'activist', tall: 27, then: latte}] : [];
   }
   h.rest(t, 80, 170); const gone = crowdAt(t), going = a > p.sets, there = a > p.comes, q = clamp(a / (p.comes - .5)), at = strides(p.way, q * p.way.long);   // she goes ahead, right up to the bumper

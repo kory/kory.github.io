@@ -11,7 +11,7 @@ const STARSANDSTRIPES = brush(`                      // by the book: thirteen st
   const int TWELVE[5] = int[5](38, 67, 34, 36, 119); ${waves_('.38', '4.2', '.08', '.07')} if (v < 0 || v > 9 || u < 0 || u > 17) discard;
   int c = AT.x - 9, r = v - 2; if (c >= 0 && c < 7 && r >= 0 && r < 5 && (TWELVE[r] >> (6 - c) & 1) == 1) ${cloth(K.SNOW, 7)} else if (v == 0 || v == 9) ${cloth(K.MOSS, 7)} else ${cloth(K.DENIM, 1)}`);
 function flags(t, L) {
-  FLAGS.forEach((o, i) => ages(t, () => inBeat(o.x, () => flag(o, i, t, L)), () => { if (!i) flag(o, i, t, L); }));   // the twelves came later
+  FLAGS.forEach((o, i) => { const flies = () => inBeat(o.x, () => flag(o, i, t, L)); if (i) inWorld('twelves', t, flies); else flies(); });
 }
 // a storm is too much for them: first one and then the other tears off and is gone, over the roofs. When it is calm again, a new one goes up
 const TORN = 1.3, FAREWELLS = ['FREEDOM!', 'GOING LONG!'];

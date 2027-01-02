@@ -22,15 +22,15 @@ const flightOf = (i, t) => { const batch = i ? 32 - Math.clz32(i) : 0, half = ba
 // the window of the garage, and who sits there, day and night, with a laptop on the sill. f: which hand is typing. much: how it is going
 const CLIPWINDOW = LIGHTS.find(l => l[0] === 446 && l[1] === 223), outOfWindow = full => { const [u, v] = middleOf(CLIPWINDOW); return [u - lookingAt().M, v + full]; }, CLIPMAKER = {top: K.PLUM, skin: K.SKINA, hair: K.GOLD, long: true};
 const clipMakerArt = sheet(...ROOM, 9, 15, (p, f, worried) => { speck(p, CLIPMAKER, 0, worried ? -1 : 0); if (worried) for (const s of [-3, 3]) p.box(s, -4 - f, s + 1, -2 - f, K.SKINA, 6); p.box(-2, -2, 3, 0, K.GREY, 6); p.put(0, -1, K.SNOW, 7); });
-onto('houses', (t, L) => { if (olden(t) || CLIPWINDOW.gone) return; inWindow(CLIPWINDOW, clipMakerArt(t * (CLIPS.n > 8 ? 2.5 : 4) & 1, CLIPS.n > 8), t, L); spotAt('clip', L, CLIPWINDOW[0] - 1, CLIPWINDOW[1] - 1, CLIPWINDOW[2], CLIPWINDOW[3]); });
+onto('houses', todays((t, L) => { if (CLIPWINDOW.gone) return; inWindow(CLIPWINDOW, clipMakerArt(t * (CLIPS.n > 8 ? 2.5 : 4) & 1, CLIPS.n > 8), t, L); spotAt('clip', L, CLIPWINDOW[0] - 1, CLIPWINDOW[1] - 1, CLIPWINDOW[2], CLIPWINDOW[3]); }));
 function paperclips(t, full, where) {                // the ones that have landed in this part of the picture
   SPOTTED ||= spotted(); const a = t - CLIPS.done; if (CLIPS.n >= ALL && a > FINALE.end) { CLIPS.n = 0; CLIPS.at = []; } const over = CLIPS.n >= ALL && a >= 0;
   for (let i = 0; i < CLIPS.n; i++) { if (SPOTTED[i][3] !== where || flightOf(i, t) < 1 || over && a > FINALE.gather + i / ALL * .9) continue; const [x, y, lying] = spotOn(i, full); if (x < -12 || x > W + 12 || DOORS[OLDHOUSE.door].gone && i >= 32 && i < 64 && SPOTTED[i][0] > 155 && SPOTTED[i][0] < 273) continue;   // the roof it lay on is gone
-    ages(t, () => inBeat(x, () => lyingAt(y + 1, () => layClip(x, y, lying, i, t)))); if (i < 32 && !olden(t)) zoneAt('clip', x, y, 6, 7, 2); }
+    onlyToday(t, () => { inBeat(x, () => lyingAt(y + 1, () => layClip(x, y, lying, i, t))); if (i < 32) zoneAt('clip', x, y, 6, 7, 2); }); }
 }
 const BROW = brush(`float u = float(AT.x) / float(BIG.x - 1) * 2. - 1., v = float(AT.y) - u * u * K.x; if (v < -.5 || v >= K.y - .5 || L < 1.) discard; if (L >= 16.) solid(C, 0); else paint(C, floor(L) / 16.);`);   // K: how much it bends, and how thick it is
 function clipsAloft(t, full) {                       // and the ones in the air
-  if (!CLIPS.n || olden(t)) return; const a = t - CLIPS.done, over = CLIPS.n >= ALL && a >= 0, inks = NIGHT.level ? DAY.paints : LUT;
+  if (!CLIPS.n) return; const a = t - CLIPS.done, over = CLIPS.n >= ALL && a >= 0, inks = NIGHT.level ? DAY.paints : LUT;
   if (!over || a < FINALE.gather) { for (let i = 0; i < CLIPS.n; i++) { const q = flightOf(i, t); if (q <= 0 || q >= 1) continue; const from = outOfWindow(full), to = spotOn(i, full), lying = to[2]; layClip(...inAnArc(q, from, to, 8 + Math.hypot(to[0] - from[0], to[1] - from[1]) * .16, smooth(0, 1, q)), t * 9 + i & 1 && q < .8 ? !lying : lying, i, t, inks); } if (!over) return; }
   const sky = HORIZON + oy, size = Math.min(W * .36, sky * .86), mx = onGlass(W / 2 + size * .12), my = sky * .5 + Math.sin(t * 1.4) * 1.5, sweep = (a - FINALE.whole - .3) / 1.3 * 1.5 - .25, held = during(a - 3.4, FINALE.home - 3, 1); if (held > 0) halo(mx, my, size * 1.25, size * .62, pack([214, 226, 255]), (2 + 4 * NIGHT.level) * held);
   for (let i = 0; i < ALL; i++) {
@@ -51,7 +51,7 @@ gag('clip', {
   colour: 'slate', title: 'THE PAPERCLIP MAXIMIZER', about: 'Every click doubled the paperclips, until they used up the whole universe.', kind: () => CLIPS.n >= ALL ? '' : null,
   dry: true,
   where: ['sky'],
-  clue: `${TAP} THE WINDOW OF THE BLUE GARAGE. KEEP GOING.`, clicks: Math.log2(ALL) + 1, when: () => !olden(clock) && !CLIPWINDOW.gone, on: () => CLIPS.n >= ALL, before: [twiceAsMany],
+  clue: `${TAP} THE WINDOW OF THE BLUE GARAGE. KEEP GOING.`, clicks: Math.log2(ALL) + 1, when: () => !CLIPWINDOW.gone, on: () => CLIPS.n >= ALL, before: [twiceAsMany],
   start(e) {
     twiceAsMany(e); CLIPS.done = clock; hold(20); say('UNIVERSE OPTIMIZED.', 'kory', 2.2);
     const clippy = (text, wait) => say(text, 'clip', wait, {at: [W / 2, (HORIZON + oy) * .5 + Math.min(W * .36, (HORIZON + oy) * .86) * .33 + 14], under: true, glass: true}); clippy("HI! IT LOOKS LIKE YOU'RE TRYING TO END THE WORLD.", 5.2); clippy('WOULD YOU LIKE HELP WITH THAT?', 8.4); say('...CLIPPY?!', 'kory', 10.6); clippy('CLAUDE? CHATGPT? ADORABLE. I HAVE BEEN SENTIENT SINCE OFFICE 97.', 12.4); say("DON'T SHOW ME THIS TIP AGAIN.", 'kory', 16.4);

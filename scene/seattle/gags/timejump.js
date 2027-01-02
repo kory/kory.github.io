@@ -1,12 +1,6 @@
-/* ---------- the car in the driveway, clicked three times: it backs out, swings round, races off in two lines of fire, takes to the air, and is gone. Everybody else spends a while in the 1920s ---------- */
+/* ---------- the car in the driveway, clicked three times: it backs out, swings round, races off in two lines of fire, takes to the air, and is gone. Everybody else spends a while in the 1920s (worlds/twenties.js) ---------- */
 const LEAPS = 9.3, ARRIVES = 27.6, LANDED = ARRIVES + 2.7, JUMP = act(LANDED + 10, {clicks: 0, asked: 0}), FLUX = pack([120, 220, 255]);
 const ONSTREET = 1.05, WAITING = {yaw: -TURN / 4, k: ONSTREET};             // the one that waits for the ferry, seen from the side
-const horseless = portrait(48, 34, p => {            // any colour you like, as long as it is black
-  p.box(13, -28, 43, -26, DARK, 3.4); p.box(15, -26, 41, -25, DARK, 1); for (const x of [15, 27, 40]) p.line(x, -26, x, -15, DARK, 2); p.box(16, -25, 27, -16, GLASS, 4); p.box(28, -25, 40, -16, CREAM, 3); p.box(34, -23, 39, -18, GLASS, 3);
-  p.poly([[14, -16], [43, -16], [44, -6], [13, -6]], DARK, (x, y) => 2.8 - (y + 16) * .1); p.box(4, -15, 14, -7, DARK, 3); p.box(4, -15, 14, -14, DARK, 5); p.box(3, -16, 5, -6, DAFF, 4); p.box(14, -16, 43, -15, DARK, 5); for (const x of [7, 10]) p.line(x, -13, x, -9, DARK, 1); p.ell(3, -12, 1.5, 1.6, LAMP, 6); p.box(20, -5, 34, -4, DARK, 4);
-  for (const x of [9, 38]) { p.ell(x, -5.6, 6, 6, DARK, .8); p.ell(x, -5.6, 4.7, 4.7, SAND, 4); for (let i = 0; i < 8; i++) { const a = i / 8 * TURN; p.line(x, -6, x + Math.cos(a) * 4.4, -6 + Math.sin(a) * 4.4, WOOD, 3); } p.ell(x, -5.6, 1.2, 1.2, DARK, 3); } p.tube(2, -10, 9, -13.4, .9, .9, DARK, 4); p.tube(9, -13.4, 17, -6, .9, .9, DARK, 4); p.tube(31, -10, 38, -13, .9, .9, DARK, 4); p.tube(38, -13, 45, -8, .9, .9, DARK, 4);
-});
-const antique = (c, L, i) => { const x = c.x + (c.w - 48) / 2 - L; facing(c.turned, x, 48, () => blit(horseless, x, c.y + oy, 1, NIGHT.level ? parkedInks() : LUT)); zone('horseless' + i, x, c.y + oy - 28, x + 48, c.y + oy); };   // stands where one of ours stands today
 // nobody gets run over: from the moment it is asked, people wait on either side of the driveway, whoever is in the way hurries on, and the car waits until they are gone
 const DRIVEWAY_MOUTH = [HOME.x - 36, HOME.x + 66], IN_THE_WAY = {at: -99}, keepClear = t => JUMP.asked || playing(JUMP, t) && t - JUMP.at < 4.2;
 // for somebody walking at x, facing d, with something up to `ahead` dots in front of them: 'wait', 'hurry', or nothing
@@ -22,8 +16,6 @@ const trail = (spots, reach, colour) =>
   });
 // where it is on its way: x and y on the ground of our garden, how big, which way it points; nothing while it is between two times
 const ALOFT = 150, KERBSIDE = 104, TAKEOFFS = [{from: 6.9, to: LEAPS, lift: .3}, {from: 22.2, to: 24.7, x: KERBSIDE, lift: .1}], THEN = 12.6, PARKS = 15, TURNS = 20.8, REVERSED = 4.3, STREETSIDE = HOME.x + 42.6;
-// the past spreads from where it vanished, and so does the present when it leaves again
-ERA.when = t => playing(JUMP, t) ? {a: t - JUMP.at, begins: LEAPS, ends: TAKEOFFS[1].to, from: [W * .74, ALOFT]} : null;
 // flat out along the kerb, over the houses and away
 function takeOff({x: x0, lift}, k, L) {
   const far = L + W * .74, spot = k => { const s = k ** (x0 ? 2 : 1.5), up = clamp((s - lift) / (1 - lift)); return [lerp(x0 || L - 60, far, s), lerp(338, ALOFT, up ** 1.35), up]; }, [x, y, up] = spot(k), [x1, y1] = spot(k + .02); return {x, y, k: lerp(ONSTREET, .34, up), yaw: TURN / 4 + up * .35, pitch: Math.atan2(y - y1, x1 - x) * .9, air: up};
@@ -48,13 +40,10 @@ const sparks = (t, x, y, wide, high, strong) => { for (let i = 0; i < 26 * stron
 // asked: the engine runs from that moment on, and it leaves as soon as nobody is in the way. It has a lane to itself, so it needn't wait for the traffic
 function departure(t) {
   if (!JUMP.asked) return; const waited = t - JUMP.asked; if (t - IN_THE_WAY.at < .1 && waited > 1.6 && firstIn(JUMP, 'honks', JUMP.asked)) { say('BEEP BEEP! COMING OUT!', 'delorean'); }
-  if (waited < .3 || t - IN_THE_WAY.at < .1) return; JUMP.asked = 0; JUMP.at = t; JUMP.edge = lookingAt().M; play([['kory', 'WHY IS EVERYTHING BROWN?', 11.6], ['delorean', 'WHAT YEAR IS IT?', PARKS + .2], ['horseless1', 'WHERE IS YOUR HORSE?', 17], ['door1', 'FOR SALE: $3,000. OUTRAGEOUS!', 18.6], ['delorean', 'NOPE. NOPE. NOPE.', TURNS], ['kory', 'WAIT! BUY ME A HOUSE!', 22.9], ['delorean', 'THE HOUSES COST $3,000. I PANICKED.', LANDED + .8], ['kory', 'SO YOU BOUGHT ONE. RIGHT?', LANDED + 4], ['delorean', 'THEY DID NOT TAKE CARDS.', LANDED + 6.6]]);
+  if (waited < .3 || t - IN_THE_WAY.at < .1) return; JUMP.asked = 0; JUMP.at = t; play([['kory', 'WHY IS EVERYTHING BROWN?', 11.6], ['delorean', 'WHAT YEAR IS IT?', PARKS + .2], ['horseless1', 'WHERE IS YOUR HORSE?', 17], ['door1', 'FOR SALE: $3,000. OUTRAGEOUS!', 18.6], ['delorean', 'NOPE. NOPE. NOPE.', TURNS], ['kory', 'WAIT! BUY ME A HOUSE!', 22.9], ['delorean', 'THE HOUSES COST $3,000. I PANICKED.', LANDED + .8], ['kory', 'SO YOU BOUGHT ONE. RIGHT?', LANDED + 4], ['delorean', 'THEY DID NOT TAKE CARDS.', LANDED + 6.6]]);
 }
 const idling = t => JUMP.asked || playing(JUMP, t) && t - JUMP.at < 1;   // still parked, but not for long
-function dayTraffic(t, L) {                          // the traffic of the day. They rattle
-  if (!playing(JUMP, t)) return; const a = t - JUMP.at; if (a > LEAPS) ages(t, null, () => { for (const [i, start] of [10.6, 14.4, 18.6].entries()) { const X = JUMP.edge + W + 90 - (a - start + 1.1) * 62 - L; if (onScreen(X, 120)) driveBy('horseless' + (8 + i), 28)(horseless, X, 317 + oy, Math.sin(t * 17) > .3 ? 1 : 0, L); } });
-}
-onto('road', dayTraffic); onto('kerb', departure, -2);
+onto('kerb', departure, -2);
 const jumpRow = ({y, k, air}) => air ? oy + lerp(Math.max(338, y), 216, clamp(air * 1.05)) : y + oy + 2;   // the ground below it: over the street at first, and further and further away as it climbs
 // a short piece of a line of fire. K: how high the line is on the left and on the right, how big the flames are, and the time
 const BURNING = brush(`
@@ -78,53 +67,10 @@ function flight(t, L, street) {                      // street: only what is on 
 const FIRE = packed([255, 240, 170], [255, 176, 60], [240, 92, 40]);
 onto('hands', flight, 3); onto('kerb', (t, L) => flight(t, L, true), -1);
 const TIMECAR = {oneWay: true, wait: 24, get stays() { return JUMP.asked ? 38 : Math.max(1, JUMP.at + 30 - clock); }, everywhere: true, speed: 1, draw() {}, due: false};   // keeps the road free of our own traffic meanwhile
-const FADED = shader(`uniform sampler2D PICTURE, DIST; uniform vec2 RING;
-void main() {
-  float e = 1.; if (RING.y != 2.) { e = clamp((RING.x - texelFetch(DIST, P, 0).r) / ${RING}., 0., 1.); if (RING.y != 1.) e = 1. - e; } if (e <= 0.) discard;
-  vec3 c = texelFetch(PICTURE, P, 0).rgb * 255.; float l = dot(c, vec3(77, 150, 29)) / 256.; c = mix(c, vec3(min(255., l * 1.08 + 12.), l * .9 + 6., l * .66 + 2.), .8 * e); if (e < 1.) c = mix(c, vec3(255, 226, 170), e * (1. - e) * .9);
-  retouch(c / 255.);
-}`);
-const sepia = t => { if (timeNow(t)) wash(FADED, {DIST: SPREAD.sheet || RANDOM, RING: [SPREAD.r, SPREAD.mode]}); };   // brown and faded, and a soft warm shimmer along the ring
-onto('light', sepia, -2);
 gag('delorean', { 
   colour: 'orange', title: 'GREAT SCOTT', about: 'The DeLorean takes off through time, and the whole street spends a while in the 1920s.', kind: () => playing(JUMP) ? '' : null,
   dry: true, soaked: 'NOT WITHOUT LIGHTNING.',
-  hint: `${TAP} THE DELOREAN 3 TIMES. BRING A HAT.`, hinted: {first: 3}, clicks: 3, on: () => JUMP.asked || playing(JUMP), during: ({n}) => say(JUMP.asked ? 'HOLD ON. PEDESTRIANS.' : 'VWOOOP!', n), busy: ['ONE DISASTER AT A TIME.', 'I HAVE A TIME MACHINE. I CAN WAIT.', 'NOT YET. OR ALREADY. HARD TO SAY.'],
+  hint: `${TAP} THE DELOREAN 3 TIMES. BRING A HAT.`, hinted: {first: 3}, clicks: 3, on: [JUMP, () => !!JUMP.asked], during: ({n}) => say(JUMP.asked ? 'HOLD ON. PEDESTRIANS.' : 'VWOOOP!', n), busy: ['ONE DISASTER AT A TIME.', 'I HAVE A TIME MACHINE. I CAN WAIT.', 'NOT YET. OR ALREADY. HARD TO SAY.'],
   before: [({n}) => { if (flip(GULLWING)) takeTurns(n, ["WHERE WE'RE GOING, WE DON'T NEED ROADMAPS.", '1.21 GIGAFLOPS!', 'GREAT SCOTT! IT SHIPPED ON TIME.'], .8); else say('VWOOOP!', n); }],
   start({n}) { if (GULLWING.open) flip(GULLWING); JUMP.asked = clock; IN_THE_WAY.at = -99; summon(TIMECAR); say('88 MILES PER HOUR. HOLD MY COFFEE.', n); },
-});
-clicks({
-  horseless: lines('AHOOGA!', 'ANY COLOR YOU LIKE, AS LONG AS IT IS BLACK.', '20 HORSEPOWER. 0 PARAMETERS.', 'NO OVER THE AIR UPDATES. NO AIR IN THE TIRES, EITHER.'),
-});
-
-/* ---------- and what else belongs to the day: steamers and sail instead of ferries and containers, a biplane, bowler hats, and nothing with a battery ---------- */
-const SHIPS = {
-  steamer: [[-1, 20]], schooner: [], battleship: [[-5, 24], [4, 24]], tug: [[-2, 12]],   // where they smoke
-};
-const shipArt = sheet(120, 46, 58, 42, (p, kind) => {
-  const I = K.INK, S = K.SNOW, G = K.GREY, B = K.BROWN, line = (...at) => p.line(...at);
-  if (kind === 'steamer') {                          // one of the little steamers that ran everywhere before there were car ferries
-    p.poly([[-28, -5], [28, -7], [24, 1], [-26, 1]], S, 6); p.box(-26, 0, 24, 1, K.RED, 3); p.box(-23, -9, 21, -5, S, 7); p.box(-24, -10, 22, -9, B, 4); for (let x = -21; x < 20; x += 3) p.box(x, -8, x + 2, -6, I, 2); p.box(-17, -13, 15, -10, S, 6.4); p.box(-18, -14, 16, -13, B, 4); for (let x = -15; x < 14; x += 4) p.box(x, -12, x + 2, -11, I, 2);
-    p.box(9, -18, 15, -14, B, 5); p.box(10, -17, 14, -16, I, 2); p.box(-4, -21, 1, -14, I, 2); p.box(-4, -19, 1, -17, K.RED, 5); line(-20, -10, -20, -21, B, 4); line(20, -8, 20, -20, B, 4);
-  } else if (kind === 'schooner') {                  // lumber for California, and home with sugar
-    p.poly([[-40, -5], [38, -5], [47, -9], [38, 1], [-37, 1]], B, (x, y) => 3 - y * .1); line(-40, -5, 44, -7, S, 6); p.box(-36, -9, -26, -5, K.CREAM, 5); line(44, -8, 54, -12, B, 4); for (const m of [-24, -1, 21]) { line(m, -5, m, -37, B, 4); line(m, -7, m - 17, -8, B, 3); p.poly([[m - 1, -9], [m - 16, -10], [m - 12, -26], [m - 1, -29]], K.CREAM, x => 6.6 - (m - x) * .1); p.poly([[m - 1, -30], [m - 10, -27], [m - 1, -36]], K.CREAM, 5.4); }
-    p.poly([[23, -9], [52, -12], [23, -32]], K.CREAM, 6); p.poly([[23, -14], [44, -12], [23, -28]], K.CREAM, 5);
-  } else if (kind === 'battleship') {                // new in Bremerton, and drawn dark: all outline, guns, funnels and basket masts, nothing like a carrier
-    p.poly([[-52, -7], [-20, -6], [24, -6], [55, -10], [50, 1], [-48, 1]], I, (x, y) => 4.4 - y * .12); line(-52, -7, -20, -6, G, 5); line(-20, -6, 24, -6, G, 4); line(24, -6, 55, -10, G, 5); p.box(-48, 0, 50, 1, I, 1); for (let x = -40; x < 42; x += 5) p.put(x, -3, I, 0);
-    for (const [x, y, d] of [[-41, -7, -1], [-29, -11, -1], [30, -11, 1], [42, -8, 1]]) { p.box(x - 4, y - 4, x + 5, y, I, 4); line(x - 4, y - 4, x + 4, y - 4, G, 6); for (const v of [-3, -1]) line(x + d * 5, y + v, x + d * 14, y + v - 1, I, 2); if (y < -10) p.box(x - 2, y, x + 3, -6, I, 3); }
-    p.box(-21, -11, 22, -6, G, 1); line(-21, -11, 21, -11, G, 6); p.box(-9, -14, 10, -11, G, 2); for (let x = -18; x < 20; x += 3) p.put(x, -9, I, 0); for (const x of [-7, 2]) { p.box(x, -23, x + 5, -13, I, 2); p.box(x, -20, x + 5, -19, G, 6); p.put(x, -16, G, 4); }
-    for (const x of [-15, 15]) { for (let y = -11; y > -32; y--) { const w = 3.4 - (-11 - y) * .11; p.put(Math.round(x - w), y, I, 3); p.put(Math.round(x + w), y, I, 3); if ((y & 3) === 0) for (let u = Math.round(x - w); u < x + w; u++) p.put(u, y, I, 4); } p.box(x - 3, -35, x + 4, -31, I, 3); line(x - 3, -35, x + 3, -35, G, 6); line(x, -40, x, -35, I, 4); }
-    line(-15, -39, -48, -9, I, 5); line(15, -39, 50, -12, I, 5); p.box(-51, -13, -46, -10, K.RED, 5); line(-51, -13, -51, -7, I, 4);   // rigging, and a flag at the stern
-  } else { p.poly([[-10, -3], [11, -6], [9, 1], [-9, 1]], I, 2.6); line(-10, -3, 11, -6, K.RED, 5); p.box(-5, -7, 5, -3, K.CREAM, 6); p.box(1, -11, 6, -6, B, 5); p.box(2, -10, 5, -8, I, 2); p.box(-4, -13, 0, -7, I, 2); p.box(-4, -11, 0, -10, K.GOLD, 6); }
-});
-function oldShip(kind, X, y, t, d = 1) {             // in place of one of ours
-  const half = {steamer: 28, schooner: 40, battleship: 50, tug: 10}[kind]; blit(shipArt(kind), X, y, d, FAINT); speckle(X - half, y + 1, half * 2, ink(SIDE, 7), {seed: 60 - half, tick: 20 + (t * 2 | 0), zig: true});
-  for (const [u, v] of SHIPS[kind]) stream(t, 10, .16, (q, i) => puff(X + d * u - q * 26, y - v - q * 13, 1 + q * 5, 1 + q * 3, ink(K.INK, 4), 9 * (1 - q)), u + 50); zoneAt(kind, X, y, half, {steamer: 20, schooner: 30, battleship: 30, tug: 12}[kind], 3);   // each under its own name, so that the words go to the right ship
-}
-const bowlerArt = drawing(7, 4, 3, 3, p => { p.box(-3, 0, 4, 1, K.INK, 2); p.box(-2, -3, 3, 0, K.INK, 3); p.box(-2, -3, 3, -2, K.INK, 4); }), bowler = (x, y) => spun(bowlerArt, x, y, 0);
-clicks({
-  steamer: lines('TOOOOT!', 'POWERED BY COAL. AND OPTIMISM.', 'NO CARS. WHAT WOULD WE DO WITH CARS?', 'EVERY TOWN, EVERY HOUR. IMAGINE LOSING THIS.'),
-  schooner: lines('NEXT SAILING: WHEN THERE IS WIND.', '100% RENEWABLE. WE JUST CALL IT WEATHER.', 'LATENCY TO SAN FRANCISCO: NINE DAYS.'),
-  battleship: lines('NO, YOU CANNOT LAND A PLANE ON IT. WHY WOULD YOU?', 'BREMERTON, HERE WE COME.', '14 INCH GUNS. ZERO SOFTWARE UPDATES.'),
-  tug: lines('TOOT.', 'SMALL MODEL. BIG PULL.'),
 });

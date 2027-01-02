@@ -14,7 +14,7 @@ const striped = creature(24, 30, 11, 27, (p, size, wave) => {   // from the wais
 });
 const whereCanHe = () => Object.keys(HIDINGS).filter(k => { const h = HIDINGS[k], L = lerp(lookingAt().M, lookingAt().N, SCENE.walkable.slide(h.y)); return k !== WALDO.last && !(h.car && onATrip(h.car)) && onScreen(h.x - L, -8); });
 afoot(t => {
-  const w = WALDO, boxed = t - w.found; if (timeNow(t) === 2) { w.spot = null; return []; }
+  const w = WALDO, boxed = t - w.found;
   if (w.spot && HIDINGS[w.spot].car && onATrip(HIDINGS[w.spot].car)) w.ducks = Math.min(w.ducks, t);   // before they are at the car
   if (!w.spot || t > w.ducks + POPS * 2 || t - w.at > (w.found > w.at ? w.found - w.at + BOXED + 14 : STAYS)) { const all = whereCanHe(); if (all.length) Object.assign(w, {ducks: Infinity, spot: w.last = all[Math.random() * all.length | 0], at: t}); if (!all.length || !w.spot) return []; }
   const h = HIDINGS[w.spot], till = Math.min(w.ducks, w.found > w.at ? w.found + BOXED : w.at + STAYS - POPS), up = smooth(0, POPS, t - w.at) * (1 - smooth(0, POPS * 2, t - till)); if (up <= 0) return [];

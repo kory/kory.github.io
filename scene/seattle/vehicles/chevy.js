@@ -79,7 +79,7 @@ onto('road', (t, L) => {
 // a click on the garage that is nothing more: the door goes up, or down again
 const garageDoor = e => {
   if (SPIN.asked) return say('VROOM VROOM!', e.n); if (GARAGE.away && !shutter.open) { shutter.secs = 5; flip(shutter); say('IT IS STILL OUT CRUISING.', e.n); return; }
-  const opens = !shutter.open; shutter.secs = 10; rollOut(e); if (opens && !GARAGE.away && !raining(clock) && !olden(clock) && !engaged(['road', GARAGEBOX])) goesCruising();
+  const opens = !shutter.open; shutter.secs = 10; rollOut(e); if (opens && !GARAGE.away && !raining(clock) && !engaged(['road', GARAGEBOX])) goesCruising();
 };
 const rollOut = swings(shutter, 'VROOM VROOM!', 'RATTLE RATTLE!', 1);   // unless somebody else needs the garage: gags/chopsaw.js
 sighting('chevy', {minor: true, title: 'LEGACY HARDWARE', about: 'The garage opens, and there is a red 1957 Chevrolet in it.', clue: 'THAT GARAGE OPENS. KEEP TRYING.', on: () => shutter.open && !GARAGE.away && GARAGE.door > .6 && !playing(SAWING) && !playing(STANDOFF) && visible(zoneOf('garage'))});

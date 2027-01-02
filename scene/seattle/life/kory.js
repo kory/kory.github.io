@@ -18,5 +18,5 @@ const crouch = creature(34, 34, 20, 30, (p, f) => {                             
 let petted = -1;
 const AROUNDHIM = [462, 384, 478, 393];               // for whoever wants to get past
 function kory(t, L) {
-  const X = 470 - L, Y = 391 + oy; if (!atPost() || !onScreen(X, 20)) return; const a = ago('kory'), f = saluting(t) ? 4 : a < 3.4 ? 2 + (Math.floor(a * 5) & 1) : t % 4.3 < .16 ? 1 : 0, pets = petting(t) && !saluting(t) && !receiving(t), scratch = Math.floor(t * 4) & 1, p = pets ? crouch(scratch) : host(f); if (pets && petted !== (t / 26 | 0)) { petted = t / 26 | 0; hearts(X - 14, Y - 20); } zoneAt('kory', X, Y, 7, pets ? 30 : 37, 1); place(p, X, Y, 1, L); if (!pets) ages(t, null, () => bowler(X + 1, Y - 36));
+  const X = 470 - L, Y = 391 + oy; if (!atPost() || !onScreen(X, 20)) return; const a = ago('kory'), f = saluting(t) ? 4 : a < 3.4 ? 2 + (Math.floor(a * 5) & 1) : t % 4.3 < .16 ? 1 : 0, pets = petting(t) && !saluting(t) && !receiving(t), scratch = Math.floor(t * 4) & 1, p = pets ? crouch(scratch) : host(f); if (pets && petted !== (t / 26 | 0)) { petted = t / 26 | 0; hearts(X - 14, Y - 20); } zoneAt('kory', X, Y, 7, pets ? 30 : 37, 1); place(p, X, Y, 1, L); if (!pets) wornThere(t, X + 1, Y - 36);
 }

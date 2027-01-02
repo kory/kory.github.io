@@ -96,7 +96,7 @@ function devTools() {
       }
     } // the second round shuts whatever the first one opened
     // and everything the light and the weather can do, one after the other: night, rain, a flood by night, the ring of the past passing, and everybody bowing
-    const moods = [], was = { raining: SCENE.raining, when: ERA.when };
+    const moods = [], was = { raining: SCENE.raining };
     const MOODS = {
       night: () => Object.assign(NIGHT, { on: true, at: -99, far: 1 }),
       rain: () => {
@@ -108,7 +108,11 @@ function devTools() {
         rainedAlready(true);
         SCENE.raining = () => 2;
       },
-      past: () => ERA.when = (t) => ({ a: t % 20, begins: 1, ends: 12, from: [W * .6, H * .7 - levelGround] }),
+      ...Object.fromEntries(
+        Object.values(WORLDS).map((world) => [world.name, () => {
+          JOURNEY.pretend = (t) => ({ world, a: t % 20, begins: 1, ends: 12, from: [W * .6, H * .7 - levelGround] });
+        }]),
+      ),
       bow: () => Object.assign(BOW, { deep: .8, x: home }),
     };
     const calm = (raining) => {
@@ -116,7 +120,7 @@ function devTools() {
       Object.assign(WEATHER, { rain: 0, rained: 0, storm: 0, leaked: 0, hid: 0 });
       BOW.deep = 0;
       SCENE.raining = raining;
-      ERA.when = was.when;
+      JOURNEY.pretend = null;
     };
     for (const [i, mood] of Object.keys(MOODS).entries()) {
       calm(() => false);
@@ -131,6 +135,13 @@ function devTools() {
     }
     calm(was.raining);
     render(clock);
+    for (const w of Object.values(WORLDS)) {
+      if (!wayThere(w)) throw new Error(`world('${w.name}'): no gag says on: the act that this world is for (during)`);
+      const odd = Object.keys(w.instead).find((name) => !SWAPPED.has(name));
+      if (odd) {
+        throw new Error(`world('${w.name}'): nobody ever draws '${odd}' with inWorld. There is: ${[...SWAPPED].join(', ')}`);
+      }
+    }
     // does everything glide along with the ground? Time stands still, the view slides on in three equal steps, and everything has to move in equal steps too. Whatever was rounded on the way hops
     const paint = stroke, hops = {};
     let seen = [];

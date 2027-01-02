@@ -27,7 +27,7 @@ const facing = (turned, x, w, draw) =>
 const across = (x) => mirror ? mirror - x : x;
 // and a drawing with words on it has a second version for that, or they couldn't be read
 const readable = (p, d = 1) => asPowered((d < 0) !== (mirror > 0) && p.redraw ? p.other ||= p.redraw() : p);
-let veil = null; // while it is set, only some of the dots are painted: for dissolving one thing into another (eras.js)
+let veil = null; // while it is set, only some of the dots are painted: for dissolving one thing into another (worlds.js)
 // when there's a party, everybody and everything dances: each to their own beat, by where they are. inBeat keeps whatever is drawn in there together, a car and its lights, say; a drawing by itself (blit) needs nothing
 let party = -99, hop = 0, inStep = false;
 const partyOn = () => clock - party < 14,

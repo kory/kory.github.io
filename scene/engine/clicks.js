@@ -145,7 +145,7 @@ let nudgeAt = 9, told = [];
 const nudge = () => {
   if (clock < nudgeAt || !GAGBOOK.hints) return;
   const open = HINTS.filter((h) =>
-      (!h.when || h.when()) && !(h.gag?.dry && HOMETIME.rain) && !(h.gag && wrongTime(h.gag)) &&
+      (!h.when || h.when()) && !(h.gag?.dry && HOMETIME.rain) && !(h.gag && (wrongTime(h.gag) || !belongsHere(h.gag))) &&
       (h.gag ? h.again || !h.gag.found : (presses[h.name] || 0) < h.times) && zoneLike(h.name)
     ),
     fresh = open.filter((h) => !told.includes(h)),

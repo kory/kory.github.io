@@ -46,11 +46,11 @@ talks({neighbor: ['STILL NO MAIL. ONLY GRADIENTS.', 'I TAKE THE SHORTEST PATH. R
 /* ---------- a gag: two clicks on the scarecrow ---------- */
 const scarecrow = sheet(28, 34, 14, 31, (p, up) => { p.box(-1, -14, 1, 1, K.BROWN, 4); p.line(-10, -18 - up * 3, 10, -18 - up * 3, K.BROWN, 5); p.box(-5, -20, 6, -9, K.DENIM, 4); p.ell(.5, -24, 4, 4, K.GOLD, 5); p.box(-5, -28, 7, -27, K.TAN, 3); p.box(-2, -31, 4, -28, K.TAN, 4); p.put(-1, -24, K.INK, 1); p.put(2, -24, K.INK, 1); });
 const AWAKE = act(9);                                // it is awake for nine seconds
-onto('lawn', (t, L) => {
+onto('lawn', (t, L) => inWorld('scarecrow', t, () => {
   const x = 620 - L, y = 268 + oy, a = t - AWAKE.at, on = during(a, AWAKE.stay, 1, 2);   // on: 0, up to 1, and back to 0
   place(scarecrow(playing(AWAKE, t) && t * 4 & 1 ? 1 : 0), x, y, 1, L); zoneAt('scarecrow', x, y, 11, 30, 1);
   if (on) groundedAt(y, () => halo(x, y - 24, 16, 14, WARMTH, 9 * on, y));   // it shines, and lights up what is around it
-});
+}, 620 - L, 268 + oy));
 gag('scarecrow', {
   colour: 'orange', title: 'STRAW MAN', about: 'The scarecrow wakes up and makes an argument.', where: ['lawn'], clicks: 2, hint: `${TAP} THE SCARECROW TWICE.`, on: AWAKE, during: 'I AM NOT FINISHED.', before: ['...'],
   start({n}) { AWAKE.at = clock; play([[n, 'I AM OUTSTANDING IN MY FIELD.', .3], ['farmer', 'IT TALKS?', 3], [n, 'I WAS TRAINED ON CROWS.', 5]]); },

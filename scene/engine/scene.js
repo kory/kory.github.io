@@ -85,7 +85,6 @@ const SCENE = {
     zones: null, // in which zones (below) a gag makes the leaves in front of it thin out
   },
   mind: () => '', // mind(t, x, d, ahead, y): 'wait' or 'hurry', if there is something of the scene's own to look out for, a driveway say. Asked by heeds (afoot.js)
-  dress() {}, // (t, x, y): something for everybody's head
   carry() {}, // carry({p, o, x, y, d, t}): what somebody who is out for a walk has in their hand. p: how they are drawn (p.hand), o: what they look like, d: which way
   road: null,
   commuter: 'car', // road: {y, from, nearer}: where cars drive, how much closer the other lane is, and the x where they appear, out of sight on the right. commuter: the name of an ordinary car

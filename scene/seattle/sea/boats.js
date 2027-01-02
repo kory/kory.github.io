@@ -27,7 +27,7 @@ const CARDECK = [[-18, 18, -3], [-18, -7, -6], [-4, 5, -6], [8, 18, -6]], FERRYB
 // how strongly every dot of her shines at night, from the car deck
 const HULLSHINE = drawing(54, 13, 27, 12, p => { for (const [v, l, wide] of [[-8, 5, 27], [-7, 6, 26], [-6, 6, 20], [-5, 6, 21], [-4, 7, 22], [-3, 8, 23], [-11, 4, 22], [-10, 5, 22], [-9, 5, 22]]) for (let i = -wide; i < wide; i++) p.d[p.index(i, v)] = l; }),
   DECKSHINE = drawing(60, 14, 30, 13, p => { const lit = (u, v, l) => { const i = p.index(u, v); if (i >= 0) p.d[i] = l; }; for (let u = -20; u < 20; u += 3) for (const v of [0, 1]) lit(u + v, -9, 16); for (const [a, b, v] of CARDECK) for (let u = a; u < b; u++) if (mod(u - a, 3) < 2) lit(u, v, 15); for (const u of [-26, -25, -24, 23, 24, 25]) for (const v of [-4, -3]) lit(u, v, 10); });
-function ferry(t, L, wtop) { ages(t, () => ferryToday(t, L, wtop), () => { const [x, d] = shuttle(t, berth('ferry').x, berth('ferry').d, .63); oldShip('steamer', x - L, wtop + 13 + bobbing(t), t, d < 0 ? -1 : 1); }); }
+function ferry(t, L, wtop) { inWorld('ferry', t, () => ferryToday(t, L, wtop), t, L, wtop); }
 function ferryToday(t, L, wtop) {
   const [x, d] = shuttle(t, berth('ferry').x, berth('ferry').d, .63), X = x - L, y = wtop + 13 + bobbing(t); if (!onScreen(X, 40, 64)) return; zoneAt('ferry', X, y, 29, 18, 2); cast(FERRYBOAT, X, y, 1);
   speckle(X - d * 28, y, 22, ink(FERRY, 6), {gaps: [.4, .4], l: [8, 2], tick: t * 3 | 0, zig: true, back: d > 0}); speckle(X - 27, y + 1, 54, ink(FERRY, 7), {gaps: [.55, .55], seed: 13, tick: t * 2 | 0});
@@ -48,7 +48,7 @@ const HORNET = drawing(20, 11, 1, 6, p => {
   p.poly([[6, 1], [12, 1], [13, 3], [10, 3]], K.GREY, 2); p.poly([[11, -1], [14, -5], [16, -5], [15, -1]], K.GREY, 3.6); p.poly([[12, -1], [15, -4], [17, -4], [16, -1]], K.GREY, 5.2); p.box(13, 0, 17, 1, K.GREY, 3); p.box(16, -1, 17, 1, K.INK, 2); p.put(0, 0, K.INK, 3);
 });
 const carrierX = (t, L) => mod(berth('carrier').x - t * .4 + 300, 1120) - 300 - L, jetX = (a, X) => { const k = clamp(a / 1.1), b = Math.max(0, a - 1.1); return X + 6 - k * k * 56 - b * 95 - b * b * 10; }, roaring = a => during(a, 5, .8, 2.4);
-function carrier(t, L, wtop) { ages(t, () => carrierToday(t, L, wtop), () => { const x = carrierX(t, L); oldShip('battleship', x - 78 * smooth(400, 440, x + L) * (1 - smooth(540, 600, x + L)), wtop + 8, t, -1); }); }
+function carrier(t, L, wtop) { inWorld('carrier', t, () => carrierToday(t, L, wtop), t, L, wtop); }
 const JETPATH = brush(`float k = float(AT.y) + 2., t = K.x, wide = 1.5 + k * .24, u = float(AT.x) - 14. - sin(k * 1.4 + t * 5.) * (.6 + k * .1); if (abs(u) > wide || cell(int(nearest(u)) + 40, int(k) * 3 + int(t * 5.)) <= .28 + k * .008) discard; float l = floor((1. - k / 31.) * (1. - abs(u) / (wide + 2.)) * K.y); if (l < 1.) discard; paint(k < 8. && abs(u) < 1.6 ? C2 : C, min(l, 16.) / 16.);`);
 function carrierToday(t, L, wtop) {
   const X = carrierX(t, L), y = wtop + 8; if (onScreen(X, 56)) { zoneAt('carrier', X, y, 54, 13, 3); zoneAt('carrier', X + 19, y, 10, 23, 0); blit(CARRIER, X, y, 1, FAINT); speckle(X - 44, y + 1, 108, ink(FERRY, 7), {gaps: [.55, .55], l: [6, 6], seed: 16, tick: 9 + (t * 2 | 0)}); shipLights(t, X, y, 2, CARRIERLIGHTS); }
@@ -77,7 +77,7 @@ const HEELING = shader(`uniform sampler2D PICTURE; uniform vec4 SHIP; uniform iv
 function heel(X, y, list, half, up) {                // a ship heeling over, one column at a time. half: half her length, up: her height
   if (!list) return; const x0 = dotAt(X) - half, y0 = dotAt(y) - up, box = [x0, y0, x0 + half * 2 + 1, y0 + up + 6]; wash(HEELING, {SHIP: [x0, half, list, 0], AREA_: box}, box);
 }
-function freighter(t, L, wtop) { ages(t, () => freighterToday(t, L, wtop), () => { oldShip('schooner', freighterX(t, L), wtop + 6 + (Math.sin(t * .32) > .7 ? 1 : 0), t); }); }
+function freighter(t, L, wtop) { inWorld('freighter', t, () => freighterToday(t, L, wtop), t, L, wtop); }
 function freighterToday(t, L, wtop) {                     // slow, enormous, and in no hurry
   const X = freighterX(t, L), [lift, list] = heave(t), y = wtop + 6 + (Math.sin(t * .32) > .7 ? 1 : 0) - lift; if (!onScreen(X, 54)) { OVERBOARD.length = 0; return; } zoneAt('freighter', X, y, 44, 17, 2); blit(freighterArt(OVERBOARD.filter(o => t >= o.at).length), X, y, 1, FAINT);
   stain(BRIDGESHINE, X, y, WARMTH, NIGHT.lamps, false);

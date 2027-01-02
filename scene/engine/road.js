@@ -408,7 +408,7 @@ function passing(t, L) {
       arrives();
     }
     // groundedAt: whatever is painted or mounted on it stands where it stands, so the light sees one thing, and no edges around the lettering
-    ages(t, () =>
+    onlyToday(t, () =>
       facing(turned, x, body, () =>
         inBeat(x, () =>
           groundedAt(y, () => {

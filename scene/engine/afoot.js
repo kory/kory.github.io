@@ -259,7 +259,7 @@ const heightAt = (x, y) =>
 const STEPS_OUT = .9, aboard = (a, takes = Infinity) => Math.max(0, -a, a - takes) / STEPS_OUT;
 // everybody who is out and about: afoot((t) => [{x, y, p, d, name, tall, hop, then}, ...]), and null for whoever isn't out. p: the drawing, d: which way it faces, name and tall: for clicks, then(X, Y, d, L, [x, y]): whatever else there is to draw, once they stand there. x, y: where their hand is, if the engine knows what they look like (who). inside: 1 while they sit in the car beside them, 0 once they are out (aboard). carried: it isn't on the ground, and finds out for itself how high it is (heightAt)
 // Each is drawn together with whatever is just as far away (footing.floors), in front of what is behind them and behind what is in front. Nobody has to think about that any more
-// today: they belong to the present, and dissolve along with it when the past comes (eras.js)
+// today: they belong to today, and dissolve along with it when another world comes (worlds.js)
 // pushes: how far something sticks out in front of them, a mower for instance. Whoever is out for a walk stops for it (passers.js)
 const PEDESTRIANS = [],
   afoot = (who) => {
@@ -407,9 +407,9 @@ function drawAfoot(o, up, t) { // up: how much higher that part of the picture i
     });
   const draw = () => playsPart(o.file, name, () => worthSeeing(Y, all));
   if (door) throughCarDoor(o, X, Y, 1 - inside, L, draw);
-  else if (o.today) ages(t, draw);
+  else if (o.today) onlyToday(t, draw);
   else draw();
-  if (name && !(o.today && olden(t))) zoneAt(name, X, Y - lift, 6, tall, 1);
+  if (name && !(o.today && elsewhere(t))) zoneAt(name, X, Y - lift, 6, tall, 1);
 }
 /* a car door, cut out of the drawing of the car itself. A vehicle says where its doors are: doors: [[from, to], ...], seen from its nose. Without that, it is wherever somebody gets out
    The hinge is at the front, and behind it one looks into the car. Which part of the drawing is a door: from just below the roof down to the sill */

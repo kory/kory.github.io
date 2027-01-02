@@ -16,8 +16,8 @@ function digUp() {
   const o = c.opens, wrong = shuffled(['"BY 2020, EVERYBODY HAS A FLYING CAR."', '"THE INTERNET IS JUST A PHASE."', '"NOBODY WILL EVER TALK TO A COMPUTER."', '"SEATTLE RENT WILL GO DOWN."']);
   play([['digger0', 'X MARKS THE SPOT!', .6], ['digger1', 'A TIME CAPSULE! FROM 1999!', o, {up: 24}], ['digger0', 'WHAT IS THIS THING?', o + FINDSAT[0] + .3, {up: 24}], ['kory', 'A PAGER. DO NOT ANSWER IT.', o + FINDSAT[0] + 2], ['digger1', 'SOMEBODY 3D PRINTED THE SAVE ICON!', o + FINDSAT[1] + .2, {up: 24}], ['digger0', 'THIS PET IS STILL ALIVE. IT IS FURIOUS.', o + FINDSAT[2] + .2, {up: 24}], ['digger1', 'PREDICTIONS! ' + wrong[0], o + FINDSAT[3] + .2, {up: 24}], ['digger0', wrong[1], o + FINDSAT[3] + 3.4, {up: 24}], ['digger0', '"IT WILL RAIN."', o + FINDSAT[3] + 7.2, {up: -20, beside: -1}], ['kory', 'ONE OUT OF THREE. I HAVE SHIPPED WORSE.', o + FINDSAT[3] + 9.4]]);
 }
-onto('lawn', (t, L) => {
-  const c = CAPSULE, on = playing(c, t), a = t - c.at, X = DIGAT[0] - L, Y = DIGAT[1] - NARROW + oy; if (!onScreen(X, 30) || olden(t)) return; if (!on) { lyingAt(Y, () => blit(crossArt, X, Y)); place(spadeArt, X - 9, Y + 2, 1, L); zoneAt('capsule', X + 2, Y, 13, 15, 3); return; }
+onto('lawn', todays((t, L) => {
+  const c = CAPSULE, on = playing(c, t), a = t - c.at, X = DIGAT[0] - L, Y = DIGAT[1] - NARROW + oy; if (!onScreen(X, 30)) return; if (!on) { lyingAt(Y, () => blit(crossArt, X, Y)); place(spadeArt, X - 9, Y + 2, 1, L); zoneAt('capsule', X + 2, Y, 13, 15, 3); return; }
   const dug = clamp((a - c.comes) / DIGS), closes = smooth(c.opens + 20.6, c.opens + 22, a), k = Math.round(8 * dug * (1 - closes)); if (k > 0) lyingAt(Y, () => blit(heapArt(k), X, Y)); else lyingAt(Y, () => blit(crossArt, X, Y));
   if (a < c.comes + .2 || a > c.comes + DIGS) place(spadeArt, X - 9, Y + 2, 1, L);   // the first one digs with this, the second has brought another
   const up = smooth(c.opens - .7, c.opens - .1, a) * (1 - closes); if (up > 0) groundedAt(Y + 1, () => tucked(chestArt(a > c.opens + .7 && closes === 0), X + 2, Y + Math.round((1 - up) * 18), Y + 1));
@@ -25,7 +25,7 @@ onto('lawn', (t, L) => {
   if (dug > 0 && dug < 1) stream(t, 9, 1.7, (q, i) => put(X + 4 - q * (12 + cell(i, 961) * 10), Y - 2 - arch(q) * (8 + cell(i, 962) * 9), ink(K.HONEY, 3 + (i & 3)), 15 * (1 - q * .6)), 960);   // earth
   if (a > c.opens + FINDSAT[3] + 7 && a < c.opens + 23) rainsABit(t);
   zoneAt('capsule', X + 2, Y, 13, 15, 3);
-});
+}));
 // the last one comes true at once: only a few drops, and only here
 const rainsABit = t => { const n = during(t - CAPSULE.at - CAPSULE.opens - FINDSAT[3] - 7, 4.4, .6, 1.2), [x, y] = DIGAT, X = x - lookingAt().M, Y = y - NARROW + oy; groundedAt(Y + 6, () => { stream(t, Math.round(26 * n), 1.9, (q, i) => { const u = X + (cell(i, 964) - .5) * 64, v = Y - 62 + q * 64; streak(u, v, u - 1, v + 3, ink(WATER, 6)); }, 963); for (const [dx, dy, r] of [[-12, 0, 9], [0, -4, 12], [13, 1, 9]]) puff(X + dx, Y - 69 + dy, r * 1.5, r * .7, ink(WHITE, 5), 16 * n); }); };
 afoot(t => {
@@ -35,6 +35,6 @@ afoot(t => {
 });
 gag('capsule', {
   colour: 'brown', title: 'TRAINING DATA FROM 1999', about: 'Two kids dig up a time capsule, and check what people used to think the future would be like.', clue: 'X MARKS THE SPOT, IN THE YARD OF THE YELLOW HOUSE ON THE RIGHT.', hint: 'WHO PAINTED AN X ON THAT LAWN?', dry: true,
-  hello: 'DIG HERE.', where: [[DIGAT[0] - 40, 250, DIGAT[0] + 60, 312]], on: CAPSULE, during: 'CLANK.', busy: 'DIG HERE. LATER.', time: TIME.DAY, when: () => !olden(clock), otherwise: 'X.', start: () => digUp(),
+  hello: 'DIG HERE.', where: [[DIGAT[0] - 40, 250, DIGAT[0] + 60, 312]], on: CAPSULE, during: 'CLANK.', busy: 'DIG HERE. LATER.', time: TIME.DAY, otherwise: 'X.', start: () => digUp(),
 });
 clicks({digger: lines('1999? WERE THERE DINOSAURS?', 'MY GRANDMA IS FROM 1999!', 'FINDERS KEEPERS.')});

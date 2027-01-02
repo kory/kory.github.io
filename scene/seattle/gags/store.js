@@ -64,7 +64,7 @@ const opensFirst = (h, words) => ({n}) => { if (!h.open) flip(h); say(words, n);
 gag(['milk', 'car6'], {
   clicks: 2, before: [opensFirst(slider, 'BEEP BEEP!')], forgets: slider.secs + 1, hinted: {name: 'car6'},
   colour: 'sky', title: 'SCOPE CREEP', about: 'Kory and the girls went to Costco in the white van, to get milk. Just milk.', clue: `${TAP} THE WHITE VAN TWICE.`, hint: 'WE ARE OUT OF MILK. AGAIN.', dry: true, cast: ['picnic', 'car6'], finishes: true,
-  hello: () => say('WE ARE OUT OF MILK. JUST MILK, OK?', 'picnic'), where: SHOPSIN, rides: [MILK.street], on: [MILK, MILK.street], during: 'JUST MILK.', when: () => !olden(clock), otherwise: 'CLUNK!', waits: notReady, busy: 'WE ARE OUT OF MILK.', start() { shuts(slider); goShopping(MILK, SHOPSIN); },
+  hello: () => say('WE ARE OUT OF MILK. JUST MILK, OK?', 'picnic'), where: SHOPSIN, rides: [MILK.street], on: [MILK, MILK.street], during: 'JUST MILK.', otherwise: 'CLUNK!', waits: notReady, busy: 'WE ARE OUT OF MILK.', start() { shuts(slider); goShopping(MILK, SHOPSIN); },
 });
 // the truck
 const tableSaw = drawing(44, 32, 22, 29, p => {   // four thousand dollars, and it has one job. He will use it once
@@ -84,6 +84,6 @@ const SCREW = storeRun({
 gag(['toolbox', 'car7'], {
   clicks: 2, before: [opensFirst(gate, 'TIMBER!')], forgets: gate.secs + 1, hinted: {name: 'car7'},
   colour: 'orange', title: 'DEPENDENCY HELL', about: 'Kory took the green truck to Home Depot, because he needed one screw.', clue: `${TAP} THE GREEN TRUCK TWICE.`, hint: 'THAT SHELF NEEDS ONE MORE SCREW.', dry: true, cast: ['picnic', 'car7'], finishes: true,
-  hello: () => say('I NEED ONE SCREW. BACK IN 10 MINUTES.', 'handyman'), where: SHOPSIN, rides: [SCREW.street], on: [SCREW, SCREW.street], during: 'JUST ONE SCREW.', when: () => !olden(clock), otherwise: 'CLUNK!', waits: notReady, busy: 'I NEED ONE SCREW.', start() { shuts(gate); goShopping(SCREW, SHOPSIN); },
+  hello: () => say('I NEED ONE SCREW. BACK IN 10 MINUTES.', 'handyman'), where: SHOPSIN, rides: [SCREW.street], on: [SCREW, SCREW.street], during: 'JUST ONE SCREW.', otherwise: 'CLUNK!', waits: notReady, busy: 'I NEED ONE SCREW.', start() { shuts(gate); goShopping(SCREW, SHOPSIN); },
 });
 clicks({bear: lines('I AM ALSO 30% OFF.', 'NO RETURNS.', 'GRR. THAT IS, AAAAH.'), daddy: lines('JUST MILK. HOW HARD CAN IT BE?'), handyman: lines('TEN MINUTES. IN AND OUT.'), shopgirl: lines('SHOTGUN!', 'CAN WE GET A PONY?')});

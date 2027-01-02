@@ -52,7 +52,7 @@ afoot(t => {
   });
 });
 function collection(t, L) {                          // they live by his feet ever after, and the dog runs past in front of them
-  const a = t - DELIVERY.at, y = 391 + oy; if (a >= 14.4 && a < 60 && PARCEL.at !== DELIVERY.at) { PARCEL.at = DELIVERY.at; PARCEL.home++; } ages(t, () => { for (let i = 0; i < Math.min(4, PARCEL.home); i++) parcel(482 + i * 7 - L, y - 1 + (i & 1), 0); });
+  const a = t - DELIVERY.at, y = 391 + oy; if (a >= 14.4 && a < 60 && PARCEL.at !== DELIVERY.at) { PARCEL.at = DELIVERY.at; PARCEL.home++; } onlyToday(t, () => { for (let i = 0; i < Math.min(4, PARCEL.home); i++) parcel(482 + i * 7 - L, y - 1 + (i & 1), 0); });
 }
 function myPrecious(t, L) {                          // the new one floats over, and is held up to the light
   const a = t - DELIVERY.at, x = 470 - L, y = 391 + oy; if (a < HANDOVER || a >= 14.4) return;

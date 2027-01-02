@@ -80,7 +80,7 @@ afoot(t => {
 // and once in a while it happens all by itself: a neighbour comes to the door and calls it in. Not the one whose car it is: if there is only that one door in the picture, the car belongs to the next house (ownerOf)
 const REPORTS = [['HELLO, PARKING? THAT CAR HAS BEEN HERE FOR 72 HOURS.', 'NO, I AM NOT COUNTING. I HAVE A SPREADSHEET.'], ['HI, IT IS ME AGAIN. YES, ABOUT A CAR.', 'IT IS IN MY SPOT. THE PUBLIC ONE.'], ['I WOULD LIKE TO REPORT A MEMORY LEAK.', 'IT IS BLUE? OR GREEN. IT HAS WHEELS.']];
 function callsItIn() {
-  const c = shuffled(FLEET.filter(c => c !== MOVER.car && mostlySeen(c)))[0], owner = c && doorsBy(c.x + c.w / 2)[0], near = c ? doorsBy(c.x + c.w / 2, doorsInView()) : [], door = near.find(i => i !== owner) ?? near[0]; if (door === undefined || olden(clock) || !answer(door, true)) return;
+  const c = shuffled(FLEET.filter(c => c !== MOVER.car && mostlySeen(c)))[0], owner = c && doorsBy(c.x + c.w / 2)[0], near = c ? doorsBy(c.x + c.w / 2, doorsInView()) : [], door = near.find(i => i !== owner) ?? near[0]; if (door === undefined || !answer(door, true)) return;
   const [calls, adds] = nextLine(REPORTS, 'reports'); say(calls, 'door' + door, .8); say(adds, 'door' + door, 3.6); summon(METERMAID, () => writesUp(c, door), ['road', 'farwalk']);
 }
 surprise(callsItIn);
