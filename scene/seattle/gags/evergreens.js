@@ -81,7 +81,7 @@ gag('evergreen', {
   hello: 'SOMETHING IS UP HERE...', where: ({i}) => [around(FIRS[i].x, 268, 45)],
   hint: `BORED? ${TAP} A BIG EVERGREEN.`, hinted: {first: 3}, on: GREENERY, when: e => !headless(e) && WEATHER.storm < .3, otherwise: e => takeTurns(e.n, headless(e) ? ['NOT NOW. I LOST MY HEAD.', 'I AM A STUB. SOMEBODY IMPLEMENT ME.'] : ['NOT NOW. I AM HOLDING ON.', 'I BEND. I DO NOT BREAK. USUALLY.'], 0, headless(e) ? 'stub' : 'windy'),
   always({x, y}) { burst(x, y, 14, () => ({x: x + rnd(-7, 7), y: y + rnd(-5, 5), vx: rnd(-8, 8), vy: rnd(-4, 6), g: 24, sway: 1, life: rnd(1, 1.9), c: ink(FIR, 3 + (Math.random() * 4 | 0))})); },   // a few needles
-  start({i}) { do GREENERY.kind = ORDER[turn++ % ORDER.length]; while (SNAPPED.piece && GREENERY.kind === 'war'); GREENERY.tree = measure(FIRS[i]); GREENERY.at = clock; const {stay, start} = SPECIALS[GREENERY.kind]; GREENERY.stay = stay; hold(stay); start(GREENERY.tree); },
+  start({i}) { do GREENERY.kind = ORDER[turn++ % ORDER.length]; while (SNAPPED.piece && GREENERY.kind === 'war'); GREENERY.tree = measure(FIRS[i]); GREENERY.at = clock; const {stay, start} = SPECIALS[GREENERY.kind]; GREENERY.stay = stay; start(GREENERY.tree); },
 });
 clicks({
   owl: lines('WHO?', 'WHO ASKED?', 'I VOTED.'),

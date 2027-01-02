@@ -183,16 +183,16 @@ const byThemselves = (script) => {
 // a gag that starts by itself, every so many seconds. If another one is on, it waits in the wings
 const onCue = (a, t) => {
   a.next ??= a.every;
-  if (t < a.next || showtime() || elsewhere(t)) return false;
+  if (!isDue(a, t)) return false;
   a.at = t;
   a.next = t + a.every;
   STAGE.softly = Math.max(STAGE.softly, t + a.stay);
   return true;
 };
 // what comes by itself now and then: has it been long enough (it.next)? If it can't come just then, it tries again `soon` seconds later. Whoever asks says when the next time is: it.next = ...
-const isDue = (it, t, free, soon = 6) => {
+const isDue = (it, t, free = () => true, soon = 0) => {
   if (!(t > it.next)) return false;
-  if (!elsewhere(t) && free()) return true;
+  if (!elsewhere(t) && !showtime() && free()) return true;
   it.next = t + soon;
   return false;
 };

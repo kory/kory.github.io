@@ -29,7 +29,7 @@ function ring(tune, voice, key, when, secs, loud) {
     o.connect(g); g.connect(tune.gain); o.start(when); o.stop(ends + .4);
   }
 }
-function swish(tune, when, loud) { const {ctx, noise} = SOUND, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 5200; g.gain.setValueAtTime(loud, when); g.gain.setTargetAtTime(0, when + .01, .035); s.connect(f); f.connect(g); g.connect(tune.gain); s.start(when, Math.random() * 4, .25); }
+function swish(tune, when, loud) { const {ctx, noise} = SOUND, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 5200; g.gain.value = 0; g.gain.setValueAtTime(loud, when); g.gain.setTargetAtTime(0, when + .01, .035); s.connect(f); f.connect(g); g.connect(tune.gain); s.start(when, Math.random() * 4, .25); }
 // what a melody is made of: for each bar [beat, key, how many beats]
 const sungIn = tune => once(tune, 'sung', () => tune.melody.map(line => { const bars = [[], [], [], []]; let at = 0; for (const word of line.split(' ')) { const [, n, sharp, octave, beats] = word.match(/^([A-Gr])([#b]?)(\d?):([\d.]+)$/); if (n !== 'r') bars[at >> 2].push([at % 4, noteOf(n, sharp) + 12 * (+octave + 1), +beats]); at += +beats; } return bars; }));
 function playBar(tune, when) {
@@ -46,7 +46,7 @@ function playsOn(until) { for (const tune of TUNES) { if (!(tune.now > 0)) { tun
 // how loud everything is just now: it follows the weather and the light
 function soundLevels(t) {
   const {ctx, rain: r} = SOUND; if (!ctx) return; const go = (param, v, takes = .5) => param.setTargetAtTime(v, ctx.currentTime, takes), {rain, storm} = WEATHER, blows = Math.min(1.5, WIND.speed), gust = clamp(wind(lookingAt().M + W / 2, t) / 4);
-  const fair = 1 - smooth(0, .3, rain); for (const tune of TUNES) { tune.now = tune.much() * fair; go(tune.gain.gain, tune.now * (tune.loud ?? 1)); }
+  const fair = 1 - smooth(0, .3, rain); for (const tune of TUNES) { tune.now = tune.much() * fair; go(tune.gain.gain, tune.now * (tune.loud ?? 1), 1.2); }   // slowly, so that one tune fades into the other. All by itself, also when nobody draws the picture any more
   go(r.patter.g.gain, rain * (.15 + .14 * storm)); go(r.patter.f.frequency, 2600 - 900 * storm); go(r.roar.g.gain, rain * (.16 + .5 * storm));
   const airy = rain * (.25 + blows * .75); go(r.wind.g.gain, airy * (.1 + .5 * gust)); go(r.wind.f.frequency, 240 + 420 * gust); go(r.howl.g.gain, rain * storm * .35 * gust ** 2); go(r.howl.f.frequency, 480 + 420 * gust);
 }

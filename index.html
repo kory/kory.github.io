@@ -9,9 +9,9 @@
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="fetch" crossorigin data-size="751792" href="scene/seattle/seattle.js?v=5c660e9e">
+  <link rel="preload" as="fetch" crossorigin data-size="750864" href="scene/seattle/seattle.js?v=5982aa5a">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&amp;family=Jersey+15&amp;display=swap">
-  <link rel="stylesheet" href="style.css?v=a840d786">
+  <link rel="stylesheet" href="style.css?v=b7475fcf">
 </head>
 <body>
   <header class="view">
@@ -28,6 +28,17 @@
       <p class="tip"><span class="mouse">Click</span><span class="finger">Tap</span> on anything!</p>
     </div>
     <button class="fold" type="button" aria-expanded="true" aria-label="Name and links" title="Hide name and links"><svg viewBox="0 0 7 4" width="21" height="12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v1h1v1h1v1h1v1h-2v-1h-1v-1h-1v1h-1v1h-2v-1h1v-1h1v-1h1z"/></svg></button>
+    <script>
+      // The button in the corner folds the name, the links and the other buttons away, so that there is only the street. And back again.
+      // On a phone there is little room, so it begins with some of it: the name, and the button to my work. Then all of it, and then none (style.css).
+      // It is in here, and not with the rest, so that the links are there even while the picture is still on its way, or if it never comes
+      {
+        const button = document.querySelector('.fold'), view = document.querySelector('.view'), small = matchMedia('(max-width: 760px)'), SAYS = {some: 'Show name', all: 'Show links and sound', none: 'Hide all of it'};
+        const steps = () => small.matches ? ['some', 'all', 'none'] : ['all', 'none'], now = () => Math.max(0, steps().indexOf(view.dataset.shows)), next = () => steps()[(now() + 1) % steps().length];
+        const tells = () => { button.setAttribute('aria-expanded', steps()[now()] === 'all'); button.title = SAYS[next()]; };
+        view.dataset.shows = 'some'; tells(); small.addEventListener('change', tells); button.addEventListener('click', () => { view.dataset.shows = next(); tells(); });
+      }
+    </script>
     <p class="hint">Swipe to look around</p>
     <a class="more" href="#work"><span>My work</span><svg viewBox="0 0 7 4" width="21" height="12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h1v1h1v-1h1v-1h2v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z"/></svg></a>
   </header>

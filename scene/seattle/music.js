@@ -7,10 +7,10 @@ music({
     'r:1 A4:.5 C5:.5 E5:1.5 D5:.5 C5:1 A4:1 r:2 r:.5 Bb4:.5 D5:.5 F5:.5 A5:1 G5:1 G5:2.5 r:1.5', 'r:1 E5:.5 G5:.5 C6:1 B5:.5 G5:.5 A5:2 F5:1 r:1 r:.5 D5:.5 F5:1 A5:.5 C6:1.5 Db6:1 Bb5:1 G5:2',
     'A5:1.5 G5:.5 E5:1 C5:1 B4:.5 D5:.5 G5:1 C#5:1 E5:1 F5:2.5 E5:.5 D5:1 r:.5 B4:.5 E5:1 D5:2', 'Bb4:1 D5:1 F5:1.5 A5:.5 G5:1 E5:.5 D5:.5 C5:2 A4:3 r:1 r:4',
   ],
-}, () => 1 - NIGHT.level);
+}, () => NIGHT.on ? 0 : 1);
 music({
   bpm: 66, keys: 'felt', lead: 'glass', loud: .95,
   chords: 'Dmaj9 Bm9 Gmaj9 Asus F#m7 Bm9 Em9 Asus Gmaj9 F#m7 Em9 Dmaj9 Bm9 Gmaj9 Em9 Asus',
   comp: [[0, 2.6, .9], [1.5, 1, .45], [2.5, 1.4, .6]], bass: [[0, 2.4, 1], [2.5, 1.4, .6]], brush: [[1, 0, .5], [3, 0, .5]],
   melody: ['r:2 F#5:1 A5:1 C#6:3 r:1 r:2 B5:.5 A5:.5 F#5:1 E5:3 r:1', 'r:1 E5:1 A5:1 C#6:1 D6:2.5 r:1.5 r:4 r:1 B4:.5 E5:.5 F#5:2', 'r:8 r:1 G5:1 B5:1 E6:1 C#6:2 A5:2', 'r:2 D5:1 F#5:1 B5:3 r:1 r:8'],
-}, () => NIGHT.level);
+}, () => NIGHT.on ? 1 : 0);

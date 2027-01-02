@@ -28,5 +28,5 @@ gag('police', {
   colour: 'blue', title: 'OPEN WEIGHTS, OPEN WINDOW', about: "A burglar is caught on somebody's lawn, and the police take them away.",
   hello: ({n}) => say(CALLOUT.turned !== ONROAD.turned ? 'WEE-OO! WRONG WAY! HANG ON!' : 'WEE-OO! WE HAVE A REAL ONE!', n), where: ['road'], hint: `${TAP} THE POLICE CAR. SAY HI!`, hinted: {passing: true}, rides: [PATROLCAR, PATROL], cast: ['caller', 'burglar', 'officer'], on: () => onCall('arrest'),
   during: ({n}) => CALLOUT.coming ? say('WEE-OO! WEE-OO!', n) : takeTurns(n, BEATLINES), cannot: waves, busy: ({n}) => takeTurns(n, BEATLINES),
-  ownWay: true, start() { if (!dispatched('arrest', 'police', true)) return false; if (playing(PATROL)) PATROL.stay = Math.min(PATROL.stay, Math.max(BRAKE, clock - PATROL.at) + BRAKE); },   // no time to wave
+  walks: true, start() { if (!dispatched('arrest', 'police', true)) return false; if (playing(PATROL)) PATROL.stay = Math.min(PATROL.stay, Math.max(BRAKE, clock - PATROL.at) + BRAKE); },   // no time to wave
 });

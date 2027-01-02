@@ -1,4 +1,16 @@
 /* ---------- the garage: up goes the door, and there sits a red 1957 Chevrolet, nose out ---------- */
+// a long box that turns on the spot, seen from the side: one of its flanks gets shorter while its front gets wider, and then the other way round. front: a drawing of that. mid: where it stands, a: how far round it is, 0 to half a turn; was: it faced right to begin with. Gives how wide it is now: [from, to]
+function turningBox(art, front, mid, y, a, was, inks) {
+  const [left, right] = inked(art), long = right - left + 1, cos = Math.cos(a), sin = Math.sin(a), nose = (was ? 1 : -1) * cos;
+  const side = Math.sign(nose) || 1, out = (front.w / 2 - 5) * sin; // they overlap a little: a nose is never quite flat
+  const from = mid - Math.abs(nose) * long / 2 - out, to = mid + Math.abs(nose) * long / 2 + out;
+  shade(mid, y, (to - from) / 2, 2);
+  if (Math.abs(nose) > .03) {
+    spun(readable(art, -side), mid - side * out + nose * (long / 2 - art.ox + left), y, 0, -nose, 1, inks);
+  }
+  if (sin > .06) spun(front, mid + nose * long / 2, y, 0, sin, 1, inks);
+  return [from, to];
+}
 const GARAGEBULB = fixture({light: [48, .9]}), CABLIGHT = fixture({power: POWER.ENGINE, light: [48, .9]});
 const shutter = hinge(10), CHEVY = drawing(18, 14, 0, 0, p => {
   const row = (y, x0, x1, m, s) => { for (let x = x0; x <= x1; x++) p.put(x, y, m, s); }, both = (x, y, m, s) => { p.put(x, y, m, s); p.put(17 - x, y, m, s); };

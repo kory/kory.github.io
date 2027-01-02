@@ -62,7 +62,7 @@ setting({
   cannot: ['NO ROOM FOR THAT JUST NOW. TRY ME AGAIN IN A BIT.', 'I CANNOT DO IT FROM HERE. CATCH ME NEXT TIME.'],
   soaked: ['NOT IN THIS WEATHER.', 'HAVE YOU LOOKED UP?', 'RAIN CHECK. LITERALLY.', 'COME BACK WHEN IT HAS CONVERGED TO DRY.'],
   opens: ['kory', 'KORY? OF COURSE I KNOW HIM. HE\'S ME.'],
-  hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|greysky|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold, .tally',
+  hosts: ['kory', 'picnic', 'patio1', 'patio0'], shy: /peaks|greysky|window|star|door/, signs: 'h1, nav a, .more, .tip, .fold, .tally, .sound',
   mixed: /^(car|firetruck|police|ambulance|cases|garbage|schoolbus|delorean|yardtruck|boxtruck|blocked|activist|flag|sail|watertaxi|uber|lyft|eats|dinners|rides|rows|mail|drops|bimmer|bald|egos|waldo)/,
   thinks(name) { if (name === 'baby') poked.baby = clock; },
   missed(x, y) { if (y === undefined || y >= HORIZON + oy - 62 || raining(clock)) return false; SHOOTING.at = clock; burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); return true; },   // empty sky: a shooting star

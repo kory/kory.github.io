@@ -201,11 +201,11 @@ function walkers(side, t, L) {
   }
 }
 /* somebody who walks down the whole street now and then, by themselves, from one end to the other. They look out for cars and for whoever pushes something, like everybody else
-     const HER = stroller({row: 366, speed: 12, every: [50, 140], first: 12})
-     HER.walk(t, free, halt)     once a frame: {x, d, s, stands} while they are out, or nothing. free: may they set out just now? halt: do they stand still for some other reason?
+     const HER = stroller({name: 'activist', row: 366, speed: 12, every: [50, 140], first: 12})
+     HER.walk(t, free)           once a frame: {x, d, s, stands} while they are out, or nothing. free: may they set out just now? They stand still when they are clicked, for as long as they listen, while they wait for their turn, and while their own gag begins
      out                         how likely they are out already when the page opens, anywhere along the street. Otherwise they set out after `first` seconds
      HER.rest(t, 80, 170)        they have something else to do: they are not out, and don't come back before then. s: how far they have come, next: when they set out again */
-const stroller = ({ row, speed, every, first = 12, ahead = 24, out = .5 }) => ({
+const stroller = ({ name, row, speed, every, first = 12, ahead = 24, out = .5, listens = 3 }) => ({
   out: Math.random() < out,
   s: -1,
   d: 1,
@@ -214,7 +214,7 @@ const stroller = ({ row, speed, every, first = 12, ahead = 24, out = .5 }) => ({
     this.s = -1;
     this.next = t + rnd(from, to);
   },
-  walk(t, free = true, halt = false) {
+  walk(t, free = true) {
     const dt = tick(this, t), [lo, hi] = streetEnds(), where = () => this.d > 0 ? lo - 24 + this.s : hi + 24 - this.s;
     free &&= !elsewhere(t); // they belong to today
     if (this.out && free) Object.assign(this, { s: rnd(.1, .9) * (hi - lo), d: Math.random() < .5 ? -1 : 1 });
@@ -223,7 +223,8 @@ const stroller = ({ row, speed, every, first = 12, ahead = 24, out = .5 }) => ({
       if (free && t > this.next) Object.assign(this, { s: 0, d: Math.random() < .5 ? -1 : 1 });
       else return null;
     }
-    const how = heeds(t, where(), row, this.d, ahead), stands = halt || how === 'wait';
+    const how = heeds(t, where(), row, this.d, ahead),
+      stands = ago(name) < listens || inLine(name) || CLICK[name]?.gag?.on?.() || how === 'wait';
     if (!stands) this.s += dt * speed * (how ? 3 : 1);
     const x = where();
     if (x >= lo - 30 && x <= hi + 30) return { x, d: this.d, s: this.s, stands };

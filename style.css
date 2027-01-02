@@ -58,7 +58,7 @@ nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d
 
 .tip { transition: opacity .8s; width: fit-content; margin-top: 24px; padding: 11px 15px; font: 400 26px/.83 var(--pixel); color: #4a1830; background: #fff1e2; box-shadow: 0 0 0 3px #4a1830; animation: hop .7s steps(4) infinite alternate; }
 .finger { display: none; }
-@media (min-width: 900px) { .tip { margin: -42px 0 0 492px; } }   /* beside the menu, clear of the sun */
+@media (min-width: 960px) { .tip { margin: -42px 0 0 492px; } }   /* beside the menu, clear of the sun */
 :is(.played .tip, #view:not(.ready) ~ .title .tip) { opacity: 0; }   /* it waits for the picture, so whoever has been here before never sees it */
 @media (pointer: coarse) { .mouse { display: none; } .finger { display: inline; } }
 @keyframes hop { to { transform: translateY(6px); } }
@@ -72,13 +72,14 @@ nav a:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d
 .fold { position: absolute; z-index: 2; top: clamp(16px, 2.4vh, 32px); right: calc(var(--side, 0px) + clamp(16px, 3vw, 40px)); display: grid; place-items: center; width: 44px; height: 44px; border: 0; color: #fff1e2; background: #5a2c4ce8; box-shadow: inset 0 -3px 0 #3a1a34; cursor: pointer; }
 .fold:hover { background: #ffb8cc; color: #4a1830; box-shadow: inset 0 -3px 0 #d8688c; }
 .fold:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
-/* what it shows (place/fold.js): all of it, or none, and then there is only the street */
+/* what it shows (the script beside the button, index.html): all of it, or none, and then there is only the street */
 [data-shows=none] .fold svg { transform: scaleY(-1); }
 [data-shows=none] :is(.title, .more, .hint) { display: none; }
 [data-shows=none] :is(.fold, .tally, .sound):not(:hover, :focus-visible) { opacity: .5; }   /* the book of gags and the sound stay */
 
 /* next to it: how many gags have been seen. And the book with all of them */
 .tally { position: absolute; z-index: 2; top: clamp(16px, 2.4vh, 32px); right: calc(var(--side, 0px) + clamp(16px, 3vw, 40px)); height: 44px; padding: 0 12px 3px; border: 0; font: 400 22px/.83 var(--pixel); color: #fff1e2; background: #5a2c4ce8; box-shadow: inset 0 -3px 0 #3a1a34; cursor: pointer; }
+.tally:has(~ .sound) { margin-right: 59px; }
 .fold ~ .tally { margin-right: 53px; }
 /* and the sound, on or off */
 .sound { position: absolute; z-index: 2; top: clamp(16px, 2.4vh, 32px); right: calc(var(--side, 0px) + clamp(16px, 3vw, 40px)); display: grid; place-items: center; width: 50px; height: 44px; padding: 0 0 3px; border: 0; color: #fff1e2; background: #5a2c4ce8; box-shadow: inset 0 -3px 0 #3a1a34; cursor: pointer; }
@@ -160,8 +161,8 @@ footer { max-width: 1040px; margin: 0 auto; padding: 8px 24px 56px; color: var(-
   .fold ~ .sound { margin: 104px 0 0; }
   nav { margin-right: 66px; }
   /* there is little room, so it begins with only my name. The button brings out the rest */
-  .view:not([data-shows=all]):has(.fold) :is(nav, .tally, .sound) { display: none; }
-  .view:not([data-shows=all]) .fold svg { transform: scaleY(-1); }
+  :is([data-shows=some], [data-shows=none]) :is(nav, .tally, .sound) { display: none; }
+  [data-shows=some] .fold svg { transform: scaleY(-1); }
   .book { padding: 0 18px 18px; }
   .book header p, .book .hints { order: 1; }
   .book header p { flex: 1; align-self: center; }

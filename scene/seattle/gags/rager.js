@@ -33,7 +33,7 @@ function cops(x, y, bump, L) {
 }
 const COPS = {oneWay: true, wait: 16, speed: 66, draw: cops, long: 90};
 onto('lawn', rager, 1); onto('lawn', teenager, 2);
-function itIsOn() { Object.assign(RAGER, {at: clock, over: 0, stay: 60}); comesOut(0, 9.6); play([['teen', 'OK. BUT JUST A FEW FRIENDS.'], ['guest3', 'WOOOOO!', 5], ['teen', 'THE GUEST LIST IS UNBOUNDED.', 7.2], ['door0', 'SOME OF US HAVE STANDUP AT 9!', 10.4], ['kory', 'IS THAT MUSIC, OR A FAN FAILING?', 13.2], ['guest5', 'TURN UP THE TEMPERATURE!', 16]]); hold(18); }
+function itIsOn() { Object.assign(RAGER, {at: clock, over: 0, stay: 60}); comesOut(0, 9.6); play([['teen', 'OK. BUT JUST A FEW FRIENDS.'], ['guest3', 'WOOOOO!', 5], ['teen', 'THE GUEST LIST IS UNBOUNDED.', 7.2], ['door0', 'SOME OF US HAVE STANDUP AT 9!', 10.4], ['kory', 'IS THAT MUSIC, OR A FAN FAILING?', 13.2], ['guest5', 'TURN UP THE TEMPERATURE!', 16]]); }
 gag('teen', {
   colour: 'magenta', title: 'JUST A FEW FRIENDS', about: 'The teenager throws a house party, until the police turn up.', clue: 'AFTER DARK, THAT TEENAGER IS PLANNING SOMETHING.',
   where: () => ['road', plotOf(partyHouse())],

@@ -2,7 +2,7 @@
 const BOXLIGHT = fixture({light: [50, 1]});
 // a jacket that is open at the top, a white shirt and a red tie
 const suitAndTie = (p, {H, hip, sh, o}) => { const x = Math.round(sh[0] + H * .05), y = Math.round(sh[1]), low = Math.round(hip - H * .06); p.poly([[x - 1, y - 1], [x + 2, y - 1], [x + 2, low], [x + 1, low]], K.SNOW, 6.6); p.line(x + 1, y, x + 1, low, K.RED, 5); p.line(x - 2, y, x, low, o.top, 2); p.line(-H * .08, hip + H * .05, H * .1, hip + H * .05, o.top, 2.6); };
-const BUYER = Object.assign(stroller({row: 301, speed: 13, every: [40, 110], first: 15 + Math.random() * 45, ahead: 30}), {talks: -99}), SUIT = {h: 26, top: K.DENIM, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, lead: 1, slim: 1.12, wears: suitAndTie, shoe: K.BROWN}, HELMET = {...SUIT, hat: K.GOLD, poses: null}, SENIOR = {h: 21, top: K.PLUM, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, slim: 1.1};
+const BUYER = stroller({name: 'developer', row: 301, speed: 13, every: [40, 110], first: 15 + Math.random() * 45, ahead: 30}), SUIT = {h: 26, top: K.DENIM, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, lead: 1, slim: 1.12, wears: suitAndTie, shoe: K.BROWN}, HELMET = {...SUIT, hat: K.GOLD, poses: null}, SENIOR = {h: 21, top: K.PLUM, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, slim: 1.1};
 const SITE = closure(), DEAL = act(0, {}), LOT = {x: 211, y: 246}, PITCH = {x: 126, y: 288}, HOOK = 120;   // LOT: the middle of the house, and the ground it stands on. PITCH: where the machines stand, on the neighbour's lawn. HOOK: how high up the crane's is
 const SPIELS = ['I BUY HOUSES. ANY CONDITION.', 'CASH. NO INSPECTION. NO QUESTIONS.', 'ANYBODY OLD LIVE AROUND HERE?', 'THIS STREET HAS SO MUCH UNUSED SKY.'];
 const clipboard = drawing(7, 9, 3, 6, p => { p.box(-2, -5, 3, 2, K.BROWN, 4); p.box(-1, -4, 2, 1, K.SNOW, 7); p.box(0, -6, 1, -4, K.GREY, 6); }), suitcase = drawing(11, 10, 5, 8, p => { p.box(-4, -6, 5, 1, K.BROWN, 4.6); p.box(-4, -3, 5, -2, K.TAN, 5); p.box(-1, -8, 2, -7, K.INK, 3); });
@@ -152,7 +152,7 @@ onto('road', (t, L) => {                             // the concrete comes by ro
 afoot(t => {
   const b = BUYER, s = DEAL, on = playing(s, t) || !!s.walk, all = [], [lo, hi] = streetEnds(), board = (X, Y, d) => blit(clipboard, X + d * 6, Y - 11);
   if (!on) {                                          // just having a look at the street
-    const o = b.walk(t, !HOMETIME.rain, t - b.talks < 3 || inLine('developer'));
+    const o = b.walk(t, !HOMETIME.rain);
     return o ? [{x: o.x, y: 301, d: o.d, who: SUIT, moving: !o.stands, walked: o.s, name: 'developer', tall: 25, today: true, then: board}] : [];
   }
   b.rest(t, 80, 160); if (s.walk) {   // off he goes. If something else is still going on over there, he waits at the door until it is over
@@ -182,7 +182,7 @@ const lotInView = () => onScreen(LOT.x - lookingAt().M, -24);
 gag('developer', {
   colour: 'gold', title: 'OVERFIT TO THE LOT', about: 'A developer talks an old lady out of her house and puts a three-story box on the lot, after years of waiting for a permit. The neighbors picket until the old house is put back.', where: () => buildingSite(), anytime: true, finishes: true,
   clicks: 3, before: [SPIELS], busy: SPIELS, hint: 'THE GUY WITH THE CLIPBOARD WANTS TO BUY A HOUSE. ASK HIM.', hinted: {passing: true}, on: () => !!DEAL.walk || playing(DEAL), kind: () => playing(DEAL) ? '' : null, during: ['IT IS ZONED FOR THIS.', 'YOU WILL LOVE IT. OR NOT. IT IS SOLD.', 'CHARACTER DOES NOT PAY BY THE SQUARE FOOT.'],
-  when: () => lotInView() && !JUMP.asked, otherwise: ['TOO MANY RENTERS OVER HERE.', 'I LIKE THE YELLOW ONE BETTER.'], always() { BUYER.talks = clock; },
+  when: () => lotInView() && !JUMP.asked, otherwise: ['TOO MANY RENTERS OVER HERE.', 'I LIKE THE YELLOW ONE BETTER.'],
   start({z, n}) { say('I KNOW JUST THE HOUSE.', n); setOff(middle(z) + lookingAt().M); },   // from now on that house is taken. The road he only needs later on
 });
 clicks({

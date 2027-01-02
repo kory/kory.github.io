@@ -1,5 +1,5 @@
 /* ---------- Dubs, the husky of the University of Washington, out for a walk with his handler. Click him, and the whole marching band comes down the street. Somebody who went to Washington State has to watch. Dog, handler and uniforms from photos ---------- */
-const DAWGWALK = Object.assign(stroller({row: 369, speed: 15, every: [60, 150], first: 20 + Math.random() * 60}), {talks: -99}), HANDLER = {h: 26, top: K.PLUM, leg: K.INK, skin: K.SKINA, hair: K.BROWN, pony: 1, shoe: K.SNOW, lead: 1, bold: 1, slim: .95};   // a purple hoodie with a gold W, black leggings, white sneakers
+const DAWGWALK = stroller({name: 'dubs', row: 369, speed: 15, every: [60, 150], first: 20 + Math.random() * 60}), HANDLER = {h: 26, top: K.PLUM, leg: K.INK, skin: K.SKINA, hair: K.BROWN, pony: 1, shoe: K.SNOW, lead: 1, bold: 1, slim: .95};   // a purple hoodie with a gold W, black leggings, white sneakers
 const dabbed = (o, f) => { const p = person(o, f); let n = 0, x = 0, y = 99; for (let v = -24; v < -12; v++) for (let u = -3; u < 6; u++) if (madeOf(p.at(u, v)) === K.PLUM) { if (v < y) y = v; x += u; n++; } const u = Math.round(x / (n || 1)) + 1; for (const [a, b] of [[-1, 2], [0, 3], [1, 2]]) if (p.at(u + a, y + b)) p.put(u + a, y + b, K.GOLD, 7); return p; };
 // black on top, white below, white legs and a white face with a black cap, the tail curled over his back, and a purple bandana. cap: what he has in his mouth, in the end
 const dubs = creature(46, 36, 22, 31, (p, f, still, cap) => {
@@ -44,7 +44,7 @@ function strikeUp(x, row) {
   const post = [clamp(b.lead + d * 60, M + 12, M + W - 12), 354], out = wayTo([d > 0 ? hi + 20 : lo - 20, 368], post), pace = Math.max(36, out.long / (b.comes + 1.5)), leaves = Math.max(.1, b.comes + 1.5 - out.long / pace);   // on our side, from the other end of the street
   const quarrel = nextLine(APPLECUP, 'applecup'), talks = b.comes + 3, ends = talks + quarrel.length * 2.5; b.cap = ends + .3; b.sets = b.cap + 5.6; b.stay = b.sets + (half * 2 + hi - lo) / STEPPING + 3;
   b.rival = errand([{at: [hi + 90, 368], secs: leaves, doing: 'away'}, {way: out, speed: pace, doing: 'comes'}, {at: post, d: -d, secs: Math.max(1, b.cap + 7 - leaves - out.long / pace), doing: 'moans'}, {way: out, from: 1, to: 0, speed: 30, doing: 'home'}]); b.stay = Math.max(b.stay, b.rival.secs + .2);
-  play([['bandsman0', 'BOW DOWN TO WASHINGTON!', Math.max(1, b.comes - 2.5)], ['handler', 'GO DAWGS!', b.comes], ...quarrel.map(([who, text], i) => [who, text, talks + i * 2.5]), ['dubs', 'YOINK.', b.cap + .2], ['cougar', 'MY HAT! BAD DOG! BAD!', b.cap + 1.8], ['kory', nextLine(['THAT IS THE APPLE CUP RIGHT THERE.', 'WINNER TAKES ALL. ESPECIALLY THE HAT.'], 'yoink'), b.cap + 4.2]]); hold(b.stay);
+  play([['bandsman0', 'BOW DOWN TO WASHINGTON!', Math.max(1, b.comes - 2.5)], ['handler', 'GO DAWGS!', b.comes], ...quarrel.map(([who, text], i) => [who, text, talks + i * 2.5]), ['dubs', 'YOINK.', b.cap + .2], ['cougar', 'MY HAT! BAD DOG! BAD!', b.cap + 1.8], ['kory', nextLine(['THAT IS THE APPLE CUP RIGHT THERE.', 'WINNER TAKES ALL. ESPECIALLY THE HAT.'], 'yoink'), b.cap + 4.2]]);
 }
 const APPLECUP = [
   [['cougar', 'OH NO. HUSKIES. GO COUGS!'], ['handler', 'YOU WENT TO WSU? I AM SO SORRY.'], ['cougar', 'BEST SEVEN YEARS OF MY LIFE.'], ['kory', 'STILL NOT CONVERGED.']],
@@ -58,7 +58,7 @@ afoot(t => {
     const o = pose(HANDLER, stands ? -1 : footing(s / stride(26)), dabbed), f = Math.floor(stands ? t * 7 : s / 3.4) & 7, cap = on && t - b.at > b.cap + .55, dog_ = dubs(f, !!stands, cap);
     all.push({x, y, d, p: o, name: 'handler', tall: 26, then: (X, Y) => leash(X, Y, o.hand, d, X + d * 24 + d * dog_.neck[0], Y + dog_.neck[1] + 1 - hop)}); all.push({x: x + d * 24, y: y + 1.4, d, p: dog_, name: 'dubs', tall: 22, hop});
   };
-  if (!on) { const o = w.walk(t, !HOMETIME.rain, t - w.talks < 3 || sentFor(BANDSTREET) || inLine('dubs')); if (o) pair(o.x, 369, o.d, o.s, o.stands); return all; }
+  if (!on) { const o = w.walk(t, !HOMETIME.rain); if (o) pair(o.x, 369, o.d, o.s, o.stands); return all; }
   w.rest(t, 90, 180); const a = t - b.at, [lo, hi] = streetEnds(), gone = bandAt(t), off = a > b.sets, k = clamp(a * 40 / b.ways.long), at = strides(b.ways, k * b.ways.long);
   { const x = off ? b.lead + gone : at.x, jump = clamp((a - b.cap) / .6); if (x > lo - 70 && x < hi + 70) pair(x, at.y, k < 1 ? at.d : b.d, off ? Math.abs(gone) : k * b.ways.long, k === 1 && !off, arch(jump) * 9); }
   const marching = gone !== 0, beat_ = marching ? Math.abs(gone) / stride(24) : t * 1.3;
@@ -78,7 +78,7 @@ afoot(t => {
 const DAWGSAY = ['WOOF. THAT IS WOOF FOR TOUCHDOWN.', 'I HAVE MY OWN PARKING SPOT. DO YOU?', 'HUSKY IS A STATE OF MIND. I AM A MALAMUTE.'];
 gag('dubs', {
   colour: 'violet', title: 'MIXTURE OF HUSKIES', about: 'Dubs brought the whole Husky marching band, and somebody who went to Washington State had to listen.', kind: () => playing(BANDTIME) ? '' : null,
-  where: ['road', 'nearwalk', 'farwalk'], clicks: 2, rides: [BANDSTREET], dry: true, soaked: 'THE TUBAS FILL UP.', finishes: true, hint: 'IS THAT DUBS? THE REAL DUBS? PET HIM TWICE!', hinted: {passing: true}, hello: 'AWOOOOOO!', on: [BANDTIME, BANDSTREET], before: [DAWGSAY], busy: DAWGSAY, during: 'AWOOOO!', always({cx, z}) { DAWGWALK.talks = clock; hearts(cx, z.y0); },
+  where: ['road', 'nearwalk', 'farwalk'], clicks: 2, dry: true, soaked: 'THE TUBAS FILL UP.', finishes: true, hint: 'IS THAT DUBS? THE REAL DUBS? PET HIM TWICE!', hinted: {passing: true}, hello: 'AWOOOOOO!', on: [BANDTIME, BANDSTREET], before: [DAWGSAY], busy: DAWGSAY, during: 'AWOOOO!', always({cx, z}) { hearts(cx, z.y0); },
   start({z}) { const x = middle(z) + lookingAt().N; close(BANDSTREET, BANDTIME, () => strikeUp(x, 369), ['road', 'nearwalk', 'farwalk']); },
 });
 clicks({handler: lines('HE RUNS THE FOOTBALL TEAM. I RUN AFTER HIM.', 'I TRAIN ONE-ARMED SPRINTS FOR THIS.', 'NO, YOU CANNOT HAVE HIM.'), bandsman: lines('THE PLUME WEIGHS MORE THAN THE TROMBONE.', 'LEFT! LEFT! LEFT, RIGHT, LEFT!', 'WE PRACTICED THIS 10,000 TIMES. SUPERVISED.'), cougar: lines('GO COUGS!', 'PULLMAN IS LOVELY. BOTH STREETS.', 'I ONLY CAME OUT FOR THE PAPER.')});

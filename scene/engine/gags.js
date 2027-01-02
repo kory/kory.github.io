@@ -20,11 +20,10 @@
      rides: CONVOY,                  it is part of something that was sent for, so that isn't somebody else
      time: TIME.NIGHT,               it only happens then. The scene says which times there are (times). Clicked at another one it says otherwise, on grey paper, with the picture of that time, and when to try again
      when: (e) => ..., otherwise,    only then is it a gag at all, and what to say if not
-     worlds: 'twenties',             in which worlds it can happen (worlds.js), a list, or 'any'. Only today if left out. Elsewhere its clicks don't count, and it says otherwise, or that it is waiting
+     worlds: 'twenties',             in which worlds it can happen (worlds.js), a list, or 'any'. Only today if left out. Elsewhere it says otherwise, or the last click puts it in line until we are back
      cast: ['caller'],               who is in it besides, if they come from another file and have no line in the scene (inGag, stage.js)
      colour: 'red',                  the colour of everything that is said in it (TINTS, speech.js). Any that is free if left out
      walks: true,                    somebody gets out of the vehicle and does the rest on foot, so it can stop anywhere, and never has to turn round for it
-     ownWay: true,                   a vehicle that is about to leave the picture turns round first (road.js). This one looks after that itself
      cannot: 'NOT FROM HERE.',       what it says if it can't start just now. Otherwise SCENE.cannot
      always(e) {...},                goes with every click: feathers, sparks
      joins: (e) => ..., joinIn,      it has a part in somebody else's gag: when, and what
@@ -41,7 +40,7 @@
    Wherever words are asked for: a line, a list to go through by turns, or a function. e: see clicks ---------- */
 // the book: which gags have been seen, and in which variations. The engine watches what is on, so it doesn't matter who set it off, or whether it began all by itself. It is kept for the next visit, if the scene has a name for it (SCENE.book)
 const GAGWORDS = new Set(
-  'clicks apart start hello before on during busy where anytime time waits comes rides when otherwise cannot cast weather rains ends finishes forgets forgotten walks ownWay colour bonus always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts worlds'
+  'clicks apart start hello before on during busy where anytime time waits comes rides when otherwise cannot cast weather rains ends finishes forgets forgotten walks colour bonus always joins joinIn hint hinted minor title about clue kinds kind dry soaked counts worlds'
     .split(' '),
 );
 const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. news: whoever wants to know that there is something new in it
@@ -201,20 +200,22 @@ const bigOnes = (g) =>
       [...ENDING].some((o) => o !== g && o.on?.() && meets(claimsOf(o), g.zones)));
 // the gag that takes us to another world. Whoever belongs there needn't wait for it, and whoever belongs to today does
 const wayThere = (w) => GAGS.find((g) => g.acts?.includes(w.during)),
-  theirWorld = (g) => g.worlds && elsewhere() && belongsHere(g) ? [wayThere(visiting().world).file] : [],
-  awayFor = () => {
-    const g = wayThere(visiting().world);
-    return g && seenIn(g).length ? g.title : 'MY TURN';
-  };
-// which gag is it that is on there? One that has not been seen yet keeps its name to itself
-const onNow = (g) => {
-  const o = bigOnes(g).find((o) => meets(o.zones, g.zones));
-  return o ? seenIn(o).length ? o.title : 'MY TURN' : crowdedOut(g) ? 'A LITTLE LESS GOING ON' : 'MY TURN';
-};
+  theirWorld = (g) => g.worlds && elsewhere() && belongsHere(g) ? [wayThere(visiting().world).file] : [];
 // rain waits for whatever is played to the end outdoors
 const rainMustWait = (g) => g.rains && GAGS.find((o) => o.dry && !ENDING.has(o) && o.on?.() && finishes(o));
+// is anything in its way just now? Everything that can be is in here, and nowhere else. Gives [what it says to that, what it is waiting for], or nothing. A gag that has not been seen yet keeps its name to itself
+const hindered = (g) => {
+  const busy = g.busy ?? SCENE.busy, by = (o) => [busy, typeof o === 'string' ? o : o && seenIn(o).length ? o.title : 'MY TURN'];
+  if (!belongsHere(g)) return by(wayThere(visiting().world));
+  if (g.dry && tooWet()) return [g.soaked ?? SCENE.soaked, 'BETTER WEATHER'];
+  const first = g.waits?.() || rainMustWait(g);
+  if (first) return by(first);
+  if (mustWait(g)) return by(bigOnes(g).find((o) => meets(o.zones, g.zones)) || crowdedOut(g) && 'A LITTLE LESS GOING ON');
+};
 const clickedAgain = (e, z) => ({ ...e, z, cx: middle(z), cy: (z.y0 + z.y1) / 2, x: middle(z), y: (z.y0 + z.y1) / 2 }); // the same click, where they are by now
 const forgets = (g, t) => {
+  const dt = tick(g.forgetting ||= {}, t);
+  if (!belongsHere(g, t)) return Object.values(g.counts).forEach((count) => count.at += dt); // nobody can see it over there
   if (g.on?.() || NEXTINLINE.g === g) return;
   for (const [n, count] of Object.entries(g.counts)) {
     if (!count.n || t - count.at < g.forgets) continue;
@@ -233,10 +234,7 @@ function whoseTurn(t) { // once a frame
   }
   if (t - since < 1.5) return;
   const z = zoneOf(n), e = z && clickedAgain({ n, i }, z);
-  if (
-    !belongsHere(g) || g.dry && tooWet() || g.waits?.() || rainMustWait(g) || mustWait(g) || wrongTime(g) ||
-    e && g.when && !g.when(e)
-  ) return;
+  if (hindered(g) || wrongTime(g) || e && g.when && !g.when(e)) return;
   NEXTINLINE.g = null;
   if (visible(z)) (CLICK[n] || CLICK[kind])(e);
 }
@@ -293,44 +291,29 @@ const gag = (names, how) => {
     const on = g.on?.();
     if (g.when && !g.when(e) && (!on || typeof g.otherwise === 'function')) return remark(g.otherwise, e); // not just now, and nobody can do anything about that
     if (!on && g.otherwise !== undefined && !belongsHere(g)) return remark(g.otherwise, e);
-    // something may be in the way. It builds up all the same, and only the last click is told so
-    let held = null;
-    if (g.dry && tooWet()) held = () => heldUp(g, e, g.soaked ?? SCENE.soaked, 'BETTER WEATHER');
-    else if (wrongTime(g) && !on) {
+    const wet = g.dry && tooWet();
+    if (!wet && !on && wrongTime(g)) {
       remark(g.otherwise ?? SCENE.cannot, e);
       return onGrey(e, g.time.picture, g.time.says);
     }
-    if (!held) g.always?.(e);
+    if (!wet) g.always?.(e);
     if (on) return onStage(e.n) ? undefined : playsPart(g.file, e.n, () => remark(g.during, e));
-    if (!held && g.joins?.(e)) return begin(g.joinIn, e);
+    if (!wet && g.joins?.(e)) return begin(g.joinIn, e);
     g.zones = zonesOf(g, e);
-    const queue = () => {
-      const first = g.waits?.() || rainMustWait(g);
-      if (first) {
-        return () =>
-          heldUp(g, e, g.busy ?? SCENE.busy, typeof first === 'string' ? first : seenIn(first).length ? first.title : 'MY TURN');
+    const who = g.apart ? e.n : '', count = g.counts[who] ||= { n: 0, of: drawn(g.clicks, e) }, last = count.n + 1 >= count.of;
+    // something may be in the way. It builds up all the same, and only the last click is told so
+    let held = hindered(g);
+    if (last) { // the newest click counts
+      if ((held || g.rains) && belongsHere(g)) {
+        makeRoom(g);
+        held = hindered(g);
       }
-      if (mustWait(g)) return () => heldUp(g, e, g.busy ?? SCENE.busy, onNow(g)); // somebody else is on, in the same place
-    };
-    held ||= queue();
-    const count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks, e) };
-    if (!belongsHere(g)) {
-      if (count.n + 1 >= count.of) return heldUp(g, e, g.busy ?? SCENE.busy, awayFor());
-      remark(g.busy ?? SCENE.busy, e);
-      return onGrey(e, HOURGLASS, 'WAITING FOR: ' + awayFor());
-    }
-    if (held && count.n + 1 >= count.of) {
-      makeRoom(g);
-      if (!(g.dry && tooWet())) held = queue();
-      if (held) return held();
-    }
-    if (count.n + 1 >= count.of) { // the newest click counts
-      if (g.rains) makeRoom(g);
+      if (held) return heldUp(g, e, ...held);
       NEXTINLINE.g = null;
     }
     // whoever is about to drive out of the picture turns round first, and then it begins
     if (UTURN.then && e.n === ONROAD.look?.name) return remark(SCENE.turning, e);
-    if (count.n + 1 >= count.of && !g.ownWay && !g.walks && e.n === ONROAD.look?.name && tooFarAlong()) {
+    if (last && !g.walks && e.n === ONROAD.look?.name && tooFarAlong()) {
       const from = count.of > 1 ? count.gold || 0 : 1,
         after = () => {
           const z = zoneOf(e.n);
@@ -339,14 +322,14 @@ const gag = (names, how) => {
           if (begin(g.start, there, null) === false) remark(g.cannot ?? SCENE.cannot, there);
         };
       if (begin(() => turnRound(after) && (remark(SCENE.turning, e), true), e, from)) {
-        delete g.counts[g.apart ? e.n : ''];
+        delete g.counts[who];
         return;
       }
     }
     count.at = clock;
     if (++count.n >= count.of) {
       if (begin(g.start, e, count.of > 1 ? count.gold || 0 : 1) !== false) {
-        delete g.counts[g.apart ? e.n : ''];
+        delete g.counts[who];
         g.found = true;
         // whoever clicked wants to see at once that it worked: also if it takes a while until the first line of it, or if there is none yet, because the road has to be free first
         const full = sayings.filter((b) => b.golden?.[1] >= 1 && b.t0 > clock - .01), late = full.find((b) => b.t0 > clock + .9);

@@ -109,11 +109,13 @@ const ORDINARY = [],
 // the part of the street that can be seen at all, by whoever looks around: nobody may come or go inside it. lead: how much of a vehicle is ahead of its x, long: how much behind
 const streetEnds = () => [Math.min(reach[0], Math.round(home - W / 2)), Math.max(reach[1], Math.round(home + W / 2))],
   startOf = (c) => SCENE.road.from + (c.lead || 0),
-  hasLeft = (c, x) => x < streetEnds()[0] - (c.long || 120) - 30;
+  hasLeft = (c, x) => x < streetEnds()[0] - (c.long || 120) - 30,
+  // the same drive, for somebody who comes from the left: everything is worked out as if they came from the right, and then turned round
+  fromLeft = (c, x) => streetEnds()[0] + streetEnds()[1] - bodyOf(c) - x;
 // and for somebody who has been sent for it is enough if it has left the picture, and a good bit more: nobody wants to wait for what can't be seen. at: as if it came from the right
 const wellPast = ({ c, turned }, at, L) => {
-  const [lo, hi] = streetEnds(), room = 110;
-  return turned ? lo + hi - bodyOf(c) - at - (c.long || 0) > L + W + room : at + Math.max(c.long || 0, bodyOf(c)) < L - room;
+  const room = 110;
+  return turned ? fromLeft(c, at) - (c.long || 0) > L + W + room : at + Math.max(c.long || 0, bodyOf(c)) < L - room;
 };
 // how long something is on the road: never less than it takes until its very end has left the street
 const staysFor = (c) => c.stays || Math.max(c.wait, (startOf(c) - streetEnds()[0] + (c.long || 120) + 30) / c.speed);
@@ -330,18 +332,6 @@ const tooFarAlong = () => {
   const x = car.a - lookingAt().M, slows = brakingWay(c.speed);
   return turned ? x + slows > W - bodyOf(c) - 4 : x - slows < 4;
 };
-// a long box that turns on the spot, seen from the side: one of its flanks gets shorter while its front gets wider, and then the other way round. front: a drawing of that. mid: where it stands, a: how far round it is, 0 to half a turn; was: it faced right to begin with. Gives how wide it is now: [from, to]
-function turningBox(art, front, mid, y, a, was, inks) {
-  const [left, right] = inked(art), long = right - left + 1, cos = Math.cos(a), sin = Math.sin(a), nose = (was ? 1 : -1) * cos;
-  const side = Math.sign(nose) || 1, out = (front.w / 2 - 5) * sin; // they overlap a little: a nose is never quite flat
-  const from = mid - Math.abs(nose) * long / 2 - out, to = mid + Math.abs(nose) * long / 2 + out;
-  shade(mid, y, (to - from) / 2, 2);
-  if (Math.abs(nose) > .03) {
-    spun(readable(art, -side), mid - side * out + nose * (long / 2 - art.ox + left), y, 0, -nose, 1, inks);
-  }
-  if (sin > .06) spun(front, mid + nose * long / 2, y, 0, sin, 1, inks);
-  return [from, to];
-}
 // people and traffic look out for each other. A way across the street is worked out before anybody knows what will come along. So whoever is about to step onto the road waits at the kerb while something is passing (waitsAtKerb, afoot.js), and whatever drives brakes for everybody who is on the road already
 // car: where it was on the last frame, from a to b in the world, which way (d), how fast, in which row, and when. people: where somebody is crossing just now. go: how much of its speed it has, 0 to 1. stands: for how long it has been held up
 const CROSSING = { car: null, people: [], go: 1, stands: 0 }, PATIENT = 10;
@@ -357,10 +347,9 @@ function brakes(t) {
   o.go = clamp(o.go + (waits ? -dt / .55 : dt / .8));
   road.lost += Math.max(0, roadTime(t) - roadTime(t - dt)) * (1 - o.go); // only time that would have gone by: whoever stands still already isn't pushed back
 }
-function passing(t, L) {
-  if (!SCENE.road || !DRIVERS.length && !ORDINARY.length) return;
-  brakes(t);
-  const now = roadTime(t), on = ONROAD;
+// whose turn is it? now: on the road's own clock
+function whoIsNext(now, t, L) {
+  const on = ONROAD;
   if (!on.c) nextUp(now - 4.55); // the first one is there already
   if (UTURN.trip !== on.trip) Object.assign(UTURN, { then: null, due: false });
   backingIn(t);
@@ -370,24 +359,31 @@ function passing(t, L) {
   if (GUEST.next.length && !GUEST.now && !UTURN.due && (at > streetEnds()[1] + 60 || hasLeft(on.c, at) || wellPast(on, at, L))) {
     nextUp(now);
   }
-  const c = on.c, q = now - on.since;
-  // to the nearest 64th of a dot: seconds this fine tremble in their last decimals, and whatever has stopped on the edge between two dots would jump back and forth, words and all
-  const [lo, hi] = streetEnds(), body = bodyOf(c);
-  if (UTURN.due) {
-    const was = Math.round((startOf(c) - q * c.speed) * 64) / 64, at_ = on.turned ? lo + hi - body - was : was;
-    const out = Math.max(24, brakingWay(c.speed)) + 8; // far enough to be able to stop again at the very edge
-    if (on.turned ? at_ - L > W + out : at_ - L + body < -out) {
-      UTURN.due = false;
-      on.turned = !on.turned;
-      on.since = now - (startOf(c) - (on.turned ? lo + hi - body - at_ : at_)) / c.speed;
-      on.stay = staysFor(c);
-    }
-  }
-  const { turned } = on,
-    driven = Math.round((startOf(c) - (now - on.since) * c.speed) * 64) / 64,
-    x = (turned ? lo + hi - body - driven : driven) - L,
-    y = SCENE.road.y + oy + (turned ? SCENE.road.nearer || 0 : 0) - Math.round(pulledIn(t)),
-    bump = Math.sin(t * 11) > .8 ? 1 : 0;
+}
+// where it has got to, in the world. To the nearest 64th of a dot: seconds this fine tremble in their last decimals, and whatever has stopped on the edge between two dots would jump back and forth, words and all
+const drivenTo = (now) => {
+  const { c, since, turned } = ONROAD, at = Math.round((startOf(c) - (now - since) * c.speed) * 64) / 64;
+  return turned ? fromLeft(c, at) : at;
+};
+// whoever turns round does it out of sight, far enough to be able to stop again at the very edge
+function comesBack(now, L) {
+  const on = ONROAD, { c } = on, at = drivenTo(now), out = Math.max(24, brakingWay(c.speed)) + 8;
+  if (on.turned ? at - L <= W + out : at - L + bodyOf(c) >= -out) return;
+  UTURN.due = false;
+  on.turned = !on.turned;
+  on.since = now - (startOf(c) - (on.turned ? fromLeft(c, at) : at)) / c.speed;
+  on.stay = staysFor(c);
+}
+function passing(t, L) {
+  if (!SCENE.road || !DRIVERS.length && !ORDINARY.length) return;
+  brakes(t);
+  const now = roadTime(t), on = ONROAD;
+  whoIsNext(now, t, L);
+  if (UTURN.due) comesBack(now, L);
+  const { c, turned } = on,
+    body = bodyOf(c),
+    x = drivenTo(now) - L,
+    y = SCENE.road.y + oy + (turned ? SCENE.road.nearer || 0 : 0) - Math.round(pulledIn(t));
   on.shown = turned ? x + body : W - x;
   Object.assign(on, { x, y });
   CROSSING.car = {
@@ -399,8 +395,11 @@ function passing(t, L) {
     row: SCENE.walkable.row(y),
     t,
   };
-  if (!c.everywhere && (on.shown < -90 || on.shown > W + (c.long || 120))) return;
-  const guest = GUEST.now;
+  if (c.everywhere || on.shown >= -90 && on.shown <= W + (c.long || 120)) drivesBy(t, L);
+}
+// it is in the picture: whatever was to happen as soon as it is there, and then the vehicle itself
+function drivesBy(t, L) {
+  const on = ONROAD, { c, x, y, turned } = on, body = bodyOf(c), bump = Math.sin(t * 11) > .8 ? 1 : 0, guest = GUEST.now;
   acting(guest ? guest.where : ROAD, () => {
     if (guest?.arrives && (c.everywhere || on.shown > 40)) {
       const { arrives } = guest;

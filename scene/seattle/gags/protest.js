@@ -1,6 +1,6 @@
 /* ---------- somebody with blue hair and a coffee walks by every now and then. She has opinions, and a low opinion of yours. Ask often enough, and the whole street is a march. No car gets through ---------- */
 const MARCHES = ['farwalk', 'road', 'nearwalk'];     // they fill the whole street, and both sidewalks
-const ACTIVIST = {h: 27, top: K.PLUM, leg: K.INK, skin: K.SKINA, hair: K.DENIM, long: 1, bag: K.TAN, lead: 1}, HER = Object.assign(stroller({row: 366, speed: 12, every: [50, 140], first: 12 + Math.random() * 50}), {talks: -99});
+const ACTIVIST = {h: 27, top: K.PLUM, leg: K.INK, skin: K.SKINA, hair: K.DENIM, long: 1, bag: K.TAN, lead: 1}, HER = stroller({name: 'activist', row: 366, speed: 12, every: [50, 140], first: 12 + Math.random() * 50, listens: 4.5});
 const PROTEST = act(0, {d: 1, middle: 0, half: 0, comes: 0, sets: 0, crowd: [], way: null, car: null}), BLOCKADE = stops(8);   // d: which way they march. middle, half: where the crowd stops, and how long it is. comes: when it has got there, sets: when it moves on
 const dyed = o => once(o.dyed ||= {}, o.f, () => { const p = person(o, o.f); for (let i = 0; i < p.d.length; i++) if (p.d[i] && madeOf(p.d[i]) === K.DENIM) p.d[i] = Math.min(8 + K.DENIM * 8, p.d[i] + 1); return p; }), herPose = f => { ACTIVIST.f = f; return dyed(ACTIVIST); };   // as blue as it gets
 const LATTE = drawing(5, 7, 2, 5, p => { p.box(-1, -4, 2, 1, K.SNOW, 7); p.box(-1, -2, 2, 0, K.TAN, 4); p.box(-2, -5, 3, -4, K.INK, 3); });
@@ -48,9 +48,9 @@ function argue() {
 }
 afoot(t => {
   const h = HER, p = PROTEST, on = playing(p, t), a = t - p.at, [lo, hi] = streetEnds(), all = [];
-  const latte = (X, Y, d) => { const chats = t - h.talks < 4.5, [hx, hy] = herPose(-1).hand, sip = chats && (t - h.talks) % 3 > 2.2 ? 1 : 0; blit(LATTE, X + d * (hx + 1 - sip * 3), Y + hy + 1 - sip * 6); stream(t, 3, .7, (q, i) => put(X + d * hx + Math.sin(q * 6 + i) * 1.4, Y + hy - 5 - q * 7, ink(K.SNOW, 7), 7 * (1 - q) | 0)); };
+  const latte = (X, Y, d) => { const chats = ago('activist') < 4.5, [hx, hy] = herPose(-1).hand, sip = chats && ago('activist') % 3 > 2.2 ? 1 : 0; blit(LATTE, X + d * (hx + 1 - sip * 3), Y + hy + 1 - sip * 6); stream(t, 3, .7, (q, i) => put(X + d * hx + Math.sin(q * 6 + i) * 1.4, Y + hy - 5 - q * 7, ink(K.SNOW, 7), 7 * (1 - q) | 0)); };
   if (!on) {                                          // just out for a walk
-    const o = h.walk(t, true, t - h.talks < 4.5 || sentFor(MARCHROUTE) || inLine('activist'));
+    const o = h.walk(t);
     return o ? [{x: o.x, y: 366, d: o.d, p: herPose(o.stands ? -1 : footing(o.s / stride(27))), name: 'activist', tall: 27, then: latte}] : [];
   }
   h.rest(t, 80, 170); const gone = crowdAt(t), going = a > p.sets, there = a > p.comes, q = clamp(a / (p.comes - .5)), at = strides(p.way, q * p.way.long);   // she goes ahead, right up to the bumper
@@ -63,7 +63,7 @@ afoot(t => {
 });
 gag('activist', {
   colour: 'sky', title: 'MOSTLY PEACEFUL', about: 'A protest march blocks the street, and argues with the driver who is stuck behind it.', kind: () => playing(PROTEST) ? '' : null,
-  where: MARCHES, clicks: [4, 6], rides: [HEMMEDIN, MARCHROUTE], hint: 'THE ONE WITH THE BLUE HAIR HATES EVERYBODY. ASK HER WHY.', hinted: {passing: true}, on: [PROTEST, MARCHROUTE], during: ['LOUDER! THEY CAN STILL THINK!', 'ARE YOU FILMING? FILM MY GOOD SIDE.', 'CHECK YOUR PRIVILEGE. AND YOUR MIRRORS.'], always() { HER.talks = clock; }, before: [OPINIONS], busy: OPINIONS,
+  where: MARCHES, clicks: [4, 6], rides: HEMMEDIN, hint: 'THE ONE WITH THE BLUE HAIR HATES EVERYBODY. ASK HER WHY.', hinted: {passing: true}, on: [PROTEST, MARCHROUTE], during: ['LOUDER! THEY CAN STILL THINK!', 'ARE YOU FILMING? FILM MY GOOD SIDE.', 'CHECK YOUR PRIVILEGE. AND YOUR MIRRORS.'], before: [OPINIONS], busy: OPINIONS,
   start({z, n}) {                                     // not before the last car has gone. She waits for that, and then the next one is theirs
     const x = middle(z) + lookingAt().N; play([[n, 'THAT IS IT. EVERYBODY INTO THE STREET!'], ...(busyRoad() ? [[n, 'AFTER THIS CAR. SAFETY FIRST.', 2.8]] : [])]); close(MARCHROUTE, .5, () => rally(x), MARCHES);
   },

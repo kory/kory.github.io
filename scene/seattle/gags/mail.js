@@ -75,11 +75,11 @@ gag(['mailman', 'mailtruck'], {
     const r = MAILRUN, {M} = lookingAt(), ends = streetEnds();
     if (n === 'mailtruck') {
       const park = parkAt(MAILSTOP, inView(ONROAD.turned ? W * .5 : W * .3)); if (!park) return false; leavesAt(MAILSTOP, park.still + 3.8); const {wait} = park, to = ONROAD.turned ? W - (park.at - M) : park.at - M + 68;
-      Object.assign(r, {at: clock, kind: 'truck', trip: ONROAD.trip, stay: wait + MAILSTOP.stay + (to + 100) / MAILTRUCK.speed}); hold(r.stay);
+      Object.assign(r, {at: clock, kind: 'truck', trip: ONROAD.trip, stay: wait + MAILSTOP.stay + (to + 100) / MAILTRUCK.speed});
       play([[n, 'WAIT. DO YOU HEAR THAT?', wait + .3], ['maildog0', 'WOOF! WOOF! WOOF!', wait + 3.2], [n, 'NOT THE DOGS! ANYTHING BUT THE DOGS!', wait + 4.6], ['maildog2', 'WE JUST WANT TO TALK!', wait + 6.6], ['kory', 'TAIL LATENCY IS UP AGAIN.', wait + 9.4]]); return;
     }
     const {x, y} = mailSpot(), d = x - M < W / 2 ? 1 : -1, side = MAIL.side, row = MAILROWS[side], out = [d > 0 ? ends[1] + 110 : ends[0] - 110, row], way = side ? route([[x, y], out]) : wayTo([x, y], out);
-    Object.assign(r, {at: clock, kind: 'foot', side, d, way, from: d > 0 ? M - 24 : M + W + 24, stay: 2 + Math.min(way.long, (d > 0 ? M + W - x : x - M) + 130) / 66}); Object.assign(MAIL, {on: false, way: null, next: clock + r.stay + rnd(50, 110)}); hold(r.stay);
+    Object.assign(r, {at: clock, kind: 'foot', side, d, way, from: d > 0 ? M - 24 : M + W + 24, stay: 2 + Math.min(way.long, (d > 0 ? M + W - x : x - M) + 130) / 66}); Object.assign(MAIL, {on: false, way: null, next: clock + r.stay + rnd(50, 110)});
     play([[n, 'NICE DOGGY. NICE... DOGGIES?'], ['maildog0', 'WOOF! WOOF! WOOF!', 1.6], [n, 'NOBODY SAID ANYTHING ABOUT DOGS!', 2.6], ['maildog2', 'WE JUST WANT TO TALK!', 4.6], ['kory', 'THIS IS WHY I USE EMAIL.', 7]]);
   },
 });

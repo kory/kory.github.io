@@ -86,7 +86,7 @@ function callsItIn() {
 surprise(callsItIn);
 const TICKETED = ['IT IS NOT PERSONAL. IT IS A CRON JOB.', 'I CHALK TIRES. I AM THE ORIGINAL CHECKPOINT.', 'THREE WHEELS. ONE JOB.'];
 gag('parking', {
-  colour: 'teal', title: 'GARBAGE COLLECTED', about: 'A car stood there for more than 72 hours. It got a ticket, and then it got towed.', kinds: {plain: ['TERMINATED', 'By an ordinary tow truck.'], toes: ['THE TOE TRUCK', 'By the pink one with the toes, out of retirement for a day.', 'KEEP CALLING PARKING. SOMETIMES THEY SEND AN OLD FRIEND.']}, kind: () => TOWJOB.owner ? TOWJOB.toes ? 'toes' : 'plain' : null, where: ['road', 'farwalk'], rides: [METERMAID, TOWTRUCK, CITED, HOOKING], cast: ['warden', 'towed', 'carowner', 'towtruck'],
+  colour: 'teal', title: 'GARBAGE COLLECTED', about: 'A car stood there for more than 72 hours. It got a ticket, and then it got towed.', kinds: {plain: ['TERMINATED', 'By an ordinary tow truck.'], toes: ['THE TOE TRUCK', 'By the pink one with the toes, out of retirement for a day.', 'KEEP CALLING PARKING. SOMETIMES THEY SEND AN OLD FRIEND.']}, kind: () => TOWJOB.owner ? TOWJOB.toes ? 'toes' : 'plain' : null, where: ['road', 'farwalk'], rides: HOOKING, cast: ['warden', 'towed', 'carowner', 'towtruck'],
   hint: 'THAT CAR HAS NOT MOVED IN 72 HOURS. SOMEBODY SHOULD TELL PARKING.', hinted: {passing: true}, hello: 'LET ME CHECK MY LOGS.', on: [CITED, METERMAID, TOWTRUCK, () => TOWJOB.owner && clock < TOWJOB.owner.at + TOWJOB.owner.plan.secs], during: TICKETED, busy: TICKETED, cannot: 'EVERYBODY HERE HAS MOVED. FOR ONCE.',
   start: () => writesUp(),
 });
