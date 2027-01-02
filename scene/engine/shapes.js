@@ -75,7 +75,7 @@ const TUCKED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) >= K.x) disc
   };
 const WORDS = new Map(),
   textArt = (text, paint = 1) => {
-    const key = paint + text;
+    const key = paint + ' ' + text;
     if (WORDS.size > 300) WORDS.clear();
     if (!WORDS.has(key)) {
       WORDS.set(key, drawing(text.length * 4, 5, 0, 0, (p) => letters(text, 0, 0, (x, y) => p.d[y * p.w + x] = paint)));

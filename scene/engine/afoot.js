@@ -17,12 +17,13 @@ function whoStands(t) { // called once a frame, looks twice a second
     const [a, b] = feetOf(p), L = lerp(M, N, slide(y)), x = Math.round(left + L + (flip ? p.w - b : a)), wide = b - a;
     if (wide < 3 || x + wide < x0 || x > x1) continue;
     const key = (x >> 1) + ',' + (y >> 1), was = STOOD.get(key);
-    if (was) was.last = t;
+    if (was && (t - was.last < 1 || was.last - was.since >= PATIENCE)) was.last = t; // it is still there, or stood there before
     else STOOD.set(key, { box: [x, y - 3, x + wide, y + 1], since: t, last: t });
   }
-  for (const [key, { box: [a, , c, y], last }] of STOOD) { // it has gone, if it would be in view and isn't there any more
+  // it has gone, if it would be in view and isn't there any more. Out of view it stays, but only if it has stood there, and wasn't just passing by
+  for (const [key, { box: [a, , c, y], since, last }] of STOOD) {
     const L = lerp(M, N, slide(y));
-    if (last < t && a - L > 4 && c - L < W - 4) STOOD.delete(key);
+    if (last < t && (last - since < PATIENCE || a - L > 4 && c - L < W - 4)) STOOD.delete(key);
   }
 }
 // the part of a drawing that touches the ground: its lowest four rows
@@ -177,6 +178,8 @@ const thereAndBack = (way, t, { sets, home = Infinity, speed = 44, back = speed,
   const { x, y } = way.at(1);
   return { x, y, d, moving: false, there: true };
 };
+// whoever pulled over waits until the one who got out (at) has done that errand and is back inside
+const waitsFor = (stop, plan, at) => leavesAt(stop, at + plan.secs + STEPS_OUT + .1);
 // several things in a row. steps: {way, speed, from, to} to walk (part of) a way, with to < from for backwards, or {at: [x, y], secs, d} to stay somewhere (where the last one ended, if at is left out); doing: any name for it
 // fromCar: they get out of a car first, and into it again at the end (inside). That takes STEPS_OUT each time, before the first step and after the last
 // now(a), a seconds in: where they are {x, y, d, moving, walked, s}, what they are doing, how far along that is (k) and for how long already (since), or nothing once it is over. when(doing): when that begins
@@ -397,7 +400,7 @@ function drawAfoot(o, up, t) { // up: how much higher that part of the picture i
   if (door) throughCarDoor(o, X, Y, 1 - inside, L, draw);
   else if (o.today) ages(t, draw);
   else draw();
-  if (name) zoneAt(name, X, Y - lift, 6, tall, 1);
+  if (name && !(o.today && olden(t))) zoneAt(name, X, Y - lift, 6, tall, 1);
 }
 /* a car door, cut out of the drawing of the car itself. A vehicle says where its doors are: doors: [[from, to], ...], seen from its nose. Without that, it is wherever somebody gets out
    The hinge is at the front, and behind it one looks into the car. Which part of the drawing is a door: from just below the roof down to the sill */

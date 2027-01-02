@@ -12,7 +12,7 @@ function convene(t, L) {
 }
 onto('air', convene, -1);
 gag('goose', {
-  ends() { const a = clock - MEETING.at; if (a < MEETING.off) { MEETING.off = a; MEETING.stay = a + 3; } },   // off they go, from wherever they are 
+  ends() { const a = clock - MEETING.at; if (a < MEETING.off) { MEETING.off = a; MEETING.stay = a + 5.4; } },   // off they go, from wherever they are 
   colour: 'brown', title: 'CONSENSUS PROTOCOL', about: 'The geese stop to discuss who is leading, and a hundred more turn up for the meeting.',
   dry: true,where: ['sky'], hint: 'THOSE GEESE LOOK LOST.', hinted: {passing: true}, clicks: 3, on: MEETING, during: 'HONK!', busy: 'HONK!', before: ['HONK!', 'HONK. WE ARE RECALCULATING.'], start() {
   const {L} = lookingAt(); MEETING.at = clock; MEETING.off = 14.6; MEETING.stay = 20; MEETING.lap = lapOf(clock); MEETING.from = [0, 1, 2, 3, 4].map(i => gooseAt(i, clock, L)); hold(16.6);   // by then they are out of the picture

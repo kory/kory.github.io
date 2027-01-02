@@ -50,7 +50,7 @@ function ambulance(x, y, bump, L) {
   named('patient', () => cast(patient(stance, 2, -1), px, py - hop, 1)); named('medbot', () => cast(medbot(zap || a > 5.5 && a < 6.2 ? PADDLES : rolling ? Math.floor(clock * 9) & 3 : stance === 2 ? PLEASED : a % 2.4 < .14 ? 9 : 8), bx, py, 1));
   // the heart monitor: flat, until it isn't
   if (out === 1) { fill(px - 27, px - 10, py - 43, py - 34, ink(K.GREY, 6)); fill(px - 26, px - 11, py - 42, py - 35, ink(K.INK, 0)); HEARTBEAT(px - 26, py - 42, 15, 7, {c: ink(stance === 2 ? LEAF : TAIL, 7), k: [Math.floor(clock * 14) % 9, stance === 2, 0, 0]}); }
-  if (zap) { sheen(px - 6, py - 14, 30, 22, pack([255, 250, 190]), 15); for (let k = 0; k < 4; k++) { let u = px + 18, v = py - 14; for (let i = 0; i < 7; i++) { const U = u - 5, V = py - 14 + (cell(i + k * 9, clock * 24 | 0) - .5) * 16; streak(u, v, U, V, ink(LAMP, 7)); u = U; v = V; } } }
+  if (zap) { sheen(px - 6, py - 14, 30, 22, pack([255, 250, 190]), 15); for (let k = 0; k < 4; k++) { let u = px + 18, v = py - 14; for (let i = 0; i < 7; i++) { const U = u - 5, V = py - 14 + (cell(i + k * 9, 1) - .5) * 16; streak(u, v, U, V, ink(LAMP, 7)); u = U; v = V; } } }
 }
 function comingOut(x, y, u, bed, aboard) {          // only what is past the back of the van can be seen
   within(x + 89, W + 60, () => { cast(bed, u.cx, u.cy, 1); cast(medbot(u.bot), u.bx, u.by, 1); }); if (u.bx > x + 96) zoneAt('medbot', u.bx, u.by, 11, 28, 0); if (aboard && u.cx > x + 98) zoneAt('patient', u.cx - 4, u.cy, 13, 28, 0);
@@ -67,7 +67,7 @@ gag(['ambulance', 'medbot', 'patient'], {
   where: ['road'],
   hint: `QUICK! ${TAP} THE AMBULANCE!`, hinted: {passing: true}, cast: ['caller', 'patient', 'medbot'], on: () => onCall('medic') || clock < MEDIC.at + MEDIC.stay,
   during() {
-    if (onCall('medic')) { say('NEE-NAW! REAL PATIENT!', 'ambulance'); return; } const a = stoodFor(MEDIC); if (a < 0 || MEDIC.more > a / EPISODE) return;
+    if (onCall('medic')) { say('NEE-NAW! REAL PATIENT!', 'ambulance'); return; } const a = stoodFor(MEDIC); if (a < 0 || MEDIC.more > a / EPISODE || a >= standsFor(MEDIC)) return;   // (it is driving off already)
     treat(++MEDIC.more * EPISODE - a);
   },
   start() {

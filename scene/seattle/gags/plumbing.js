@@ -109,7 +109,7 @@ function plumbs() {                                 // the van is here. It stops
   const {M} = lookingAt(), o = GUSHER, sewer = o.kind === 'sewer', spot = sewer ? [TRENCH.x1 + 5, 284] : [HYDRANT.x + 9, HYDRANT.y + .5], clear = at => sewer ? at >= 190 : at >= HYDRANTAT + 16 || at + ONEILLVAN.body <= HYDRANTAT - 14;
   const park = parkAt(PLUMBSTOP, PLUMBSAT - M, clear, [[PLUMBSAT, PLUMBSAT + 2]]); if (!park) return false;
   const way = wayTo(besideCar(park.at, 37, true, park.aside), spot, {more: [park.box]}); if (sewer) { digs(park, way, spot); return true; } const d = -1, plan = errand([{way, speed: 42, doing: 'comes'}, {at: spot, secs: 3.4, d, doing: 'turns'}, {at: spot, secs: 4.4, d, doing: 'done'}, {way, from: 1, to: 0, speed: 42, doing: 'goes'}], true), sets = park.still + STEPS_OUT, at = s => sets - clock + s;
-  const [finds, asks, says] = nextLine(REPAIRS[o.kind], 'repairs' + o.kind), turns = plan.when('turns'), done = plan.when('done'); Object.assign(o, {plan, sets, fixed: sets + done - 1, stay: sets + plan.secs + STEPS_OUT - o.at}); leavesAt(PLUMBSTOP, sets + plan.secs + STEPS_OUT + .1);
+  const [finds, asks, says] = nextLine(REPAIRS[o.kind], 'repairs' + o.kind), turns = plan.when('turns'), done = plan.when('done'); Object.assign(o, {plan, sets, fixed: sets + done - 1, stay: sets + plan.secs + STEPS_OUT - o.at}); waitsFor(PLUMBSTOP, plan, sets);
   play([['oneill', 'O\'NEILL PLUMBING. SINCE 1917.', park.wait + .3], ['plumber', finds, at(turns + .2)], ['kory', asks, at(done + .2)], ['plumber', says, at(done + 2.4)]]); return true;
 }
 const callsONeill = () => summon(ONEILLVAN, () => plumbs() || callsONeill());   // if something else is standing there just then, he goes round the block

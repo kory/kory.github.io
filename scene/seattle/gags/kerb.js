@@ -8,7 +8,6 @@ const gapsFor = long => {
   return gaps.filter(([a, b]) => a <= b);
 };
 const PULLSOUT = {speed: 84, gains: 2.2, waits: 1.3}, RUNUP = PULLSOUT.speed * PULLSOUT.gains / 2, PASTIT = 34, BACKSIN = [.7, 3], OWNERPACE = 38;
-const nearestDoor = x => DOORS.reduce((best, d, i) => !d.gone && Math.abs(d.x - x) < Math.abs(DOORS[best].x - x) ? i : best, 0);
 // s seconds into it: how far along the street from its place, in the direction it is pointing, and how far out on the road (0 at the kerb, 1 on it)
 function pullingOut(s) { const {speed, gains, waits} = PULLSOUT, a = Math.max(0, s - waits), u = a < gains ? speed * a * a / gains / 2 : RUNUP + speed * (a - gains); return [u, smooth(3, 44, u)]; }
 function pullingIn(s, far) {                         // past the gap, a look over the shoulder, and in backwards
@@ -24,7 +23,7 @@ const OFFWEGO = ['FREEING UP MEMORY.', 'I WILL NEVER GET THIS SPOT BACK.', 'BYE!
 const fromCar = (list, deck, id, wait) => { const z = zoneOf('car' + id); if (!staged() && z && z.x0 > 0 && z.x1 < W) say(nextLine(list, deck), 'car' + id, wait); };
 // the owner: from the nearest door to the pavement beside the car, or back. On our side nobody has to be seen
 function walksOver(c, home, at) {
-  const door = nearestDoor(c.x + c.w / 2), d = DOORS[door], way = wayTo(doorstep(door), [c.x + c.w * .4, 308]); Object.assign(OWNER, {way, home, door, at, who: {...HOMES[door % HOMES.length], h: 22}}); return way.long / OWNERPACE;
+  const [door] = doorsBy(c.x + c.w / 2), d = DOORS[door], way = wayTo(doorstep(door), [c.x + c.w * .4, 308]); Object.assign(OWNER, {way, home, door, at, who: {...HOMES[door % HOMES.length], h: 22}}); return way.long / OWNERPACE;
 }
 function drivesOff(c) {
   const spot = KERB.find(s => s.id === c.id), wait = spot.ours ? 0 : walksOver(c, false, clock) + STEPS_OUT + .1; Object.assign(MOVER, {car: c, spot, coming: false, at: Infinity, ready: clock + wait});

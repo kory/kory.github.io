@@ -44,8 +44,23 @@ const DOORWAY = brush(
     dye(LAMP)
   } + clamp(int(floor(5.4 - float(AT.y) * .12 + bay(AT.x, AT.y) + .5)), 0, 7)) : tone(AT.x == gone - 1 ? 2. : AT.y < 5 && AT.x > 0 ? 6. : 4.), 0);`,
 );
+// whoever has a line in a scene and is called after a door stands there to say it: they come in time, and stay until they have said it. No gag has to see to that
+const SAME = 40; // after so many seconds somebody else may come to it
+function speaksAt(i, t) {
+  const d = DOORS[i],
+    b = sayings.find((b) => b.scripted && b.text && b.name === 'door' + i && t > b.t0 - 1.1 && t < b.t0 + b.life * .8);
+  if (!b || d.gone || d.empty?.() || t < d.at && d.at <= b.t0) return;
+  const a = t - d.at;
+  if (a < 0 || a > VISIT || d.family) {
+    d.at = t - .4 * ajarBy(d);
+    d.family = false;
+    if (!(t - d.spoke < SAME)) d.visits++;
+  } else if (a > VISIT / 2 && a < VISIT - 1.5) d.at = t - VISIT / 2; // (if they are on their way in already, they come out again)
+  d.spoke = t;
+}
 function doors(t, L) {
   DOORS.forEach((d, i) => {
+    speaksAt(i, t);
     const X = d.x - L, a = t - d.at;
     if (d.gone || !onScreen(X, 20)) return; // gone: the whole house is
     zone('door' + i, X - 2, d.y + oy - 2, X + 10, d.foot + oy + 1);
@@ -99,12 +114,20 @@ const OCCUPIED = [],
   plotOf = (i) => {
     const { x } = DOORS[i],
       [a, far, b, near] = boxOfZone(SCENE.homes),
-      left = DOORS.filter((d) => d.x < x).map((d) => d.x),
-      right = DOORS.filter((d) => d.x > x).map((d) => d.x);
-    return [left.length ? (x + Math.max(...left)) / 2 : a, far, right.length ? (x + Math.min(...right)) / 2 : b, near];
+      left = x - Math.max(...DOORS.map((d) => d.x).filter((u) => u < x)), // how far away the next one is, or Infinity
+      right = Math.min(...DOORS.map((d) => d.x).filter((u) => u > x)) - x; // nobody on one side? Then it is as wide there as on the other
+    return [
+      Math.max(a, x - (left < Infinity ? left / 2 : right / 2)),
+      far,
+      Math.min(b, x + (right < Infinity ? right / 2 : left / 2)),
+      near,
+    ];
   },
   // is that house free for a gag? Nobody is calling there, and no other gag is on its ground
   freeHouse = (i) => !visited(i) && !engaged([plotOf(i)]);
+// these doors, the nearest one first. Otherwise every house that is there just now
+const doorsBy = (x, among = DOORS.map((_, i) => i).filter((i) => !DOORS[i].gone)) =>
+  [...among].sort((a, b) => Math.abs(DOORS[a].x - x) - Math.abs(DOORS[b].x - x));
 const doorsInView = (room = 8) =>
   shuffled(
     DOORS.map((_, i) => i).filter((i) => onScreen(DOORS[i].x - lookingAt().M, -room) && !DOORS[i].empty?.() && freeHouse(i)),

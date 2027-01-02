@@ -34,7 +34,8 @@ onto('mountains', (t, L) => {
 onto('behindShip', (t, L) => { const n = shinesNow(t), {r: R, x} = RAINBOW_; if (n > .02) for (const d of [-1, 1]) INTHEWATER(x - L + (d > 0 ? R * .855 : -R) - 3, HORIZON + oy + 1, Math.ceil(R * .145) + 7, 20, {overlay: true, k: [d, n, R * .145, t]}); });
 const ATTHEEND = ['RGB MODE. 20% MORE FPS.', 'THE SUN IS IN FRONT OF US. THIS IS PHYSICALLY IMPOSSIBLE.', 'THERE IS A POT OF VC MONEY AT THE END OF IT.', 'MY KEYBOARD DOES THAT, TOO.', 'IT IS JUST RAIN WITH GOOD MARKETING.'];
 clicks({rainbow({x, y}) {                            // the colours begin to run, and there is gold, from wherever it has been clicked
-  const r = RAINBOW_; r.dug = clock - (flowsNow(clock) > .5 ? 1.4 : 0); r.stay = Math.max(r.stay, clock - r.at + FLOWS + 7); burst(x, y, 16, (i, a) => ({vx: Math.cos(a) * rnd(8, 30), vy: Math.sin(a) * 18 - 22, g: 60, life: rnd(.9, 1.5), c: [ink(DAFF, 7), ink(LAMP, 7), ink(DAFF, 5)][i % 3], s: 2})); say(nextLine(ATTHEEND, 'rainbow'), 'kory');
+  const r = RAINBOW_; r.dug = clock - (flowsNow(clock) > .5 ? 1.4 : 0); if (clock - r.at < r.stay - 8) r.stay = Math.max(r.stay, clock - r.at + FLOWS + 7);   // unless it is fading already
+  burst(x, y, 16, (i, a) => ({vx: Math.cos(a) * rnd(8, 30), vy: Math.sin(a) * 18 - 22, g: 60, life: rnd(.9, 1.5), c: [ink(DAFF, 7), ink(LAMP, 7), ink(DAFF, 5)][i % 3], s: 2})); say(nextLine(ATTHEEND, 'rainbow'), 'kory');
 }});
 sighting('rainbow', {title: 'FULL SPECTRUM WARRIOR', about: 'A rainbow over the water, once the rain was over.', clue: 'AFTER THE RAIN, BY DAY. NOT EVERY TIME. MAKE SOME MORE.', kinds: {bow: ['ONE BOW', 'Just the one.'], rgb: ['RGB MODE', 'Somebody clicked the rainbow, and its colors began to run.', `${TAP} A RAINBOW. IT HAS SETTINGS.`]},
   on: () => bowSeen() && (!RAINBOW_.double || flowsNow(clock) > .6), kind: () => flowsNow(clock) > .6 ? 'rgb' : 'bow'});

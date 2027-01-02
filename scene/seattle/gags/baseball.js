@@ -11,20 +11,20 @@ const player = creature(32, 26, 16, 23, (p, i, pose, f) => {   // drawn facing l
 });
 const GAME = {at: -99, kind: 'hit', n: 0, last: 0, done: false, to: [397, 258]}, BROKEN = {at: -99}, LONG = {miss: 5, hit: 6.4, smash: 9.5}, EXCUSES = ['IT WAS THE DOG!', 'LEARNING RATE TOO HIGH!', 'WE OVERSHOT THE MINIMUM.', 'THAT ONE IS AN OUTLIER.'];
 const PANES = [[385, 223], [372, 223], [359, 223]].map(([x, y]) => LIGHTS.findIndex(l => l[0] === x && l[1] === y));
-function pitch(t, kind) { const n = GAME.n++; Object.assign(GAME, {at: t, kind, done: false, pane: PANES[n % 3], to: [386 + cell(n, 182) * 22, 254 + cell(n, 183) * 6]}); if (kind === 'smash') GAME.last = t; }
+function pitch(t, kind) { const n = GAME.n++; Object.assign(GAME, {at: t, kind, done: false, pane: PANES[n % 3], to: [386 + cell(n, 182) * 22, 254 + cell(n, 183) * 6]}); if (kind === 'smash') { GAME.last = t; GAME.over = t + LONG.smash; } }
 // at nightfall, or when it rains, they're called in; afterwards they come back out. True while there is no game
 function dinner(t, L) {
-  const a = t - (HOMETIME.on ? Math.max(HOMETIME.at, backBy(...TEAM.map((_, i) => 'baseball' + i))) : HOMETIME.at), i = DOORS.findIndex(d => d.x === 343); if (a < 0 || a > 7 && !HOMETIME.on) return false; if (GAME.called !== HOMETIME.at) { GAME.called = HOMETIME.at; GAME.opened = false; if (HOMETIME.on && a < 2) say(HOMETIME.rain ? 'RAIN DELAY! EVERYBODY IN!' : 'DINNER TIME!', 'door' + i, .8); else if (a < 2) say('BATTER UP!', 'baseball0', 6); }
+  const a = t - (HOMETIME.on ? Math.max(HOMETIME.at, GAME.over ?? -99, backBy(...TEAM.map((_, i) => 'baseball' + i))) : HOMETIME.at), i = DOORS.findIndex(d => d.x === 343); if (a < 0 || a > 7 && !HOMETIME.on) return false; if (GAME.called !== HOMETIME.at) { GAME.called = HOMETIME.at; GAME.opened = false; if (HOMETIME.on && a < 2) say(HOMETIME.rain ? 'RAIN DELAY! EVERYBODY IN!' : 'DINNER TIME!', 'door' + i, .8); else if (a < 2) say('BATTER UP!', 'baseball0', 6); }
   if (!GAME.opened && a > (HOMETIME.on ? 1.8 : 0) && a < 6) { openUp(i); GAME.opened = true; }
   TEAM.forEach((o, i) => {                           // the nearest one is home first
     const far = 1.4 + (o.x - 347) / 34, k = HOMETIME.on ? clamp((a - 1) / far) : 1 - clamp((a - .8 - (2 - i) * .5) / far); if (k >= 1) return; if (k > .88) { throughDoor(DOORS.findIndex(d => d.x === 343), player(i, 'glove', 1 + (t * 9 & 1)), (k - .88) / .12, -1, L); return; } const X = lerp(o.x, 347, Math.min(1, k / .88)) - L, Y = Math.round(lerp(o.y, 249, Math.min(1, k / .88)) + oy), p = player(i, 'glove', k > 0 ? 1 + (t * 9 & 1) : 0), d = HOMETIME.on ? 1 : -1;
     field(p, i, X, Y, d, L);
-  }); GAME.at = t; GAME.kind = 'hit'; return true;
+  }); GAME.at = GAME.benched = t; GAME.kind = 'hit'; return true;
 }
 const timeOut = (t = clock) => TEAM.some((_, i) => isAway('baseball' + i, t));   // no game without all three
 function baseball(t, L) {
   if (t - BROKEN.at < MEND + 2.4 && t >= BROKEN.at) smashed(LIGHTS[BROKEN.pane], L, t - BROKEN.at);
-  if (timeOut(t)) { TEAM.forEach((o, i) => { if (!isAway('baseball' + i, t) && onScreen(o.x - L, 16)) field(player(i, i ? 'glove' : 'ready', 0), i, o.x - L, o.y + oy, i ? -1 : 1, L); }); GAME.at = t; GAME.kind = 'hit'; return; } if (dinner(t, L)) return;
+  if (timeOut(t)) { TEAM.forEach((o, i) => { if (!isAway('baseball' + i, t) && onScreen(o.x - L, 16)) field(player(i, i ? 'glove' : 'ready', 0), i, o.x - L, o.y + oy, i ? -1 : 1, L); }); GAME.at = GAME.benched = t; GAME.kind = 'hit'; return; } if (dinner(t, L)) return;
   let a = t - GAME.at; if (a < 0 || a > LONG[GAME.kind]) { const luck = cell(GAME.n, 181); pitch(t, luck < .22 && t - GAME.last > 35 && !showtime() ? 'smash' : luck < .5 ? 'miss' : 'hit'); a = 0; }
   const {kind, to, pane} = GAME, l = LIGHTS[pane], target = kind === 'smash' ? [(l[0] + l[2]) / 2, (l[1] + l[3]) / 2] : [to[0] + 3, to[1] - 17], lands = kind === 'smash' ? 2.6 : 3.2, sorry = kind === 'smash' && a > 2.7 && a < 8.6;
   if (kind === 'smash' && a >= 2.6 && !GAME.done) {
@@ -57,6 +57,6 @@ const swing = (what, kind) => ({n}) => { pitch(clock - .8, kind); say(what, n); 
 gag('baseball', { 
   colour: 'green', title: 'GRAND SLAM, SMALL WINDOW', about: "The kids hit a baseball through a neighbor's window.",
   dry: true,
-  hint: `THAT KID HITS HARD. ${TAP} THEM 3 TIMES.`, clicks: 3, where: [[380, 236, 492, 290]], when: () => !timeOut(), otherwise: 'TIME OUT! ICE CREAM!', on: () => GAME.kind === 'smash' && clock - GAME.at < 9, during: EXCUSES,
+  hint: `THAT KID HITS HARD. ${TAP} THEM 3 TIMES.`, clicks: 3, where: [[380, 236, 492, 290]], when: () => !(clock - GAME.benched < .3), otherwise: ({n}) => say(timeOut() ? 'TIME OUT! ICE CREAM!' : HOMETIME.on ? 'GAME OVER. DINNER.' : 'WE ARE NOT EVEN THERE YET!', n), on: () => GAME.kind === 'smash' && clock - GAME.at < 9, during: EXCUSES,
   before: [swing('BATTER UP!', 'hit'), swing('SWING FOR THE FENCES!', 'hit')], start: swing('WATCH THIS ONE!', 'smash'),   // through a window
 });

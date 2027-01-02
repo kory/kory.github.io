@@ -65,7 +65,7 @@ function writesUp(wanted = null, caller = null) {
   play([['parking', caller === null ? 'THAT ONE HAS NOT MOVED IN 72 HOURS.' : 'SOMEBODY CALLED ABOUT THIS ONE.', wait + .2], ['warden', 'NO GRADIENT UPDATES SINCE MONDAY.', t('writes') + .4], ['warden', 'FLAGGED AS STALE.', t('sticks') + .3], ['kory', 'THE CITY HAS A GARBAGE COLLECTOR.', t('back') + .8]]);
   TOWJOB.toes = Math.random() < 1 / 6; summon(TOWTRUCK, hooksUp, ['road', 'farwalk'], turned); return true;
 }
-const ownerOf = (c, caller) => DOORS.map((d, i) => i).filter(i => i !== caller && !DOORS[i].gone).sort((a, b) => Math.abs(DOORS[a].x - c.x - c.w / 2) - Math.abs(DOORS[b].x - c.x - c.w / 2))[0];
+const ownerOf = (c, caller) => doorsBy(c.x + c.w / 2).find(i => i !== caller);
 function hooksUp() {
   const j = TOWJOB, c = j.car, {M} = lookingAt(), at = ONROAD.turned ? c.x + c.w + BEHINDTRUCK : c.x - BEHINDTRUCK - 85, wait = FLEET.includes(c) ? pullUp(HOOKING, at - M) : null; if (wait === null) { j.car = null; return; }   // somebody was faster
   j.stands = at; const still = wait + BRAKE, door = ownerOf(c, j.caller), d = DOORS[door], way = wayTo(doorstep(door), [c.x + c.w * .5, 307]), [cry, back] = nextLine(EXCUSED, 'excused'), leaves = still + 4.4;
@@ -81,7 +81,7 @@ afoot(t => {
 // and once in a while it happens all by itself: a neighbour comes to the door and calls it in. Not the one whose car it is: if there is only that one door in the picture, the car belongs to the next house (ownerOf)
 const REPORTS = [['HELLO, PARKING? THAT CAR HAS BEEN HERE FOR 72 HOURS.', 'NO, I AM NOT COUNTING. I HAVE A SPREADSHEET.'], ['HI, IT IS ME AGAIN. YES, ABOUT A CAR.', 'IT IS IN MY SPOT. THE PUBLIC ONE.'], ['I WOULD LIKE TO REPORT A MEMORY LEAK.', 'IT IS BLUE? OR GREEN. IT HAS WHEELS.']];
 function callsItIn() {
-  const c = shuffled(FLEET.filter(c => c !== MOVER.car && mostlySeen(c)))[0], far = i => Math.abs(DOORS[i].x - c.x - c.w / 2), owner = c && nearestDoor(c.x + c.w / 2), door = c && doorsInView().sort((a, b) => (a === owner) - (b === owner) || far(a) - far(b))[0]; if (door === undefined || olden(clock) || !answer(door, true)) return;
+  const c = shuffled(FLEET.filter(c => c !== MOVER.car && mostlySeen(c)))[0], owner = c && doorsBy(c.x + c.w / 2)[0], near = c ? doorsBy(c.x + c.w / 2, doorsInView()) : [], door = near.find(i => i !== owner) ?? near[0]; if (door === undefined || olden(clock) || !answer(door, true)) return;
   const [calls, adds] = nextLine(REPORTS, 'reports'); say(calls, 'door' + door, .8); say(adds, 'door' + door, 3.6); summon(METERMAID, () => writesUp(c, door), ['road', 'farwalk']);
 }
 surprise(callsItIn);

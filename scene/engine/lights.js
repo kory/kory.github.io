@@ -229,7 +229,6 @@ LIGHTUP.onto = () => [LAYER.lit];
 function lightUp() {
   flush();
   addUp();
-  if (!usable(LIGHTUP)) return;
   const far = SHINE.slice(0, FARLIGHTS),
     FAR = new Float32Array(FARLIGHTS * 4),
     HUE = new Float32Array(FARLIGHTS * 4),
@@ -240,10 +239,7 @@ function lightUp() {
     HUE.set([...colour, reach], i * 4);
     ROWS.set([stands, against, row ?? stands, +shadowed], i * 4);
   });
-  washing();
-  paintOn(LAYER.lit);
-  using(LIGHTUP, {
-    AREA: [0, 0, W, H],
+  workOut(LIGHTUP, LAYER.lit, W, H, {
     DEEP: LAYER.now.depth,
     HORIZON: deepAt(SCENE.horizon + oy),
     PAINT: LAYER.now.colour,
@@ -261,6 +257,4 @@ function lightUp() {
     HUE,
     ROWS,
   });
-  mixing(null);
-  quad();
 }

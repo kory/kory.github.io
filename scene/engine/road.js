@@ -31,23 +31,21 @@ const SPRAY = brush(`
   }
   // in deep water it is a whole sheet, thick at the wheel and torn to drops further back
   float u = here.x / (7. + 15. * K.y), top = K.y * 10. * sqrt(max(0., u)) * (1. - u * .7) * (.8 + .25 * sin(K.x * 7. - here.x * .35 + K.z) + .2 * sin(K.x * 11. - here.x * .9)); if (K.y > .9 && u > 0. && u < 1. && here.y < top && (cell(int(here.x - K.x * 46.) >> 1, int(here.y) + w_) * .6 + cell(int(here.x - K.x * 62.), int(here.y) * 3 + w_) * .4) > .16 + u * .62 - (1. - here.y / top) * .16) s = max(s, .62 + .3 * here.y / top);
-  if (s <= 0.) discard; solid(mix(C2, C, s), 0);`),
-  WHEELS = new Map();
+  if (s <= 0.) discard; solid(mix(C2, C, s), 0);`);
 // where a vehicle touches the ground: the middle of every tyre, from the drawing itself
-const wheelsOf = (art) => {
-  if (WHEELS.has(art)) return WHEELS.get(art);
-  const { w, d, ox } = art, row = inked(art)[3] - 1, at = [];
-  for (let x = 0, from = -1; x <= w; x++) {
-    const on = x < w && d[row * w + x];
-    if (on && from < 0) from = x;
-    if (!on && from >= 0) {
-      if (x - from > 2 && x - from < 16) at.push((from + x) / 2 - ox);
-      from = -1;
+const wheelsOf = (art) =>
+  once(art, 'wheels_', () => {
+    const { w, d, ox } = art, row = inked(art)[3] - 1, at = [];
+    for (let x = 0, from = -1; x <= w; x++) {
+      const on = x < w && d[row * w + x];
+      if (on && from < 0) from = x;
+      if (!on && from >= 0) {
+        if (x - from > 2 && x - from < 16) at.push((from + x) / 2 - ox);
+        from = -1;
+      }
     }
-  }
-  WHEELS.set(art, at);
-  return at;
-};
+    return at;
+  });
 const trafficSpeed = () => clamp((roadTime(clock) - roadTime(clock - .1)) / .1) * CROSSING.go; // how fast the traffic goes just now, 0 to 1: it may be braking, or standing
 function splashes(art, x, y, L) {
   const { wet, flood } = WEATHER;
@@ -155,9 +153,8 @@ const nextUp = (since) => {
   });
 };
 // where a car's headlamp is: whatever is painted as a lamp at the very front of the drawing
-const heads = new Map(),
-  headOf = (art) => {
-    if (heads.has(art)) return heads.get(art);
+const headOf = (art) =>
+  once(art, 'head_', () => {
     const { w, d, ox, oy } = art, dots = [];
     let front = w;
     for (let i = 0; i < d.length; i++) if (d[i] && (i / w | 0) < oy - 4) front = Math.min(front, i % w);
@@ -166,16 +163,13 @@ const heads = new Map(),
         dots.push([i % w, i / w | 0]);
       }
     }
-    const at = dots.length
+    return dots.length
       ? [Math.min(...dots.map(([x]) => x)) - ox, Math.round(dots.reduce((a, [, y]) => a + y, 0) / dots.length) - oy]
       : [0, -8];
-    heads.set(art, at);
-    return at;
-  };
+  });
 // where a car's tail light is: the red part at the very back of the drawing
-const tails = new Map(),
-  tailOf = (art) => {
-    if (tails.has(art)) return tails.get(art);
+const tailOf = (art) =>
+  once(art, 'tail_', () => {
     const { w, h, d, ox, oy } = art;
     let back = 0, n = 0, sum = 0;
     for (let i = 0; i < d.length; i++) if (d[i] && i % w > back && (i / w | 0) < oy - 6) back = i % w;
@@ -185,10 +179,8 @@ const tails = new Map(),
         sum += i / w | 0;
       }
     }
-    const at = [back - ox - 1, n ? Math.round(sum / n) - oy : -11];
-    tails.set(art, at);
-    return at;
-  };
+    return [back - ox - 1, n ? Math.round(sum / n) - oy : -11];
+  });
 const BRAKES = pack([255, 58, 44]);
 function tailLights(x, y, [u, v]) { // on whenever they drive, and brighter while somebody has pulled them over
   const n = NIGHT.lamps;

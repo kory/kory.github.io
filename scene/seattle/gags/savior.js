@@ -51,7 +51,7 @@ gag('cross', {
   start() {
     const storm = raining(clock) || WEATHER.rain > .3 || WEATHER.storm > .3; SAVIOR.at = clock; hail(HISSTOP); if (storm) { if (raining(clock)) DRIZZLE.at = clock - DRIZZLE.stay; WEATHER.calms = 2.6; }   // and there was a great calm
     const s = nextLine(SERMONS, 'sermons');
-    play([...storm ? [['christ', 'PEACE! BE STILL!', .15], ['kory', 'MY WEATHER MODEL DID NOT SEE THAT COMING.', 3]] : [['kory', 'UH. WHAT DID YOU JUST CLICK?', .3]], ['christ', 'BEHOLD! I AM THE ALPHA AND THE OMEGA!', HOVERS - .2], ['kory', 'EVERYBODY BOWS. EVEN THE CHICKEN.', HOVERS + 2.4], ...s.map(([who, what], i) => [who, what, HOVERS + 5 + i * 3])]);
+    play([...storm ? [['christ', 'PEACE! BE STILL!', .15], ['kory', 'MY WEATHER MODEL DID NOT SEE THAT COMING.', 3]] : [['kory', 'UH. WHAT DID YOU JUST CLICK?', .3]], ['christ', 'BEHOLD! I AM THE ALPHA AND THE OMEGA!', HOVERS - .2], ['kory', zoneOf('chicken') ? 'EVERYBODY BOWS. EVEN THE CHICKEN.' : 'EVERYBODY BOWS. I AM BOWING.', HOVERS + 2.4], ...s.map(([who, what], i) => [who, what, HOVERS + 5 + i * 3])]);
   },
 });
 clicks({christ: lines('REPENT!', 'I SAW THAT. ALL OF IT.', 'JOHN 3:16. LOOK IT UP.', 'I WILL SEE YOU ON SUNDAY. THE CHURCH IS RIGHT THERE.')});

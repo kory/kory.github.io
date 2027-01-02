@@ -111,12 +111,15 @@ function devTools() {
       past: () => ERA.when = (t) => ({ a: t % 20, begins: 1, ends: 12, from: [W * .6, H * .7 - levelGround] }),
       bow: () => Object.assign(BOW, { deep: .8, x: home }),
     };
-    for (const [i, mood] of Object.keys(MOODS).entries()) {
+    const calm = (raining) => {
       Object.assign(NIGHT, { on: false, at: -99, far: 0 });
       Object.assign(WEATHER, { rain: 0, rained: 0, storm: 0, leaked: 0, hid: 0 });
-      Object.assign(BOW, { deep: 0 });
-      Object.assign(SCENE, { raining: () => false });
+      BOW.deep = 0;
+      SCENE.raining = raining;
       ERA.when = was.when;
+    };
+    for (const [i, mood] of Object.keys(MOODS).entries()) {
+      calm(() => false);
       MOODS[mood]();
       const t = 800 + i * 60;
       for (const s of [0, 3, 6.5, 9]) {
@@ -126,11 +129,7 @@ function devTools() {
         moods.push(print());
       }
     }
-    Object.assign(NIGHT, { on: false, at: -99, far: 0 });
-    Object.assign(WEATHER, { rain: 0, rained: 0, storm: 0, leaked: 0, hid: 0 });
-    BOW.deep = 0;
-    SCENE.raining = was.raining;
-    ERA.when = was.when;
+    calm(was.raining);
     render(clock);
     // does everything glide along with the ground? Time stands still, the view slides on in three equal steps, and everything has to move in equal steps too. Whatever was rounded on the way hops
     const paint = stroke, hops = {};

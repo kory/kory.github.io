@@ -13,7 +13,7 @@ const CHEMTRAIL = brush(`
 // the trail begins a little way behind it (tail), or one couldn't make out its shape
 const TRAIL = {at: -99, box: null};                    // where it can be clicked
 const farShift = () => { const {L} = lookingAt(); return L + look * .7; };                                                     // it slides along with the mountains
-const topOfRange = x => { if (!PANO) return 130; const u = clamp(Math.round(x - X0), 0, PANO.w - 1); let y = 0; while (y < PANO.h - 1 && !PANO.d[y * PANO.w + u]) y++; return HORIZON - PANO.h + 1 + y; };
+const topOfRange = x => { if (!PANO) return 130; const u = clamp(Math.round(x - X0), 0, PANO.w - 1); let y = 0; while (y < PANO.h - 1 && !PANO.d[y * PANO.w + u]) y++; return RANGEFOOT - PANO.h + 1 + y; };
 const jetSpot = t => {                               // where it is, and how steep
   const j = AIRLINER, end = j.fell ?? t, x = j.from + j.d * CRUISE * (Math.min(t, end) - j.at); if (j.fell === null || t < j.fell) return {x, y: j.row, steep: 0};
   const k = Math.min(1, (t - j.fell) / SINKING); return {x: lerp(x, j.down.x, k), y: lerp(j.row, j.down.y, k * k), steep: k};
@@ -39,11 +39,11 @@ onto('air', t => { const j = AIRLINER, s = jetSpot(t), X = s.x - farShift(); if 
 const BOOMER = {...act(0), door: 2, plan: null, line: 0}, RESEARCHER = {h: 21, top: K.PINK, leg: K.SNOW, skin: K.SKINA, hair: K.SNOW, hat: K.TEAL, shades: 1, slim: 1.2, lead: 1};
 const RESEARCH = [['CHEMTRAILS! I DID MY OWN RESEARCH.', 'I ASKED THE CHATBOT. IT SAID I AM ABSOLUTELY RIGHT.'], ['THEY SAY IT IS ALL IN THE CLOUD. WELL, THERE IT IS.', 'WAKE UP, SHEEPLE! AND GET OFF MY LAWN.'], ['LOOK AT IT! SPRAYING US WITH 5G.', 'MY GROUP HAS 4,000 EXPERTS. NONE OF THEM ARE BOTS.'], ['MY NEPHEW IS A PILOT. HE DENIES IT. SUSPICIOUS.', 'I AM POSTING THIS. IN ALL CAPS.']];
 const herDoor = () => [[2, 20], [0, 20], [1, -15]].find(([i]) => doorsInView(6).includes(i) && !occupied(i)) || [];
-const rants = secs => { if (!filmsIt(secs)) return false; const [one, two] = nextLine(RESEARCH, 'boomer'), from = .7 + BOOMER.plan.when('films'); return [['boomer', one, from + .4], ['boomer', two, from + 5.6]]; };
+const rants = secs => { if (!filmsIt(secs)) return false; BOOMER.rants = true; const [one, two] = nextLine(RESEARCH, 'boomer'), from = .7 + BOOMER.plan.when('films'); return [['boomer', one, from + .4], ['boomer', two, from + 5.6]]; };
 const filmsIt = secs => {
   const [i, aside] = herDoor(); if (i === undefined) return false;
   const d = DOORS[i], step = doorstep(i, 1, 5), way = wayTo(step, [d.x + aside, d.foot + NARROW + 17]), plan = errand([{at: step, secs: .5}, {way, speed: 20}, {at: [way.at(1).x, way.at(1).y], secs, doing: 'films'}, {way, speed: 20, from: 1, to: 0}, {at: step, secs: .6}]);
-  Object.assign(BOOMER, {door: i, plan, at: clock + .7, stay: plan.secs, over: false, films: [plan.when('films'), secs]}); openUp(i); return true;
+  Object.assign(BOOMER, {door: i, plan, at: clock + .7, stay: plan.secs, over: false, rants: false, films: [plan.when('films'), secs]}); openUp(i); return true;
 };
 const goesIn = () => { BOOMER.over = true; };   // she has said enough
 occupies(() => BOOMER.door, BOOMER);
@@ -56,7 +56,7 @@ afoot(t => {
 clicks({boomer: lines('I HAVE A PODCAST.', 'DO NOT FILM ME. I AM FILMING.', 'THE BIRDS ARE FINE. IT IS THE PLANES.', 'MY SOURCE? A MAN IN A TRUCK. WITH A MICROPHONE.')});
 gag('chemtrail', {
   ends: goesIn,
-  colour: 'pink', title: 'DO YOUR OWN RESEARCH', about: 'A neighbor comes out and explains what is really in the chemtrails.', clue: `${TAP} THE LONG WHITE TRAIL BEHIND THE TINY PLANE.`, dry: true,
+  colour: 'pink', title: 'DO YOUR OWN RESEARCH', kind: () => BOOMER.rants ? '' : null, about: 'A neighbor comes out and explains what is really in the chemtrails.', clue: `${TAP} THE LONG WHITE TRAIL BEHIND THE TINY PLANE.`, dry: true,
   where: () => { const [i] = herDoor(); return i === undefined ? [] : [plotOf(i)]; }, on: BOOMER, during: 'IT IS WATER VAPOR.', hello: 'PSSSSHHHHT.',
   start({n, x, y}) { const rant = rants(13); if (!rant) return false; say('PSSSSHHHHT.', n, 0, {at: [x, y]}); play([...rant, ['kory', nextLine(['IT IS WATER. I CHECKED THE PAPER.', 'HER MODEL HAS ONE FEATURE, AND IT IS VIBES.', 'THAT IS WHAT OVERFITTING LOOKS LIKE.'], 'vapor'), rant[1][2] + 4.6]]); },
 });
@@ -66,7 +66,7 @@ gag('airliner', {
   on: CRASH, during: 'THIS IS FINE.', busy: ['PLEASE REMAIN SEATED.', 'WE ARE NUMBER 7 FOR DISASTER.'],
   start({n}) {
     const j = AIRLINER, S = farShift(), {x} = jetSpot(clock), to = clamp(x + j.d * 34 - S, 14, W - 14) + S, top = topOfRange(to); Object.assign(j, {fell: clock, down: {x: to, top, y: top + 9}, next: Math.max(j.next, clock + TRAILS)}); CRASH.at = clock; GLOW.at = clock + SINKING + .1; hold(15.4);
-    const out = playing(BOOMER) || filmsIt(15); say('AUTOPILOT: I AM 99% SURE THAT IS A RUNWAY.', n);
+    const out = playing(BOOMER) ? !BOOMER.over && BOOMER.at + BOOMER.films[0] + BOOMER.films[1] > clock + SINKING + 5 : filmsIt(15); say('AUTOPILOT: I AM 99% SURE THAT IS A RUNWAY.', n);
     play([...(out ? [['boomer', 'THE MOUNTAINS ARE IN ON IT.', SINKING + 2.6]] : []), ['kory', 'RELAX. NOBODY ON BOARD. JUST AN AGENT.', SINKING + 6]]);
   },
 });

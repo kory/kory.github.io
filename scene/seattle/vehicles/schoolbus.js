@@ -24,8 +24,8 @@ const pupils = (...at) => driveBy('schoolbus', 48, [148, -12])(...at);
 // who is on it, seat by seat. In the morning it comes half empty, and whoever gets in sits down at a free window; in the evening it is nearly full, and they leave their seats one by one
 const LOAD = {trip: null, seats: [], run: []};
 function boardedBefore() {                           // another trip, other children
-  if (LOAD.trip === ONROAD.since) return; const home = NIGHT.on, some = shuffled(RIDERS).map(([hair, top]) => ({hair, top, skin: K.SKINA})), all = home ? [...PUPILS, ...some.slice(0, 3)] : some.slice(0, 2 + (Math.random() * 3 | 0));
-  LOAD.trip = ONROAD.since; LOAD.run = []; LOAD.seats = shuffled([...all, ...Array(SEATS - all.length).fill(null)]);
+  if (LOAD.trip === ONROAD.trip) return; const home = NIGHT.on, some = shuffled(RIDERS).map(([hair, top]) => ({hair, top, skin: K.SKINA})), all = home ? [...PUPILS, ...some.slice(0, 3)] : some.slice(0, 2 + (Math.random() * 3 | 0));
+  LOAD.trip = ONROAD.trip; LOAD.run = []; LOAD.seats = shuffled([...all, ...Array(SEATS - all.length).fill(null)]);
 }
 const inSeat = (n, t) => { const here = LOAD.seats[n], {home} = SCHOOLRUN, k = LOAD.run.find(k => home ? k.o === here : k.seat === n); return !k ? here : home ? t < k.sets - .4 ? here : null : t > k.sets + k.takes + .6 ? k.o : null; };
 function schoolBus(x, y, bump, L) {

@@ -92,6 +92,7 @@ function liftOut(p, [x0, y0, x1, y1], which, x, y, under = null) {
     for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) each((v + y0) * p.w + u + x0 + p.ox, v * w + u);
   };
   const paste = () => {
+    p.standers = null; // its shadow goes, and comes back, with it (shadeSheet)
     all((i, k) => part.set(p.bytes.subarray(i * 4, i * 4 + 4), k * 4));
     update(p.sheet, x0 + p.ox, y0, w, h, part);
   };
@@ -227,7 +228,7 @@ function layer(p, shift, t) { // foliage rustles in small clumps; everything els
     FROM: [left, -oy],
     T: airTime(t),
     GALE: WIND.speed,
-    MORE: oy + 64 << 1,
+    MORE: oy + ABOVE << 1,
     SLIDE: pastDot(-shift),
   }, [
     -left,

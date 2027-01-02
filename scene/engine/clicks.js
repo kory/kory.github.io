@@ -176,7 +176,7 @@ const quiet = () => {
   nudgeAt = Math.max(nudgeAt, clock + 6);
   return true;
 };
-const idly = (text, who, hint = false) => { // hint: on paper of its own, with a light bulb (sparks.js)
+const idly = (text, who, hint = false) => { // hint: on paper of its own, with a light bulb (bubbles.js)
   say(text, who);
   Object.assign(sayings[sayings.length - 1], { idle: true, hint });
 };

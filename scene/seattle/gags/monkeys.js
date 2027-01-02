@@ -4,7 +4,7 @@ let bedKids = null; const fiveOfThem = () => bedKids ||= [...PUPILS.map(o => ({.
 // is the bed out in the open, and on level ground?
 const bedOut = () => { const o = HAUL.thing === 'bed' && playing(HAUL) && HAUL.plan.now(clock - HAUL.at); return o && ['carry', 'drop', 'on'].includes(o.doing) && heightAt(o.x, o.y) < 1 && o.y < 312 ? o : null; };
 function jumpOnIt() {
-  const o = bedOut(); if (!o) return false; const homes = DOORS.map((d, i) => i).filter(i => !DOORS[i].gone).sort((a, b) => Math.abs(DOORS[a].x - o.x) - Math.abs(DOORS[b].x - o.x)).slice(0, 2), side = o.x > DOORS[homes[0]].x ? 1 : -1;
+  const o = bedOut(); if (!o) return false; const homes = doorsBy(o.x).slice(0, 2), side = o.x > DOORS[homes[0]].x ? 1 : -1;
   Object.assign(BEDJUMP, {at: clock, x: o.x, y: o.y, kids: fiveOfThem().map((who, i) => { const door = homes[i % homes.length]; return {who, door, way: wayTo(doorstep(door), [o.x - 8 + i * 4, o.y + 3]), sets: .2 + i * .35}; })});
   const spot = [o.x + side * 34, o.y + 7]; BEDJUMP.mama = errand([{at: doorstep(homes[0]), secs: 2.2, doing: 'in'}, {way: wayTo(doorstep(homes[0]), spot), speed: 42, doing: 'comes'}, {at: spot, secs: 30, d: -side, doing: 'calls'}]); BEDJUMP.back = wayTo(spot, doorstep(homes[0])); BEDJUMP.home = homes[0];
   const theirs = ['boxtruck', 'furniture', 'mover0', 'mover1', 'door' + HAUL.door]; for (const b of sayings) if (b.scripted && b.t0 > clock && theirs.includes(b.name)) b.t0 += BEDJUMP.stay;   // whatever the movers still had to say, they say afterwards

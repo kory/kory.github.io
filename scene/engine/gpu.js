@@ -10,7 +10,7 @@ const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: fals
 let sideBySide = null;
 const finer = () => {
   sideBySide = gl.getExtension('KHR_parallel_shader_compile');
-  return gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+  gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
 };
 
 const ABOVE = 64; // a depth counts rows from this far above the picture (deepAt, draw.js)
@@ -261,7 +261,9 @@ const forget = (it) => {
     if (q.near) gl.deleteRenderbuffer(q.near);
   }
 };
+let looked = false; // has nothing been painted since the last look (lookAgain)?
 function paintOn(it, w = W, h = H) {
+  looked = false;
   if (!it.on) {
     const ids = it.layers.map(textured);
     it.on = gl.createFramebuffer();
@@ -305,10 +307,12 @@ const paintingOn = (it) => {
 let hides = false;
 const lookAgain = () => { // remember how deep everything is that has been painted so far
   flush();
+  if (looked) return;
   paintOn(EASEL);
   gl.readBuffer(gl.COLOR_ATTACHMENT1);
   gl.bindTexture(gl.TEXTURE_2D, textured(LAYER.seen.depth));
   gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, W, H);
+  looked = true;
 };
 const behindNearer = (draw) => {
   if (!turns) lookAgain(); // in there, what is painted along the way sorts itself (inDepth)
@@ -371,7 +375,6 @@ const byDepth = () => {
     }
   }
   out();
-  PALETTE.rows.clear();
   others.clear();
   turns = was;
 };
@@ -420,6 +423,7 @@ const shelves = (kind, w, h) => ({ sheet: texture(kind, w, h), era: 1, x: 0, y: 
 const ATLAS = shelves('dots', 2048, 2048), IMAGES = shelves('colour', 2048, 1024);
 // start over with empty ones before they are full, at the beginning of a frame, when nothing is waiting to be painted. In the middle of one it would spoil the order from far to near
 const tidyShelves = () => {
+  freshInks();
   for (const on of [ATLAS, IMAGES]) {
     if (on.y > on.sheet.h * .8) {
       on.era++;
@@ -451,12 +455,19 @@ const spriteAt = (p) => shelved(ATLAS, p, p.w, p.h, p.d);
 // finished paint, w by h. Where it is 0 there is nothing
 const image = (w, h, paint) => ({ w, h, paint, slot: null });
 const imageAt = (p) => shelved(IMAGES, p, p.w, p.h, p.paint);
-// the sets of colours in use, one in each row
-const PALETTE = { rows: new Map(), all: new Uint32Array(INKCOUNT * 64), sheet: texture('colour', INKCOUNT, 64) };
+// the sets of colours in use in this frame, one in each row. sent: how many of them the card has already. A set must not change before the next frame
+const PALETTE = { rows: new Map(), sent: 0, all: new Uint32Array(INKCOUNT * 64), sheet: texture('colour', INKCOUNT, 64) };
+const freshInks = () => {
+  PALETTE.rows.clear();
+  PALETTE.sent = 0;
+};
 function inkRow(inks) {
   let row = PALETTE.rows.get(inks);
   if (row !== undefined) return row;
-  if (PALETTE.rows.size === 64) flush();
+  if (PALETTE.rows.size === 64) {
+    flush();
+    freshInks();
+  }
   PALETTE.rows.set(inks, row = PALETTE.rows.size);
   for (let i = 0, at = row * INKCOUNT, n = Math.min(INKCOUNT, inks.length); i < n; i++) PALETTE.all[at + i] = inks[i];
   return row;
@@ -622,7 +633,6 @@ function flush() {
   const n = strokes;
   strokes = 0;
   paintStrokes(LIST, n);
-  PALETTE.rows.clear();
 }
 // ready to take in strokes
 const strokeList = () => {
@@ -650,8 +660,10 @@ function paintStrokes(from, n) {
     for (let i = 0; i < n; i++) rehearsing.add(kindOf(i));
     return;
   }
-  if (PALETTE.rows.size) {
-    update(PALETTE.sheet, 0, 0, INKCOUNT, PALETTE.rows.size, PALETTE.all.subarray(0, PALETTE.rows.size * INKCOUNT));
+  const { sent, rows: { size } } = PALETTE;
+  if (size > sent) {
+    update(PALETTE.sheet, 0, sent, INKCOUNT, size - sent, PALETTE.all.subarray(sent * INKCOUNT, size * INKCOUNT));
+    PALETTE.sent = size;
   }
   strokeList();
   gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(from, 0, n * SIZE), gl.STREAM_DRAW);
@@ -675,17 +687,10 @@ function paintStrokes(from, n) {
 }
 
 /* ---------- the start and the end of a frame ---------- */
-const GROUND = shader(`uniform int FIRST, UP;
+const GROUND = shader(`uniform int FIRST;
 void main() { COLOUR = NOGLOW; DEPTH = P.y < FIRST ? vec4(0, 0, 0, 1) : depthOf(clamp(P.y + ${ABOVE}, 1, 2000) * 2 + 1, vec2(0), 0); }`);
 // a clean background: sky above the horizon, flat ground or water below
-function wipe() {
-  if (!usable(GROUND)) return;
-  washing();
-  paintOn(EASEL);
-  using(GROUND, { AREA: [0, 0, W, H], FIRST: Math.max(0, SCENE.horizon + oy) });
-  mixing(null);
-  quad();
-}
+const wipe = () => workOut(GROUND, EASEL, W, H, { FIRST: Math.max(0, SCENE.horizon + oy) });
 // every dot is somewhere between where it was painted and one further right and down (slide). So up to four of them can reach this spot on the screen: the nearest one wins, and where something has just moved away, whatever is beside it fills in
 const FINISH = shader(
   `uniform sampler2D PAINT, DEEP, GLOWS, COVERS; uniform int ZOOM, NUDGE; out vec4 OUT; void main() {

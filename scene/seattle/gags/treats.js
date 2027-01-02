@@ -8,7 +8,7 @@ const youngster = (o, near) => { const all = {...o, poses: null}, own = y => nea
 }; };
 const KIDS = [
   ...[0, 1].map(i => ({name: 'sister' + i, ...youngster(SISTERS[i], true), at: [262 + (i ? 15 : -13), 402], free: () => kidsOut() && !playing(ESCAPE) && !engaged(['garden'])})),
-  ...TEAM.map((o, i) => ({name: 'baseball' + i, far: true, ...youngster({h: 17, top: o.top, leg: K.SNOW, skin: K.SKINA, hair: K.BROWN, hat: o.cap}), at: [o.x, o.y + NARROW], free: () => GAME.kind !== 'smash' && !engaged([around(o.x, o.y + NARROW)])})),
+  ...TEAM.map((o, i) => ({name: 'baseball' + i, far: true, ...youngster({h: 17, top: o.top, leg: K.SNOW, skin: K.SKINA, hair: K.BROWN, hat: o.cap}), at: [o.x, o.y + NARROW], free: () => GAME.kind !== 'smash' && !(i === 0 && playing(LIBRARY)) && !engaged([around(o.x, o.y + NARROW)])})),
   {name: 'swing', far: true, ...youngster(BOY), at: [SWING.x, 278], free: () => SWING.home === 0 && !engaged([around(SWING.x, 278)])},
   {name: 'lemonade', far: true, ...youngster(SELLER), at: [LEMONS - 1, 306], free: () => !LEMONCO.size && !engaged([around(LEMONS - 1, 306)])},
 ];

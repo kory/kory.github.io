@@ -20,12 +20,17 @@ afoot(t => {
     return {...o, who: JUDGES[i], name: 'judge' + i, door, hop: b > NAILED && b < NAILED + 1.6 ? Math.abs(Math.sin(t * 9 + i)) * 4 : 0, then(X, Y) { if (up) blit(scoreCard(text), X + 6, Y - 9); }};
   });
 });
+// where would there be room? Out of the picture, maybe
+const noRoom = ({n}) => {
+  const mid_ = lookingAt().M + W / 2, aims = gapsFor(62).map(([a, b]) => clamp(mid_, a, b) - mid_).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+  say(aims === undefined || Math.abs(aims) < W / 2 - 40 ? nextLine(['NO ROOM HERE. ONCE AROUND THE BLOCK!', 'TOO LATE. I ONLY KNOW HOW TO GO FORWARD.'], 'noroom') : `THERE IS A GAP FURTHER ${aims > 0 ? 'RIGHT' : 'LEFT'}. SHOW ME!`, n);
+};
 gag('learner', {
-  colour: 'gold', title: 'LOCAL SEARCH', about: 'A student driver needs eleven tries to park, and the neighbors give scores.', hint: 'SOMEBODY IS LEARNING TO DRIVE. OH NO.', hinted: {passing: true}, where: ['road', 'farwalk'], rides: LEARNER, on: [PARKING_, TRIALS], during: ['DO NOT RUSH ME!', 'MIRROR. SIGNAL. PANIC.'], hello: 'I CAN PARK. WATCH THIS.', cannot: ['NO ROOM HERE. ONCE AROUND THE BLOCK!', 'TOO LATE. I ONLY KNOW HOW TO GO FORWARD.'],
+  colour: 'gold', title: 'LOCAL SEARCH', about: 'A student driver needs eleven tries to park, and the neighbors give scores.', hint: 'SOMEBODY IS LEARNING TO DRIVE. OH NO.', hinted: {passing: true}, where: ['road', 'farwalk'], rides: LEARNER, on: [PARKING_, TRIALS], during: ['DO NOT RUSH ME!', 'MIRROR. SIGNAL. PANIC.'], hello: 'I CAN PARK. WATCH THIS.', cannot: noRoom,
   start({n}) {
     const {M} = lookingAt(), free = gapsFor(62), fits = at => free.some(([a, b]) => at >= a && at <= b); let room = false; for (let u = 4; u < W - 60; u += 4) room ||= fits(u + M) && reachable(u + M); if (!room) return false;   // there has to be a gap, and not too late to brake
-    const park = parkAt(PARKING_, W * .45, fits); if (!park) return false; const at = park.still - clock, doors = doorsInView(6).concat([0, 1, 2]).slice(0, 3);
-    const judges = [0, 1, 2].map(i => ({door: doors[i], way: wayTo(doorstep(doors[i], i * 3), [park.at + 6 + i * 20, 303 + (i & 1)])})); Object.assign(TRIALS, {at: clock + 1.2, judges, stands: park.still, last: -1, stay: at + WRONG + 4 + Math.max(...judges.map(j => j.way.long)) / 50});
+    const park = parkAt(PARKING_, W * .45, fits); if (!park) return false; const at = park.still - clock, doors = [...new Set([...doorsInView(6), 0, 1, 2])].filter(i => !occupied(i)).slice(0, 3);
+    const judges = doors.map((door, i) => ({door, way: wayTo(doorstep(door, i * 3), [park.at + 6 + i * 20, 303 + (i & 1)])})); Object.assign(TRIALS, {at: clock + 1.2, judges, stands: park.still, last: -1, stay: at + WRONG + 4 + Math.max(...judges.map(j => j.way.long)) / 50});
     play([[n, 'I CAN PARK. WATCH THIS.'], ['judge0', nextLine(['OH, GOOD. IT IS STARTING.', 'I BROUGHT THE CARDS.'], 'judge'), at + 2.4], [n, 'ALMOST!', at + 5.2, {up: -22, beside: -1}], ['kory', nextLine(['ELEVEN EPOCHS. THE LOSS WENT UP.', 'GRADIENT DESCENT, WITH A BUMPER.'], 'tries'), at + 8], [n, 'NAILED IT!', at + NAILED, {up: -22, beside: -1}], ['judge2', park.at < HYDRANTAT && park.at + 56 > HYDRANTAT ? 'THAT IS A FIRE HYDRANT.' : 'BEAUTIFUL.', at + NAILED + 1.4, {up: -22, beside: 1}], [n, 'OH. WRONG STREET.', at + WRONG, {up: -22, beside: -1}], ['judge2', 'BOO!', at + WRONG + 1.6]]);
   },
 });

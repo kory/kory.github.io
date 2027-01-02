@@ -1,5 +1,5 @@
 /* ---------- Ken stops, mows somebody's lawn in stripes, and trims a hedge. He gets carried away ---------- */
-const KEN = {h: 25, top: K.KELLY, leg: K.TAN, skin: K.SKINA, hair: K.GREY, hat: K.KELLY, push: 1}, YARD = act(0, {plan: null, lawn: null, shape: ''}), YARDSTOP = stops(8), GROWSBACK = 75, MOWER = 21;   // MOWER: how far it sticks out in front of him
+const KEN = {h: 25, top: K.KELLY, leg: K.TAN, skin: K.SKINA, hair: K.GREY, hat: K.KELLY, push: 1}, YARD = act(0, {plan: null, lawn: null, shape: ''}), EARLIER = [], YARDSTOP = stops(8), GROWSBACK = 75, MOWER = 21;   // MOWER: how far it sticks out in front of him
 // where there is something to mow (from, to, and the rows), and something to trim. As on our side of the street
 const LAWNS = [{door: 0, mow: [77, 117], rows: [274, 278, 282], bush: [97, 272]}, {door: 1, mow: [139, 207], rows: [266, 270, 274, 278, 282], bush: [239, 270]}, {door: 0, mow: [21, 52], rows: [274, 278, 282], bush: [10, 274]}, {door: 2, mow: [312, 352], rows: [274, 278, 282], bush: [331, 269]}];   // stop: where the truck stands, if not right in front: there is a tree
 const SHAPES = {
@@ -25,8 +25,8 @@ function yardWork() {
     if (i) steps.push({way: route([[right ? x0 + MOWER : x1 - MOWER, o.rows[i - 1]], a]), speed: 26, doing: 'turn'}); steps.push({way: free ? route([a, b]) : wayTo(a, b, {more, wide: 9}), speed: 34, doing: 'mow', row: i});
   });
   const facing_ = o.rows.length & 1 ? 1 : -1, last = [facing_ > 0 ? x1 - MOWER : x0 + MOWER, o.rows[o.rows.length - 1]]; steps.push({way: wayTo(last, spot), doing: 'walk'}, {at: spot, secs: 5, d: -side, doing: 'trim'}, {at: spot, secs: 4.4, d: -side, doing: 'admire'}, {way: wayTo(spot, last), doing: 'walk'}, {way: wayTo(last, back, {...bed, into: inside}), speed: 40, doing: 'push'});
-  const plan = errand(steps), shape = freshPick(SHAPES), [ask, reply] = SHAPES[shape], at = still + .8, till = plan.secs; Object.assign(YARD, {plan, way: steps[0].way, shape, at, lawn: o, left: last, faces: facing_, stay: till + GROWSBACK}); leavesAt(YARDSTOP, at + till + .7);
-  const t = doing => at - clock + plan.when(doing), door = 'door' + o.door; openUp(o.door);
+  const plan = errand(steps), shape = freshPick(SHAPES), [ask, reply] = SHAPES[shape], at = still + .8, till = plan.secs, before = [...EARLIER, {...YARD}].filter(y => playing(y) && y.plan && y.lawn !== o); EARLIER.splice(0, Infinity, ...before); Object.assign(YARD, {plan, way: steps[0].way, shape, at, lawn: o, left: last, faces: facing_, stay: till + GROWSBACK}); leavesAt(YARDSTOP, at + till + .7);
+  const t = doing => at - clock + plan.when(doing), door = 'door' + o.door;
   play([['yardtruck', 'KEN HERE. I HEAR SOMETHING IS OVERGROWN.', park.wait + .6], [door, 'JUST A LIGHT TRIM, PLEASE.', at - clock + 2.4], ['ken', 'PRUNING. IT IS WHAT I DO.', t('mow') + 1.6], [door, ask, t('admire') - .6], ['ken', reply, t('admire') + 1.6], ['kory', 'CAN KEN DO MY CODEBASE NEXT?', t('admire') + 4.4]]); return true;
 }
 afoot(() => rampDown(YARD.way, YARD.plan ? unloads({at: YARD.at, stay: YARD.plan.secs}) : 0));
@@ -40,13 +40,14 @@ afoot(t => {
   }});
   return all;
 });
-function yard(t, L) {                                // the stripes he leaves, and what is left of the hedge. All of it grows back
-  const y = YARD; if (!playing(y, t) || !y.plan) return; const a = t - y.at, {mow: [x0, x1], rows, bush: [bx, by]} = y.lawn, grown = smooth(y.stay - 6, y.stay, a), o = y.plan.now(a), up = oy - NARROW;
+// the stripes he leaves, and what is left of the hedge. All of it grows back, also what he did on his last visit (EARLIER)
+function yard(y, t, L) {
+  if (!playing(y, t) || !y.plan) return; const a = t - y.at, {mow: [x0, x1], rows, bush: [bx, by]} = y.lawn, grown = smooth(y.stay - 6, y.stay, a), o = y.plan.now(a), up = oy - NARROW;
   const art = mown(y.lawn), long = x1 - x0; rows.forEach((r, i) => { const {begins, takes} = y.plan.steps.find(o => o.row === i), k = clamp((a - begins) / takes), done = k && lerp(MOWER, long + 6, k); if (k > 0 && grown < 1) lyingAt(r + up, () => MOWN(x0 - L, rows[0] - 3 + up, art.w, art.h, {art, row: LUT, k: [i & 1 ? long + 6 - done : 0, 1 - grown, i & 1 ? long + 6 : done, i]})); });
   const trim = y.plan.when('trim'), k = clamp((a - trim) / 5); if (k <= 0) return; const h = Math.round(42 * k), p = topiary(y.shape); if (grown < 1) groundedAt(by + up, () => TRIMMED(bx - L - p.ox, by + up - p.oy, p.w, p.h, {art: p, row: LUT, k: [42 - h, 1 - grown, 0, 0]}));
 }
 const TRIMMED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) < K.x || cell(AT.x * 7, AT.y * 5) > K.y) discard; solid(ink(v), v);`);   // from the ground up, and later leaf by leaf back into a bush
-onto('lawn', yard, -4);
+onto('lawn', (t, L) => { for (const y of [...EARLIER, YARD]) yard(y, t, L); }, -4);
 const KENSAYS = ['RANDOM FOREST? THAT IS EXTRA.', 'I ONLY DO REAL TREES. NOT DECISION TREES.', 'GRASS IS JUST A GREEN GRADIENT.', 'I MOW IN BATCHES.'];
 gag('yardtruck', { walks: true, 
   colour: 'lime', title: 'HEDGE FUND', about: 'The lawn guy mows a lawn and cuts a hedge into a shape.', kinds: {bunny: ['BUNNY', 'It became a bunny.'], llama: ['LLAMA', 'It became a llama.'], cube: ['CUBE', 'It became a cube.'], duck: ['DUCK', 'It became a duck.']}, kind: () => YARD.shape,

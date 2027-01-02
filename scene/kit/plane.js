@@ -54,7 +54,7 @@ const stunt = t => { if (WHEEL.at !== null) return 'NOT NOW. I AM BACKPROPAGATIN
 // It comes, passes over us, turns round where nobody can see it, goes all the way back, and turns again over the peaks. out: it is on its way back
 const TRIP = {at: null, out: false, wish: false, chosen: null, aside: 0, since: 0}, COMES = FLIGHT.takes * FLIGHT.over, WHOLETRIP = COMES * 2 + FLIGHT.behind + FLIGHT.turns;
 function lane(t) {
-  const {first, takes, over, behind, turns, small, y} = FLIGHT, a = mod(t - (TRIP.at ?? first), WHOLETRIP); if (t < first || a > COMES && a < COMES + behind) return null;
+  const {first, takes, over, behind, turns} = FLIGHT, a = mod(t - (TRIP.at ?? first), WHOLETRIP); if (t < first || a > COMES && a < COMES + behind) return null;
   const away = a > COMES, gone = a - COMES - behind, q = Math.max(0, away ? over - gone / takes : a / takes), turn = clamp((gone - COMES) / turns), {n, x, y: row} = laneSpot(q, t);
   return {n, q, away: away && turn < .5, x: x + Math.sin(turn * TURN / 2) * 14 + (TRIP.aside || 0) * (1 - smooth(0, 14, clock - TRIP.since)), y: row};
 }

@@ -139,7 +139,7 @@ const say = (text, name, wait = 0, { up = 0, aside = 0, beside = 0, at = null, u
     wait += 3.4;
   }
   sayings = sayings.filter((b) => b.name !== name || wait || b.t0 > clock);
-  sayings.push({
+  const b = {
     text,
     lines: wrap(text),
     name,
@@ -155,8 +155,10 @@ const say = (text, name, wait = 0, { up = 0, aside = 0, beside = 0, at = null, u
     beside,
     file: actFile(),
     marked: !!(STAGE.acts && STAGE.file) || isRunning(actFile(), name) || !!text && golden?.[1] >= 1, // it is part of a gag, and not just small talk (markOf)
-  });
+  };
+  sayings.push(b);
   if (text) golden = null;
+  return b;
 };
 /* whose words are these? Everything that belongs to one gag has the same colour: a frame, and paper with a little of it. Two gags that go on at the same time never look alike. It begins while you are still clicking: the box fills up in the colour of the gag to come (golden). Small talk has none, and is fainter
    Nobody has to say anything for it: it is what a gag says as it starts, every line of a scene (play), and whatever is said from the same file, or by somebody in its cast, while it is on

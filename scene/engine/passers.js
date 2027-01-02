@@ -12,9 +12,8 @@ const WALKERS = [],
   };
 /* not everybody is out at once: SCENE.strollers says how many may be, on either side. Whoever comes to the end of the street, out of the picture, goes home if somebody else is waiting, and the one who has waited longest sets out instead.
    So they all come by, one after the other. Nobody new sets out while there is a show on */
-const homeSince = (w) => w.home ?? null,
-  setsOut_ = (w, t, span) => { // at the very beginning of their way
-    const begins = w.v > 0 ? 0 : span - .01;
+const setsOut_ = (w, t, span) => { // at the very beginning of their way
+    const begins = w.v > 0 ? .01 : span - .01; // just inside, or it might count as another round
     w.lag = t - (begins - w.at * span) / w.v;
     w.home = null;
     w.lap = lapNow(w, t, span);
@@ -27,12 +26,12 @@ function takingTurns(side, t, span) {
     shuffled([...mine]).forEach((w, i) => Object.assign(w, { lap: lapNow(w, t, span), home: i < most ? null : i - 99 }));
   }
   for (const w of mine) {
-    if (homeSince(w) !== null || CALL.w === w || lapNow(w, t, span) === w.lap) continue;
+    if ((w.home ?? null) !== null || CALL.w === w || lapNow(w, t, span) === w.lap) continue;
     Object.assign(w, { home: t, here: null });
   }
-  const out = mine.filter((w) => homeSince(w) === null);
+  const out = mine.filter((w) => (w.home ?? null) === null);
   if (out.length < most && !showtime()) {
-    const next = mine.filter((w) => homeSince(w) !== null).sort((a, b) => a.home - b.home)[0];
+    const next = mine.filter((w) => (w.home ?? null) !== null).sort((a, b) => a.home - b.home)[0];
     setsOut_(next, t, span);
     out.push(next);
   }

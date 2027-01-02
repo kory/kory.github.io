@@ -4,7 +4,7 @@
 /* ---------- the place, in the photo's own coordinates (halved), and what the engine needs to know about it (engine/scene.js) ---------- */
 const X0 = -56, WORLD = 744, TALL = 448;             // as much street as an ordinary wide screen can show
 const SOW = -210, SOWN = 940;                        // seeds were scattered over a longer street once; keeping that span keeps every plant where it grew
-const HORIZON = 174, SEA = 36, SUNSPOT = [99, 140], FITS = 338;                      // the sky sits a little higher than in the photo, to leave room for bigger mountains. FITS: how many rows of dots it takes to show both the sky and the garden
+const HORIZON = 168, RANGEFOOT = 174, SEA = 42, SUNSPOT = [99, 140], FITS = 338;                      // the sky sits a little higher than in the photo, to leave room for bigger mountains. HORIZON: where the water begins. RANGEFOOT: where the mountains would end, if there were no water in front of them. FITS: how many rows of dots it takes to show both the sky and the garden
 const NARROW = 18;                                  // a slimmer street: everything on our side moves up, and the sky gets the room
 // where that is: 0 the far pavement, 1 the road, 2 our pavement, 3 the garden path. Whoever comes closer is drawn bigger
 const stageOf = y => y < 318 ? 0 : y < 345 ? 1 : y < 373 ? 2 : 3;
@@ -31,7 +31,7 @@ setting({
   resized() { placeSun(); paintHills(); },
   shaders: () => [SKYWASH, WATERWASH, MODEL],
   pictures: {sky: '__SKY__', ridge: '__PANO__', far: '__AFAR__'},
-  loaded({sky, ridge, far}) { SUNSET.picture = sky.d; PANO = {w: ridge.w, h: ridge.h, d: new Uint8Array(ridge.w * ridge.h).map((_, i) => Math.round(ridge.d[i * 4] / 5)), far: new Uint8Array(far.w * far.h).map((_, i) => Math.round(far.d[i * 4] / 5))}; },   // ridge values are stored five apart: privacy-minded browsers add a little noise to pixels read back from a canvas
+  loaded({sky, ridge, far}) { SUNSET.picture = sky.d; PANO = raised({w: ridge.w, h: ridge.h, d: new Uint8Array(ridge.w * ridge.h).map((_, i) => Math.round(ridge.d[i * 4] / 5)), far: new Uint8Array(far.w * far.h).map((_, i) => Math.round(far.d[i * 4] / 5))}); },   // ridge values are stored five apart: privacy-minded browsers add a little noise to pixels read back from a canvas
   paint(t, view) { paintFar(t, view); paintNear(t, view); },
   eachFrame() { const nudge = `translateY(${(clock * 1.25 & 1) * 6 - 3}px)`; if (arrow && nudge !== nudged) arrow.style.transform = nudged = nudge; },   // the arrow on the button below
   sunlight: {colour: [1, .56, .22], strong: 1.5, gilt: .55, fronts: .16, halo: 115},          // more red: more like a fire. gilt: how golden every edge gets
@@ -55,7 +55,7 @@ setting({
   },
   mind: (...who) => mindTheCar(...who), carry: who => holdsCoffee(who), dress: (t, x, y) => ages(t, null, () => bowler(x, y)),   // hats in the 1920s
   // from the furthest to the nearest. Each goes all the way from left to right. lawn: the houses across the street, and what is in front of them. garden: ours. ground: everything below the sky
-  zones: {sky: [-1e4, 0, 1e4, 174], water: [-1e4, 174, 1e4, 210], growhouse: [-1e4, 210, 1e4, 236], lawn: [-1e4, 236, 1e4, 290], farwalk: [-1e4, 290, 1e4, 312], road: [-1e4, 312, 1e4, 345], nearwalk: [-1e4, 345, 1e4, 374], garden: [-1e4, 374, 1e4, 999], ground: [-1e4, 174, 1e4, 999]}, homes: 'lawn',
+  zones: {sky: [-1e4, 0, 1e4, HORIZON], water: [-1e4, HORIZON, 1e4, 210], growhouse: [-1e4, 210, 1e4, 236], lawn: [-1e4, 236, 1e4, 290], farwalk: [-1e4, 290, 1e4, 312], road: [-1e4, 312, 1e4, 345], nearwalk: [-1e4, 345, 1e4, 374], garden: [-1e4, 374, 1e4, 999], ground: [-1e4, HORIZON, 1e4, 999]}, homes: 'lawn',
   road: {y: 317, from: 700, nearer: 3, kerb: {y: 304, gaps: long => gapsFor(long)}}, commuter: 'car10',
   book: 'seattle gags',
   turning: ['WRONG WAY! HANG ON.', 'MISSED IT! TURNING AROUND.', 'U-TURN! NOBODY SAW THAT.', 'RECALCULATING. HANG ON.'],

@@ -59,7 +59,8 @@ drives({wait: 13, speed: 76, body: 98, pullsIn: 120, long: 130, draw: amazon});
 onto('lawn', boxPile);
 gag('amazon', {
   colour: 'orange', title: 'SAME DAY REGRET', about: 'The Amazon van unloads a mountain of boxes at one house, and then takes it all back.',
-  hello: 'YOUR PACKAGE IS 1 STOP AWAY.', where: ['road'],
+  hello: 'YOUR PACKAGE IS 1 STOP AWAY.', where: () => ['road', plotOf(DROPSAT())],   // and the house that gets all of it
+ 
   hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: [AMAZON, THIEF], kinds: {pile: ['SAME DAY', 'They ordered everything, and sent it all back.'], thief: ['PORCH PIRATE', 'Somebody came for the boxes. The boxes were ready for him.', 'NOT EVERYBODY WHO COMES FOR A PACKAGE LIVES THERE.']}, kind: () => THIEF.kind, during: 'PLEASE SIGN FOR ALL OF IT.',
   start({n, z}) {
     const park = parkAt(AMAZON, ONROAD.turned ? beforeVan(3, W * .3) : beforeVan(124, W * .1), (at, aside) => !aside || roomFor(at + fromNose(108), 329 - aside, 6)); if (!park) return false; THIEF.kind = oneOf(THIEFDECK, ['pile', 'thief']); if (THIEF.kind === 'thief') return thiefComes(park, n); leavesAt(AMAZON, park.still + 26.4);
@@ -72,5 +73,5 @@ clicks({
   thief: lines('I LIVE HERE. HONEST.', 'IT WAS LIKE THIS WHEN I CAME.'),
   thrower: lines('I DO NOT ASK QUESTIONS.', 'THIS IS JUST THE FIRST VAN.', 'IS THERE A BACK DOOR?'),
 });
-occupies(() => DOORS.findIndex(d => Math.abs(d.x - PILE.x) < 40), AMAZON);
-occupies(() => DOORS.findIndex(d => Math.abs(d.x - PILE.x) < 40), THIEF);
+const DROPSAT = () => DOORS.findIndex(d => Math.abs(d.x - PILE.x) < 40);
+occupies(DROPSAT, AMAZON); occupies(DROPSAT, THIEF);

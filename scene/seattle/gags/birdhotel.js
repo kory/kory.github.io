@@ -1,5 +1,5 @@
 /* ---------- the birdhouse gets listed. Every click makes it a better deal: another floor, a balcony, a hot tub, and a neon sign. Then the one who lived there has to move out, and the branch has an opinion as well ---------- */
-const HOTEL = act(18, {stage: 0, grew: -99, came: []}), HOTELAT = [368, 352], SNAPS = 13.6, NEONPINK = pack([255, 90, 170]), HOTELSIGN = fixture({power: POWER.BATTERY, light: [40, .5], colour: NEONPINK});
+const HOTEL = act(18, {stage: 0, grew: -99, came: []}), SNAPS = 13.6, NEONPINK = pack([255, 90, 170]), HOTELSIGN = fixture({power: POWER.BATTERY, light: [40, .5], colour: NEONPINK});
 const EXTRAS = [
   drawing(15, 14, 7, 0, p => { p.box(-5, 0, 6, 10, DAFF, x => x < 1 ? 5 : 3); p.box(-6, 0, 7, 1, NAVY, 5); for (const x of [-3, 2]) { p.box(x, 3, x + 2, 6, LAMP, 6); } p.box(-5, 9, 6, 10, WOOD, 4); }),
   drawing(37, 10, 18, 0, p => { p.box(-16, 5, 17, 7, WOOD, 5); p.box(-16, 6, 17, 7, WOOD, 3); for (let x = -16; x < 17; x += 4) if (Math.abs(x) > 5) p.box(x, 1, x + 1, 5, WHITE, 7); for (const s of [-1, 1]) p.box(s < 0 ? -16 : 6, 0, s < 0 ? -5 : 17, 1, WHITE, 7); }),

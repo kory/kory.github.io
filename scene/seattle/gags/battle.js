@@ -25,7 +25,7 @@ function goesUnder(t, L, wtop) {                     // in a ring of bubbles
 }
 function battle(t, L, wtop) {
   if (!still.matches) for (const {x, tint, strong, t0, reach} of FLARES) if (reach && t >= t0 && t - t0 < 1.3) light(x, wtop - 24, reach * 2, tint, swell(t - t0) * strong, wtop + 10);   // out there, so it stays out there
-  if (!playing(BATTLE, t)) return; const z = zoneOf('carrier'); if (!z) return; const a = t - BATTLE.at, gx = middle(z) - 22, gy = wtop - 5, hx = clamp(gx - 105, 46, W - 46), hy = Math.max(34, wtop * .52), b = a - STRUCK;
+  if (!playing(BATTLE, t)) return; const a = t - BATTLE.at, gx = carrierX(t, L) - 22, gy = wtop - 5, hx = clamp(gx - 105, 46, W - 46), hy = Math.max(34, wtop * .52), b = a - STRUCK;
   const path = a => { const k = smooth(0, 1.6, a); return [hx - (1 - k) * 220 + Math.sin(a * 3.1) * 20 * k, hy - (1 - k) * 50 + Math.cos(a * 4.3) * 8 * k]; };
   if (b > 0 && BATTLE.hit < 1) { const [x, y] = path(STRUCK); BATTLE.hit = 1; BATTLE.fall = {x: x + L, y, rest: openWater(hx - 46, L) + L}; if (b < .5) boom(x, y, 60, 90, wtop + 9); }
   const falling = q => { const [X, Y] = wreckAt(q, wtop); return [X - L, Y]; }, [x, y] = b > 0 ? falling(b) : path(a), sunk = b > PLUNGES; if (b > 0 && !sunk) smoking(x, y, t, 22, i => falling(Math.max(0, b - i * .06)));

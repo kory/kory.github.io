@@ -45,6 +45,11 @@ const shuffled = (list) => {
   }
   return list;
 };
+// cards from a deck of one's own (an array, empty to begin with): every one of them comes up once, in any order, before any comes again. freshPick: any of them, only rarely the same ones soon. nextLine (speech.js): for what somebody says
+const oneOf = (deck, all) => {
+  if (!deck.length) deck.push(...shuffled(all));
+  return deck.pop();
+};
 const once = (kept, key, make) => kept[key] || (kept[key] = make()); // draw it the first time, reuse it ever after
 const during = (a, end, rise, fall = rise, start = 0) => Math.min(smooth(start, start + rise, a), 1 - smooth(end - fall, end, a)); // 0, up to 1, and back to 0 by the end
 function noise(x, y) {

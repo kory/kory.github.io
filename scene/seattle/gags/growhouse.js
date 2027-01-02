@@ -11,8 +11,8 @@ function growing(t) {
 }
 const potted = l => { const g = growing(clock); return !!g && GROWS[g.pane] === l; };
 function growhouse(t, L) {
-  const g = growing(t), a = t - GROWN.at; if (!g) return; const l = GROWS[g.pane], [x0, y0, x1, y1] = l, X = x0 - L, Y = y0 + oy, x = (x0 + x1) / 2 - L; if (!l.glass || !onScreen(x, 12)) return;
-  if (playing(GROWN, t) && a > 11.5 && l[5] === GROWN) { l[5] = false; l.pulled = t; }   // the coast is clear
+  const g = growing(t), a = t - GROWN.at, shut = a > 11.5 && GROWS.find(l => l[5] === GROWN); if (shut) { shut[5] = false; shut.pulled = t; }   // the coast is clear, whether anybody is looking or not
+  if (!g) return; const l = GROWS[g.pane], [x0, y0, x1, y1] = l, X = x0 - L, Y = y0 + oy, x = (x0 + x1) / 2 - L; if (!l.glass || !onScreen(x, 12)) return;
   const down = shadeAt(l, t), breath = g.much * (.94 + Math.sin(t * 1.1) * .06), seen = breath * lerp(1, .38, down); if (seen > .02) stencil(l.glass, X, Y, GROWLIGHT, 14 * seen);
   if (seen > .02) sheen(x, Y + 5, 11, 10, GROWLIGHT, (3 + 5 * NIGHT.level) * seen);   // the glow comes first: the plant stands in front of it, and stays green
   if (g.much > .3) CROP.forEach((row, v) => { if (v >= down * 9) [...row].forEach((c, u) => { if (CROPINK[c]) put(X + u, Y + v, CROPINK[c], 16 * g.much * lerp(.3, 1, GROWLAMP.on)); }); });

@@ -28,7 +28,7 @@ function bringPizza() {
   const from = o.way.at(0), way = wayTo([from.x, from.y], front, {more: [o.box]});
  
   const plan = errand([{way, speed: 46, doing: 'brings'}, {at: front, secs: 1.1, doing: 'rings'}, {at: front, secs: 4.4, doing: 'hands'}, {way, from: 1, to: 0, speed: 52, doing: 'goes'}], true), t = doing => at - clock + plan.when(doing);
-  Object.assign(PIZZARUN, {plan, door, at, stay: plan.secs, rung: false}); leavesAt(PIZZASTOP, at + plan.secs + STEPS_OUT + .1);
+  Object.assign(PIZZARUN, {plan, door, at, stay: plan.secs, rung: false}); waitsFor(PIZZASTOP, plan, at);
   play([['pizza', 'PAGLIACCI! HOT AND READY!', wait + .4], ...nextLine(TOPPINGS, 'toppings').map(([who, text], i) => [{g: 'pizzaguy', d: 'door' + door, k: 'kory'}[who], text, t('hands') + .2 + i * 2.5])]); return true;
 }
 afoot(t => {

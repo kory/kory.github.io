@@ -64,9 +64,15 @@ const STAGE = { held: [], softly: -99, where: null, acts: false, file: '', react
   RUNS = new Map(), // where the gag from that file is, or was last. A scene that it only begins later on takes up the same zones
   actFile = () => STAGE.acts ? STAGE.file : PART.file,
   whereNow = () => STAGE.acts ? STAGE.where : RUNS.get(PART.file) ?? null,
+  heldTill = ([until]) => typeof until === 'object' ? until.at + until.stay : until,
+  // for so many seconds, or for as long as an act is on
   hold = (secs, where = whereNow()) => {
     if (DEV && STAGE.reacting) throw new Error(STAGE.reacting + ' takes the stage, so it has to be a gag (gags.js)');
-    STAGE.held = [...STAGE.held.filter(([until]) => until > clock), [clock + secs, where, actFile()]];
+    STAGE.held = [...STAGE.held.filter((o) => heldTill(o) > clock), [
+      typeof secs === 'object' ? secs : clock + secs,
+      where,
+      actFile(),
+    ]];
   },
   acting = (where, run, name = '') => {
     const { where: was, acts, file } = STAGE;
@@ -82,7 +88,7 @@ const STAGE = { held: [], softly: -99, where: null, acts: false, file: '', react
   onRoad = () => STAGE.acts ? STAGE.where : ROAD,
   engaged = (where = null, mine = []) =>
     // mine: whoever was sent for, or has pulled over, on your own account doesn't count
-    STAGE.held.some(([until, place]) => clock < until && meets(place, where)) ||
+    STAGE.held.some((o) => clock < heldTill(o) && meets(o[1], where)) ||
     clock < road.stop.at + road.stop.stay && ![mine].flat().includes(road.stop) && meets(road.stop.where, where) ||
     [hasPassed() ? null : GUEST.now, ...GUEST.next].some((o) => o && ![mine].flat().includes(o.c) && meets(o.where, where)) ||
     !!where && OCCUPIED.some(({ doors, file }) => file !== PART.file && takenDoors(doors).some((i) => meets([plotOf(i)], where))), // your own house isn't in your way
@@ -90,7 +96,7 @@ const STAGE = { held: [], softly: -99, where: null, acts: false, file: '', react
   staged = (onlyRoad = false) => {
     const { at, stay, staged: meant } = road.stop, { zones } = SCENE.walkable;
     return meant && clock >= at && clock < at + stay || !!GUEST.now && meets(GUEST.now.where, zones) ||
-      !onlyRoad && STAGE.held.some(([until, place]) => clock < until && meets(place, zones));
+      !onlyRoad && STAGE.held.some((o) => clock < heldTill(o) && meets(o[1], zones));
   },
   // for whatever starts by itself: is something on? Or is somebody waiting for their turn (gags.js), who comes first?
   showtime = () => clock < STAGE.softly || engaged() || keptFree();
@@ -141,8 +147,7 @@ const play = (script, wait = 0) => {
   const names = new Set(), late = []; // late: what had to wait, because somebody was still speaking. Whatever comes after that waits just as long, so that no answer comes before its question
   golden = null;
   for (const [who, what, at = 0, how] of script) {
-    say(what, who, wait + at + Math.max(0, ...late.filter((o) => o.at <= at).map((o) => o.by)), how);
-    const b = sayings[sayings.length - 1];
+    const b = say(what, who, wait + at + Math.max(0, ...late.filter((o) => o.at <= at).map((o) => o.by)), how);
     b.scripted = script.length > 1; // part of a scene: a remark doesn't get in its way (onStage)
     b.marked ||= b.scripted;
     if (first && at === opens) {
@@ -160,8 +165,7 @@ const play = (script, wait = 0) => {
 };
 const byThemselves = (script) => {
   for (const [who, what, at = 0] of script) {
-    say(what, who, at);
-    const b = sayings[sayings.length - 1];
+    const b = say(what, who, at);
     b.show = 'softly';
     STAGE.softly = Math.max(STAGE.softly, b.t0 + b.life);
   }

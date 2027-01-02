@@ -4,7 +4,7 @@ const HURRIES = 46, HAULS = HOMES.map(o => ({...o, h: 22, push: 1, poses: null})
 const oldBox = drawing(16, 20, 8, 17, p => { p.box(-6, -8, 7, 2, K.TAN, (x, y) => 5.4 - y * -.06); p.box(-6, -8, 7, -7, K.TAN, 7); for (const [x, y, w] of [[-5, -12, 5], [-1, -14, 5], [2, -11, 4]]) { p.box(x, y, x + w, -8, K.SNOW, 7); for (let v = y + 1; v < -8; v += 2) p.box(x + 1, v, x + w - 1, v + 1, K.GREY, 5); } letters('V3', -4, -5, (x, y) => p.put(x, y, K.INK, 2)); });
 surprise(() => summon(HAULER, () => cleanUp(true), ['road']));
 function oldCode(truck) {                            // truck: where it is going to stand
-  const r = REWRITE, {body, code} = dumpster(), tail = truck + fromNose(code.tail), all = doorsInView(10); r.door = all.reduce((a, b) => Math.abs(DOORS[b].x - tail) < Math.abs(DOORS[a].x - tail) ? b : a, all[0] ?? 0); const d = DOORS[r.door];
+  const r = REWRITE, {body, code} = dumpster(), tail = truck + fromNose(code.tail); r.door = doorsBy(tail, doorsInView(10))[0] ?? 0; const d = DOORS[r.door];
   r.way = wayTo(doorstep(r.door), [tail, 330], {more: [[truck, 326, truck + body, 336]]});
   r.at = DUMP.at + code.after; const takes = r.way.long / HURRIES; r.tossed = r.at + Math.max(takes - .4, 3) + 4.4;   // not before the whole story is told
   r.stay = r.tossed - r.at + 1.4 + takes; r.code = code; r.hopper = fromNose(code.hopper); r.faces = ONROAD.turned ? 1 : -1; r.landed = false; DUMP.again = r.tossed - DUMP.at + 1.4; DUMP.stay = DUMP.again + 4;

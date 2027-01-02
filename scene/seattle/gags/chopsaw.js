@@ -2,7 +2,7 @@
 const SHOPBULB = fixture({light: [44, .9], colour: [1, .78, .48]});
 const SAWYER = {h: 18, top: K.RED, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, silver: 1, slim: 1.2, push: 1}, SAWING = act(25.2, {deck: [], cut: 0}), CUTS = [6, 10.2, 14.4], CUTTING = 1.7, PLANK = 20;
 // where he works: just outside the garage. As on the far side of the street
-const BENCH = [283, 250], OUTDOORS = route([[258, 242], [286, 242], [283, 250]]);
+const OUTDOORS = route([[258, 242], [286, 242], [283, 250]]);
 // whoever comes out of the garage steps out from behind its wall, and has to fit under the door
 const inGarage = (L, draw) => within(278 - L, 296 - L, draw), stooped = o => o.low ||= {...o, h: 16, bold: 1, poses: null};
 const sawArt = sheet(24, 22, 10, 19, (p, down) => {   // a stand with crossed legs, the table, and the arm with the blade. down: 0 up, 3 all the way through
@@ -23,14 +23,14 @@ function chopping(t, L) {
   zoneAt('sawyer', x, y, 5, 18, 1); if (!inside) zone('chopsaw', bench - 6, y - 19, bench + 8, y + 1);
 }
 onto('lawn', chopping, 2);
-const TODAY = () => oneOf(SAWING.deck, [true, false, false]);
+const TODAY = () => SAWING.card ??= oneOf(SAWING.deck, [true, false, false]);   // drawn once, and it counts until the door has opened
 gag('garage', {
   ends() { const a = clock - SAWING.at; if (a > 3.6 && a < 21.4) { SAWING.at = clock - 21.4; shutter.at = SAWING.at; } },   // he packs up, and down comes the door
   colour: 'brown', title: 'MEASURE ONCE, CUT TWICE', about: 'Somebody in the garage saws the same board again and again. It is still too short.', kind: () => playing(SAWING) ? '' : null,
   hello: 'RATTLE RATTLE!', where: [[250, 236, 305, 290]], hint: 'WONDER WHAT IS IN THAT GARAGE.', on: () => isOn(SAWING, STANDOFF), during: e => say(playing(SAWING) ? 'VRRRRR!' : 'HONK HONK!', e.n),
-  when: () => playing(SAWING) || playing(STANDOFF) || !shutter.open && !GARAGE.out && !SPIN.asked && !engaged([[250, 236, 305, 290]]) && TODAY(), otherwise: garageDoor,
+  when: () => playing(SAWING) || playing(STANDOFF) || !shutter.open && !GARAGE.out && !SPIN.asked && !engaged([[250, 236, 305, 290]]) && TODAY(), otherwise: e => { SAWING.card = null; garageDoor(e); },
   start() {
-    Object.assign(SAWING, {at: clock}); Object.assign(shutter, {open: true, at: clock, secs: 23.6});   // the car is parked elsewhere for as long as it takes (chevy.js)
+    Object.assign(SAWING, {at: clock, card: null}); Object.assign(shutter, {open: true, at: clock, secs: 23.6});   // the car is parked elsewhere for as long as it takes (chevy.js)
     play([['sawyer', 'MEASURE ONCE.', 4], ['chopsaw', 'VRRRRRRRRR!', CUTS[0] + .1], ['sawyer', 'CUT TWICE.', CUTS[0] + 2], ['chopsaw', 'VRRRRRRRRR!', CUTS[1] + .1], ['sawyer', 'CUT IT AGAIN.', CUTS[1] + 2], ['chopsaw', 'VRRRRRRRRR!', CUTS[2] + .1], ['sawyer', 'STILL TOO SHORT.', CUTS[2] + 2.1], ['kory', 'HE IS PRUNING. IT IS NOT GETTING BETTER.', CUTS[2] + 4.4], ['sawyer', 'IT IS A COASTER NOW.', CUTS[2] + 6.8]]);
   },
 });

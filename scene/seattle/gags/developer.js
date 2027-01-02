@@ -76,7 +76,7 @@ function strikeDeal() {                              // he is at the door, and n
   T.leaves = wayTo(doorstep(i, 2, 7), [right, 301]); T.drive = (PITCH.x - from) / 64;
   T.knock = .3; T.sold = T.knock + 12; T.dig = T.sold + 2.6; T.hits = [0, 1.3, 2.6].map(k => T.dig + T.drive + 1.2 + k); T.flat = T.hits[2] + 1; T.permit = T.flat + 3.4; T.years = T.permit + 9; T.build = T.permit + 15.6; T.floors = [0, 2.3, 4.6].map(k => T.build + T.drive + 2.6 + k); T.done = T.floors[2] + .6; T.power = T.floors[2] + 6;
   T.march = T.done + 8; T.fine = T.march + 15; T.again = T.fine + 1.2; T.hits2 = T.hits.map(h => h - T.dig + T.again); T.gone = T.hits2[2] + 1; T.home = T.gone + Math.max(1.6, T.drive * .7); T.back = T.home + T.drive + 3; T.end = T.back + 14; T.packs = T.back + 3.4 - T.leaves.long / 48;
-  Object.assign(s, {at: clock, stay: T.end, T, from, piece: null, road: false, mixes: null, perch: 0, opened: 0, box: false, dusts: 0}); const {x: hx, y: hy} = s.walk.way.at(1); T.stands = [hx, hy]; s.walk = null;
+  Object.assign(s, {at: clock, stay: T.end, T, from, piece: null, road: false, mixes: null, clear: null, perch: 0, opened: 0, box: false, dusts: 0}); const {x: hx, y: hy} = s.walk.way.at(1); T.stands = [hx, hy]; s.walk = null;
   s.crowd = [[74, 337, -1, 5], [94, 326, -1, 0], [124, 338, -1, 2], [135, 327, -1, 1], [160, 337, -1], [170, 326, -1, 3], [181, 338, 1, 4], [205, 330, 1], [236, 326, 1, 6], [248, 337, 1]].map(([x, y, side, sign], id) => ({x, y, side, id, sign, high: [1, 3, 5, 8].includes(id) ? 21 : 0, o: CROWDED[1][(id * 3 + 1) % 8], name: {2: 'picket0', 4: 'picket1', 7: 'picket2'}[id]}));   // high: some of the signs are held up higher, so that they can all be read
   s.stay = T.end = Math.max(T.back + 14, T.back + 12 + tillOff(156, -1, 32), ...s.crowd.map(c => T.back + 11.4 + c.id * .1 + tillOff(c.x, c.side, HOMEWARD)));   // it isn't over before everybody has walked off
   const own = 'developer', lady = 'senior', city = 'clerk', [tells, asks, adds] = nextLine(PROCESS, 'process');
@@ -144,7 +144,7 @@ onto('lawn', (t, L) => {
   if (a > T.sold + .4 && a < T.flat + .4) signUp(soldSign, 151 - L, a - T.sold - .4, T.flat + .4 - a);
 });
 onto('road', (t, L) => {                             // the concrete comes by road, like it should
-  const s = DEAL; if (s.T && !s.road && playing(s, t) && t - s.at > s.T.build - 14) { s.road = true; close(SITE, DEAL, () => {}, ['road']); }   // for the concrete, and then for the protest
+  const s = DEAL; if (s.T && !s.road && playing(s, t) && t - s.at > s.T.dig) { s.road = true; close(SITE, DEAL, () => {}, ['road']); }   // for the concrete, and then for the protest
   if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; s.mixes ??= isGuest(SITE); if (!s.mixes) return; const y = 332 + oy, X = Math.round(x - 46) - L, p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 52, 48, 0);
 });
 afoot(t => {
@@ -169,9 +169,10 @@ afoot(t => {
   // the city takes its time to get here, and comes back when it is all over
   for (const [comes, goes] of [[T.permit - .6, T.build - .2], [T.back + 5.6, T.back + 12]]) { const u = Math.max(0, comes - a), v = Math.max(0, a - goes), far = (u + v) * 32; if (156 - far > lo - 30) all.push({x: 156 - far, y: 303, d: v ? -1 : 1, who: CLERK, moving: far > 0, walked: (v - u) * 32, name: 'clerk', tall: 24, then: board}); }
   // and everybody else
+  if (a > T.march - 4) s.clear ??= isGuest(SITE);   // is the street free for them? Otherwise they stay on the sidewalk
   for (const c of s.crowd) {
     const u = T.march - .6 + c.id * .06 - a, off = a - T.back - 11.4 - c.id * .1, gone = off > 0 ? off * HOMEWARD : 0, x = c.x + c.side * (Math.max(0, u) * 62 + gone); if (x < lo - 40 || x > hi + 40) continue; const still_ = u <= 0 && !gone, glad = a > T.fine, hop = still_ ? Math.max(0, Math.sin(t * (glad ? 7 : 4.6) + c.id * 1.7)) * 3 : 0;
-    all.push({x, y: c.y, d: gone ? c.side : u > 0 ? -c.side : x < LOT.x ? 1 : -1, p: pose(c.o, still_ ? -1 : footing((Math.max(0, u) * 62 + gone) / stride(c.o.h) + c.id * .37), person), name: c.name, tall: c.o.h, hop, then: c.sign === undefined ? undefined : (X, Y, d) => { const [hx, hy] = pose(c.o, -1, person).hand; const Y1 = Y + hy - 20 - c.high + (t * 2.6 + c.id & 1); if (c.high) fill(X + d * hx, X + d * hx + 2, Y1 + 20, Y + hy + 2, ink(K.TAN, 4)); blit(picketSign(c.sign), X + d * hx, Y1); }});
+    all.push({x, y: s.clear === false ? lerp(297, 303, (c.y - 326) / 12) : c.y, d: gone ? c.side : u > 0 ? -c.side : x < LOT.x ? 1 : -1, p: pose(c.o, still_ ? -1 : footing((Math.max(0, u) * 62 + gone) / stride(c.o.h) + c.id * .37), person), name: c.name, tall: c.o.h, hop, then: c.sign === undefined ? undefined : (X, Y, d) => { const [hx, hy] = pose(c.o, -1, person).hand; const Y1 = Y + hy - 20 - c.high + (t * 2.6 + c.id & 1); if (c.high) fill(X + d * hx, X + d * hx + 2, Y1 + 20, Y + hy + 2, ink(K.TAN, 4)); blit(picketSign(c.sign), X + d * hx, Y1); }});
   }
   return all;
 });

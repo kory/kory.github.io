@@ -56,7 +56,7 @@ afoot(t => {
   h.rest(t, 80, 170); const gone = crowdAt(t), going = a > p.sets, there = a > p.comes, q = clamp(a / (p.comes - .5)), at = strides(p.way, q * p.way.long);   // she goes ahead, right up to the bumper
   all.push({x: going ? p.way.at(1).x + gone : at.x, y: at.y, d: q < 1 ? at.d : p.d, p: herPose(q < 1 ? footing(q * p.way.long / stride(27)) : going ? footing(Math.abs(gone) / stride(27)) : -1), name: 'activist', tall: 27, hop: there && !going ? Math.abs(Math.sin(t * 5)) * 2 : 0, then: latte});
   for (const c of p.crowd) {
-    const u = crowdAt(t, there && !going ? 0 : c.late), x = p.middle + c.off + u; if (x < lo - 60 || x > hi + 60) continue; const moving = u !== 0, hop = moving ? 0 : Math.max(0, Math.sin(t * 5.2 + c.id * 1.7)) * 3, art = pose(c.o, moving ? footing(Math.abs(u) / stride(c.o.h) + c.id * .37) : -1, person);
+    const u = crowdAt(t, c.late), x = p.middle + c.off + u; if (x < lo - 60 || x > hi + 60) continue; const moving = u !== 0, hop = moving ? 0 : Math.max(0, Math.sin(t * 5.2 + c.id * 1.7)) * 3, art = pose(c.o, moving ? footing(Math.abs(u) / stride(c.o.h) + c.id * .37) : -1, person);
     all.push({x, y: c.y, d: p.d, p: art, name: c.name, tall: c.o.h, hop, then: c.sign < 0 ? undefined : (X, Y, d) => { const [hx, hy] = pose(c.o, -1, person).hand; blit(placard(c.sign, c.tall), X + d * hx, Y + hy + (t * 2.6 + c.id & 1)); }});
   }
   return all;

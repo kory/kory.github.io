@@ -1,8 +1,8 @@
 /* ---------- there is a fiber line over the brick house, and a crow on it. Every click brings more of them, until the line snaps, and there is no internet on the whole street. So everybody comes outside, and they meet each other. Then Quantum Fiber climbs up and strings it again ---------- */
 const OFFLINE = act(0, {crowd: [], fixed: Infinity, guy: null}), FIBERSTOP = stops(8), DASHES = 130;
 // the line: from pole to pole, lower than the power. Crows, one more after each click. SNAPS: how long after the last ones have landed it gives way
-const SPAN = [[381, 182], [445, 185]], FLOCKS = [1, 2, 3, 4], ALLOFTHEM = 5, CROWS = {n: 1, came: [-99], sag: 3, left: null}, SNAPS3 = 2.2, LADDER = [399, 263], ROOFEDGE = 219, UPONTOP = [385, 198], MENDS = {up: .8, climbs: 2.4, walks: 1, works: 3.4};
-const onLine = (q, sag) => [lerp(SPAN[0][0], SPAN[1][0], q), lerp(SPAN[0][1], SPAN[1][1], q) + arch(q) * sag], perch3 = i => [.5, .28, .72, .06, .94][i];
+const SPAN = [[373, 172], [445, 175]], FLOCKS = [1, 2, 3, 4], ALLOFTHEM = 5, CROWS = {n: 1, came: [-99], sag: 3, left: null}, SNAPS3 = 2.2, LADDER = [399, 263], ROOFEDGE = 219, UPONTOP = [385, 198], MENDS = {up: .8, climbs: 2.4, walks: 1, works: 3.4};
+const onLine = (q, sag) => [lerp(SPAN[0][0], SPAN[1][0], q), lerp(SPAN[0][1], SPAN[1][1], q) + arch(q) * sag], perch3 = i => [.8, .28, .6, .08, .95][i];
 const ladder = drawing(9, 54, 4, 52, p => { for (const x of [-3, 3]) p.box(x, -50, x + 1, 1, K.GREY, 6); for (let y = -47; y < 0; y += 5) p.box(-2, y, 3, y + 1, K.GREY, 4); });
 // a white pickup with a topper, from a photo: purple and teal at the back, rainbow streamers, and a unicorn who rides along
 const fiberTruck = portrait(90, 44, p => {
@@ -43,7 +43,7 @@ onto('houses', (t, L) => {
   const o = upThere(s), X = Math.round(o.x - L), Y = Math.round(o.y + oy - (o.over > 0 ? 0 : NARROW * (1 - clamp((y - o.y) / (y - ROOFEDGE))))), p = o.climbs ? pose(FIBERGUY, o.moves ? footing(s * 1.6) : -1, person) : o.moves ? striding(FIBERGUY, s * 30) : pose(FIBERGUY, -1, person); groundedAt(foot + 3, () => named('fiberguy', () => cast(p, X, Y - (o.moves ? t * 7 & 1 : 0), -1)));
 });
 function goesDown() {
-  const o = OFFLINE, doors = [2, 2, 1, 1, 0].filter(i => !DOORS[i].gone), xs = shuffled([330, 352, 372, 392, 414, ...LEMONCO.size > 1 ? [] : [436], 530, 548]).sort((a, b) => roomFor(b, 300, 10) - roomFor(a, 300, 10));   // not where something stands already
+  const o = OFFLINE, doors = [2, 2, 1, 1, 0].map(i => DOORS[i].gone ? 0 : i), xs = shuffled([330, 352, 372, 392, 414, ...LEMONCO.size > 1 ? [] : [436], 530, 548]).sort((a, b) => roomFor(b, 300, 10) - roomFor(a, 300, 10));   // not where something stands already
   Object.assign(o, {at: clock, stay: Infinity, fixed: Infinity, guy: null, crowd: doors.map((door, i) => ({who: INDOORSY[i], door, sets: clock + SNAPS3 + .8 + i * .5, way: wayTo(doorstep(door), [xs[i], 299 + (i * 3) % 8])}))});
   play([['fiberline', 'TWANG.', SNAPS3 + .1], ['dweller0', 'THE WI-FI IS DOWN!', SNAPS3 + 1.6], ['dweller1', NIGHT.on ? 'IT IS SO DARK OUT HERE. WHO DID THAT?' : 'WHAT IS THAT BRIGHT THING?', 6.2], ['dweller2', NIGHT.on ? 'IT COMES WITH THE PLANET.' : 'THE SUN. IT HAS NO ADS.', 8.8], ['dweller3', 'HELLO. DO YOU LIVE HERE?', 11.4], ['dweller4', 'NEXT DOOR. SINCE 2011.', 13.8], ['dweller0', nextLine(['WE SHOULD DO THIS MORE OFTEN.', 'YOU HAVE A FACE!'], 'outside'), 16.2]]);
   summon(FIBERTRUCK, comesToFix, ['road'], false);

@@ -84,6 +84,6 @@ const SCREW = storeRun({
 gag(['toolbox', 'car7'], {
   clicks: 2, before: [opensFirst(gate, 'TIMBER!')], forgets: gate.secs + 1, hinted: {name: 'car7'},
   colour: 'orange', title: 'DEPENDENCY HELL', about: 'Kory took the green truck to Home Depot, because he needed one screw.', clue: `${TAP} THE GREEN TRUCK TWICE.`, hint: 'THAT SHELF NEEDS ONE MORE SCREW.', dry: true, cast: ['picnic', 'car7'], finishes: true,
-  hello: () => say('I NEED ONE SCREW. BACK IN 10 MINUTES.', 'kory'), where: SHOPSIN, rides: [SCREW.street], on: [SCREW, SCREW.street], during: 'JUST ONE SCREW.', when: () => !olden(clock), otherwise: 'CLUNK!', waits: notReady, busy: 'I NEED ONE SCREW.', start() { shuts(gate); goShopping(SCREW, SHOPSIN); },
+  hello: () => say('I NEED ONE SCREW. BACK IN 10 MINUTES.', 'handyman'), where: SHOPSIN, rides: [SCREW.street], on: [SCREW, SCREW.street], during: 'JUST ONE SCREW.', when: () => !olden(clock), otherwise: 'CLUNK!', waits: notReady, busy: 'I NEED ONE SCREW.', start() { shuts(gate); goShopping(SCREW, SHOPSIN); },
 });
 clicks({bear: lines('I AM ALSO 30% OFF.', 'NO RETURNS.', 'GRR. THAT IS, AAAAH.'), daddy: lines('JUST MILK. HOW HARD CAN IT BE?'), handyman: lines('TEN MINUTES. IN AND OUT.'), shopgirl: lines('SHOTGUN!', 'CAN WE GET A PONY?')});

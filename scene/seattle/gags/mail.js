@@ -49,7 +49,7 @@ afoot(t => {
     }
   }
   const {x, y, d} = mailSpot(), art = pose(o, step > 0 ? footing(m.s / stride(o.h)) : -1, person);
-  return [{x, y, d: m.leg ? d : m.d, p: art, name: 'mailman', tall: o.h, then(X, Y, d) {   // what comes next, in his hand
+  return [{x, y, d: m.leg ? d : m.d, p: art, name: 'mailman', today: true, tall: o.h, then(X, Y, d) {   // what comes next, in his hand
     if (m.leg === 'down' && !(t - m.drops < 1)) return; const [hx, hy] = art.hand, x0 = X + Math.round(d * hx) - (d > 0 ? 1 : 3), y0 = Y + Math.round(hy); fill(x0, x0 + 5, y0 - 3, y0, ink(K.SNOW, 7)); fill(x0, x0 + 5, y0 - 1, y0, ink(K.GREY, 5)); }}];
 });
 // he has something for us as well. Asked last of all, when it is known who is in the picture

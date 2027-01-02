@@ -65,22 +65,29 @@ const GAGBOOK = { seen: {}, news: [], hints: true }, // seen: {gag: [kinds]}. ne
         throw new Error(`${name}: on has to be an act, a stop, a closure, a vehicle or a function`);
       }
       what.on = () => isOn(its);
+      what.acts = its.filter((it) => typeof it === 'object' && 'stay' in it && 'at' in it);
     }
     GAGS.push(Object.assign(what, { name, file: FILE }));
   };
+// what the browser remembers until the next visit: kept(what) reads it, kept(what, text) writes it, and null forgets it. If it isn't allowed to, then it is only for today
+const kept = (what, text) => {
+  if (DEV || !SCENE.book) return null;
+  try {
+    if (text === undefined) return localStorage.getItem(SCENE.book + what);
+    if (text === null) localStorage.removeItem(SCENE.book + what);
+    else localStorage.setItem(SCENE.book + what, text);
+  } catch { /* only for today */ }
+  return null;
+};
 // whoever wants no hints gets none, neither from the book nor from anybody on the street (clicks.js). That is kept as well, on its own, so that forgetting all gags doesn't change it
 function wantHints(on) {
   GAGBOOK.hints = on;
   if (!on) sayings = sayings.filter((b) => !(b.idle && b.hint));
-  try {
-    if (!DEV && SCENE.book) localStorage.setItem(SCENE.book + ' hints', on ? 'on' : 'off');
-  } catch { /* then it is only for today */ }
+  kept(' hints', on ? 'on' : 'off');
 }
 function jotDown(name, kind) {
   (GAGBOOK.seen[name] ||= []).push(kind);
-  try {
-    if (!DEV && SCENE.book) localStorage.setItem(SCENE.book, JSON.stringify(GAGBOOK.seen));
-  } catch { /* then it is only for today */ }
+  kept('', JSON.stringify(GAGBOOK.seen));
 }
 // whether anything has ever been clicked into doing something is in there as well. From then on nobody needs to be told that it can be done, and .played on the page says so (the sign goes away)
 const triedIt = () => !!GAGBOOK.seen.click, showTried = () => cv.parentNode.classList.toggle('played', triedIt());
@@ -102,18 +109,16 @@ function keepCount() {
   }
 }
 function recallGags() { // what was seen on earlier visits. Once everything is in, because only then the scene has said what the book is called (loop.js)
+  GAGBOOK.hints = kept(' hints') !== 'off';
   try {
-    if (!DEV && SCENE.book) Object.assign(GAGBOOK.seen, JSON.parse(localStorage.getItem(SCENE.book)));
-    if (!DEV && SCENE.book) GAGBOOK.hints = localStorage.getItem(SCENE.book + ' hints') !== 'off';
-  } catch { /* nothing yet */ }
+    Object.assign(GAGBOOK.seen, JSON.parse(kept('')));
+  } catch { /* it can't be read: a new book */ }
   for (const g of GAGS) g.found = seenIn(g).length > 0;
   showTried();
 }
 function forgetGags() { // and all over again
   GAGBOOK.seen = {};
-  try {
-    if (!DEV && SCENE.book) localStorage.removeItem(SCENE.book);
-  } catch { /* there was nothing to forget */ }
+  kept('', null);
   for (const g of GAGS) g.found = false;
   showTried();
 }
@@ -124,27 +129,27 @@ const remark = (words, e) => {
 };
 const drawn = (clicks, e) =>
   typeof clicks === 'function' ? clicks(e) : Array.isArray(clicks) ? Math.floor(rnd(clicks[0], clicks[1] + 1)) : clicks;
-// It would happen, but something else is on. Whoever was clicked says so on grey paper with an hourglass (sparks.js), and what they are waiting for
+// It would happen, but something else is on. Whoever was clicked says so on grey paper with an hourglass (bubbles.js), and what they are waiting for
 // As soon as there is room it begins, all by itself. Only one is ever waiting: whoever was clicked last. Nothing else starts by itself meanwhile, but only for so long (HELDBACK), and after GIVEUP seconds it is forgotten
 const HELDBACK = 60, GIVEUP = 150, NEXTINLINE = { n: '', g: null, since: -99 };
 const keptFree = () => !!NEXTINLINE.g && clock - NEXTINLINE.since < HELDBACK;
 // is that one waiting for its turn? Then they stay where they are
 const inLine = (name) => !!NEXTINLINE.g && NEXTINLINE.n === name;
-// what has just been said, with a picture on it (sparks.js) and a line of its own about what has to happen first
+// what has just been said, with a picture on it (bubbles.js) and a line of its own about what has to happen first
 const onGrey = (e, picture, line) => {
   const b = sayings.findLast((b) => b.name === e.n && b.text && b.t0 <= clock + .01);
   if (b) {
     Object.assign(b, {
       golden: null,
       waits: picture,
-      plain: b.lines.length,
-      lines: [...b.lines, ...wrap(line)],
-      life: b.life + 1.5,
+      plain: b.plain ?? b.lines.length, // (however often they are clicked while they say it)
+      lines: [...b.lines.slice(0, b.plain ?? b.lines.length), ...wrap(line)],
+      life: b.life + (b.waits ? 0 : 1.5),
     });
   }
 };
 /* the times of a scene, for gags that only happen at one of them
-     const TIME = times({NIGHT: {now: () => is it that time?, picture: MOONLET, says: 'TRY ME AT NIGHT.'}, ...});     picture: five dots wide and seven high (picto, sparks.js) */
+     const TIME = times({NIGHT: {now: () => is it that time?, picture: MOONLET, says: 'TRY ME AT NIGHT.'}, ...});     picture: five dots wide and seven high (picto, bubbles.js) */
 const TIMES = [],
   times = (all) => {
     TIMES.push(...Object.values(all));
@@ -243,6 +248,10 @@ const gag = (names, how) => {
     if (DEV && done === false && sayings.some((b) => b.text && !before.has(b))) {
       throw new Error(`${g.name}: it said something, and then that it can't start. Nobody will see those words: use cannot`);
     }
+    // its place is taken for as long as it is on, whatever is said in the meantime
+    if (done !== false && !g.weather && !g.anytime) {
+      acting(g.zones, () => g.acts?.filter((it) => isOn(it)).forEach((it) => hold(it)), g.file);
+    }
     // other weather ends. What comes from the same file is the same weather, only more of it: a downpour doesn't end its own rain
     if (g.weather && done !== false) { for (const o of GAGS) if (o.file !== g.file && o.weather && o.on()) o.ends?.(); }
     return done;
@@ -268,19 +277,17 @@ const gag = (names, how) => {
     return;
   }
   const click = (e) => {
+    const on = g.on?.();
+    if (g.when && !g.when(e) && (!on || typeof g.otherwise === 'function')) return remark(g.otherwise, e); // not just now, and nobody can do anything about that
     // something may be in the way. It builds up all the same, and only the last click is told so
-    let held = null, room = true;
+    let held = null;
     if (g.dry && tooWet()) held = () => heldUp(g, e, g.soaked ?? SCENE.soaked, 'BETTER WEATHER');
-    else if (wrongTime(g) && !g.on?.()) {
+    else if (wrongTime(g) && !on) {
       remark(g.otherwise ?? SCENE.cannot, e);
       return onGrey(e, g.time.picture, g.time.says);
-    } else if (g.when && !g.when(e)) {
-      if (typeof g.otherwise === 'function') return remark(g.otherwise, e); // not a refusal: it does something else instead
-      held = () => remark(g.otherwise, e);
-      room = false; // nobody else can do anything about that
     }
     if (!held) g.always?.(e);
-    if (g.on?.()) return onStage(e.n) ? undefined : playsPart(g.file, e.n, () => remark(g.during, e));
+    if (on) return onStage(e.n) ? undefined : playsPart(g.file, e.n, () => remark(g.during, e));
     if (!held && g.joins?.(e)) return begin(g.joinIn, e);
     g.zones = zonesOf(g, e);
     const queue = () => {
@@ -294,10 +301,8 @@ const gag = (names, how) => {
     held ||= queue();
     const count = g.counts[g.apart ? e.n : ''] ||= { n: 0, of: drawn(g.clicks, e) };
     if (held && count.n + 1 >= count.of) {
-      if (room) {
-        makeRoom(g);
-        if (!(g.dry && tooWet())) held = queue();
-      }
+      makeRoom(g);
+      if (!(g.dry && tooWet())) held = queue();
       if (held) return held();
     }
     if (count.n + 1 >= count.of) { // the newest click counts

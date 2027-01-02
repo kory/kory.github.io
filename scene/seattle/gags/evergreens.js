@@ -18,7 +18,7 @@ function trim(T, L, t, lights, dense, star) {
   if (star <= 0) return; const x = T.tip + bentBy(T.tip - X0, T.top, t) - L, y = T.top + oy - 3, r = 3 * star * (dense > 1 ? 1.7 : 1.2); halo(x, y, 12 + r * 2, 10 + r * 2, TOPSTAR, (5 + 5 * NIGHT.level) * star); { const a = Math.ceil(r); TREETOPSTAR(x - a, y - a, a * 2 + 1, a * 2 + 1, {c: TOPSTAR, c2: pack([255, 250, 214]), k: [r, 0, 0, 0]}); }
 }
 const shoo = T => { if (Math.abs(T.x - (EAGLE.side ? 499 : 139)) < 9 && clock - EAGLE.at > FLIGHT_TIME) EAGLE.next = clock; };   // the eagle makes room for the star
-const doorBy = x => DOORS.reduce((best, d, i) => Math.abs(d.x - x) < Math.abs(DOORS[best].x - x) ? i : best, 0);
+const doorBy = x => doorsBy(x)[0];
 
 // 1. a christmas tree, whatever the month
 SPECIALS.christmas = {stay: 15, start(T) {
@@ -35,7 +35,7 @@ SPECIALS.war = {stay: 24, start(T) {
   if (a > BLOWN) return; const R = rival(T); trim(T, L, t, clamp((a - .6) / 2), a > 7.6 ? 2 : 1, a > 7.6 ? smooth(7.6, 8.2, a) : 0); trim(R, L, t, clamp((a - 4.4) / 2), a > 5.6 ? 2 : 1, smooth(6, 6.6, a) + smooth(10, 10.6, a) * .9);
   const split = (T.x + R.x) / 2, near = T.x < split; for (let x = X0 + Math.max(0, Math.ceil((L - X0) / 3)) * 3; x < Math.min(X0 + WORLD, L + W); x += 3) { const mine = x < split === near, k = mine ? (a - 12.4) / 1.6 : (a - 14.6) / 1.6, far = Math.abs(x - (mine ? T.x : R.x)) / 200; if (k < far) continue; const y = eaves(x); if (!y) continue; const hue = (x + 90) / 3 | 0, l = 11 + 5 * Math.sin(t * 2.6 + hue) | 0; put(x - L, y + oy, BULBS[mod(hue, 5)], l); put(x - L, y + 1 + oy, BULBS[mod(hue, 5)], l >> 1); }
 }, glow: a => a < BLOWN ? smooth(.6, 3, a) * .7 + smooth(12, 16, a) * .5 : 0};
-const EAVES = {}, eaves = x => EAVES[x] ??= measure(FIRS[1]).roof(x);
+const EAVES = [{}, {}], eaves = x => EAVES[+!!DOORS[OLDHOUSE.door].gone][x] ??= measure(FIRS[1]).roof(x);   // with the yellow house, and without it
 
 // 3. a lumberjack on the roof, who promises a great deal
 const FALLS = 8.6, lumberjack = sheet(36, 44, 16, 38, (p, f) => {   // f: 0 axe up, 1 axe in the tree, 2 shouting, 3 pleased

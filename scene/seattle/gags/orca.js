@@ -37,7 +37,7 @@ const breach = ({z, cx}, pod) => {                   // towards the far end of t
 };
 gag('orca', {
   colour: 'navy', title: 'THE WHOLE POD', about: 'A whole pod of orcas jumps out of the water.', kind: () => ORCA.pod ? '' : null,
-  hint: 'THAT ORCA HAS FRIENDS. 3 TIMES!', hinted: {passing: true}, clicks: 3, where: ['water'], on: () => clock - ORCA.at <= LEAPS_,
-  before: [e => { breach(e, false); takeTurns(e.n, ['SPLOOOOSH!', 'WAIT TILL YOU MEET MY POD.'], .5); }], start(e) { breach(e, true); say('THE WHOLE POD IS UP!', e.n, .4); },
+  hint: 'THAT ORCA HAS FRIENDS. 3 TIMES!', hinted: {passing: true}, clicks: 3, where: ['water'], on: () => ORCA.pod && clock - ORCA.at <= LEAPS_,
+  before: [e => { if (clock - ORCA.at > LEAPS_) breach(e, false); takeTurns(e.n, ['SPLOOOOSH!', 'WAIT TILL YOU MEET MY POD.'], .5); }], start(e) { breach(e, true); say('THE WHOLE POD IS UP!', e.n, .4); },
 });
 sighting('breach', {minor: true, title: 'JUST THE ONE ORCA', about: 'An orca jumps out of the water.', clue: `IS THAT A FIN? QUICK, ${TAP} IT!`, on: () => clock - ORCA.at <= LEAPS_ && !ORCA.pod});
