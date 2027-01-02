@@ -8,10 +8,12 @@
    Use fixture (fixtures.js) for a lamp, because it goes dark when its power fails. sheen (glow.js) paints a glow that lights nothing. Use it for anything that blinks, because light must never flash.
    Call these functions on every frame. A colour is a packed number, or [red, green, blue] from 0 to 1. docs/explanation/depth-and-light.md explains the idea ---------- */
 const ROW = 1.7; // One row of ground is as far as this many dots to the side.
-let SHINE = [], LAMPS = []; // The lights of this frame: the distant ones and the local ones.
+let SHINE = [],
+  LAMPS = []; // The lights of this frame: the distant ones and the local ones.
 const tintOf = (c) => {
   if (typeof c !== 'number') return c;
-  const all = bytes(c), most = Math.max(...all, 1);
+  const all = bytes(c),
+    most = Math.max(...all, 1);
   return all.map((v) => v / most);
 };
 // row: where the light stands on the ground. way: it only shines to the left (-1) or to the right (1). inside: it is inside something on that row, such as a car, and only lights that.
@@ -22,12 +24,15 @@ function light(x, y, reach, colour, strong = 1, row = y + 5, { way = 0, inside =
   }
   strong *= share;
   if (veil) strong *= veil.share(x, y); // It dissolves together with whatever carries it.
-  if (!(strong >= lerp(.35, .02, Math.min(1, NIGHT.lamps * 5)))) return; // Faint lights make no difference by day. Written this way, the test also stops values that aren't numbers, which would otherwise spread over the whole picture.
+  if (!(strong >= lerp(0.35, 0.02, Math.min(1, NIGHT.lamps * 5)))) return; // Faint lights make no difference by day. Written this way, the test also stops values that aren't numbers, which would otherwise spread over the whole picture.
   if (!onScreen(x, reach)) return;
   if (LAMPS.length < MANY) LAMPS.push([x, y, reach, tintOf(colour), strong, row, way, +inside]);
 }
-const WIDEST = .85, FULL = .98; // The cone of a headlight: how far ahead something must be to get any light, and to get all of it. 1 is straight ahead.
-const SPREADS = .146, STRAYS = .62, SINKS = .0077; // The beam: how much wider it gets with each dot, and how far down it points, compared to the height of the lamp. STRAYS: the width of the fainter light around it, which reaches under parked cars, where the wheels throw shadows.
+const WIDEST = 0.85,
+  FULL = 0.98; // The cone of a headlight: how far ahead something must be to get any light, and to get all of it. 1 is straight ahead.
+const SPREADS = 0.146,
+  STRAYS = 0.62,
+  SINKS = 0.0077; // The beam: how much wider it gets with each dot, and how far down it points, compared to the height of the lamp. STRAYS: the width of the fainter light around it, which reaches under parked cars, where the wheels throw shadows.
 // Adds up the light on every dot, lamp by lamp. Each lamp is a box that checks the depth of whatever it shines on.
 // An edge is a dot whose neighbour above it, or on the side of the light, is much further away. 1 is the outermost dot, and .45 the one inside it. Rows get shorter towards the horizon, so on the water a few rows are already a long way.
 const EDGES = `
@@ -47,7 +52,7 @@ float onEdge(ivec2 p, int d, int side) {
 `;
 // Shadows: checks whether something is between a dot (from) and the light (to). Both are [across, row on the ground, height]. At each step along the line, something is in the way if the object shown there stands on exactly that row.
 // size: the radius of the lamp itself, which never blocks its own light. Everything else does, including the post it hangs on. Closer objects throw darker shadows. Weak lights throw none (STRONG), or every firefly would.
-const STRONG = .22,
+const STRONG = 0.22,
   BLOCKS = `
 float blocked(vec3 from, vec3 to, float size, bool stands) {
   vec3 way = to - from; float far = length(vec2(way.x, way.y * ${ROW})), high = abs(way.z) * .6; int many = int(clamp(max(far, high) / 2.5, 4., 72.)); float each = 1. / float(many), begin = .5 * each;
@@ -61,7 +66,9 @@ float blocked(vec3 from, vec3 to, float size, bool stands) {
 }
 `;
 const LAMPLIGHT = shader(
-  EDGES + BLOCKS + `
+  EDGES +
+    BLOCKS +
+    `
 flat in vec4 A; flat in vec4 TINT; flat in vec4 MORE; out vec4 SUM;
 void main() {
   int deep = at(P.x, P.y); if (deep == 0) discard; bool lies = isFlat(deep);
@@ -71,9 +78,11 @@ void main() {
   float l = near * near, share = A.w * (lies || away >= 26. && MORE.y == 0. ? 1. : away < 0. ? max(0., .6 + away * .12) : .6 + away * .015);
   // a torch: the ground is lit exactly where the beam is seen to fall on it (SPREADS, SINKS: the same ones as for the beam that is painted, road.js). Whatever stands is lit if it is straight ahead, and the more the light only grazes it, the less of it there is
   if (MORE.y != 0.) {
-    float d = abs(dx), ahead = (d / sqrt(dx * dx + off + 1.) - ${WIDEST}) / ${
-    (FULL - WIDEST).toFixed(2)
-  }, down = float(P.y) - A.y - (MORE.x - A.y) * d * ${SINKS}, aside = down / (1.6 + d * ${SPREADS}), far_ = down / (1.6 + d * ${STRAYS});
+    float d = abs(dx), ahead = (d / sqrt(dx * dx + off + 1.) - ${WIDEST}) / ${(
+      FULL - WIDEST
+    ).toFixed(
+      2,
+    )}, down = float(P.y) - A.y - (MORE.x - A.y) * d * ${SINKS}, aside = down / (1.6 + d * ${SPREADS}), far_ = down / (1.6 + d * ${STRAYS});
     if (lies ? abs(far_) >= 1. : ahead <= 0.) discard; float beam_ = max(0., 1. - aside * aside);
     l *= lies ? max(beam_ * beam_, smoothstep(5., 60., d) * (1. - far_ * far_)) : smoothstep(0., 1., ahead); if (!lies) share = A.w * max(0., away) / sqrt(dx * dx + off + 1.);
   }
@@ -92,13 +101,25 @@ void main() {
 }`,
   '',
 );
-const LIGHTLIST = feed({ size: 48, each: true, ways: [[4, 'FLOAT', 0], [4, 'FLOAT', 16], [4, 'FLOAT', 32]] });
-const MANY = 400, LIGHTDATA = new Float32Array(MANY * 12);
+const LIGHTLIST = feed({
+  size: 48,
+  each: true,
+  ways: [
+    [4, 'FLOAT', 0],
+    [4, 'FLOAT', 16],
+    [4, 'FLOAT', 32],
+  ],
+});
+const MANY = 400,
+  LIGHTDATA = new Float32Array(MANY * 12);
 function addUp() {
   if (!usable(LAMPLIGHT)) return;
   let n = 0;
   for (const [x, y, reach, [r, g, b], strong, row, way, inside] of LAMPS) {
-    LIGHTDATA.set([x, y, reach, strong, r, g, b, 0, row, way, Math.min(.9, Math.sqrt(.012 / strong)), inside], n++ * 12);
+    LIGHTDATA.set(
+      [x, y, reach, strong, r, g, b, 0, row, way, Math.min(0.9, Math.sqrt(0.012 / strong)), inside],
+      n++ * 12,
+    );
   }
   reading(LIGHTLIST, LIGHTDATA.subarray(0, n * 12));
   paintOn(LAYER.sum);
@@ -116,14 +137,17 @@ const beacon = (x, y, reach, colours, strong = 1, row) =>
       y,
       reach * 1.15,
       c,
-      strong * lerp(.64, 1, NIGHT.lamps) * (still.matches ? .5 : Math.max(0, Math.sin(clock * 5 + i / colours.length * TURN))),
+      strong *
+        lerp(0.64, 1, NIGHT.lamps) *
+        (still.matches ? 0.5 : Math.max(0, Math.sin(clock * 5 + (i / colours.length) * TURN))),
       row,
-    )
+    ),
   );
-const torch = (x, y, reach, colour, strong = 1, row, way = -1) => light(x, y, reach, colour, strong, row, { way });
+const torch = (x, y, reach, colour, strong = 1, row, way = -1) =>
+  light(x, y, reach, colour, strong, row, { way });
 // A light that is infinitely far away. Give x, colour ([red, green, blue], 0 to 1) and strong, and any of these fields that should differ. sunlight and moonlight use the same names (scene.js).
 const FARLIGHT = {
-    lights: .06, // How much of it reaches the fronts of things.
+    lights: 0.06, // How much of it reaches the fronts of things.
     high: 60, // Its angle above the horizon in degrees.
     reach: 180, // The distance to the side at which it has lost half its strength.
     shadowed: false, // It already has long painted shadows of its own (shadows.js).
@@ -135,24 +159,24 @@ const FARLIGHT = {
     SKYLIGHTS.push(source);
   };
 const lookUp = (t, L) => {
-  SHINE = SKYLIGHTS.flatMap((source) => source(t, L)).map((it) => ({ ...FARLIGHT, ...it })).filter((it) =>
-    it.strong > .01 || it.against > .01
-  );
+  SHINE = SKYLIGHTS.flatMap((source) => source(t, L))
+    .map((it) => ({ ...FARLIGHT, ...it }))
+    .filter((it) => it.strong > 0.01 || it.against > 0.01);
   LAMPS = [];
 };
 // Applies all lights once, after everything has been painted. At night, the colours of the picture are darkened (moonlit, night.js). Here, the original colours return wherever light falls.
 // The row of the ground that is this many metres away. Use it for anything that flies: groundedAt(rowAt(300), ...). Otherwise it would count as part of the mountains behind it.
-const rowAt = (metres) => SCENE.horizon + oy + LENS * 10 / metres;
+const rowAt = (metres) => SCENE.horizon + oy + (LENS * 10) / metres;
 const LENS = 1630,
   FARLIGHTS = 12,
-  AWAY =
-    `// away: how many metres off a dot is. The ground: the nearer to the horizon, the further. A landscape says so itself, in steps of two kilometres (afar, draw.js). LENS: how many rows of the picture there are to a radian
+  AWAY = `// away: how many metres off a dot is. The ground: the nearer to the horizon, the further. A landscape says so itself, in steps of two kilometres (afar, draw.js). LENS: how many rows of the picture there are to a radian
 const float LENS = ${LENS}.; const int CLOUD = ${CLOUDY};   // CLOUD: in front of every mountain, but light goes through it, and it has no edges
 bool isSky(int d) { return d == 0 || d == CLOUD; }
 float away(int d) { return d == 0 ? 1e9 : d < 128 ? 2000. * (float(120 - (d & 254)) * .5 + 1.) : LENS * 10. / max(float(d >> 1) - HORIZON * .5, 3.); }
 `,
   LIGHTUP = shader(
-    EDGES + `
+    EDGES +
+      `
 // FAR: x, how strong, how much gets round to the fronts, how high (sine). HUE: its colour, and how far it reaches to the side. ROWS: the row where it stands, how dark things look against it, the row where it is seen, and whether its shadows are painted already
 // Lights endlessly far away: the sun, the moon, a flare. One rule for whatever is in the picture, from the lawn to the mountains. All their rays are parallel, so on the picture they all run towards one point: where the light stands (ROWS.x: its row, which is far above the picture if it is high up).
 ${AWAY}// how much of the light gets here: along the ray, is there anything it would have to pass through? It gets further away on its way: something stands in its way if it isn't nearer than we are, but nearer than the ray is by then. The glow around a light is wide, so what is close by hides more of it
@@ -221,7 +245,8 @@ function lightUp() {
     HUE = new Float32Array(FARLIGHTS * 4),
     ROWS = new Float32Array(FARLIGHTS * 4);
   far.forEach(({ x, colour, strong, lights, high, reach, shadowed, against, row }, i) => {
-    const angle = high * TURN / 360, stands = SCENE.horizon + oy - LENS * Math.tan(angle);
+    const angle = (high * TURN) / 360,
+      stands = SCENE.horizon + oy - LENS * Math.tan(angle);
     FAR.set([x, strong, lights, Math.sin(angle)], i * 4);
     HUE.set([...colour, reach], i * 4);
     ROWS.set([stands, against, row ?? stands, +shadowed], i * 4);

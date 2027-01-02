@@ -1,21 +1,30 @@
 /* ---------- what is going on: acts, zones, dialogues and layers ---------- */
 // An act lasts for a while. at is the time when it began, and stay its length.
-const act = (stay, more) => ({ at: -99, stay, ...more }), playing = (a, t = clock) => t >= a.at && t - a.at < a.stay;
+const act = (stay, more) => ({ at: -99, stay, ...more }),
+  playing = (a, t = clock) => t >= a.at && t - a.at < a.stay;
 // True only once each time an act runs: if (a > 3 && firstIn(HAUL, 'pops')) sparkle(...). Nothing has to be reset.
 // Asking counts as doing, so put it last in a condition. run: what distinguishes one run from the next, if that isn't the start time.
 const firstIn = (it, what, run = it.at) => {
-  const did = it.did ||= {};
+  const did = (it.did ||= {});
   if (did[what] === run) return false;
   did[what] = run;
   return true;
 };
 // Whether any of these is going on or already planned. An act or a stop counts as soon as its start is set, even if that lies in the future. A closure (road.js) or a vehicle counts as soon as it has been sent for. Use a function for anything else.
 const isOn = (...its) =>
-  its.flat().some((it) =>
-    typeof it === 'function' ? it() : 'stay' in it ? it.at !== Infinity && clock < it.at + it.stay : sentFor(it)
-  );
+  its
+    .flat()
+    .some((it) =>
+      typeof it === 'function'
+        ? it()
+        : 'stay' in it
+          ? it.at !== Infinity && clock < it.at + it.stay
+          : sentFor(it),
+    );
 // A stop is an act for a vehicle. The clock of the road stands still meanwhile, so the next vehicle doesn't come early.
-const BRAKE = 1.3, stops = act, road = { lost: 0, stop: stops(BRAKE) };
+const BRAKE = 1.3,
+  stops = act,
+  road = { lost: 0, stop: stops(BRAKE) };
 // The seconds that the vehicle has been standing still. While it is negative, the vehicle is still braking, and nobody should get out yet. It drives off when this reaches standsFor.
 const stoodFor = (stop, t = clock) => t - stop.at - BRAKE - (stop.backs || 0), // backs: the seconds that it needs to back into a gap first (road.js).
   standsFor = (stop) => stop.stay - BRAKE * 2 - (stop.backs || 0);
@@ -38,15 +47,20 @@ const leavesAt = (stop, when) => {
   stop.stay = when - stop.at + BRAKE;
 };
 const roadTime = (t) => {
-  const { at, stay } = road.stop, a = t - at, ease = (u) => BRAKE * (u ** 3 - u ** 4 / 2);
-  return t - road.lost -
+  const { at, stay } = road.stop,
+    a = t - at,
+    ease = (u) => BRAKE * (u ** 3 - u ** 4 / 2);
+  return (
+    t -
+    road.lost -
     (a <= 0
       ? 0
       : a < BRAKE
-      ? ease(a / BRAKE)
-      : a < stay - BRAKE
-      ? a - BRAKE / 2
-      : stay - BRAKE - ease(clamp((stay - a) / BRAKE)));
+        ? ease(a / BRAKE)
+        : a < stay - BRAKE
+          ? a - BRAKE / 2
+          : stay - BRAKE - ease(clamp((stay - a) / BRAKE)))
+  );
 };
 /* Zones. A gag occupies zones, and two gags can run at the same time if their zones don't overlap.
    A zone is a rectangle on the ground, seen from above: [left, far, right, near], in world positions and in the rows of our side of the street (SCENE.walkable.row). Things that are close together in the picture can be far apart on the ground.
@@ -71,17 +85,17 @@ const boxOfZone = (zone) => {
   around = (x, y, room = 14) => [x - room, y - 4, x + room, y + 4]; // A box around a spot on the ground.
 const STAGE = { held: [], softly: -99, where: null, acts: false, file: '', reacting: null }, // held: [until when, where]. acts, where, file: the gag or vehicle that is being started or drawn, with its zones. reacting: somebody who was clicked and isn't a gag (only in the --dev build). They may not start a dialogue.
   RUNS = new Map(), // The zones of the gag in each file, for dialogues that begin later.
-  actFile = () => STAGE.acts ? STAGE.file : PART.file,
-  whereNow = () => STAGE.acts ? STAGE.where : RUNS.get(PART.file) ?? null,
-  heldTill = ([until]) => typeof until === 'object' ? until.at + until.stay : until,
+  actFile = () => (STAGE.acts ? STAGE.file : PART.file),
+  whereNow = () => (STAGE.acts ? STAGE.where : (RUNS.get(PART.file) ?? null)),
+  heldTill = ([until]) => (typeof until === 'object' ? until.at + until.stay : until),
   // For this many seconds, or for as long as an act is on.
   hold = (secs, where = whereNow()) => {
-    if (DEV && STAGE.reacting) throw new Error(STAGE.reacting + ' takes the stage, so it has to be a gag (gags.js)');
-    STAGE.held = [...STAGE.held.filter((o) => heldTill(o) > clock), [
-      typeof secs === 'object' ? secs : clock + secs,
-      where,
-      actFile(),
-    ]];
+    if (DEV && STAGE.reacting)
+      throw new Error(STAGE.reacting + ' takes the stage, so it has to be a gag (gags.js)');
+    STAGE.held = [
+      ...STAGE.held.filter((o) => heldTill(o) > clock),
+      [typeof secs === 'object' ? secs : clock + secs, where, actFile()],
+    ];
   },
   acting = (where, run, name = '') => {
     const { where: was, acts, file } = STAGE;
@@ -94,26 +108,39 @@ const STAGE = { held: [], softly: -99, where: null, acts: false, file: '', react
   },
   // A vehicle that has stopped or been sent for occupies the road and the other zones of its gag until it has gone.
   ROAD = ['road'],
-  onRoad = () => STAGE.acts ? STAGE.where : ROAD,
+  onRoad = () => (STAGE.acts ? STAGE.where : ROAD),
   engaged = (where = null, mine = []) =>
     // mine: the gag's own vehicles and stops, which don't count. It can also contain a whole file (theirWorld, gags.js).
-    STAGE.held.some((o) => clock < heldTill(o) && ![mine].flat().includes(o[2]) && meets(o[1], where)) ||
-    clock < road.stop.at + road.stop.stay && ![mine].flat().includes(road.stop) && meets(road.stop.where, where) ||
-    [hasPassed() ? null : GUEST.now, ...GUEST.next].some((o) =>
-      o && ![o.c, o.file].some((it) => [mine].flat().includes(it)) && meets(o.where, where)
+    STAGE.held.some(
+      (o) => clock < heldTill(o) && ![mine].flat().includes(o[2]) && meets(o[1], where),
     ) ||
-    !!where && OCCUPIED.some(({ doors, file }) => file !== PART.file && takenDoors(doors).some((i) => meets([plotOf(i)], where))), // A gag's own house doesn't block it.
+    (clock < road.stop.at + road.stop.stay &&
+      ![mine].flat().includes(road.stop) &&
+      meets(road.stop.where, where)) ||
+    [hasPassed() ? null : GUEST.now, ...GUEST.next].some(
+      (o) => o && ![o.c, o.file].some((it) => [mine].flat().includes(it)) && meets(o.where, where),
+    ) ||
+    (!!where &&
+      OCCUPIED.some(
+        ({ doors, file }) =>
+          file !== PART.file && takenDoors(doors).some((i) => meets([plotOf(i)], where)),
+      )), // A gag's own house doesn't block it.
   // Whether a gag is running in SCENE.walkable.zones at the moment and isn't just waiting. onlyRoad: only gags with a vehicle.
   staged = (onlyRoad = false) => {
-    const { at, stay, staged: meant } = road.stop, { zones } = SCENE.walkable;
-    return meant && clock >= at && clock < at + stay || !!GUEST.now && meets(GUEST.now.where, zones) ||
-      !onlyRoad && STAGE.held.some((o) => clock < heldTill(o) && meets(o[1], zones));
+    const { at, stay, staged: meant } = road.stop,
+      { zones } = SCENE.walkable;
+    return (
+      (meant && clock >= at && clock < at + stay) ||
+      (!!GUEST.now && meets(GUEST.now.where, zones)) ||
+      (!onlyRoad && STAGE.held.some((o) => clock < heldTill(o) && meets(o[1], zones)))
+    );
   },
   // For things that start by themselves: whether anything is going on, or a gag is waiting for its turn (gags.js).
   showtime = () => clock < STAGE.softly || engaged() || keptFree();
 // Decides who belongs to a running gag and who only walks by. Everything from the gag's file belongs to it (FILE, build.ts). So does everybody with a line in the current dialogue, until it is over (CAST).
 // PART: the file and the name of whatever is being drawn.
-const CAST = new Map(), RUNNING = { t: NaN, files: new Set(), names: new Set() };
+const CAST = new Map(),
+  RUNNING = { t: NaN, files: new Set(), names: new Set() };
 let PART = { file: '', name: '' };
 const playsPart = (file, name, draw) => {
     const was = PART;
@@ -141,10 +168,16 @@ const playsPart = (file, name, draw) => {
 // Somebody may have lines in two gags at once. The second line waits until the first is over. If that takes longer than LATE, it is left out.
 const LATE = 4;
 const oneAtATime = (b, mayDrop) => {
-  let t = b.t0, other;
+  let t = b.t0,
+    other;
   const inTheWay = (o) =>
-    o !== b && o.scripted && o.name === b.name && o.file !== b.file && o.t0 < t + b.life && o.t0 + o.life > t;
-  while (other = sayings.find(inTheWay)) t = other.t0 + other.life + .3;
+    o !== b &&
+    o.scripted &&
+    o.name === b.name &&
+    o.file !== b.file &&
+    o.t0 < t + b.life &&
+    o.t0 + o.life > t;
+  while ((other = sayings.find(inTheWay))) t = other.t0 + other.life + 0.3;
   if (t - b.t0 <= LATE || !mayDrop) b.t0 = t;
   else sayings = sayings.filter((o) => o !== b);
 };
@@ -153,12 +186,19 @@ const play = (script, wait = 0) => {
     sayings = sayings.filter((b) => b.show !== 'softly');
     STAGE.softly = clock;
   }
-  const gold = golden, opens = Math.min(...script.map(([, , at = 0]) => at));
+  const gold = golden,
+    opens = Math.min(...script.map(([, , at = 0]) => at));
   let first = true;
-  const names = new Set(), late = []; // late: lines that had to wait because somebody was still speaking. Everything after them waits just as long, so that no answer comes before its question.
+  const names = new Set(),
+    late = []; // late: lines that had to wait because somebody was still speaking. Everything after them waits just as long, so that no answer comes before its question.
   golden = null;
   for (const [who, what, at = 0, how] of script) {
-    const b = say(what, who, wait + at + Math.max(0, ...late.filter((o) => o.at <= at).map((o) => o.by)), how);
+    const b = say(
+      what,
+      who,
+      wait + at + Math.max(0, ...late.filter((o) => o.at <= at).map((o) => o.by)),
+      how,
+    );
     b.scripted = script.length > 1; // It is part of a dialogue, so small remarks don't interrupt it (onStage).
     b.marked ||= b.scripted;
     if (first && at === opens) {
@@ -167,11 +207,13 @@ const play = (script, wait = 0) => {
     }
     names.add(who);
     if (b.scripted) oneAtATime(b, !b.golden);
-    if (b.t0 > clock + wait + at + .01) late.push({ at, by: b.t0 - clock - wait - at });
+    if (b.t0 > clock + wait + at + 0.01) late.push({ at, by: b.t0 - clock - wait - at });
     if (script.length > 1) hold(b.t0 + b.life - clock);
   }
   if (script.length < 2) return;
-  const over = Math.max(...sayings.filter((b) => b.scripted && names.has(b.name)).map((b) => b.t0 + b.life));
+  const over = Math.max(
+    ...sayings.filter((b) => b.scripted && names.has(b.name)).map((b) => b.t0 + b.life),
+  );
   for (const n of names) CAST.set(n, over);
 };
 const byThemselves = (script) => {
@@ -198,9 +240,11 @@ const isDue = (it, t, free = () => true, soon = 0) => {
   return false;
 };
 // Whether somebody is speaking in a dialogue, or is about to. Clicks don't make them talk over it.
-const onStage = (n) => sayings.some((b) => b.scripted && b.name === n && clock > b.t0 - 1.6 && clock < b.t0 + b.life);
+const onStage = (n) =>
+  sayings.some((b) => b.scripted && b.name === n && clock > b.t0 - 1.6 && clock < b.t0 + b.life);
 // The answer to a click that counts is always shown (golden, speech.js).
-const takeTurns = (n, list, wait, deck = n) => wait || golden || !onStage(n) ? say(nextLine(list, deck), n, wait) : undefined; // deck: the key for the order of lines, if somebody has several lists.
+const takeTurns = (n, list, wait, deck = n) =>
+  wait || golden || !onStage(n) ? say(nextLine(list, deck), n, wait) : undefined; // deck: the key for the order of lines, if somebody has several lists.
 // Nobody else speaks for a while afterwards.
 const speak = ({ n }) => {
     if (sayings.some((b) => b.name === n && b.t0 > clock && b.t0 - clock < 3)) return;
@@ -210,15 +254,22 @@ const speak = ({ n }) => {
   hush = () => {
     chatAt = Math.max(chatAt, clock + 9);
   };
-const lines = (...list) => ({ n }) => takeTurns(n, list),
-  dearly = (...list) => ({ n, z, cx }) => {
-    takeTurns(n, list);
-    hearts(cx, z.y0);
-  },
-  swings = (h, opening, closing, wait = 0) => ({ n }) => {
-    const open = flip(h);
-    say(open ? opening : closing, n, open ? wait : 0);
-  };
+const lines =
+    (...list) =>
+    ({ n }) =>
+      takeTurns(n, list),
+  dearly =
+    (...list) =>
+    ({ n, z, cx }) => {
+      takeTurns(n, list);
+      hearts(cx, z.y0);
+    },
+  swings =
+    (h, opening, closing, wait = 0) =>
+    ({ n }) => {
+      const open = flip(h);
+      say(open ? opening : closing, n, open ? wait : 0);
+    };
 // Layers. The scene defines them by calling drawOnto(name) at the right moment. Gags add drawings with onto(name, draw). The layer 'light' always exists. It is drawn last, on top of the finished picture.
 // depth: a higher number is drawn later.
 // If a drawing function throws an error, the published page leaves it out from then on and continues. The --dev build stops with the error.
@@ -227,7 +278,7 @@ function unlessBroken(it, run, at) {
   if (BROKENDOWN.has(it)) return;
   try {
     let all;
-    playsPart(it.file, '', () => apart(() => all = forNow(() => run(...at))));
+    playsPart(it.file, '', () => apart(() => (all = forNow(() => run(...at)))));
     return all;
   } catch (e) {
     if (DEV) throw e;

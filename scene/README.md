@@ -6,13 +6,13 @@ Everything is written in plain JavaScript and painted with WebGL 2. You need [De
 
 ## Folders
 
-| Folder | Contents |
-|---|---|
-| `engine/` | The code that every scene uses: drawing, light, people, traffic, clicks and speech. It knows nothing about any particular place. |
-| `kit/` | Optional parts that a scene can include, such as houses, plants, clouds and sound. |
-| `seattle/` | The homepage scene, a street in West Seattle. It has its own [README](seattle/README.md). |
-| `meadow/` | The smallest complete scene. It is the starting point for new ones. |
-| `docs/` | The documentation. |
+| Folder     | Contents                                                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `engine/`  | The code that every scene uses: drawing, light, people, traffic, clicks and speech. It knows nothing about any particular place. |
+| `kit/`     | Optional parts that a scene can include, such as houses, plants, clouds and sound.                                               |
+| `seattle/` | The homepage scene, a street in West Seattle. It has its own [README](seattle/README.md).                                        |
+| `meadow/`  | The smallest complete scene. It is the starting point for new ones.                                                              |
+| `docs/`    | The documentation.                                                                                                               |
 
 The engine only uses the engine. The kit uses the engine, and a scene uses both. Please keep to this direction when you add code, because it is what allows a new scene to reuse the other two folders.
 

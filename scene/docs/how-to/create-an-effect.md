@@ -6,7 +6,7 @@ Define the effect once, next to the gag that needs it:
 
 ```js
 effect('shiver', {
-  much: (t) => playing(GLOBE, t) ? .5 + .5 * Math.sin(t * 16) : 0,
+  much: (t) => (playing(GLOBE, t) ? 0.5 + 0.5 * Math.sin(t * 16) : 0),
   how: {
     'person resident dog dogAhead': shivers(),
     cat: null,
@@ -20,14 +20,14 @@ effect('shiver', {
 
 ## Choose the movements
 
-| Movement | What it does |
-|---|---|
-| `tips()` | bends forward at the hip, for people |
-| `dips()` | lowers the front legs and the head, for animals on four legs |
-| `leans()` | tips forward over the feet, for birds |
-| `lowers()` | lowers the heads of a whole group that is seen from the front |
-| `shivers()` | moves everything above the feet a little to the side |
-| `leftwards(way)` | the same movement for a drawing that faces left |
+| Movement         | What it does                                                  |
+| ---------------- | ------------------------------------------------------------- |
+| `tips()`         | bends forward at the hip, for people                          |
+| `dips()`         | lowers the front legs and the head, for animals on four legs  |
+| `leans()`        | tips forward over the feet, for birds                         |
+| `lowers()`       | lowers the heads of a whole group that is seen from the front |
+| `shivers()`      | moves everything above the feet a little to the side          |
+| `leftwards(way)` | the same movement for a drawing that faces left               |
 
 All drawings are expected to face right or to look straight at the visitor. Use `leftwards` for the others, or they will bow backwards.
 
@@ -42,7 +42,9 @@ Add `stills: true` to stop everybody from walking and hopping while the effect i
 Whoever can take part has a kind, which is the first argument when you create the drawing:
 
 ```js
-const fox = creature('fox', 24, 18, 12, 16, (p, f) => { /* ... */ });
+const fox = creature('fox', 24, 18, 12, 16, (p, f) => {
+  /* ... */
+});
 ```
 
 After adding a creature, add its kind to every effect in the scene. The `--dev` build reminds you.

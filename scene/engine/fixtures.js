@@ -23,14 +23,14 @@ const ALWAYS = { name: 'ALWAYS', fails: null, out: 0 }, // Used if the scene has
   powerNow = (t) => {
     for (const it of SOURCES) if (it.fails) it.out = clamp(it.fails(t));
   },
-  isOut = (source) => source.out > .5;
+  isOut = (source) => source.out > 0.5;
 let share = 1; // The share of power for whatever is being drawn at the moment (carries).
 const fixture = (how = {}) => {
   const { light: [reach, strong] = [0, 0], glow = null, colour = WARMTH, flicker = () => 1 } = how;
   if ('power' in how && !SOURCES.includes(how.power)) {
     throw new Error(`A fixture in ${FILE} runs on something that this scene doesn't have`);
   }
-  const turned = (strong, much) => typeof strong === 'function' ? strong(much) : strong * much;
+  const turned = (strong, much) => (typeof strong === 'function' ? strong(much) : strong * much);
   const source = () => how.power || SCENE.defaultPower || ALWAYS; // This is looked up each time, because doors and windows exist before the scene's settings.
   const it = {
     get on() {

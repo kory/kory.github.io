@@ -4,7 +4,7 @@
 const GLEAM = brush(`shine(C, L);`),
   gleam = (x, y, c, l) => {
     l *= share;
-    if (l >= .1) GLEAM(x, y, 1, 1, { c, l: Math.min(l, 16) });
+    if (l >= 0.1) GLEAM(x, y, 1, 1, { c, l: Math.min(l, 16) });
   };
 // A round glow.
 const SHEEN = brush(
@@ -12,15 +12,19 @@ const SHEEN = brush(
 );
 const sheen = (x, y, rx, ry, c, strong) => {
   strong *= share;
-  const a = Math.floor(-rx), b = Math.floor(-ry);
-  if (strong > .1 && rx > 0 && ry > 0) {
-    SHEEN(x + a, y + b, Math.floor(rx) - a + 2, Math.floor(ry) - b + 2, { c, k: [rx, ry, strong, 0] });
+  const a = Math.floor(-rx),
+    b = Math.floor(-ry);
+  if (strong > 0.1 && rx > 0 && ry > 0) {
+    SHEEN(x + a, y + b, Math.floor(rx) - a + 2, Math.floor(ry) - b + 2, {
+      c,
+      k: [rx, ry, strong, 0],
+    });
   }
 };
 // A glow that lights its surroundings (lights.js). It gets the depth of whatever was painted just before it. Use groundedAt if it hangs in the air by itself.
 const halo = (x, y, rx, ry, c, strong, row) => {
   sheen(x, y, rx, ry, c, strong);
-  light(x, y, Math.max(rx, ry) * 2 + 8, c, strong * .018, row);
+  light(x, y, Math.max(rx, ry) * 2 + 8, c, strong * 0.018, row);
 };
 // A headlight that points to the left: its length, its width at the end, and how far it points down.
 const BEAMS = brush(`
@@ -29,7 +33,7 @@ const BEAMS = brush(`
 const beam = (x, y, long, wide, c, strong, drop = 0) => {
   long = Math.round(long);
   wide = Math.ceil(wide);
-  if (strong > .1) {
+  if (strong > 0.1) {
     BEAMS(x - long, y - wide - 2, long + 2, wide * 2 + 6 + Math.ceil(drop), {
       c,
       k: [long, wide, strong, drop],
@@ -42,7 +46,8 @@ const PUFFED = brush(`
   float l = floor((1. - length((vec2(at) - SLIDE) / K.xy)) * K.z + bay(at.x + int(K2.x), at.y + int(K2.y)) - .6); if (l < 1.) discard; paint(C, l / 16.);`);
 const puff = (x, y, rx, ry, c, strong, u = 0, v = 0) => {
   if (!(rx > 0 && ry > 0)) return;
-  const a = Math.trunc(-rx), b = Math.trunc(-ry);
+  const a = Math.trunc(-rx),
+    b = Math.trunc(-ry);
   PUFFED(x + a, y + b, Math.floor(rx) - a + 2, Math.floor(ry) - b + 2, {
     c,
     k: [rx, ry, strong, 0],
@@ -55,14 +60,15 @@ const LIGHTPATH = brush(`
   float k = float(AT.y) + 1., t = K.x, wide = 3. + K.w + k * .62 + sin(k * 1.3 + t * 1.1) * 1.6, u = float(AT.x) - 74. - sin(k * .8 + t * 1.4) * (1. + k * .06), off = abs(u) / wide; if (off > 2.4) discard;
   if (cell(int(nearest(u)) + 600 >> 1, int(k) * 7 + int(t * 3. + cell(int(k), 260) * 3.)) >= (off < 1. ? .6 - off * .24 : .4 / (off * off * 1.6))) discard;
   float l = floor((off < 1. ? 14. - off * 6. : 6.) * (1. - k / K.z * .35) * K.y); if (l < 1.) discard; paint(C, l / 16.);`);
-const lightOnWater = (t, x, top, deep, c, strong, wider = 0) => { // wider: how many dots wider it is at the top.
-  if (strong < .1) return;
+const lightOnWater = (t, x, top, deep, c, strong, wider = 0) => {
+  // wider: how many dots wider it is at the top.
+  if (strong < 0.1) return;
   sheen(x, top + 12, 70, 20, c, 4 * strong);
   LIGHTPATH(Math.round(x) - 74, top + 1, 149, deep - 1, { c, k: [t, strong, deep, wider] });
 };
 // Reflections in the water. Each dot looks for something above the waterline at the same distance. The reflection is darker, shaken by ripples and fainter further down. The scene calls this when all ships have been painted.
 // SQUASHED: the height of a reflection compared to the object. TALLEST: the greatest height that is reflected.
-const SQUASHED = .7,
+const SQUASHED = 0.7,
   TALLEST = 30,
   MIRRORED = shader(`uniform sampler2D PICTURE, SEEN; uniform float T, N; uniform int TOP, FROM;
 void main() {
@@ -82,7 +88,8 @@ void main() {
   }
   discard;
 }`);
-function mirrored(t, top, L) { // L: how far the view has moved. The ripples belong to the water and move with it.
+function mirrored(t, top, L) {
+  // L: how far the view has moved. The ripples belong to the water and move with it.
   if (!SCENE.water) return;
   lookAgain();
   wash(MIRRORED, { SEEN: LAYER.seen.depth, T: t, N: NIGHT.level, TOP: top, FROM: -dotAt(-L) }, [

@@ -1,10 +1,33 @@
 /* ---------- a photo of a sunset that moves: the sky drifts slowly and the water glitters. It needs the picture and its palette (__PAL__) in scene.json ---------- */
 // sun: its position in the world. rise: how many rows higher the photo is placed. picture: the photo itself.
-const SUN = [0, 0], SUNSET = SCENE.sunset = {rise: 0, picture: null};
-const PAL = '__PAL__'.split(',').map(h => rgb(parseInt(h, 16))), PACKED = PAL.map(c => { const g = (c[0] + c[1] + c[2]) / 3, q = mix(c.map(v => clamp((g + (v - g) * 1.1) * 1.03, 0, 255)), [255, 190, 200], .05); return pack(q); }), CUBE = new Uint8Array(32768);
-for (let i = 0; i < 32768; i++) { const r = (i >> 10) * 8 + 4, g = (i >> 5 & 31) * 8 + 4, b = (i & 31) * 8 + 4; let m = 1e9; PAL.forEach((c, k) => { const d = (c[0] - r) ** 2 * .9 + (c[1] - g) ** 2 * 1.3 + (c[2] - b) ** 2 * .8; if (d < m) { m = d; CUBE[i] = k; } }); }
+const SUN = [0, 0],
+  SUNSET = (SCENE.sunset = { rise: 0, picture: null });
+const PAL = '__PAL__'.split(',').map((h) => rgb(parseInt(h, 16))),
+  PACKED = PAL.map((c) => {
+    const g = (c[0] + c[1] + c[2]) / 3,
+      q = mix(
+        c.map((v) => clamp((g + (v - g) * 1.1) * 1.03, 0, 255)),
+        [255, 190, 200],
+        0.05,
+      );
+    return pack(q);
+  }),
+  CUBE = new Uint8Array(32768);
+for (let i = 0; i < 32768; i++) {
+  const r = (i >> 10) * 8 + 4,
+    g = ((i >> 5) & 31) * 8 + 4,
+    b = (i & 31) * 8 + 4;
+  let m = 1e9;
+  PAL.forEach((c, k) => {
+    const d = (c[0] - r) ** 2 * 0.9 + (c[1] - g) ** 2 * 1.3 + (c[2] - b) ** 2 * 0.8;
+    if (d < m) {
+      m = d;
+      CUBE[i] = k;
+    }
+  });
+}
 fadesAtNight('sky', PACKED, midnight);
-const sunny = (x, wide) => Math.exp(-(((x - SUN[0]) / wide) ** 2));                   // 1 below the sun, and less towards either side.
+const sunny = (x, wide) => Math.exp(-(((x - SUN[0]) / wide) ** 2)); // 1 below the sun, and less towards either side.
 // Moving air distorts the photo, and then each dot takes the nearest colour of the photo's palette. The sky and the water both use this.
 const PHOTO = `
 uniform sampler2D PIC, CUBE, INKS; uniform float T, L, OY; uniform vec2 SUN;
@@ -14,7 +37,9 @@ vec3 photo(float u, float v) {
 }
 void nearestOf(vec3 c) { ivec3 q = ivec3(clamp(c, 0., 255.)) >> 3; int i = q.r << 10 | q.g << 5 | q.b, k = int(texelFetch(CUBE, ivec2(i & 255, i >> 8), 0).r * 255. + .5); paint(texelFetch(INKS, ivec2(k, 0), 0).rgb, 1.); }
 `;
-const SKYWASH = shader(PHOTO + `uniform float LOOK, RISE, N;
+const SKYWASH = shader(
+    PHOTO +
+      `uniform float LOOK, RISE, N;
 void main() {
   float x = float(P.x), wx = x + L + LOOK * .5, wy = float(P.y) - OY, amp = mix(24., 9., clamp(wy / 170., 0., 1.));
   float n1 = smoke(wx * .7 + T * 1.1, wy * 1.7 + T * .35), n2 = smoke(wx * 1.9 - T * .8, wy * 3.6 + 90.), n3 = smoke(wx * .45 - T * .5 + 60., wy * 1.1 + 30.);
@@ -25,20 +50,60 @@ void main() {
     vec3 soft_ = vec3(0); for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) soft_ += photo(wx * .5 + float(i) * 5., (wy + RISE) * .5 + float(j) * 4.);
     COLOUR.rgb = mix(COLOUR.rgb, (vec3(8, 13, 36) + dot(soft_, vec3(1. / 147.)) * vec3(.13, .17, .3)) / 255., N);
   }
-}`), WATERWASH = shader(PHOTO + `uniform float TOP;
+}`,
+  ),
+  WATERWASH = shader(
+    PHOTO +
+      `uniform float TOP;
 void main() {
   float wx = float(P.x) + L, q = (float(P.y) - TOP) / 32.; vec3 c = photo(wx * .5, 76. - q * 22.); float n = noise(wx * .16 + T * .35, (float(P.y) - OY) * 1.3 - T * .5), sun = exp(-sq((wx - SUN.x) / 60.));
   c = mix(c, vec3(96, 94, 132), .42 - sun * .2 + (n > .6 ? -.24 : n < .36 ? .2 : 0.)); if (n > .74 - sun * .1) c = mix(c, vec3(255, 224, 160), .5); nearestOf(c);
-}`);
-const photoOf = (t, L) => ({PIC: SUNSET.sheet ||= texture('colour', 256, SUNSET.picture.length / 1024, SUNSET.picture), CUBE: SUNSET.cube ||= texture('byte', 256, 128, CUBE), INKS: liveInks(PACKED), T: t, L, OY: oy, SUN});
+}`,
+  );
+const photoOf = (t, L) => ({
+  PIC: (SUNSET.sheet ||= texture('colour', 256, SUNSET.picture.length / 1024, SUNSET.picture)),
+  CUBE: (SUNSET.cube ||= texture('byte', 256, 128, CUBE)),
+  INKS: liveInks(PACKED),
+  T: t,
+  L,
+  OY: oy,
+  SUN,
+});
 /* ---------- painting it ---------- */
-const paintSky = (t, L) => wash(SKYWASH, {...photoOf(t, L), LOOK: look, RISE: SUNSET.rise, N: NIGHT.level}, [0, 0, W, SCENE.horizon + oy + 3]);
-const paintWater = (t, L, wtop) => wash(WATERWASH, {...photoOf(t, L), TOP: wtop}, [0, wtop, W, wtop + SCENE.water]);
-const SUNGOLD = pack([255, 236, 172]), sunOnWater = (t, L, wtop) => lightOnWater(t, SUN[0] - L, wtop, SCENE.water, SUNGOLD, (1 - NIGHT.level) * clearSky(), 7);   // it fades as the sun goes down
-const HAZE = brush(`vec2 at = vec2(AT) - vec2(96, 30); float l = (1. - length(at / vec2(94, 28))) * K.x + bay(P.x, P.y) - .5; if (l <= 0.) discard; float a = min(11., floor(l * 1.7)); if (a < 1.) discard; paint(l > 3.6 ? C : C2, a / 16.);`),
-  DISC = brush(`vec2 at = vec2(AT) - 12.; if (length(at + .5) > 12.) discard; float q = clamp((at.y + 12.) / 12. + (bay(AT.x, AT.y) - .5) * .3, 0., 1.); solid(floor(mix(vec3(255, 242, 178), vec3(255, 172, 72), floor(q * 5. + .5) / 5.)) / 255., 0);`);
-function theSun(t, L, aside = 0) {                   // half gone behind the ridge
-  const n = NIGHT.level; if (n > .9) return; const sx = SUN[0] + aside - L, sy = SUN[1] + oy + Math.round(n * 26), r = 12, c1 = pack([255, 222, 120]), c2 = pack([255, 160, 66]), lift = ago('sun') < 2 ? 1 + Math.sin(ago('sun') * 1.57) * .5 : 1;
-    HAZE(sx - 96, sy - 30, 193, 50, {c: c1, c2, k: [(6 + Math.sin(t * .7) * .6) * lift * (1 - n), 0, 0, 0], overlay: true}); DISC(sx - r, sy - r, r * 2, r * 2, {overlay: true});
-    if (n < .3) zoneAt('sun', sx, sy, r, r, 7);
+const paintSky = (t, L) =>
+  wash(SKYWASH, { ...photoOf(t, L), LOOK: look, RISE: SUNSET.rise, N: NIGHT.level }, [
+    0,
+    0,
+    W,
+    SCENE.horizon + oy + 3,
+  ]);
+const paintWater = (t, L, wtop) =>
+  wash(WATERWASH, { ...photoOf(t, L), TOP: wtop }, [0, wtop, W, wtop + SCENE.water]);
+const SUNGOLD = pack([255, 236, 172]),
+  sunOnWater = (t, L, wtop) =>
+    lightOnWater(t, SUN[0] - L, wtop, SCENE.water, SUNGOLD, (1 - NIGHT.level) * clearSky(), 7); // it fades as the sun goes down
+const HAZE = brush(
+    `vec2 at = vec2(AT) - vec2(96, 30); float l = (1. - length(at / vec2(94, 28))) * K.x + bay(P.x, P.y) - .5; if (l <= 0.) discard; float a = min(11., floor(l * 1.7)); if (a < 1.) discard; paint(l > 3.6 ? C : C2, a / 16.);`,
+  ),
+  DISC = brush(
+    `vec2 at = vec2(AT) - 12.; if (length(at + .5) > 12.) discard; float q = clamp((at.y + 12.) / 12. + (bay(AT.x, AT.y) - .5) * .3, 0., 1.); solid(floor(mix(vec3(255, 242, 178), vec3(255, 172, 72), floor(q * 5. + .5) / 5.)) / 255., 0);`,
+  );
+function theSun(t, L, aside = 0) {
+  // half gone behind the ridge
+  const n = NIGHT.level;
+  if (n > 0.9) return;
+  const sx = SUN[0] + aside - L,
+    sy = SUN[1] + oy + Math.round(n * 26),
+    r = 12,
+    c1 = pack([255, 222, 120]),
+    c2 = pack([255, 160, 66]),
+    lift = ago('sun') < 2 ? 1 + Math.sin(ago('sun') * 1.57) * 0.5 : 1;
+  HAZE(sx - 96, sy - 30, 193, 50, {
+    c: c1,
+    c2,
+    k: [(6 + Math.sin(t * 0.7) * 0.6) * lift * (1 - n), 0, 0, 0],
+    overlay: true,
+  });
+  DISC(sx - r, sy - r, r * 2, r * 2, { overlay: true });
+  if (n < 0.3) zoneAt('sun', sx, sy, r, r, 7);
 }

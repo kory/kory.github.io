@@ -3,7 +3,7 @@
 Describe each lamp once with `fixture`, and then say on every frame where it is.
 
 ```js
-const PORCH = fixture({ light: [52, .34], glow: [24, 21, 7] });
+const PORCH = fixture({ light: [52, 0.34], glow: [24, 21, 7] });
 
 onto('lawn', (t, L) => PORCH.shine(300 - L, 232 + oy, 246 + oy));
 ```
@@ -30,7 +30,7 @@ Without power, the engine paints those dots as dark glass.
 Declare the sources in the scene's `scene.js`. Each has a function that returns how much of it is out, from 0 to 1. Use `null` for a source that never fails.
 
 ```js
-const POWER = sources({ GRID: (t) => playing(BLACKOUT, t) ? 1 : 0, BATTERY: null });
+const POWER = sources({ GRID: (t) => (playing(BLACKOUT, t) ? 1 : 0), BATTERY: null });
 setting({ defaultPower: POWER.GRID });
 ```
 

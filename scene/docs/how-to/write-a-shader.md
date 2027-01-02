@@ -15,15 +15,15 @@ CIRCLE(x, y, 20, 20, { c: ink(K.GOLD, 7), l: 16, k: [radius, 0, 0, 0] });
 
 The brush runs once for every dot in a box at `x`, `y`. These variables are available:
 
-| Variable | Meaning |
-|---|---|
-| `AT` | the dot inside the box, counted from its top left corner |
-| `BIG` | the size of the box |
-| `P` | the dot on the screen |
-| `C`, `C2` | the colours that you pass as `c` and `c2` |
-| `L` | the opacity that you pass as `l`, from 0 to 16 |
-| `K`, `K2` | four numbers each, which you pass as `k` and `k2` |
-| `FLIPPED` | whether the box is mirrored |
+| Variable  | Meaning                                                  |
+| --------- | -------------------------------------------------------- |
+| `AT`      | the dot inside the box, counted from its top left corner |
+| `BIG`     | the size of the box                                      |
+| `P`       | the dot on the screen                                    |
+| `C`, `C2` | the colours that you pass as `c` and `c2`                |
+| `L`       | the opacity that you pass as `l`, from 0 to 16           |
+| `K`, `K2` | four numbers each, which you pass as `k` and `k2`        |
+| `FLIPPED` | whether the box is mirrored                              |
 
 Set `overlay: true` for shadows and stains. They take the depth of whatever lies below them.
 
@@ -36,20 +36,20 @@ void main() {
   retouch(mix(c, c.bgr, MUCH));
 }`);
 
-wash(DAWN, { MUCH: .2 }, [0, 0, W, 120]);
+wash(DAWN, { MUCH: 0.2 }, [0, 0, W, 120]);
 ```
 
 `wash` runs the shader on a rectangle, or on the whole picture if you leave the rectangle out. A uniform called `PICTURE` contains everything that has been painted so far.
 
 ## Finish with the right function
 
-| Function | Use it for |
-|---|---|
-| `paint(colour, opacity)` | solid paint. It covers any glow behind it. |
-| `solid(colour, paint)` | the same at full opacity, and it records the kind of paint |
-| `shine(colour, strength)` | light |
-| `retouch(colour)` | a change to the existing picture. Glows stay as they are. |
-| `outshine(before, after)` | light over the whole picture that drowns out the lamps |
+| Function                  | Use it for                                                 |
+| ------------------------- | ---------------------------------------------------------- |
+| `paint(colour, opacity)`  | solid paint. It covers any glow behind it.                 |
+| `solid(colour, paint)`    | the same at full opacity, and it records the kind of paint |
+| `shine(colour, strength)` | light                                                      |
+| `retouch(colour)`         | a change to the existing picture. Glows stay as they are.  |
+| `outshine(before, after)` | light over the whole picture that drowns out the lamps     |
 
 Use `sq(x)` to square a number. `pow(x, 2.)` produces black stripes on some graphics cards if `x` is negative.
 

@@ -11,14 +11,38 @@
      pen(x, y, inks)                            the tools of a Sprite (tube, ell, poly, line, put), painting directly onto the screen ---------- */
 const fill = (x0, x1, y0, y1, c, l = 16) => {
   if (l >= 1 && x1 > x0 && y1 > y0) {
-    stroke(BLOCK, x0, y0, Math.round(x1 - x0), Math.round(y1 - y0), c, Math.min(16, l | 0), NOTHING, 0, 0, 0, 0, false, false);
+    stroke(
+      BLOCK,
+      x0,
+      y0,
+      Math.round(x1 - x0),
+      Math.round(y1 - y0),
+      c,
+      Math.min(16, l | 0),
+      NOTHING,
+      0,
+      0,
+      0,
+      0,
+      false,
+      false,
+    );
   }
 };
 const TINTED = `if (L >= 16.) solid(C, 0); else paint(C, floor(L) / 16.);`;
-const OVAL = brush(`vec2 q = (vec2(AT) - ceil(K.xy)) / K.xy; if (dot(q, q) >= 1.) discard; ${TINTED}`),
+const OVAL = brush(
+    `vec2 q = (vec2(AT) - ceil(K.xy)) / K.xy; if (dot(q, q) >= 1.) discard; ${TINTED}`,
+  ),
   oval = (x, y, rx, ry, c, l = 16, overlay = false) => {
-    const a = Math.ceil(rx), b = Math.ceil(ry);
-    if (l >= 1) OVAL(x - a, y - b, a * 2 + 1, b * 2 + 1, { c, l: Math.min(16, l | 0), k: [rx, ry, 0, 0], overlay });
+    const a = Math.ceil(rx),
+      b = Math.ceil(ry);
+    if (l >= 1)
+      OVAL(x - a, y - b, a * 2 + 1, b * 2 + 1, {
+        c,
+        l: Math.min(16, l | 0),
+        k: [rx, ry, 0, 0],
+        overlay,
+      });
   },
   shade = (x, y, rx, ry) => oval(x, y, rx, ry, DUSK, 7 * gloom(), true); // For things that are too small or too fast for a shadow of their own.
 // One dot for every step along the longer side. K: both ends within the box. K2: the opacity at the far end, the width, and how far it sags.
@@ -52,7 +76,13 @@ const STREAK = brush(`
 const SPECKLE = brush(`
   if (K2.z > 0. && (AT.x & 1) != AT.y) discard; float q = float(AT.x) / float(max(1, BIG.x - 1)); if (cell(AT.x + int(K2.x), int(K2.y)) <= mix(K.x, K.y, q)) discard;
   float l = floor(mix(K.z, K.w, q)); if (l < 1.) discard; if (l >= 16.) solid(C, 0); else paint(C, l / 16.);`),
-  speckle = (x, y, w, c, { gaps = [.5, .5], l = [7, 7], seed = 0, tick = 0, zig = false, back = false } = {}) =>
+  speckle = (
+    x,
+    y,
+    w,
+    c,
+    { gaps = [0.5, 0.5], l = [7, 7], seed = 0, tick = 0, zig = false, back = false } = {},
+  ) =>
     SPECKLE(back ? x - w + 1 : x, y, Math.max(1, Math.round(w)), zig ? 2 : 1, {
       c,
       k: [...gaps, ...l],
@@ -65,7 +95,9 @@ const STENCIL = brush(`if (sprite(AT) == 0) discard; ${TINTED}`),
     l *= share;
     if (l >= 1) STENCIL(x - art.ox, y - art.oy, art.w, art.h, { art, c, l: Math.min(16, l | 0) });
   };
-const TUCKED = brush(`int v = sprite(AT); if (v == 0 || float(AT.y) >= K.x) discard; solid(ink(v), v);`),
+const TUCKED = brush(
+    `int v = sprite(AT); if (v == 0 || float(AT.y) >= K.x) discard; solid(ink(v), v);`,
+  ),
   tucked = (art, x, y, row, d = 1, inks = LUT) => {
     // Only shows the part above this row, for example somebody behind a roof.
     art = asPowered(art);
@@ -81,7 +113,12 @@ const WORDS = new Map(),
     const key = paint + ' ' + text;
     if (WORDS.size > 300) WORDS.clear();
     if (!WORDS.has(key)) {
-      WORDS.set(key, drawing(text.length * 4, 5, 0, 0, (p) => letters(text, 0, 0, (x, y) => p.d[y * p.w + x] = paint)));
+      WORDS.set(
+        key,
+        drawing(text.length * 4, 5, 0, 0, (p) =>
+          letters(text, 0, 0, (x, y) => (p.d[y * p.w + x] = paint)),
+        ),
+      );
     }
     return WORDS.get(key);
   },
@@ -103,9 +140,12 @@ const SPUN = brush(`
       s = Math.sin(angle),
       { w, h, ox, oy: up } = art,
       [a, b, wide, tall] = boundsOf(
-        [[-ox, -up], [w - ox, -up], [-ox, h - up], [w - ox, h - up]].map((
-          [u, v],
-        ) => [u * sx * c - v * sy * s, u * sx * s + v * sy * c]),
+        [
+          [-ox, -up],
+          [w - ox, -up],
+          [-ox, h - up],
+          [w - ox, h - up],
+        ].map(([u, v]) => [u * sx * c - v * sy * s, u * sx * s + v * sy * c]),
       );
     SPUN(x + a, y + b, wide, tall, {
       art,
@@ -126,9 +166,11 @@ const TUBE = brush(`
   for (int i = 0; i < 4; i++) { vec2 a = p[i], b = p[i + 1 & 3]; if ((b.y <= y) != (a.y <= y) && floor(a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x) + .5) <= float(AT.x)) in_ = !in_; }
   if (!in_) discard; solid(tone(L + (bay(AT.x, AT.y) - .5) * .8), 0);`);
 const pen = (X, Y, inks = LUT) => ({
-  put: (x, y, m, s) => put(X + Math.floor(x), Y + Math.floor(y), inks[dye(m, clamp(Math.round(s), 0, 7))]),
+  put: (x, y, m, s) =>
+    put(X + Math.floor(x), Y + Math.floor(y), inks[dye(m, clamp(Math.round(s), 0, 7))]),
   line: (x0, y0, x1, y1, m, s) => {
-    const fx = X - Math.floor(X), fy = Y - Math.floor(Y);
+    const fx = X - Math.floor(X),
+      fy = Y - Math.floor(Y);
     streak(
       Math.floor(X) + Math.floor(x0) + fx,
       Math.floor(Y) + Math.floor(y0) + fy,
@@ -138,7 +180,13 @@ const pen = (X, Y, inks = LUT) => ({
     );
   },
   tube(x0, y0, x1, y1, r0, r1, m, s = 4) {
-    const r = Math.max(r0, r1), [x, y, w, h] = boundsOf([[x0 - r, y0 - r], [x0 + r, y0 + r], [x1 - r, y1 - r], [x1 + r, y1 + r]]);
+    const r = Math.max(r0, r1),
+      [x, y, w, h] = boundsOf([
+        [x0 - r, y0 - r],
+        [x0 + r, y0 + r],
+        [x1 - r, y1 - r],
+        [x1 + r, y1 + r],
+      ]);
     TUBE(X + x, Y + y, w, h, {
       c: m,
       l: s,
@@ -148,7 +196,8 @@ const pen = (X, Y, inks = LUT) => ({
     });
   },
   ell(cx, cy, rx, ry, m, s = 3.5, rough = 0, k = 1) {
-    const x = Math.floor(cx - rx), y = Math.floor(cy - ry);
+    const x = Math.floor(cx - rx),
+      y = Math.floor(cy - ry);
     BALL(X + x, Y + y, Math.ceil(rx * 2) + 2, Math.ceil(ry * 2) + 2, {
       c: m,
       l: s,
@@ -157,8 +206,10 @@ const pen = (X, Y, inks = LUT) => ({
       k2: [k, 0, 0, 0],
     });
   },
-  poly(P, m, s) { // Three corners or four.
-    if (DEV && P.length > 4) throw new Error('pen.poly: four corners at the most. For more, draw it once as a Sprite');
+  poly(P, m, s) {
+    // Three corners or four.
+    if (DEV && P.length > 4)
+      throw new Error('pen.poly: four corners at the most. For more, draw it once as a Sprite');
     const [x, y, w, h] = boundsOf(P),
       at = [0, 1, 2, 3].flatMap((i) => {
         const [a, b] = P[Math.min(i, P.length - 1)];

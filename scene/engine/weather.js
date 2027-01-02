@@ -28,52 +28,64 @@ const WEATHER = {
   // How far somebody has got on the way to shelter: 0 is outside, 1 is out of sight. lag: the seconds until they notice the rain. takes: the seconds they need. Afterwards they return in the reverse order.
   hiding = (lag = 0, takes = 2) => clamp((WEATHER.hid - lag) / takes),
   // It was already raining when the visitor arrived.
-  rainedAlready = (pours) => Object.assign(WEATHER, { rain: 1, rained: 1, storm: pours ? 1 : 0, hid: HIDES }),
-  fairWeather = () => WEATHER.rain < .4, // For those who only come out in good weather.
-  foggedIn = () => WEATHER.rain > .8, // Almost nothing is visible in the distance any more.
+  rainedAlready = (pours) =>
+    Object.assign(WEATHER, { rain: 1, rained: 1, storm: pours ? 1 : 0, hid: HIDES }),
+  fairWeather = () => WEATHER.rain < 0.4, // For those who only come out in good weather.
+  foggedIn = () => WEATHER.rain > 0.8, // Almost nothing is visible in the distance any more.
   clearSky = () => 1 - WEATHER.rain; // How much light of the sun and the moon gets through, from 0 to 1.
 /* ---------- the wind. It blows to the right. SCENE.windy sets its strength: 0 is a light breeze, 1 a gale and 1.5 a storm, which is the maximum. By default it grows with the rain. Everything that moves in the wind uses these functions ----------
      wind(x, t)              the strength at this place now: 0 to 1 in a breeze, up to 3 in a gale and 4 in a storm. Gusts travel along the street
      airTime(t)              the time for anything that sways. It runs faster in a stronger wind and never jumps
      flagInWind(x, t, hard)  the movement of a flag as [its time, the height of its waves, how much it hangs down]
      adrift()                how far something light drifts to the side for each row it falls */
-const WIND = { speed: 0, ahead: 0 }, airTime = (t) => t + WIND.ahead;
+const WIND = { speed: 0, ahead: 0 },
+  airTime = (t) => t + WIND.ahead;
 const wind = (x, t) => {
-  const a = airTime(t), gust = Math.max(0, Math.sin(a * .37 - x * .006) + Math.sin(a * .23 - x * .004 + 2) * .6);
-  return .5 + .5 * Math.sin(a * .6 - x * .012) + WIND.speed * (.55 + .9 * gust) + treesToo(x);
+  const a = airTime(t),
+    gust = Math.max(0, Math.sin(a * 0.37 - x * 0.006) + Math.sin(a * 0.23 - x * 0.004 + 2) * 0.6);
+  return 0.5 + 0.5 * Math.sin(a * 0.6 - x * 0.012) + WIND.speed * (0.55 + 0.9 * gust) + treesToo(x);
 };
-const flagInWind = (
-    x,
-    t,
-    hard = 1,
-  ) => [airTime(t) * hard, hard + Math.min(1.9, WIND.speed * (.5 + .35 * wind(x, t))), 1 - Math.min(1.5, WIND.speed * 1.1)],
-  adrift = () => lerp(-.67, 1.5, WIND.speed);
+const flagInWind = (x, t, hard = 1) => [
+    airTime(t) * hard,
+    hard + Math.min(1.9, WIND.speed * (0.5 + 0.35 * wind(x, t))),
+    1 - Math.min(1.5, WIND.speed * 1.1),
+  ],
+  adrift = () => lerp(-0.67, 1.5, WIND.speed);
 // Whether people prefer to be inside: after dark and in the rain. at: the time when this last changed. Everybody who goes home uses it.
 const HOMETIME = { on: false, at: -99, rain: false }; // rain: whether it is raining, because then nobody sits outside.
 function weather(t) {
-  const o = WEATHER, dt = clamp(t - o.seen, 0, 10), hard = +SCENE.raining(t), on = hard > 0;
-  const inside = HOMETIME.rain = on && (HOMETIME.rain || t < 1 || !dryGagOn()); // People who are in the middle of something outdoors finish it first (gags.js).
+  const o = WEATHER,
+    dt = clamp(t - o.seen, 0, 10),
+    hard = +SCENE.raining(t),
+    on = hard > 0;
+  const inside = (HOMETIME.rain = on && (HOMETIME.rain || t < 1 || !dryGagOn())); // People who are in the middle of something outdoors finish it first (gags.js).
   if (HOMETIME.on !== (NIGHT.on || inside)) {
-    Object.assign(HOMETIME, { on: !HOMETIME.on, at: NIGHT.on && !inside ? NIGHT.at : t < 1 ? -99 : t });
+    Object.assign(HOMETIME, {
+      on: !HOMETIME.on,
+      at: NIGHT.on && !inside ? NIGHT.at : t < 1 ? -99 : t,
+    });
   }
   o.seen = t;
-  o.rain = clamp(o.rain + (on ? dt / 6 : -dt / 9 * o.calms));
+  o.rain = clamp(o.rain + (on ? dt / 6 : (-dt / 9) * o.calms));
   o.rained = clamp(o.rained + (on ? dt / 7 : -dt / 24));
-  const fills = (now, to, secs) => now < to ? Math.min(to, now + dt / secs) : Math.max(to, now - dt / 16 * o.calms);
+  const fills = (now, to, secs) =>
+    now < to ? Math.min(to, now + dt / secs) : Math.max(to, now - (dt / 16) * o.calms);
   o.storm = fills(o.storm, +(hard > 1), 14);
   o.leaked = fills(o.leaked, clamp(SCENE.leaks(t)), 6);
   const murk = clamp(SCENE.murky(t));
-  o.murk = o.flood < .05 ? murk : o.murk + clamp(murk - o.murk, -dt / 4, dt / 4);
+  o.murk = o.flood < 0.05 ? murk : o.murk + clamp(murk - o.murk, -dt / 4, dt / 4);
   if (!allStill()) o.hid = clamp(o.hid + (on ? dt : -dt * Math.min(o.calms, 1.35)), 0, HIDES);
-  WIND.speed += clamp(SCENE.windy(t) - WIND.speed, -dt / 8 * o.calms, dt / 4);
+  WIND.speed += clamp(SCENE.windy(t) - WIND.speed, (-dt / 8) * o.calms, dt / 4);
   WIND.ahead += dt * WIND.speed * 1.3;
-  if (on || !o.rain && !o.flood && !o.hid) o.calms = 1;
-  NIGHT.lamps = Math.max(NIGHT.level, smooth(.2, .9, o.rain) * .85);
+  if (on || (!o.rain && !o.flood && !o.hid)) o.calms = 1;
+  NIGHT.lamps = Math.max(NIGHT.level, smooth(0.2, 0.9, o.rain) * 0.85);
 }
 // One rule for every dot. It uses the distance, whether the dot lies flat, and the material.
 // FROM: how far the middle ground and the foreground have moved, the row where the foreground begins, and one bit for every smooth material.
 const RAINED = shader(
-  EDGES + AWAY + `
+  EDGES +
+    AWAY +
+    `
 uniform sampler2D PICTURE, SUM; uniform float T, N, RAIN, RAINEDON, STORM; uniform vec2 HAZE; uniform vec4 GAP; uniform ivec4 FROM; uniform float FLOOD, MURK; uniform int FLOODS;
 bool among(int set, int m) { return m < 32 && (set >> m & 1) == 1; }   // is it one of these materials? One bit for each
 vec3 sky_(float drift) {   // the same grey all over, a little darker higher up, with something slowly moving in it
@@ -134,42 +146,63 @@ void main() {
 // The depth of a puddle at this spot, from 0 to 1. The shader paints the same puddles. x is in the world, row on the screen.
 const puddleAt = (x, row) => {
   const { wet, flood } = WEATHER;
-  return wet *
+  return (
+    wet *
     Math.max(
       flood,
-      smooth(.52 - flood * .34, .64 - flood * .3, noise(x * .045, row * .19 + 9) * .7 + noise(x * .14, row * .5) * .3),
-    );
+      smooth(
+        0.52 - flood * 0.34,
+        0.64 - flood * 0.3,
+        noise(x * 0.045, row * 0.19 + 9) * 0.7 + noise(x * 0.14, row * 0.5) * 0.3,
+      ),
+    )
+  );
 };
 // The first row in which a painted sheet is solid ground across its whole width.
 const beginsAt = (p) =>
-  p.begins ??= Array.from({ length: p.h }, (_, y) => y).find((y) => {
-    let n = 0;
-    for (let x = 0; x < p.w; x++) if (p.deep[y * p.w + x] & 1) n++;
-    return n > p.w * .6;
-  }) ?? p.h;
+  (p.begins ??=
+    Array.from({ length: p.h }, (_, y) => y).find((y) => {
+      let n = 0;
+      for (let x = 0; x < p.w; x++) if (p.deep[y * p.w + x] & 1) n++;
+      return n > p.w * 0.6;
+    }) ?? p.h);
 // Splashes from feet while the ground is wet. Splashes from wheels are in road.js. who: the person. x: their position in the world. y: their foot on the screen. big: the size of the splash.
 const WADED = new Map();
 const wades = (who, x, y, L, big = 1) => {
-  if (WEATHER.wet < .3 || WEATHER.flood > .3) return;
-  const was = WADED.get(who) ?? x, far = Math.abs(x - was);
+  if (WEATHER.wet < 0.3 || WEATHER.flood > 0.3) return;
+  const was = WADED.get(who) ?? x,
+    far = Math.abs(x - was);
   if (far && far < 7 * big) return;
   WADED.set(who, x);
-  if (!far || far > 60 || puddleAt(x, y) < .3) return;
-  groundedAt(
-    y + 1,
-    () =>
-      spray(x - L, y, 4 + big * 3, [-13 * big, 13 * big], [-20 - 9 * big, -8], [7, 4, 7].map((q) => ink(WATER, q)), {
+  if (!far || far > 60 || puddleAt(x, y) < 0.3) return;
+  groundedAt(y + 1, () =>
+    spray(
+      x - L,
+      y,
+      4 + big * 3,
+      [-13 * big, 13 * big],
+      [-20 - 9 * big, -8],
+      [7, 4, 7].map((q) => ink(WATER, q)),
+      {
         g: 110,
-        life: .5,
-      }),
+        life: 0.5,
+      },
+    ),
   );
 };
 function rainOver(t, { midShift, nearShift }) {
-  const { rain, rained, storm, wet } = WEATHER, front = SHEETS[1];
+  const { rain, rained, storm, wet } = WEATHER,
+    front = SHEETS[1];
   if (!rain && !wet) return;
-  const [gx, gy, wide] = SCENE.gap() || [0, 0, 0], clears = SCENE.raining(t) ? 0 : 1 - rain;
+  const [gx, gy, wide] = SCENE.gap() || [0, 0, 0],
+    clears = SCENE.raining(t) ? 0 : 1 - rain;
   wash(RAINED, {
-    GAP: [gx, gy, wide * (1 + smooth(0, 1, clears) * 24), wide ? smooth(.5, 1, rain + clears * 2) : 0],
+    GAP: [
+      gx,
+      gy,
+      wide * (1 + smooth(0, 1, clears) * 24),
+      wide ? smooth(0.5, 1, rain + clears * 2) : 0,
+    ],
     DEEP: LAYER.now.depth,
     SUM: LAYER.sum.light,
     HORIZON: deepAt(SCENE.horizon + oy),
@@ -181,12 +214,12 @@ function rainOver(t, { midShift, nearShift }) {
     HAZE: SCENE.haze,
     FLOOD: WEATHER.flood,
     MURK: WEATHER.murk,
-    FLOODS: SCENE.floods.reduce((all, m) => all | 1 << m, 0),
+    FLOODS: SCENE.floods.reduce((all, m) => all | (1 << m), 0),
     FROM: [
       Math.round(cx - W / 2) - dotAt(-midShift),
       Math.round(cx - W / 2) - dotAt(-nearShift),
       front?.deep ? beginsAt(front) + front.top : H,
-      SCENE.smooth.reduce((all, m) => all | 1 << m, 0),
+      SCENE.smooth.reduce((all, m) => all | (1 << m), 0),
     ],
   });
 }

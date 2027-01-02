@@ -1,142 +1,383 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kory Watson</title>
-  <meta name="description" content="Kory Watson: product-focused ML systems engineer working on model compilation, qualification, and evaluation across hardware backends.">
-  <meta name="theme-color" content="#5f4c62">
-  <link rel="icon" href="favicon.ico" type="image/x-icon">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="fetch" crossorigin data-size="753183" href="scene/seattle/seattle.js?v=7c879786">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&amp;family=Jersey+15&amp;display=swap">
-  <link rel="stylesheet" href="style.css?v=b7475fcf">
-</head>
-<body>
-  <header class="view">
-    <canvas id="view" role="img" aria-label="Pixel art of a West Seattle street at sunset, looking west over the rooftops to Puget Sound and the Olympic Mountains"></canvas>
-    <div class="title">
-      <h1>Kory Watson</h1>
-      <nav>
-        <a href="resume.pdf" target="_blank" rel="noopener noreferrer">Résumé</a>
-        <a href="https://github.com/kory" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://www.linkedin.com/in/kory/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-        <a href="https://youtube.com/user/BukkitHelp" target="_blank" rel="noopener noreferrer">YouTube</a>
-        <a href="emmers-game/index.html" target="_blank" rel="noopener noreferrer">EMMERS Game</a>
-      </nav>
-      <p class="tip"><span class="mouse">Click</span><span class="finger">Tap</span> on anything!</p>
-    </div>
-    <button class="fold" type="button" aria-expanded="true" aria-label="Name and links" title="Hide name and links"><svg viewBox="0 0 7 4" width="21" height="12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v1h1v1h1v1h1v1h-2v-1h-1v-1h-1v1h-1v1h-2v-1h1v-1h1v-1h1z"/></svg></button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kory Watson</title>
+    <meta
+      name="description"
+      content="Kory Watson: product-focused ML systems engineer working on model compilation, qualification, and evaluation across hardware backends."
+    />
+    <meta name="theme-color" content="#5f4c62" />
+    <link rel="icon" href="favicon.ico" type="image/x-icon" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="preload"
+      as="fetch"
+      crossorigin
+      data-size="753183"
+      href="scene/seattle/seattle.js?v=7c879786"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&amp;family=Jersey+15&amp;display=swap"
+    />
+    <link rel="stylesheet" href="style.css?v=b7475fcf" />
+  </head>
+  <body>
+    <header class="view">
+      <canvas
+        id="view"
+        role="img"
+        aria-label="Pixel art of a West Seattle street at sunset, looking west over the rooftops to Puget Sound and the Olympic Mountains"
+      ></canvas>
+      <div class="title">
+        <h1>Kory Watson</h1>
+        <nav>
+          <a href="resume.pdf" target="_blank" rel="noopener noreferrer">Résumé</a>
+          <a href="https://github.com/kory" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://www.linkedin.com/in/kory/" target="_blank" rel="noopener noreferrer"
+            >LinkedIn</a
+          >
+          <a href="https://youtube.com/user/BukkitHelp" target="_blank" rel="noopener noreferrer"
+            >YouTube</a
+          >
+          <a href="emmers-game/index.html" target="_blank" rel="noopener noreferrer">EMMERS Game</a>
+        </nav>
+        <p class="tip">
+          <span class="mouse">Click</span><span class="finger">Tap</span> on anything!
+        </p>
+      </div>
+      <button
+        class="fold"
+        type="button"
+        aria-expanded="true"
+        aria-label="Name and links"
+        title="Hide name and links"
+      >
+        <svg
+          viewBox="0 0 7 4"
+          width="21"
+          height="12"
+          shape-rendering="crispEdges"
+          aria-hidden="true"
+        >
+          <path
+            fill="currentColor"
+            d="M3 0h1v1h1v1h1v1h1v1h-2v-1h-1v-1h-1v1h-1v1h-2v-1h1v-1h1v-1h1z"
+          />
+        </svg>
+      </button>
+      <script>
+        // The button in the corner folds the name, the links and the other buttons away, so that there is only the street. And back again.
+        // On a phone there is little room, so it begins with some of it: the name, and the button to my work. Then all of it, and then none (style.css).
+        // It is in here, and not with the rest, so that the links are there even while the picture is still on its way, or if it never comes
+        {
+          const button = document.querySelector('.fold'),
+            view = document.querySelector('.view'),
+            small = matchMedia('(max-width: 760px)'),
+            SAYS = { some: 'Show name', all: 'Show links and sound', none: 'Hide all of it' };
+          const steps = () => (small.matches ? ['some', 'all', 'none'] : ['all', 'none']),
+            now = () => Math.max(0, steps().indexOf(view.dataset.shows)),
+            next = () => steps()[(now() + 1) % steps().length];
+          const tells = () => {
+            button.setAttribute('aria-expanded', steps()[now()] === 'all');
+            button.title = SAYS[next()];
+          };
+          view.dataset.shows = 'some';
+          tells();
+          small.addEventListener('change', tells);
+          button.addEventListener('click', () => {
+            view.dataset.shows = next();
+            tells();
+          });
+        }
+      </script>
+      <p class="hint">Swipe to look around</p>
+      <a class="more" href="#work"
+        ><span>My work</span
+        ><svg
+          viewBox="0 0 7 4"
+          width="21"
+          height="12"
+          shape-rendering="crispEdges"
+          aria-hidden="true"
+        >
+          <path
+            fill="currentColor"
+            d="M0 0h2v1h1v1h1v-1h1v-1h2v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z"
+          /></svg
+      ></a>
+    </header>
+
+    <main id="work">
+      <section class="intro">
+        <img
+          src="img/kory-352.webp"
+          alt="Kory Watson"
+          width="176"
+          height="176"
+          loading="lazy"
+          decoding="async"
+        />
+        <div>
+          <p>
+            I'm a product-focused ML systems engineer. I work on compiling, qualifying, and
+            evaluating models across hardware backends.
+          </p>
+          <p>
+            At Qualcomm, I co-created
+            <a
+              href="https://github.com/quic/ai-hub-models"
+              target="_blank"
+              rel="noopener noreferrer"
+              >AI Hub Models</a
+            >
+            and
+            <a href="https://github.com/quic/ai-hub-apps" target="_blank" rel="noopener noreferrer"
+              >AI Hub Apps</a
+            >: open-source projects with 265+ optimized models and sample apps for running AI on the
+            edge.
+          </p>
+          <p>
+            Want to get in touch? Email me at
+            <a href="mailto:korywat@gmail.com" target="_blank" rel="noopener noreferrer"
+              >korywat@gmail.com</a
+            >.
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Experience</h2>
+        <div>
+          <article>
+            <h3>Qualcomm</h3>
+            <p class="meta">
+              <span
+                >Senior Staff Engineer / Manager,
+                <a href="https://aihub.qualcomm.com/" target="_blank" rel="noopener noreferrer"
+                  >AI Hub</a
+                ></span
+              ><time>2024 – Present</time>
+            </p>
+            <ul>
+              <li>
+                Co-created
+                <a
+                  href="https://github.com/quic/ai-hub-models"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >AI Hub Models</a
+                >
+                (400K+ PyPI downloads, 1.2k GitHub stars) and
+                <a
+                  href="https://github.com/quic/ai-hub-apps"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >AI Hub Apps</a
+                >
+              </li>
+              <li>
+                <strong>Built and scaled an on-device model performance</strong> (latency, memory)
+                <strong>and evaluation</strong> (PyTorch baseline vs accelerator output)
+                <strong>service across heterogeneous compute backends.</strong> The system runs
+                twice weekly, validates 265+ models (including LLMs) × 10+ devices × 3 runtimes × 3
+                backends, and tracks regressions over time with artifact provenance and automated
+                (agentic) root cause analysis
+              </li>
+              <li>
+                Diagnose regressions across quantization, compiler, runtime, and device layers
+              </li>
+              <li>
+                Designed an evaluator-driven agentic harness: a developer or coding agent quantizes
+                and compiles a model through our APIs, verifies it on real devices, and iterates
+                until it meets accuracy and latency targets. Reduced a weeks-long model onboarding
+                process to &lt; 1 day; empowered external developers to onboard without Qualcomm
+                engineers
+              </li>
+              <li>
+                Grew AI Hub Models into Qualcomm's cross-org model eval &amp; publishing platform:
+                60+ engineers across the Compute, IoT, Robotics, XR, and Mobile BUs contribute, with
+                265+ models published
+              </li>
+            </ul>
+          </article>
+          <article>
+            <h3>Tetra AI <small>(Acquired by Qualcomm)</small></h3>
+            <p class="meta">
+              <span>Founding Machine Learning / Compiler Engineer</span><time>2022 – 2024</time>
+            </p>
+            <ul>
+              <li>
+                Founding team member (spun out of Apple's CoreML) of an ML optimization &amp;
+                deployment platform
+              </li>
+              <li>
+                <strong
+                  >Built a distributed task system (RabbitMQ, Celery) for compilation and remote
+                  execution on hosted physical devices</strong
+                >, scheduled across a shared device pool with retries and resource budgets
+              </li>
+              <li>
+                Created the Tetra Model Zoo (this became
+                <a
+                  href="https://github.com/quic/ai-hub-models"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >AI Hub Models</a
+                >)
+              </li>
+              <li>
+                Owned engineering relationships with <strong>Roblox</strong> and
+                <strong>GoPro</strong>; shipped their models on-device at target latency
+              </li>
+              <li>
+                Wrote optimization / lowering passes for our ML compiler (PyTorch → LiteRT / ONNX /
+                CoreML)
+              </li>
+              <li>Designed and implemented our first developer-facing web APIs and web UIs</li>
+            </ul>
+          </article>
+          <article>
+            <h3>Apple</h3>
+            <p class="meta">
+              <span>Machine Learning / Compiler Engineer, CoreML</span><time>2020 – 2022</time>
+            </p>
+            <ul>
+              <li>
+                Shipped
+                <a
+                  href="https://apple.github.io/coremltools/docs-guides/source/model-intermediate-language.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >MIL</a
+                >, CoreML's <strong>MLIR</strong>-like intermediate representation, and designed its
+                ML opset
+              </li>
+              <li>
+                Helped design a model partitioning service to target optimal hardware backends
+              </li>
+              <li>Wrote lowering passes from the ML opset to hardware compiler IRs</li>
+              <li>
+                Designed &amp; implemented a language serializer / parser to translate to/from a
+                readable C-like format
+              </li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <h2>Education</h2>
+        <ul class="rows">
+          <li class="short">
+            <strong>University of Washington</strong><span>Computer Engineering</span
+            ><time>2016 – 2019</time>
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Internships</h2>
+        <ul class="rows">
+          <li>
+            <strong>Apple</strong><span>Applied ML Research</span
+            ><span class="dim">Machine Learning Engineer Intern, Vision</span><time>2019</time>
+          </li>
+          <li>
+            <strong>Apple</strong><span>Applied ML Research</span
+            ><span class="dim">Software / Machine Learning Engineer Intern, Vision</span
+            ><time>2018</time>
+          </li>
+          <li>
+            <strong>Google</strong><span>Cloud Billing</span
+            ><span class="dim">Software Engineer Intern</span><time>2017</time>
+          </li>
+          <li>
+            <strong>Microsoft</strong><span>SQL Server</span
+            ><span class="dim">Software Engineer Intern</span><time>2016</time>
+          </li>
+          <li>
+            <strong>Blue Origin</strong><span>Avionics</span
+            ><span class="dim">Software Engineer Intern</span><time>2015</time>
+          </li>
+          <li>
+            <strong>Boeing</strong><span>P8 Program</span
+            ><span class="dim">Software Engineer Intern</span><time>2014</time>
+          </li>
+          <li>
+            <strong>SeaTec Consulting</strong><span>Airborne Wifi</span
+            ><span class="dim">Lead Software Engineer Intern</span><time>2014</time>
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Teaching (TA)</h2>
+        <ul class="rows">
+          <li>
+            <strong>CSE 401</strong><span>Intro to Compiler Construction</span
+            ><span class="dim"
+              >Abstract Syntax Trees, Finite State Machines, Grammars, x86 Assembly, IRs, etc.</span
+            ><time>Fall 2019</time>
+          </li>
+          <li>
+            <strong>CSE 333</strong><span>Systems Programming</span
+            ><span class="dim">C and C++ Intro, Berkeley Networking API</span
+            ><time>Spring 2019</time>
+          </li>
+          <li>
+            <strong>CSE 351</strong><span>The Hardware/Software Interface</span
+            ><span class="dim"
+              >x86 Assembly, Computer Architecture, Caching, Virtual Memory, Memory Allocation</span
+            ><time>Autumn 2018, Winter 2019</time>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>A printable résumé can be found <a href="resume.pdf">here</a>.</footer>
     <script>
-      // The button in the corner folds the name, the links and the other buttons away, so that there is only the street. And back again.
-      // On a phone there is little room, so it begins with some of it: the name, and the button to my work. Then all of it, and then none (style.css).
-      // It is in here, and not with the rest, so that the links are there even while the picture is still on its way, or if it never comes
-      {
-        const button = document.querySelector('.fold'), view = document.querySelector('.view'), small = matchMedia('(max-width: 760px)'), SAYS = {some: 'Show name', all: 'Show links and sound', none: 'Hide all of it'};
-        const steps = () => small.matches ? ['some', 'all', 'none'] : ['all', 'none'], now = () => Math.max(0, steps().indexOf(view.dataset.shows)), next = () => steps()[(now() + 1) % steps().length];
-        const tells = () => { button.setAttribute('aria-expanded', steps()[now()] === 'all'); button.title = SAYS[next()]; };
-        view.dataset.shows = 'some'; tells(); small.addEventListener('change', tells); button.addEventListener('click', () => { view.dataset.shows = next(); tells(); });
-      }
+      // the picture comes in by hand, so that the bar (.loading, style sheet) can show how much of it is here. The scene takes it from there (loadedSoFar, scene/engine/loop.js)
+      (async () => {
+        const {
+            href,
+            dataset: { size },
+          } = document.querySelector('link[as=fetch]'),
+          view = document.querySelector('.view'),
+          bar = document.createElement('div'),
+          script = document.createElement('script');
+        const darkOutside = (e = new Date()) => {
+          const t = e.getFullYear(),
+            a = new Date(t, 0, 1).getTimezoneOffset(),
+            n = new Date(t, 6, 1).getTimezoneOffset(),
+            s = (Math.max(a, n) - e.getTimezoneOffset()) / 60,
+            o =
+              6.1 +
+              Math.cos(((e - new Date(t, 5, 21)) / 864e5 / 365.25) * 6.2832) *
+                (a > n ? 1.9 : a < n ? -1.3 : 0.5);
+          return Math.abs(e.getHours() + e.getMinutes() / 60 - s - 12.2) > o + 0.4;
+        }; // scene/build.ts puts the real one here (engine/night.js)
+        view.classList.toggle('dark', darkOutside());
+        bar.className = 'loading';
+        bar.append(document.createElement('i'));
+        view.append(bar);
+        script.onerror = () => bar.remove();
+        try {
+          const from = await fetch(href),
+            read = from.body.getReader(),
+            parts = [];
+          if (!from.ok) throw from;
+          for (let now, n = 0; !(now = await read.read()).done; parts.push(now.value))
+            view.style.setProperty('--loaded', 0.6 * Math.min(1, (n += now.value.length) / size));
+          script.text = await new Blob(parts).text();
+        } catch {
+          script.src = href;
+        } // a page opened from the disk may not fetch anything
+        document.body.append(script);
+      })();
     </script>
-    <p class="hint">Swipe to look around</p>
-    <a class="more" href="#work"><span>My work</span><svg viewBox="0 0 7 4" width="21" height="12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h1v1h1v-1h1v-1h2v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z"/></svg></a>
-  </header>
-
-  <main id="work">
-    <section class="intro">
-      <img src="img/kory-352.webp" alt="Kory Watson" width="176" height="176" loading="lazy" decoding="async">
-      <div>
-        <p>I'm a product-focused ML systems engineer. I work on compiling, qualifying, and evaluating models across hardware backends.</p>
-        <p>At Qualcomm, I co-created <a href="https://github.com/quic/ai-hub-models" target="_blank" rel="noopener noreferrer">AI Hub Models</a> and <a href="https://github.com/quic/ai-hub-apps" target="_blank" rel="noopener noreferrer">AI Hub Apps</a>: open-source projects with 265+ optimized models and sample apps for running AI on the edge.</p>
-        <p>Want to get in touch? Email me at <a href="mailto:korywat@gmail.com" target="_blank" rel="noopener noreferrer">korywat@gmail.com</a>.</p>
-      </div>
-    </section>
-
-    <section>
-      <h2>Experience</h2>
-      <div>
-      <article>
-        <h3>Qualcomm</h3>
-        <p class="meta"><span>Senior Staff Engineer / Manager, <a href="https://aihub.qualcomm.com/" target="_blank" rel="noopener noreferrer">AI Hub</a></span><time>2024 – Present</time></p>
-        <ul>
-          <li>Co-created <a href="https://github.com/quic/ai-hub-models" target="_blank" rel="noopener noreferrer">AI Hub Models</a> (400K+ PyPI downloads, 1.2k GitHub stars) and <a href="https://github.com/quic/ai-hub-apps" target="_blank" rel="noopener noreferrer">AI Hub Apps</a></li>
-          <li><strong>Built and scaled an on-device model performance</strong> (latency, memory) <strong>and evaluation</strong> (PyTorch baseline vs accelerator output) <strong>service across heterogeneous compute backends.</strong> The system runs twice weekly, validates 265+ models (including LLMs) × 10+ devices × 3 runtimes × 3 backends, and tracks regressions over time with artifact provenance and automated (agentic) root cause analysis</li>
-          <li>Diagnose regressions across quantization, compiler, runtime, and device layers</li>
-          <li>Designed an evaluator-driven agentic harness: a developer or coding agent quantizes and compiles a model through our APIs, verifies it on real devices, and iterates until it meets accuracy and latency targets. Reduced a weeks-long model onboarding process to &lt; 1 day; empowered external developers to onboard without Qualcomm engineers</li>
-          <li>Grew AI Hub Models into Qualcomm's cross-org model eval &amp; publishing platform: 60+ engineers across the Compute, IoT, Robotics, XR, and Mobile BUs contribute, with 265+ models published</li>
-        </ul>
-      </article>
-      <article>
-        <h3>Tetra AI <small>(Acquired by Qualcomm)</small></h3>
-        <p class="meta"><span>Founding Machine Learning / Compiler Engineer</span><time>2022 – 2024</time></p>
-        <ul>
-          <li>Founding team member (spun out of Apple's CoreML) of an ML optimization &amp; deployment platform</li>
-          <li><strong>Built a distributed task system (RabbitMQ, Celery) for compilation and remote execution on hosted physical devices</strong>, scheduled across a shared device pool with retries and resource budgets</li>
-          <li>Created the Tetra Model Zoo (this became <a href="https://github.com/quic/ai-hub-models" target="_blank" rel="noopener noreferrer">AI Hub Models</a>)</li>
-          <li>Owned engineering relationships with <strong>Roblox</strong> and <strong>GoPro</strong>; shipped their models on-device at target latency</li>
-          <li>Wrote optimization / lowering passes for our ML compiler (PyTorch → LiteRT / ONNX / CoreML)</li>
-          <li>Designed and implemented our first developer-facing web APIs and web UIs</li>
-        </ul>
-      </article>
-      <article>
-        <h3>Apple</h3>
-        <p class="meta"><span>Machine Learning / Compiler Engineer, CoreML</span><time>2020 – 2022</time></p>
-        <ul>
-          <li>Shipped <a href="https://apple.github.io/coremltools/docs-guides/source/model-intermediate-language.html" target="_blank" rel="noopener noreferrer">MIL</a>, CoreML's <strong>MLIR</strong>-like intermediate representation, and designed its ML opset</li>
-          <li>Helped design a model partitioning service to target optimal hardware backends</li>
-          <li>Wrote lowering passes from the ML opset to hardware compiler IRs</li>
-          <li>Designed &amp; implemented a language serializer / parser to translate to/from a readable C-like format</li>
-        </ul>
-      </article>
-      </div>
-    </section>
-
-    <section>
-      <h2>Education</h2>
-      <ul class="rows">
-        <li class="short"><strong>University of Washington</strong><span>Computer Engineering</span><time>2016 – 2019</time></li>
-      </ul>
-    </section>
-
-    <section>
-      <h2>Internships</h2>
-      <ul class="rows">
-        <li><strong>Apple</strong><span>Applied ML Research</span><span class="dim">Machine Learning Engineer Intern, Vision</span><time>2019</time></li>
-        <li><strong>Apple</strong><span>Applied ML Research</span><span class="dim">Software / Machine Learning Engineer Intern, Vision</span><time>2018</time></li>
-        <li><strong>Google</strong><span>Cloud Billing</span><span class="dim">Software Engineer Intern</span><time>2017</time></li>
-        <li><strong>Microsoft</strong><span>SQL Server</span><span class="dim">Software Engineer Intern</span><time>2016</time></li>
-        <li><strong>Blue Origin</strong><span>Avionics</span><span class="dim">Software Engineer Intern</span><time>2015</time></li>
-        <li><strong>Boeing</strong><span>P8 Program</span><span class="dim">Software Engineer Intern</span><time>2014</time></li>
-        <li><strong>SeaTec Consulting</strong><span>Airborne Wifi</span><span class="dim">Lead Software Engineer Intern</span><time>2014</time></li>
-      </ul>
-    </section>
-
-    <section>
-      <h2>Teaching (TA)</h2>
-      <ul class="rows">
-        <li><strong>CSE 401</strong><span>Intro to Compiler Construction</span><span class="dim">Abstract Syntax Trees, Finite State Machines, Grammars, x86 Assembly, IRs, etc.</span><time>Fall 2019</time></li>
-        <li><strong>CSE 333</strong><span>Systems Programming</span><span class="dim">C and C++ Intro, Berkeley Networking API</span><time>Spring 2019</time></li>
-        <li><strong>CSE 351</strong><span>The Hardware/Software Interface</span><span class="dim">x86 Assembly, Computer Architecture, Caching, Virtual Memory, Memory Allocation</span><time>Autumn 2018, Winter 2019</time></li>
-      </ul>
-    </section>
-  </main>
-
-  <footer>A printable résumé can be found <a href="resume.pdf">here</a>.</footer>
-  <script>
-    // the picture comes in by hand, so that the bar (.loading, style sheet) can show how much of it is here. The scene takes it from there (loadedSoFar, scene/engine/loop.js)
-    (async () => {
-      const {href, dataset: {size}} = document.querySelector('link[as=fetch]'), view = document.querySelector('.view'), bar = document.createElement('div'), script = document.createElement('script');
-      const darkOutside=(e=new Date)=>{const t=e.getFullYear(),a=new Date(t,0,1).getTimezoneOffset(),n=new Date(t,6,1).getTimezoneOffset(),s=(Math.max(a,n)-e.getTimezoneOffset())/60,o=6.1+Math.cos((e-new Date(t,5,21))/864e5/365.25*6.2832)*(a>n?1.9:a<n?-1.3:.5);return Math.abs(e.getHours()+e.getMinutes()/60-s-12.2)>o+.4};   // scene/build.ts puts the real one here (engine/night.js)
-      view.classList.toggle('dark', darkOutside());
-      bar.className = 'loading'; bar.append(document.createElement('i')); view.append(bar); script.onerror = () => bar.remove();
-      try {
-        const from = await fetch(href), read = from.body.getReader(), parts = []; if (!from.ok) throw from;
-        for (let now, n = 0; !(now = await read.read()).done; parts.push(now.value)) view.style.setProperty('--loaded', .6 * Math.min(1, (n += now.value.length) / size));
-        script.text = await new Blob(parts).text();
-      } catch { script.src = href; }   // a page opened from the disk may not fetch anything
-      document.body.append(script);
-    })();
-  </script>
-</body>
+  </body>
 </html>

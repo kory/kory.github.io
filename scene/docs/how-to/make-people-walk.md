@@ -21,7 +21,11 @@ const ERRAND = act(0);
 
 function visits(door) {
   const way = wayTo([402, 264], doorstep(door));
-  ERRAND.plan = errand([{ way, speed: 34 }, { at: doorstep(door), secs: 5, doing: 'waits' }, { way, from: 1, to: 0 }]);
+  ERRAND.plan = errand([
+    { way, speed: 34 },
+    { at: doorstep(door), secs: 5, doing: 'waits' },
+    { way, from: 1, to: 0 },
+  ]);
   Object.assign(ERRAND, { at: clock, stay: ERRAND.plan.secs });
 }
 
@@ -42,7 +46,19 @@ const JOGGER = stroller({ name: 'jogger', row: 366, speed: 30, every: [60, 120] 
 
 afoot((t) => {
   const now = JOGGER.walk(t);
-  return now ? [{ x: now.x, y: 366, d: now.d, who: NEIGHBOR, moving: !now.stands, walked: now.s, name: 'jogger' }] : [];
+  return now
+    ? [
+        {
+          x: now.x,
+          y: 366,
+          d: now.d,
+          who: NEIGHBOR,
+          moving: !now.stands,
+          walked: now.s,
+          name: 'jogger',
+        },
+      ]
+    : [];
 });
 ```
 
@@ -53,7 +69,9 @@ The jogger crosses the whole street, disappears, and returns after 60 to 120 sec
 Some people have a fixed place, like the children on the lawn. If your gag uses one of them, announce it with `trips`:
 
 ```js
-trips(() => playing(ERRAND) ? [{ name: 'farmer', from: ERRAND.at, back: ERRAND.at + ERRAND.stay }] : []);
+trips(() =>
+  playing(ERRAND) ? [{ name: 'farmer', from: ERRAND.at, back: ERRAND.at + ERRAND.stay }] : [],
+);
 ```
 
 Code that draws the farmer in the usual place can then ask `isAway('farmer')` and skip it. This prevents the same person from appearing twice.

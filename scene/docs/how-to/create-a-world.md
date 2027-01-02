@@ -12,9 +12,18 @@ A world belongs to an act, and a gag starts that act. List the act in the gag's 
 const GLOBE = act(26);
 
 gag('globe', {
-  title: 'SNOW DAY', about: 'Somebody shook the snow globe.',
-  clicks: 2, on: GLOBE, during: 'STOP SHAKING ME.',
-  start({ n }) { GLOBE.at = clock; play([[n, 'BRR!', .2], ['farmer', 'THE FORECAST SAID SUNNY.', 6]]); },
+  title: 'SNOW DAY',
+  about: 'Somebody shook the snow globe.',
+  clicks: 2,
+  on: GLOBE,
+  during: 'STOP SHAKING ME.',
+  start({ n }) {
+    GLOBE.at = clock;
+    play([
+      [n, 'BRR!', 0.2],
+      ['farmer', 'THE FORECAST SAID SUNNY.', 6],
+    ]);
+  },
 });
 ```
 
@@ -24,7 +33,9 @@ Leave out `where`. The gag then occupies the whole scene, and other gags wait un
 
 ```js
 world('winter', {
-  during: GLOBE, begins: 1, ends: 21,
+  during: GLOBE,
+  begins: 1,
+  ends: 21,
   from: () => [W / 2, 284],
   look: 'float l = dot(c, vec3(77, 150, 29)) / 256.; c = mix(c, vec3(l + 30.), .7);',
   instead: { scarecrow: (x, y) => place(snowmanArt(), x, y) },
@@ -51,7 +62,10 @@ The third argument draws the normal version. Everything after it is passed to th
 Wrap a layer in `todays` if it should disappear in every other world:
 
 ```js
-onto('lawn', todays((t, L) => scooters(t, L)));
+onto(
+  'lawn',
+  todays((t, L) => scooters(t, L)),
+);
 ```
 
 For a person in `afoot`, add `today: true` to their entry. Vehicles disappear without any help. The clickable areas always follow what the visitor sees.

@@ -10,7 +10,11 @@ const SCENE = {
   // The view. zoom: how many pixels make up one dot. narrow: the window is taller than it is wide. sharp: the pixels for each CSS pixel. If the result isn't a whole number, the picture is scaled down, which only looks good on a sharp screen. sit: the x in the middle at first (home), how far visitors can move (reach), and the number added to every row (oy).
   zoom: (w, h) => Math.round(h / SCENE.tall),
   least: 240,
-  sit: () => ({ home: SCENE.left + SCENE.wide / 2, reach: [SCENE.left, SCENE.left + SCENE.wide], oy: H - SCENE.tall }),
+  sit: () => ({
+    home: SCENE.left + SCENE.wide / 2,
+    reach: [SCENE.left, SCENE.left + SCENE.wide],
+    oy: H - SCENE.tall,
+  }),
   parallax: [1.6, 2.6], // How much faster the middle ground and the foreground move than the sky.
   beside() {}, // (side, h, px): what to show next to the view on a very wide screen.
   resized() {}, // The window has changed its size. Recalculate anything that depends on it.
@@ -30,10 +34,10 @@ const SCENE = {
   // wide, low: the radius of the sun, and how many rows it sinks at nightfall.
   // halo: the width of the glow in dots. reach: the distance to the side at which the light has lost half its strength.
   sunlight: {
-    colour: [1, .74, .44],
+    colour: [1, 0.74, 0.44],
     strong: 1.1,
-    gilt: .45,
-    fronts: .16,
+    gilt: 0.45,
+    fronts: 0.16,
     lights: 0,
     reach: 520,
     wide: 12,
@@ -42,15 +46,15 @@ const SCENE = {
     shadows: 1,
   },
   moonlight: {
-    colour: [.6, .76, 1],
-    strong: .75,
-    gilt: .42,
+    colour: [0.6, 0.76, 1],
+    strong: 0.75,
+    gilt: 0.42,
     fronts: 0,
-    lights: .1,
+    lights: 0.1,
     high: 50,
     reach: 520,
     halo: 110,
-    shadows: .6,
+    shadows: 0.6,
   },
   mood: () => ({}), // mood(t): returns warp, a function that changes every colour.
   // At night, the lamps of a town create a faint glow everywhere. gloom(t): how much of it is missing, 0 to 1, for example during a power failure. gloomy: the row below which this applies. It is subtracted before anything is lit, so the moon and working lamps keep their brightness.
@@ -61,7 +65,7 @@ const SCENE = {
   raining: () => false,
   leaks: () => 0, // (t): how far the street is flooded without rain, 0 to 1, for example by a burst pipe.
   murky: () => 0, // (t): how dirty the water on the street is, from 0 for rain to 1 for a sewer.
-  windy: () => WEATHER.rain * (1 + WEATHER.storm * .5), // (t): the strength of the wind. 0 is a breeze, 1 a gale, and 1.5 a storm, which comes with a flood.
+  windy: () => WEATHER.rain * (1 + WEATHER.storm * 0.5), // (t): the strength of the wind. 0 is a breeze, 1 a gale, and 1.5 a storm, which comes with a flood.
   smooth: [],
   floods: [],
   haze: [150, 1500],
@@ -69,7 +73,7 @@ const SCENE = {
   gap: () => null, // [x, row, width]: a hole in the rain clouds where the sky shows through. It grows as the rain ends.
   drift: null, // [from, distance]: clouds start again after this distance. By default it is the width of the world.
   ground: null, // {top, deep, takes, near}: the open ground that the sun warms by day: the first row, the number of rows, and the materials. Shadows don't need it.
-  bend: () => .55, // (y): how far leaves at this height move in the wind.
+  bend: () => 0.55, // (y): how far leaves at this height move in the wind.
   // The street. pavements: [{y, shade}], the far one first. y is the row, and shade is the height from which its shadows fall. walk: where walkers begin, and the distance after which they start again.
   pavements: [],
   walk: null,
@@ -121,9 +125,11 @@ const isGroup = (v) => v?.constructor === Object;
 // Returns the first unknown field, or nothing.
 const misspelled = (value, known, shape) => {
   if (Array.isArray(shape)) {
-    return Array.isArray(value) ? value.map((v) => misspelled(v, null, shape[0])).find(Boolean) : undefined;
+    return Array.isArray(value)
+      ? value.map((v) => misspelled(v, null, shape[0])).find(Boolean)
+      : undefined;
   }
-  if (!isGroup(value) || !isGroup(known) && !isGroup(shape)) return;
+  if (!isGroup(value) || (!isGroup(known) && !isGroup(shape))) return;
   for (const [k, v] of Object.entries(value)) {
     if (!(k in (known || {})) && !(k in (shape || {}))) return k;
     const inside = shape?.[k] && misspelled(v, null, shape[k]);
@@ -134,8 +140,13 @@ const setting = (more) => {
   for (const [name, value] of Object.entries(more)) {
     const was = SCENE[name];
     if (DEV) {
-      const unknown = !(name in SCENE) ? name : !['pictures', 'zones'].includes(name) && misspelled(value, was, WORDSIN[name]);
-      if (unknown) throw new Error(`setting: nothing is called '${unknown}'. See docs/reference/scene-settings.md`);
+      const unknown = !(name in SCENE)
+        ? name
+        : !['pictures', 'zones'].includes(name) && misspelled(value, was, WORDSIN[name]);
+      if (unknown)
+        throw new Error(
+          `setting: nothing is called '${unknown}'. See docs/reference/scene-settings.md`,
+        );
     }
     SCENE[name] = isGroup(was) && isGroup(value) ? Object.assign(was, value) : value;
   }

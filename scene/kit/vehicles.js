@@ -1,103 +1,1184 @@
 /* ---------- cars, seen from the side and facing left. Each function draws one car of the given length into a sheet ---------- */
 // Wheels at each x: the arch above [y, across, down, shade], the tyre, the hub [size, colour, shade], and a highlight.
-const tyres = (p, xs, y, r, arch, [size, ...hub], glint, dark = .6) => { for (const x of xs) { if (arch) p.ell(x, ...arch.slice(0, 3), K.INK, arch[3]); p.ell(x, y, r, r, K.INK, dark); p.ell(x, y, size, size, ...hub); p.put(x, y, ...glint); } };
+const tyres = (p, xs, y, r, arch, [size, ...hub], glint, dark = 0.6) => {
+  for (const x of xs) {
+    if (arch) p.ell(x, ...arch.slice(0, 3), K.INK, arch[3]);
+    p.ell(x, y, r, r, K.INK, dark);
+    p.ell(x, y, size, size, ...hub);
+    p.put(x, y, ...glint);
+  }
+};
 // The cars of the street. Each has a recognisable shape.
 // Positions are shares of the car's length and height, measured from the front wheel's side: car.box(.1, .5, .2, .3, ...) begins a tenth of the way along and half way up. dash: a few dots to the right, independent of the size.
 const chassis = (p, L, h) => {
-  const X = q => q * L, Y = q => -q * h, P = pts => pts.map(([q, r]) => [X(q), Y(r)]);
-  return {X, Y, box: (a, b, c, d, ...how) => p.box(X(a), Y(b), X(c), Y(d), ...how), line: (a, b, c, d, ...how) => p.line(X(a), Y(b), X(c), Y(d), ...how), dash: (a, b, dots, d, ...how) => p.line(X(a), Y(b), X(a) + dots, Y(d), ...how),
-    poly: (pts, ...how) => p.poly(P(pts), ...how), ell: (a, b, ...how) => p.ell(X(a), Y(b), ...how), put: (a, b, ...how) => p.put(X(a), Y(b), ...how), wheel: (a, b, ...how) => wheel(p, X(a), Y(b), ...how)};
+  const X = (q) => q * L,
+    Y = (q) => -q * h,
+    P = (pts) => pts.map(([q, r]) => [X(q), Y(r)]);
+  return {
+    X,
+    Y,
+    box: (a, b, c, d, ...how) => p.box(X(a), Y(b), X(c), Y(d), ...how),
+    line: (a, b, c, d, ...how) => p.line(X(a), Y(b), X(c), Y(d), ...how),
+    dash: (a, b, dots, d, ...how) => p.line(X(a), Y(b), X(a) + dots, Y(d), ...how),
+    poly: (pts, ...how) => p.poly(P(pts), ...how),
+    ell: (a, b, ...how) => p.ell(X(a), Y(b), ...how),
+    put: (a, b, ...how) => p.put(X(a), Y(b), ...how),
+    wheel: (a, b, ...how) => wheel(p, X(a), Y(b), ...how),
+  };
 };
-function wheel(p, cx, cy, r, hub = SLATE, spokes = 5) { p.ell(cx, cy, r + .7, r + .7, DARK, .6, 0, .2); p.ell(cx, cy, r * .66, r * .66, hub, 5, 0, .5); if (spokes) for (let k = 0; k < spokes; k++) { const a = k * TURN / spokes - .9; p.put(cx + Math.cos(a) * r * .46, cy + Math.sin(a) * r * .46, DARK, 2); } p.put(cx, cy, hub, 7); }
-const paint = (Y, mid = 4.2) => (a, b) => mid + (b < Y(.62) ? 1.6 : 0) - Math.max(0, b - Y(.5)) * .16;
-function truck(p, L, m) {                      // a Ford Ranger: four doors, raked windshield, a short bed with high sides, black wheels
-  const h = L * .36, car = chassis(p, L, h), {X, Y} = car;
-  car.poly([[.004, .3], [.002, .54], [.02, .62], [.06, .66], [.2, .72], [.33, .97], [.37, 1], [.55, 1], [.595, .97], [.61, .78], [.985, .78], [1, .74], [1, .34], [.96, .24], [.04, .24]], m, (a, b) => 4 + (b < Y(.95) ? 2 : b < Y(.68) ? 1.3 : 0) - Math.max(0, b - Y(.52)) * .13);
-  car.poly([[.235, .73], [.34, .93], [.415, .94], [.415, .73]], DARK, 3); car.poly([[.435, .73], [.435, .94], [.545, .94], [.575, .9], [.585, .73]], DARK, 3); for (const q of [.32, .47]) car.dash(q, .76, 4, .91, SLATE, 3.4, 2);   // windows
-  for (const [q, top] of [[.235, .7], [.425, .72], [.612, .78]]) car.line(q, top, q, .3, m, 1.4); for (const q of [.36, .535]) car.dash(q, .63, 3, .63, DARK, 2);   // doors, and the gap to the bed
-  car.line(.62, .8, .985, .8, DARK, 2.4); car.box(.225, .8, .262, .71, DARK, 2.6); car.box(.175, .63, .215, .58, DARK, 2);   // bed rail, mirror, fender vent
-  car.poly([[.0, .5], [.028, .5], [.04, .32], [.0, .28]], DARK, 2); car.poly([[.006, .53], [.02, .61], [.085, .64], [.075, .55]], LAMP, 6.6); car.put(.075, .48, CLAY, 6.6);                       // grille, headlight, marker
-  car.box(.865, .7, .93, .64, TAIL, 5.4); car.box(.955, .69, 1, .46, TAIL, 4.8); car.box(.97, .6, 1, .54, TAIL, 7); car.box(.95, .33, 1.012, .24, DARK, 2.4); car.box(.03, .27, .95, .2, DARK, 1.2); car.box(.265, .2, .63, .14, DARK, 3.4);   // the red FX4 badge, tail light, bumper, sills, side step
-  for (const q of [.165, .79]) { p.ell(X(q) + .5, Y(.27) + .5, h * .275, h * .28, DARK, 3, 0, .2); car.ell(q, .24, h * .24, h * .24, DARK, .4, 0, .1); car.wheel(q, .17, h * .195, DARK, 0); for (let k = 0; k < 6; k++) p.put(X(q) + Math.cos(k * 1.05) * h * .1, Y(.17) + Math.sin(k * 1.05) * h * .1, SLATE, 3.4); car.put(q, .17, SLATE, 5); }
+function wheel(p, cx, cy, r, hub = SLATE, spokes = 5) {
+  p.ell(cx, cy, r + 0.7, r + 0.7, DARK, 0.6, 0, 0.2);
+  p.ell(cx, cy, r * 0.66, r * 0.66, hub, 5, 0, 0.5);
+  if (spokes)
+    for (let k = 0; k < spokes; k++) {
+      const a = (k * TURN) / spokes - 0.9;
+      p.put(cx + Math.cos(a) * r * 0.46, cy + Math.sin(a) * r * 0.46, DARK, 2);
+    }
+  p.put(cx, cy, hub, 7);
 }
-function wagon(p, L, m, kayak) {               // the official car of the Pacific Northwest
-  const h = L * .3, car = chassis(p, L, h), {Y} = car; car.poly([[0, .24], [.006, .5], [.04, .58], [.21, .66], [.34, .95], [.43, 1.01], [.8, 1], [.9, .93], [.965, .66], [.995, .55], [1, .26], [.97, .14], [.03, .14]], m, paint(Y)); car.poly([[.245, .67], [.355, .9], [.46, .93], [.46, .67]], DARK, 3); car.poly([[.48, .67], [.48, .93], [.66, .93], [.66, .67]], DARK, 3); car.poly([[.68, .67], [.68, .93], [.8, .92], [.86, .86], [.92, .68]], DARK, 3); for (const q of [.34, .54, .74]) car.dash(q, .71, 3, .88, SLATE, 3.4);
-  for (const q of [.47, .67]) car.line(q, .64, q, .24, m, 1.6); for (const q of [.41, .61]) car.dash(q, .57, 2, .57, m, 1); car.box(.02, .26, .985, .12, DARK, 2.2); car.line(.38, 1.09, .86, 1.07, DARK, 3); for (const q of [.42, .62, .82]) car.put(q, 1.05, DARK, 3); car.poly([[.01, .46], [.03, .57], [.09, .59], [.08, .48]], LAMP, 6.4); car.poly([[.955, .64], [.99, .57], [.995, .44], [.96, .46]], TAIL, 4.6);
-  if (kayak) { car.poly([[.2, 1.24], [.3, 1.13], [.92, 1.13], [1.02, 1.26], [.92, 1.33], [.3, 1.33]], DAFF, (a, b) => 5.4 - (b - Y(1.24)) * .7); car.box(.55, 1.35, .68, 1.28, DARK, 2); } for (const q of [.18, .815]) car.wheel(q, .14, h * .235);
+const paint =
+  (Y, mid = 4.2) =>
+  (a, b) =>
+    mid + (b < Y(0.62) ? 1.6 : 0) - Math.max(0, b - Y(0.5)) * 0.16;
+function truck(p, L, m) {
+  // a Ford Ranger: four doors, raked windshield, a short bed with high sides, black wheels
+  const h = L * 0.36,
+    car = chassis(p, L, h),
+    { X, Y } = car;
+  car.poly(
+    [
+      [0.004, 0.3],
+      [0.002, 0.54],
+      [0.02, 0.62],
+      [0.06, 0.66],
+      [0.2, 0.72],
+      [0.33, 0.97],
+      [0.37, 1],
+      [0.55, 1],
+      [0.595, 0.97],
+      [0.61, 0.78],
+      [0.985, 0.78],
+      [1, 0.74],
+      [1, 0.34],
+      [0.96, 0.24],
+      [0.04, 0.24],
+    ],
+    m,
+    (a, b) => 4 + (b < Y(0.95) ? 2 : b < Y(0.68) ? 1.3 : 0) - Math.max(0, b - Y(0.52)) * 0.13,
+  );
+  car.poly(
+    [
+      [0.235, 0.73],
+      [0.34, 0.93],
+      [0.415, 0.94],
+      [0.415, 0.73],
+    ],
+    DARK,
+    3,
+  );
+  car.poly(
+    [
+      [0.435, 0.73],
+      [0.435, 0.94],
+      [0.545, 0.94],
+      [0.575, 0.9],
+      [0.585, 0.73],
+    ],
+    DARK,
+    3,
+  );
+  for (const q of [0.32, 0.47]) car.dash(q, 0.76, 4, 0.91, SLATE, 3.4, 2); // windows
+  for (const [q, top] of [
+    [0.235, 0.7],
+    [0.425, 0.72],
+    [0.612, 0.78],
+  ])
+    car.line(q, top, q, 0.3, m, 1.4);
+  for (const q of [0.36, 0.535]) car.dash(q, 0.63, 3, 0.63, DARK, 2); // doors, and the gap to the bed
+  car.line(0.62, 0.8, 0.985, 0.8, DARK, 2.4);
+  car.box(0.225, 0.8, 0.262, 0.71, DARK, 2.6);
+  car.box(0.175, 0.63, 0.215, 0.58, DARK, 2); // bed rail, mirror, fender vent
+  car.poly(
+    [
+      [0.0, 0.5],
+      [0.028, 0.5],
+      [0.04, 0.32],
+      [0.0, 0.28],
+    ],
+    DARK,
+    2,
+  );
+  car.poly(
+    [
+      [0.006, 0.53],
+      [0.02, 0.61],
+      [0.085, 0.64],
+      [0.075, 0.55],
+    ],
+    LAMP,
+    6.6,
+  );
+  car.put(0.075, 0.48, CLAY, 6.6); // grille, headlight, marker
+  car.box(0.865, 0.7, 0.93, 0.64, TAIL, 5.4);
+  car.box(0.955, 0.69, 1, 0.46, TAIL, 4.8);
+  car.box(0.97, 0.6, 1, 0.54, TAIL, 7);
+  car.box(0.95, 0.33, 1.012, 0.24, DARK, 2.4);
+  car.box(0.03, 0.27, 0.95, 0.2, DARK, 1.2);
+  car.box(0.265, 0.2, 0.63, 0.14, DARK, 3.4); // the red FX4 badge, tail light, bumper, sills, side step
+  for (const q of [0.165, 0.79]) {
+    p.ell(X(q) + 0.5, Y(0.27) + 0.5, h * 0.275, h * 0.28, DARK, 3, 0, 0.2);
+    car.ell(q, 0.24, h * 0.24, h * 0.24, DARK, 0.4, 0, 0.1);
+    car.wheel(q, 0.17, h * 0.195, DARK, 0);
+    for (let k = 0; k < 6; k++)
+      p.put(
+        X(q) + Math.cos(k * 1.05) * h * 0.1,
+        Y(0.17) + Math.sin(k * 1.05) * h * 0.1,
+        SLATE,
+        3.4,
+      );
+    car.put(q, 0.17, SLATE, 5);
+  }
 }
-function bus(p, L, m) {                        // an old camper, surfboard up top
-  const h = L * .47, car = chassis(p, L, h), {X, Y} = car, shape = [[.03, .16], [0, .3], [.005, .5], [.05, .84], [.1, .95], [.17, 1], [.92, 1], [.975, .94], [1, .8], [1, .22], [.97, .14]]; car.poly(shape, WHITE, (a, b) => 5.2 + (b < Y(.93) ? 1.4 : 0)); car.poly([[.03, .16], [0, .3], [.005, .5], [.02, .56], [1, .56], [1, .22], [.97, .14]], m, (a, b) => 5.4 - (b - Y(.5)) * .16); car.line(.02, .565, 1, .565, WHITE, 7);
-  car.poly([[.06, .62], [.09, .86], [.2, .88], [.2, .62]], DARK, 3); for (const q of [.24, .43, .62, .81]) { car.box(q, .88, q + .155, .62, DARK, 3); p.line(X(q) + 2, Y(.65), X(q) + 5, Y(.84), SLATE, 3.4); car.box(q, .88, q + .045, .62, CLAY, 5); } car.line(.215, .92, .215, .2, m, 1.6); car.line(.605, .92, .605, .2, m, 1.6); car.line(.17, .47, .2, .47, WHITE, 6); car.line(.55, .47, .59, .47, WHITE, 6); car.ell(.035, .42, 1.7, 1.9, LAMP, 6.6); car.box(.98, .5, 1, .38, TAIL, 5); car.box(-.01, .22, 1, .15, WHITE, 5);
-  for (const q of [.35, .75]) p.box(X(q), Y(1.08), X(q) + 1, Y(1), DARK, 3); car.poly([[.14, 1.12], [.26, 1.08], [.9, 1.08], [1, 1.13], [.88, 1.2], [.26, 1.2]], TULIP, 5.4); car.line(.2, 1.14, .95, 1.14, WHITE, 7); for (const q of [.17, .81]) car.wheel(q, .12, h * .155, WHITE, 0);
+function wagon(p, L, m, kayak) {
+  // the official car of the Pacific Northwest
+  const h = L * 0.3,
+    car = chassis(p, L, h),
+    { Y } = car;
+  car.poly(
+    [
+      [0, 0.24],
+      [0.006, 0.5],
+      [0.04, 0.58],
+      [0.21, 0.66],
+      [0.34, 0.95],
+      [0.43, 1.01],
+      [0.8, 1],
+      [0.9, 0.93],
+      [0.965, 0.66],
+      [0.995, 0.55],
+      [1, 0.26],
+      [0.97, 0.14],
+      [0.03, 0.14],
+    ],
+    m,
+    paint(Y),
+  );
+  car.poly(
+    [
+      [0.245, 0.67],
+      [0.355, 0.9],
+      [0.46, 0.93],
+      [0.46, 0.67],
+    ],
+    DARK,
+    3,
+  );
+  car.poly(
+    [
+      [0.48, 0.67],
+      [0.48, 0.93],
+      [0.66, 0.93],
+      [0.66, 0.67],
+    ],
+    DARK,
+    3,
+  );
+  car.poly(
+    [
+      [0.68, 0.67],
+      [0.68, 0.93],
+      [0.8, 0.92],
+      [0.86, 0.86],
+      [0.92, 0.68],
+    ],
+    DARK,
+    3,
+  );
+  for (const q of [0.34, 0.54, 0.74]) car.dash(q, 0.71, 3, 0.88, SLATE, 3.4);
+  for (const q of [0.47, 0.67]) car.line(q, 0.64, q, 0.24, m, 1.6);
+  for (const q of [0.41, 0.61]) car.dash(q, 0.57, 2, 0.57, m, 1);
+  car.box(0.02, 0.26, 0.985, 0.12, DARK, 2.2);
+  car.line(0.38, 1.09, 0.86, 1.07, DARK, 3);
+  for (const q of [0.42, 0.62, 0.82]) car.put(q, 1.05, DARK, 3);
+  car.poly(
+    [
+      [0.01, 0.46],
+      [0.03, 0.57],
+      [0.09, 0.59],
+      [0.08, 0.48],
+    ],
+    LAMP,
+    6.4,
+  );
+  car.poly(
+    [
+      [0.955, 0.64],
+      [0.99, 0.57],
+      [0.995, 0.44],
+      [0.96, 0.46],
+    ],
+    TAIL,
+    4.6,
+  );
+  if (kayak) {
+    car.poly(
+      [
+        [0.2, 1.24],
+        [0.3, 1.13],
+        [0.92, 1.13],
+        [1.02, 1.26],
+        [0.92, 1.33],
+        [0.3, 1.33],
+      ],
+      DAFF,
+      (a, b) => 5.4 - (b - Y(1.24)) * 0.7,
+    );
+    car.box(0.55, 1.35, 0.68, 1.28, DARK, 2);
+  }
+  for (const q of [0.18, 0.815]) car.wheel(q, 0.14, h * 0.235);
+}
+function bus(p, L, m) {
+  // an old camper, surfboard up top
+  const h = L * 0.47,
+    car = chassis(p, L, h),
+    { X, Y } = car,
+    shape = [
+      [0.03, 0.16],
+      [0, 0.3],
+      [0.005, 0.5],
+      [0.05, 0.84],
+      [0.1, 0.95],
+      [0.17, 1],
+      [0.92, 1],
+      [0.975, 0.94],
+      [1, 0.8],
+      [1, 0.22],
+      [0.97, 0.14],
+    ];
+  car.poly(shape, WHITE, (a, b) => 5.2 + (b < Y(0.93) ? 1.4 : 0));
+  car.poly(
+    [
+      [0.03, 0.16],
+      [0, 0.3],
+      [0.005, 0.5],
+      [0.02, 0.56],
+      [1, 0.56],
+      [1, 0.22],
+      [0.97, 0.14],
+    ],
+    m,
+    (a, b) => 5.4 - (b - Y(0.5)) * 0.16,
+  );
+  car.line(0.02, 0.565, 1, 0.565, WHITE, 7);
+  car.poly(
+    [
+      [0.06, 0.62],
+      [0.09, 0.86],
+      [0.2, 0.88],
+      [0.2, 0.62],
+    ],
+    DARK,
+    3,
+  );
+  for (const q of [0.24, 0.43, 0.62, 0.81]) {
+    car.box(q, 0.88, q + 0.155, 0.62, DARK, 3);
+    p.line(X(q) + 2, Y(0.65), X(q) + 5, Y(0.84), SLATE, 3.4);
+    car.box(q, 0.88, q + 0.045, 0.62, CLAY, 5);
+  }
+  car.line(0.215, 0.92, 0.215, 0.2, m, 1.6);
+  car.line(0.605, 0.92, 0.605, 0.2, m, 1.6);
+  car.line(0.17, 0.47, 0.2, 0.47, WHITE, 6);
+  car.line(0.55, 0.47, 0.59, 0.47, WHITE, 6);
+  car.ell(0.035, 0.42, 1.7, 1.9, LAMP, 6.6);
+  car.box(0.98, 0.5, 1, 0.38, TAIL, 5);
+  car.box(-0.01, 0.22, 1, 0.15, WHITE, 5);
+  for (const q of [0.35, 0.75]) p.box(X(q), Y(1.08), X(q) + 1, Y(1), DARK, 3);
+  car.poly(
+    [
+      [0.14, 1.12],
+      [0.26, 1.08],
+      [0.9, 1.08],
+      [1, 1.13],
+      [0.88, 1.2],
+      [0.26, 1.2],
+    ],
+    TULIP,
+    5.4,
+  );
+  car.line(0.2, 1.14, 0.95, 1.14, WHITE, 7);
+  for (const q of [0.17, 0.81]) car.wheel(q, 0.12, h * 0.155, WHITE, 0);
 }
 function mini(p, L, m, stripes) {
-  const h = L * .37, car = chassis(p, L, h), {Y} = car; car.poly([[0, .24], [0, .48], [.03, .6], [.21, .66], [.31, .94], [.37, 1], [.87, .99], [.945, .92], [.985, .62], [1, .5], [.995, .22], [.97, .14], [.03, .14]], m, paint(Y)); car.poly([[.28, .9], [.37, 1], [.87, .99], [.95, .91], [.93, .88], [.32, .88]], WHITE, 6.4); car.poly([[.235, .68], [.325, .87], [.92, .87], [.96, .68]], DARK, 2.8); for (const q of [.33, .62]) car.dash(q, .71, 3, .84, SLATE, 3.4, 2);
-  car.line(.565, .87, .565, .24, m, 1.4); car.line(.49, .55, .53, .55, WHITE, 6); if (stripes) { car.line(.05, .64, .19, .69, WHITE, 7); car.line(.27, .36, .72, .36, WHITE, 6); } car.ell(.06, .5, 2.1, 2.1, WHITE, 6); car.put(.06, .5, LAMP, 7); car.box(.96, .56, .995, .38, TAIL, 6); car.box(.01, .22, .99, .12, DARK, 2); for (const q of [.18, .82]) { car.ell(q, .18, h * .27, h * .27, DARK, 2.4, 0, .2); car.wheel(q, .14, h * .21, WHITE); }
+  const h = L * 0.37,
+    car = chassis(p, L, h),
+    { Y } = car;
+  car.poly(
+    [
+      [0, 0.24],
+      [0, 0.48],
+      [0.03, 0.6],
+      [0.21, 0.66],
+      [0.31, 0.94],
+      [0.37, 1],
+      [0.87, 0.99],
+      [0.945, 0.92],
+      [0.985, 0.62],
+      [1, 0.5],
+      [0.995, 0.22],
+      [0.97, 0.14],
+      [0.03, 0.14],
+    ],
+    m,
+    paint(Y),
+  );
+  car.poly(
+    [
+      [0.28, 0.9],
+      [0.37, 1],
+      [0.87, 0.99],
+      [0.95, 0.91],
+      [0.93, 0.88],
+      [0.32, 0.88],
+    ],
+    WHITE,
+    6.4,
+  );
+  car.poly(
+    [
+      [0.235, 0.68],
+      [0.325, 0.87],
+      [0.92, 0.87],
+      [0.96, 0.68],
+    ],
+    DARK,
+    2.8,
+  );
+  for (const q of [0.33, 0.62]) car.dash(q, 0.71, 3, 0.84, SLATE, 3.4, 2);
+  car.line(0.565, 0.87, 0.565, 0.24, m, 1.4);
+  car.line(0.49, 0.55, 0.53, 0.55, WHITE, 6);
+  if (stripes) {
+    car.line(0.05, 0.64, 0.19, 0.69, WHITE, 7);
+    car.line(0.27, 0.36, 0.72, 0.36, WHITE, 6);
+  }
+  car.ell(0.06, 0.5, 2.1, 2.1, WHITE, 6);
+  car.put(0.06, 0.5, LAMP, 7);
+  car.box(0.96, 0.56, 0.995, 0.38, TAIL, 6);
+  car.box(0.01, 0.22, 0.99, 0.12, DARK, 2);
+  for (const q of [0.18, 0.82]) {
+    car.ell(q, 0.18, h * 0.27, h * 0.27, DARK, 2.4, 0, 0.2);
+    car.wheel(q, 0.14, h * 0.21, WHITE);
+  }
 }
 function beetle(p, L, m) {
-  const h = L * .4, car = chassis(p, L, h), {Y} = car; car.poly([[.1, .16], [.08, .5], [.17, .62], [.27, .68], [.35, .92], [.45, 1.01], [.56, 1.01], [.7, .92], [.86, .66], [.93, .42], [.92, .16]], m, paint(Y)); for (const q of [.17, .82]) car.ell(q, .27, h * .37, h * .3, m, 4.4, 0, 1); car.poly([[.31, .69], [.38, .88], [.45, .93], [.5, .93], [.5, .69]], DARK, 3); car.poly([[.52, .69], [.52, .93], [.6, .92], [.71, .8], [.75, .69]], DARK, 3); car.line(.36, .72, .42, .88, SLATE, 3.4); car.line(.51, .66, .51, .24, m, 1.6); car.box(.3, .2, .68, .13, DARK, 3); car.ell(.06, .42, 1.8, 1.9, LAMP, 6.4); car.put(.96, .36, TAIL, 6); car.box(-.01, .24, .06, .18, WHITE, 6); for (const q of [.17, .82]) car.wheel(q, .14, h * .2, WHITE, 0);
+  const h = L * 0.4,
+    car = chassis(p, L, h),
+    { Y } = car;
+  car.poly(
+    [
+      [0.1, 0.16],
+      [0.08, 0.5],
+      [0.17, 0.62],
+      [0.27, 0.68],
+      [0.35, 0.92],
+      [0.45, 1.01],
+      [0.56, 1.01],
+      [0.7, 0.92],
+      [0.86, 0.66],
+      [0.93, 0.42],
+      [0.92, 0.16],
+    ],
+    m,
+    paint(Y),
+  );
+  for (const q of [0.17, 0.82]) car.ell(q, 0.27, h * 0.37, h * 0.3, m, 4.4, 0, 1);
+  car.poly(
+    [
+      [0.31, 0.69],
+      [0.38, 0.88],
+      [0.45, 0.93],
+      [0.5, 0.93],
+      [0.5, 0.69],
+    ],
+    DARK,
+    3,
+  );
+  car.poly(
+    [
+      [0.52, 0.69],
+      [0.52, 0.93],
+      [0.6, 0.92],
+      [0.71, 0.8],
+      [0.75, 0.69],
+    ],
+    DARK,
+    3,
+  );
+  car.line(0.36, 0.72, 0.42, 0.88, SLATE, 3.4);
+  car.line(0.51, 0.66, 0.51, 0.24, m, 1.6);
+  car.box(0.3, 0.2, 0.68, 0.13, DARK, 3);
+  car.ell(0.06, 0.42, 1.8, 1.9, LAMP, 6.4);
+  car.put(0.96, 0.36, TAIL, 6);
+  car.box(-0.01, 0.24, 0.06, 0.18, WHITE, 6);
+  for (const q of [0.17, 0.82]) car.wheel(q, 0.14, h * 0.2, WHITE, 0);
 }
-function iceCream(p, L) {                      // hear the jingle, run for your shoes
-  const h = L * .48, car = chassis(p, L, h), {X, Y} = car; car.poly([[0, .2], [0, .44], [.09, .5], [.17, .8], [.22, .84], [.22, 1], [.98, 1], [1, .96], [1, .2], [.97, .14], [.03, .14]], WHITE, (a, b) => 5.4 + (b < Y(.94) ? 1.2 : 0)); car.box(0, .4, 1, .24, BLOOM, 4.4); car.line(0, .42, 1, .42, SLATE, 6); car.poly([[.105, .52], [.18, .77], [.27, .77], [.27, .52]], DARK, 3); car.line(.15, .56, .2, .73, SLATE, 4); car.line(.285, .8, .285, .18, WHITE, 3);
-  car.box(.42, .82, .8, .5, DARK, 2.4); car.box(.42, .86, .8, .83, LAMP, 6); for (let k = 0; k < 9; k++) car.poly([[.4 + k * .047, .96], [.4 + k * .047 + .047, .96], [.4 + k * .047 + .04, .8], [.4 + k * .047 - .012, .8]], k % 2 ? WHITE : TAIL, 6); car.box(.4, .5, .82, .46, WHITE, 7); for (const [q, m] of [[.68, TULIP], [.74, DAFF]]) car.ell(q, .55, 1.2, 1.2, m, 6);
-  p.poly([[X(.6) - h * .11, Y(1.1)], [X(.6) + h * .11, Y(1.1)], [X(.6) + .6, Y(.99)], [X(.6) - .6, Y(.99)]], BUTTER, 5); car.ell(.6, 1.17, h * .125, h * .105, BLOOM, 5.4); p.ell(X(.6) - .5, Y(1.27), h * .085, h * .075, WHITE, 6); car.ell(.6, 1.35, h * .035, h * .035, TAIL, 5.4); car.ell(.02, .36, h * .047, h * .053, LAMP, 6.8); car.box(.985, .36, 1, .27, TAIL, 5); car.box(-.005, .2, 1, .13, DARK, 2.4); for (const q of [.17, .8]) car.wheel(q, .1, h * .15, WHITE);
+function iceCream(p, L) {
+  // hear the jingle, run for your shoes
+  const h = L * 0.48,
+    car = chassis(p, L, h),
+    { X, Y } = car;
+  car.poly(
+    [
+      [0, 0.2],
+      [0, 0.44],
+      [0.09, 0.5],
+      [0.17, 0.8],
+      [0.22, 0.84],
+      [0.22, 1],
+      [0.98, 1],
+      [1, 0.96],
+      [1, 0.2],
+      [0.97, 0.14],
+      [0.03, 0.14],
+    ],
+    WHITE,
+    (a, b) => 5.4 + (b < Y(0.94) ? 1.2 : 0),
+  );
+  car.box(0, 0.4, 1, 0.24, BLOOM, 4.4);
+  car.line(0, 0.42, 1, 0.42, SLATE, 6);
+  car.poly(
+    [
+      [0.105, 0.52],
+      [0.18, 0.77],
+      [0.27, 0.77],
+      [0.27, 0.52],
+    ],
+    DARK,
+    3,
+  );
+  car.line(0.15, 0.56, 0.2, 0.73, SLATE, 4);
+  car.line(0.285, 0.8, 0.285, 0.18, WHITE, 3);
+  car.box(0.42, 0.82, 0.8, 0.5, DARK, 2.4);
+  car.box(0.42, 0.86, 0.8, 0.83, LAMP, 6);
+  for (let k = 0; k < 9; k++)
+    car.poly(
+      [
+        [0.4 + k * 0.047, 0.96],
+        [0.4 + k * 0.047 + 0.047, 0.96],
+        [0.4 + k * 0.047 + 0.04, 0.8],
+        [0.4 + k * 0.047 - 0.012, 0.8],
+      ],
+      k % 2 ? WHITE : TAIL,
+      6,
+    );
+  car.box(0.4, 0.5, 0.82, 0.46, WHITE, 7);
+  for (const [q, m] of [
+    [0.68, TULIP],
+    [0.74, DAFF],
+  ])
+    car.ell(q, 0.55, 1.2, 1.2, m, 6);
+  p.poly(
+    [
+      [X(0.6) - h * 0.11, Y(1.1)],
+      [X(0.6) + h * 0.11, Y(1.1)],
+      [X(0.6) + 0.6, Y(0.99)],
+      [X(0.6) - 0.6, Y(0.99)],
+    ],
+    BUTTER,
+    5,
+  );
+  car.ell(0.6, 1.17, h * 0.125, h * 0.105, BLOOM, 5.4);
+  p.ell(X(0.6) - 0.5, Y(1.27), h * 0.085, h * 0.075, WHITE, 6);
+  car.ell(0.6, 1.35, h * 0.035, h * 0.035, TAIL, 5.4);
+  car.ell(0.02, 0.36, h * 0.047, h * 0.053, LAMP, 6.8);
+  car.box(0.985, 0.36, 1, 0.27, TAIL, 5);
+  car.box(-0.005, 0.2, 1, 0.13, DARK, 2.4);
+  for (const q of [0.17, 0.8]) car.wheel(q, 0.1, h * 0.15, WHITE);
 }
-function odyssey(p, L) {                       // a white 2016 Odyssey: the zigzag window line, silver wheels, a rail for the sliding door
-  const h = L * .345, car = chassis(p, L, h), {X, Y} = car;
-  car.poly([[0, .28], [.004, .48], [.04, .59], [.17, .69], [.32, .95], [.4, 1.01], [.52, 1.03], [.84, 1.02], [.925, .97], [.955, .86], [.985, .62], [1, .5], [.995, .22], [.965, .14], [.03, .14], [.004, .2]], WHITE, (a, b) => b < Y(.92) ? 7 : b < Y(.5) ? 6.2 : 5.4 - (b - Y(.5)) * .16);
-  const dusk = (a, b) => 3.4 + (Y(.66) - b) * .16; car.poly([[.205, .69], [.33, .91], [.4, .94], [.4, .67]], DARK, dusk); car.poly([[.415, .67], [.415, .945], [.63, .95], [.63, .66]], DARK, dusk); car.poly([[.645, .66], [.645, .95], [.83, .94], [.895, .9], [.925, .62], [.76, .58], [.715, .66]], DARK, dusk);   // the window line steps down at the back
-  for (const [q, w] of [[.3, 2], [.49, 3], [.77, 2]]) for (let k = 0; k < w; k++) p.line(X(q) + k, Y(.72), X(q) + k + h * .14, Y(.89), SLATE, 3); car.box(.63, .95, .645, .66, DARK, 1); car.box(.4, .95, .415, .66, DARK, 1);
-  for (const q of [.4, .64]) car.line(q, .63, q, .21, WHITE, 2.4); car.line(.655, .53, .94, .53, WHITE, 1.8); car.line(.07, .42, .95, .44, WHITE, 3.6); car.line(.25, .24, .73, .24, WHITE, 3); for (const q of [.34, .435]) car.dash(q, .54, 3, .54, WHITE, 1.6);
-  car.box(.215, .76, .25, .67, WHITE, 5); car.line(.215, .67, .245, .67, WHITE, 2); car.box(.02, .17, .975, .1, DARK, 2); car.box(.002, .4, .03, .31, DARK, 2.4); car.line(.002, .42, .035, .42, SLATE, 6); car.put(.05, .27, LAMP, 5);
-  car.poly([[.012, .47], [.025, .56], [.12, .63], [.115, .52]], SLATE, 6.4); car.poly([[.03, .5], [.04, .55], [.085, .57], [.08, .51]], LAMP, 6.6); car.poly([[.945, .74], [.972, .74], [.993, .52], [.955, .5]], TAIL, 4.4);
-  for (const q of [.17, .805]) { const cx = X(q), cy = Y(.15), r = h * .205; p.ell(cx, cy, r + .9, r + .9, DARK, .4, 0, .2); p.ell(cx, cy, r * .74, r * .74, SLATE, 5, 0, .5); for (let k = 0; k < 5; k++) { const a = k * 1.2566 - .94; p.put(cx + Math.cos(a) * r * .5, cy + Math.sin(a) * r * .5, DARK, 3); } p.put(cx, cy, SLATE, 7); }
+function odyssey(p, L) {
+  // a white 2016 Odyssey: the zigzag window line, silver wheels, a rail for the sliding door
+  const h = L * 0.345,
+    car = chassis(p, L, h),
+    { X, Y } = car;
+  car.poly(
+    [
+      [0, 0.28],
+      [0.004, 0.48],
+      [0.04, 0.59],
+      [0.17, 0.69],
+      [0.32, 0.95],
+      [0.4, 1.01],
+      [0.52, 1.03],
+      [0.84, 1.02],
+      [0.925, 0.97],
+      [0.955, 0.86],
+      [0.985, 0.62],
+      [1, 0.5],
+      [0.995, 0.22],
+      [0.965, 0.14],
+      [0.03, 0.14],
+      [0.004, 0.2],
+    ],
+    WHITE,
+    (a, b) => (b < Y(0.92) ? 7 : b < Y(0.5) ? 6.2 : 5.4 - (b - Y(0.5)) * 0.16),
+  );
+  const dusk = (a, b) => 3.4 + (Y(0.66) - b) * 0.16;
+  car.poly(
+    [
+      [0.205, 0.69],
+      [0.33, 0.91],
+      [0.4, 0.94],
+      [0.4, 0.67],
+    ],
+    DARK,
+    dusk,
+  );
+  car.poly(
+    [
+      [0.415, 0.67],
+      [0.415, 0.945],
+      [0.63, 0.95],
+      [0.63, 0.66],
+    ],
+    DARK,
+    dusk,
+  );
+  car.poly(
+    [
+      [0.645, 0.66],
+      [0.645, 0.95],
+      [0.83, 0.94],
+      [0.895, 0.9],
+      [0.925, 0.62],
+      [0.76, 0.58],
+      [0.715, 0.66],
+    ],
+    DARK,
+    dusk,
+  ); // the window line steps down at the back
+  for (const [q, w] of [
+    [0.3, 2],
+    [0.49, 3],
+    [0.77, 2],
+  ])
+    for (let k = 0; k < w; k++) p.line(X(q) + k, Y(0.72), X(q) + k + h * 0.14, Y(0.89), SLATE, 3);
+  car.box(0.63, 0.95, 0.645, 0.66, DARK, 1);
+  car.box(0.4, 0.95, 0.415, 0.66, DARK, 1);
+  for (const q of [0.4, 0.64]) car.line(q, 0.63, q, 0.21, WHITE, 2.4);
+  car.line(0.655, 0.53, 0.94, 0.53, WHITE, 1.8);
+  car.line(0.07, 0.42, 0.95, 0.44, WHITE, 3.6);
+  car.line(0.25, 0.24, 0.73, 0.24, WHITE, 3);
+  for (const q of [0.34, 0.435]) car.dash(q, 0.54, 3, 0.54, WHITE, 1.6);
+  car.box(0.215, 0.76, 0.25, 0.67, WHITE, 5);
+  car.line(0.215, 0.67, 0.245, 0.67, WHITE, 2);
+  car.box(0.02, 0.17, 0.975, 0.1, DARK, 2);
+  car.box(0.002, 0.4, 0.03, 0.31, DARK, 2.4);
+  car.line(0.002, 0.42, 0.035, 0.42, SLATE, 6);
+  car.put(0.05, 0.27, LAMP, 5);
+  car.poly(
+    [
+      [0.012, 0.47],
+      [0.025, 0.56],
+      [0.12, 0.63],
+      [0.115, 0.52],
+    ],
+    SLATE,
+    6.4,
+  );
+  car.poly(
+    [
+      [0.03, 0.5],
+      [0.04, 0.55],
+      [0.085, 0.57],
+      [0.08, 0.51],
+    ],
+    LAMP,
+    6.6,
+  );
+  car.poly(
+    [
+      [0.945, 0.74],
+      [0.972, 0.74],
+      [0.993, 0.52],
+      [0.955, 0.5],
+    ],
+    TAIL,
+    4.4,
+  );
+  for (const q of [0.17, 0.805]) {
+    const cx = X(q),
+      cy = Y(0.15),
+      r = h * 0.205;
+    p.ell(cx, cy, r + 0.9, r + 0.9, DARK, 0.4, 0, 0.2);
+    p.ell(cx, cy, r * 0.74, r * 0.74, SLATE, 5, 0, 0.5);
+    for (let k = 0; k < 5; k++) {
+      const a = k * 1.2566 - 0.94;
+      p.put(cx + Math.cos(a) * r * 0.5, cy + Math.sin(a) * r * 0.5, DARK, 3);
+    }
+    p.put(cx, cy, SLATE, 7);
+  }
 }
-function classicFord(p, L) {                   // a late seventies F-150: one long bed, red over cream over red, white roof, chrome, and whitewall tyres
-  const h = L * .36, car = chassis(p, L, h), {X, Y} = car, red = (a, b) => 3.6 + (b < Y(.67) ? 1.2 : 0) - Math.max(0, b - Y(.45)) * .1;
-  car.poly([[0, .3], [0, .64], [.02, .69], [.29, .73], [.355, .96], [.545, .96], [.565, .72], [.99, .72], [1, .69], [1, .3], [.97, .23], [.03, .23]], TAIL, red); car.poly([[.35, .95], [.365, 1.02], [.54, 1.02], [.555, .95]], WHITE, 6.6);
-  car.box(.005, .6, .998, .41, WHITE, 6); car.line(.01, .62, .99, .62, SLATE, 7); car.line(.01, .41, .99, .41, SLATE, 6);                                   // the cream band between two strips of chrome
-  car.poly([[.31, .74], [.367, .94], [.392, .94], [.392, .74]], DARK, 3); car.poly([[.408, .74], [.408, .94], [.532, .94], [.545, .74]], DARK, 3); car.dash(.45, .77, 4, .92, SLATE, 3.4, 2);
-  car.line(.4, .72, .4, .27, TAIL, 1.4); car.line(.567, .72, .567, .27, DARK, 2); car.box(.5, .68, .535, .65, SLATE, 7); car.box(.29, .84, .32, .72, SLATE, 7);              // door, handle, big square mirror
-  car.box(-.002, .64, .022, .5, LAMP, 7); car.box(0, .48, .03, .43, CLAY, 6.6); car.box(-.03, .4, .05, .28, SLATE, 7); car.box(-.03, .32, .05, .28, SLATE, 4); car.box(.965, .36, 1.02, .27, SLATE, 6); car.box(.975, .62, 1.002, .44, TAIL, 7);
-  car.box(.04, .25, .96, .2, DARK, 1.4);
-  for (const q of [.175, .775]) { p.poly(Array.from({length: 13}, (_, i) => [X(q) + Math.cos(i * TURN / 24) * h * .3, Y(.23) - Math.sin(i * TURN / 24) * h * .33]), TAIL, 4.4); car.ell(q, .24, h * .24, h * .24, DARK, .4, 0, .1); for (const [r, m, k] of [[.215, DARK, .8], [.165, WHITE, 7], [.105, DARK, 2], [.08, SLATE, 6]]) car.ell(q, .19, h * r, h * r, m, k, 0, .2); car.put(q, .19, WHITE, 7); }
+function classicFord(p, L) {
+  // a late seventies F-150: one long bed, red over cream over red, white roof, chrome, and whitewall tyres
+  const h = L * 0.36,
+    car = chassis(p, L, h),
+    { X, Y } = car,
+    red = (a, b) => 3.6 + (b < Y(0.67) ? 1.2 : 0) - Math.max(0, b - Y(0.45)) * 0.1;
+  car.poly(
+    [
+      [0, 0.3],
+      [0, 0.64],
+      [0.02, 0.69],
+      [0.29, 0.73],
+      [0.355, 0.96],
+      [0.545, 0.96],
+      [0.565, 0.72],
+      [0.99, 0.72],
+      [1, 0.69],
+      [1, 0.3],
+      [0.97, 0.23],
+      [0.03, 0.23],
+    ],
+    TAIL,
+    red,
+  );
+  car.poly(
+    [
+      [0.35, 0.95],
+      [0.365, 1.02],
+      [0.54, 1.02],
+      [0.555, 0.95],
+    ],
+    WHITE,
+    6.6,
+  );
+  car.box(0.005, 0.6, 0.998, 0.41, WHITE, 6);
+  car.line(0.01, 0.62, 0.99, 0.62, SLATE, 7);
+  car.line(0.01, 0.41, 0.99, 0.41, SLATE, 6); // the cream band between two strips of chrome
+  car.poly(
+    [
+      [0.31, 0.74],
+      [0.367, 0.94],
+      [0.392, 0.94],
+      [0.392, 0.74],
+    ],
+    DARK,
+    3,
+  );
+  car.poly(
+    [
+      [0.408, 0.74],
+      [0.408, 0.94],
+      [0.532, 0.94],
+      [0.545, 0.74],
+    ],
+    DARK,
+    3,
+  );
+  car.dash(0.45, 0.77, 4, 0.92, SLATE, 3.4, 2);
+  car.line(0.4, 0.72, 0.4, 0.27, TAIL, 1.4);
+  car.line(0.567, 0.72, 0.567, 0.27, DARK, 2);
+  car.box(0.5, 0.68, 0.535, 0.65, SLATE, 7);
+  car.box(0.29, 0.84, 0.32, 0.72, SLATE, 7); // door, handle, big square mirror
+  car.box(-0.002, 0.64, 0.022, 0.5, LAMP, 7);
+  car.box(0, 0.48, 0.03, 0.43, CLAY, 6.6);
+  car.box(-0.03, 0.4, 0.05, 0.28, SLATE, 7);
+  car.box(-0.03, 0.32, 0.05, 0.28, SLATE, 4);
+  car.box(0.965, 0.36, 1.02, 0.27, SLATE, 6);
+  car.box(0.975, 0.62, 1.002, 0.44, TAIL, 7);
+  car.box(0.04, 0.25, 0.96, 0.2, DARK, 1.4);
+  for (const q of [0.175, 0.775]) {
+    p.poly(
+      Array.from({ length: 13 }, (_, i) => [
+        X(q) + Math.cos((i * TURN) / 24) * h * 0.3,
+        Y(0.23) - Math.sin((i * TURN) / 24) * h * 0.33,
+      ]),
+      TAIL,
+      4.4,
+    );
+    car.ell(q, 0.24, h * 0.24, h * 0.24, DARK, 0.4, 0, 0.1);
+    for (const [r, m, k] of [
+      [0.215, DARK, 0.8],
+      [0.165, WHITE, 7],
+      [0.105, DARK, 2],
+      [0.08, SLATE, 6],
+    ])
+      car.ell(q, 0.19, h * r, h * r, m, k, 0, 0.2);
+    car.put(q, 0.19, WHITE, 7);
+  }
 }
-const bikeArt = drawing(20, 14, 9, 12, p => { for (const x of [-4, 4]) { p.ell(x, -3, 3, 3, DARK, 2); p.ell(x, -3, 1.4, 1.4, WHITE, 5); } p.line(-4, -4, 0, -7, WHITE, 6); p.line(0, -7, 4, -4, WHITE, 6); p.line(-4, -4, -3, -9, WHITE, 6); p.line(-5, -9, -2, -9, TAIL, 6); p.box(1, -9, 4, -8, DARK, 3); });
-function brick(p, L, m) {                      // a Swedish wagon from the eighties. It is all corners, and it will outlive us
-  const h = L * .3, car = chassis(p, L, h), {Y} = car; car.poly([[0, .24], [0, .6], [.02, .66], [.25, .69], [.345, .97], [.37, 1], [.94, 1], [.965, .97], [.995, .68], [1, .6], [1, .24], [.97, .15], [.03, .15]], m, paint(Y));
-  car.poly([[.285, .7], [.365, .93], [.47, .93], [.47, .7]], DARK, 3); car.box(.49, .93, .65, .7, DARK, 3); car.poly([[.67, .7], [.67, .93], [.93, .93], [.96, .7]], DARK, 3); for (const q of [.37, .54, .74]) car.dash(q, .73, 3, .89, SLATE, 3.4); for (const q of [.48, .66]) car.line(q, .66, q, .24, m, 1.6); for (const q of [.42, .6]) car.dash(q, .59, 2, .59, SLATE, 7);
-  car.line(.01, .45, .99, .45, DARK, 2); car.line(.4, 1.07, .92, 1.07, DARK, 3); car.box(-.015, .36, .05, .25, DARK, 2.6); car.box(.95, .36, 1.015, .25, DARK, 2.6); car.line(-.015, .37, .05, .37, SLATE, 6); car.line(.95, .37, 1.015, .37, SLATE, 6); car.box(0, .6, .045, .47, LAMP, 6.4); car.box(.97, .66, 1, .44, TAIL, 5); car.box(.05, .23, .95, .14, DARK, 2.2); for (const q of [.19, .81]) car.wheel(q, .14, h * .23);
+const bikeArt = drawing(20, 14, 9, 12, (p) => {
+  for (const x of [-4, 4]) {
+    p.ell(x, -3, 3, 3, DARK, 2);
+    p.ell(x, -3, 1.4, 1.4, WHITE, 5);
+  }
+  p.line(-4, -4, 0, -7, WHITE, 6);
+  p.line(0, -7, 4, -4, WHITE, 6);
+  p.line(-4, -4, -3, -9, WHITE, 6);
+  p.line(-5, -9, -2, -9, TAIL, 6);
+  p.box(1, -9, 4, -8, DARK, 3);
+});
+function brick(p, L, m) {
+  // a Swedish wagon from the eighties. It is all corners, and it will outlive us
+  const h = L * 0.3,
+    car = chassis(p, L, h),
+    { Y } = car;
+  car.poly(
+    [
+      [0, 0.24],
+      [0, 0.6],
+      [0.02, 0.66],
+      [0.25, 0.69],
+      [0.345, 0.97],
+      [0.37, 1],
+      [0.94, 1],
+      [0.965, 0.97],
+      [0.995, 0.68],
+      [1, 0.6],
+      [1, 0.24],
+      [0.97, 0.15],
+      [0.03, 0.15],
+    ],
+    m,
+    paint(Y),
+  );
+  car.poly(
+    [
+      [0.285, 0.7],
+      [0.365, 0.93],
+      [0.47, 0.93],
+      [0.47, 0.7],
+    ],
+    DARK,
+    3,
+  );
+  car.box(0.49, 0.93, 0.65, 0.7, DARK, 3);
+  car.poly(
+    [
+      [0.67, 0.7],
+      [0.67, 0.93],
+      [0.93, 0.93],
+      [0.96, 0.7],
+    ],
+    DARK,
+    3,
+  );
+  for (const q of [0.37, 0.54, 0.74]) car.dash(q, 0.73, 3, 0.89, SLATE, 3.4);
+  for (const q of [0.48, 0.66]) car.line(q, 0.66, q, 0.24, m, 1.6);
+  for (const q of [0.42, 0.6]) car.dash(q, 0.59, 2, 0.59, SLATE, 7);
+  car.line(0.01, 0.45, 0.99, 0.45, DARK, 2);
+  car.line(0.4, 1.07, 0.92, 1.07, DARK, 3);
+  car.box(-0.015, 0.36, 0.05, 0.25, DARK, 2.6);
+  car.box(0.95, 0.36, 1.015, 0.25, DARK, 2.6);
+  car.line(-0.015, 0.37, 0.05, 0.37, SLATE, 6);
+  car.line(0.95, 0.37, 1.015, 0.37, SLATE, 6);
+  car.box(0, 0.6, 0.045, 0.47, LAMP, 6.4);
+  car.box(0.97, 0.66, 1, 0.44, TAIL, 5);
+  car.box(0.05, 0.23, 0.95, 0.14, DARK, 2.2);
+  for (const q of [0.19, 0.81]) car.wheel(q, 0.14, h * 0.23);
 }
-function offroader(p, L, m) {                  // square, high up, with a white roof, a rack, and the spare wheel on the back door
-  const h = L * .44, car = chassis(p, L, h), {X, Y} = car; car.poly([[0, .28], [0, .58], [.02, .62], [.25, .65], [.3, .92], [.32, .95], [.94, .95], [.96, .92], [.965, .28], [.93, .22], [.04, .22]], m, paint(Y)); car.poly([[.285, .9], [.31, 1], [.94, 1], [.965, .9]], WHITE, 6.6);
-  car.poly([[.285, .66], [.325, .87], [.42, .87], [.42, .66]], DARK, 3); car.box(.445, .87, .62, .66, DARK, 3); car.box(.65, .87, .92, .66, DARK, 3); for (const q of [.34, .5, .74]) car.dash(q, .69, 3, .83, SLATE, 3.4); for (const q of [.433, .635]) car.line(q, .64, q, .27, m, 1.6); for (const q of [.38, .58]) car.dash(q, .56, 2, .56, SLATE, 7);
-  car.line(.36, 1.09, .9, 1.09, DARK, 3); for (const q of [.38, .55, .72, .88]) car.line(q, 1.09, q, 1.01, DARK, 3); car.box(-.02, .34, .04, .24, SLATE, 6); car.box(.01, .56, .04, .44, LAMP, 6.6); car.box(.945, .56, .965, .42, TAIL, 5.4); p.ell(X(.995), Y(.52), 2.4, h * .19, DARK, 1.6); p.ell(X(.995), Y(.52), 1, h * .08, SLATE, 5);
-  for (const q of [.18, .78]) { car.ell(q, .24, h * .23, h * .23, DARK, 1.6); car.wheel(q, .16, h * .19, SLATE, 0); }
+function offroader(p, L, m) {
+  // square, high up, with a white roof, a rack, and the spare wheel on the back door
+  const h = L * 0.44,
+    car = chassis(p, L, h),
+    { X, Y } = car;
+  car.poly(
+    [
+      [0, 0.28],
+      [0, 0.58],
+      [0.02, 0.62],
+      [0.25, 0.65],
+      [0.3, 0.92],
+      [0.32, 0.95],
+      [0.94, 0.95],
+      [0.96, 0.92],
+      [0.965, 0.28],
+      [0.93, 0.22],
+      [0.04, 0.22],
+    ],
+    m,
+    paint(Y),
+  );
+  car.poly(
+    [
+      [0.285, 0.9],
+      [0.31, 1],
+      [0.94, 1],
+      [0.965, 0.9],
+    ],
+    WHITE,
+    6.6,
+  );
+  car.poly(
+    [
+      [0.285, 0.66],
+      [0.325, 0.87],
+      [0.42, 0.87],
+      [0.42, 0.66],
+    ],
+    DARK,
+    3,
+  );
+  car.box(0.445, 0.87, 0.62, 0.66, DARK, 3);
+  car.box(0.65, 0.87, 0.92, 0.66, DARK, 3);
+  for (const q of [0.34, 0.5, 0.74]) car.dash(q, 0.69, 3, 0.83, SLATE, 3.4);
+  for (const q of [0.433, 0.635]) car.line(q, 0.64, q, 0.27, m, 1.6);
+  for (const q of [0.38, 0.58]) car.dash(q, 0.56, 2, 0.56, SLATE, 7);
+  car.line(0.36, 1.09, 0.9, 1.09, DARK, 3);
+  for (const q of [0.38, 0.55, 0.72, 0.88]) car.line(q, 1.09, q, 1.01, DARK, 3);
+  car.box(-0.02, 0.34, 0.04, 0.24, SLATE, 6);
+  car.box(0.01, 0.56, 0.04, 0.44, LAMP, 6.6);
+  car.box(0.945, 0.56, 0.965, 0.42, TAIL, 5.4);
+  p.ell(X(0.995), Y(0.52), 2.4, h * 0.19, DARK, 1.6);
+  p.ell(X(0.995), Y(0.52), 1, h * 0.08, SLATE, 5);
+  for (const q of [0.18, 0.78]) {
+    car.ell(q, 0.24, h * 0.23, h * 0.23, DARK, 1.6);
+    car.wheel(q, 0.16, h * 0.19, SLATE, 0);
+  }
 }
-function suburban(p, L, m) {                   // black, and nobody asks who is in it: a long flat roof, a tall square nose, dark glass all the way back, and a little chrome
-  const h = L * .335, car = chassis(p, L, h), {X, Y} = car; car.poly([[.002, .2], [0, .52], [.008, .62], [.03, .67], [.13, .695], [.255, .715], [.345, .94], [.375, .985], [.42, 1], [.93, 1], [.965, .97], [.985, .72], [1, .64], [1, .24], [.985, .17], [.02, .17]], m, (a, b) => b < Y(.95) ? 6 : b < Y(.68) ? 4.6 : b < Y(.62) ? 6 : b < Y(.36) ? 3.6 : 2.6);
-  car.poly([[.27, .715], [.35, .915], [.385, .945], [.95, .945], [.968, .73], [.95, .7]], DARK, .6); const glass = (a, b, c, d) => car.poly([[a, .725], [b, .92], [c, .92], [d, .725]], DARK, 2.2); glass(.29, .362, .475, .475); glass(.495, .495, .655, .655); glass(.675, .675, .935, .95); for (const q of [.35, .54, .73]) car.dash(q, .75, 4, .9, SLATE, 3.4, 2);
-  car.line(.29, .7, .965, .7, SLATE, 5.4); car.line(.4, 1.04, .9, 1.04, SLATE, 4); for (const q of [.42, .65, .88]) car.put(q, 1.01, SLATE, 4); for (const q of [.27, .485, .665]) car.line(q, .66, q, .25, m, 1); for (const q of [.42, .61]) car.dash(q, .59, 4, .59, SLATE, 6);   // chrome under the glass, roof rails, doors, handles
-  car.box(.262, .8, .295, .71, m, 5); car.box(-.004, .6, .02, .36, SLATE, 5); for (const v of [.54, .47, .41]) car.line(0, v, .016, v, DARK, 1); car.poly([[.02, .63], [.035, .66], [.095, .655], [.095, .56], [.022, .54]], LAMP, 6.4); car.box(-.008, .32, .06, .2, SLATE, 3.6); car.box(.972, .69, 1, .44, TAIL, 5); car.box(.94, .3, 1.008, .2, SLATE, 3.6); car.box(.27, .21, .74, .16, SLATE, 4);   // mirror, grille, lamps, bumpers, running board
-  for (const q of [.165, .82]) { car.ell(q, .23, h * .235, h * .235, DARK, .5, 0, .1); car.wheel(q, .16, h * .19, SLATE, 6); }
+function suburban(p, L, m) {
+  // black, and nobody asks who is in it: a long flat roof, a tall square nose, dark glass all the way back, and a little chrome
+  const h = L * 0.335,
+    car = chassis(p, L, h),
+    { X, Y } = car;
+  car.poly(
+    [
+      [0.002, 0.2],
+      [0, 0.52],
+      [0.008, 0.62],
+      [0.03, 0.67],
+      [0.13, 0.695],
+      [0.255, 0.715],
+      [0.345, 0.94],
+      [0.375, 0.985],
+      [0.42, 1],
+      [0.93, 1],
+      [0.965, 0.97],
+      [0.985, 0.72],
+      [1, 0.64],
+      [1, 0.24],
+      [0.985, 0.17],
+      [0.02, 0.17],
+    ],
+    m,
+    (a, b) => (b < Y(0.95) ? 6 : b < Y(0.68) ? 4.6 : b < Y(0.62) ? 6 : b < Y(0.36) ? 3.6 : 2.6),
+  );
+  car.poly(
+    [
+      [0.27, 0.715],
+      [0.35, 0.915],
+      [0.385, 0.945],
+      [0.95, 0.945],
+      [0.968, 0.73],
+      [0.95, 0.7],
+    ],
+    DARK,
+    0.6,
+  );
+  const glass = (a, b, c, d) =>
+    car.poly(
+      [
+        [a, 0.725],
+        [b, 0.92],
+        [c, 0.92],
+        [d, 0.725],
+      ],
+      DARK,
+      2.2,
+    );
+  glass(0.29, 0.362, 0.475, 0.475);
+  glass(0.495, 0.495, 0.655, 0.655);
+  glass(0.675, 0.675, 0.935, 0.95);
+  for (const q of [0.35, 0.54, 0.73]) car.dash(q, 0.75, 4, 0.9, SLATE, 3.4, 2);
+  car.line(0.29, 0.7, 0.965, 0.7, SLATE, 5.4);
+  car.line(0.4, 1.04, 0.9, 1.04, SLATE, 4);
+  for (const q of [0.42, 0.65, 0.88]) car.put(q, 1.01, SLATE, 4);
+  for (const q of [0.27, 0.485, 0.665]) car.line(q, 0.66, q, 0.25, m, 1);
+  for (const q of [0.42, 0.61]) car.dash(q, 0.59, 4, 0.59, SLATE, 6); // chrome under the glass, roof rails, doors, handles
+  car.box(0.262, 0.8, 0.295, 0.71, m, 5);
+  car.box(-0.004, 0.6, 0.02, 0.36, SLATE, 5);
+  for (const v of [0.54, 0.47, 0.41]) car.line(0, v, 0.016, v, DARK, 1);
+  car.poly(
+    [
+      [0.02, 0.63],
+      [0.035, 0.66],
+      [0.095, 0.655],
+      [0.095, 0.56],
+      [0.022, 0.54],
+    ],
+    LAMP,
+    6.4,
+  );
+  car.box(-0.008, 0.32, 0.06, 0.2, SLATE, 3.6);
+  car.box(0.972, 0.69, 1, 0.44, TAIL, 5);
+  car.box(0.94, 0.3, 1.008, 0.2, SLATE, 3.6);
+  car.box(0.27, 0.21, 0.74, 0.16, SLATE, 4); // mirror, grille, lamps, bumpers, running board
+  for (const q of [0.165, 0.82]) {
+    car.ell(q, 0.23, h * 0.235, h * 0.235, DARK, 0.5, 0, 0.1);
+    car.wheel(q, 0.16, h * 0.19, SLATE, 6);
+  }
 }
-function pint(p, L, m) {                       // two seats, room for one bag, and it fits between any two cars
-  const h = L * .52, car = chassis(p, L, h), {Y} = car; car.poly([[0, .2], [.01, .44], [.07, .56], [.17, .64], [.31, .92], [.42, 1], [.74, 1], [.88, .92], [.97, .66], [1, .44], [.99, .2], [.95, .13], [.05, .13]], m, paint(Y)); car.poly([[.23, .65], [.35, .89], [.6, .91], [.6, .64]], DARK, 3); car.poly([[.65, .64], [.65, .9], [.78, .89], [.87, .66]], DARK, 3); car.dash(.38, .69, 4, .86, SLATE, 3.4, 2);
-  car.line(.625, .9, .625, .22, m, 1.6); car.line(.215, .6, .215, .24, m, 1.6); car.dash(.53, .54, 3, .54, SLATE, 7); car.line(.23, .4, .62, .4, WHITE, 6); car.ell(.075, .43, 1.7, 1.9, LAMP, 6.6); car.box(.955, .54, .99, .4, TAIL, 5.6); car.box(.02, .19, .98, .12, DARK, 2.2); for (const q of [.19, .81]) car.wheel(q, .13, h * .17, WHITE, 0);
+function pint(p, L, m) {
+  // two seats, room for one bag, and it fits between any two cars
+  const h = L * 0.52,
+    car = chassis(p, L, h),
+    { Y } = car;
+  car.poly(
+    [
+      [0, 0.2],
+      [0.01, 0.44],
+      [0.07, 0.56],
+      [0.17, 0.64],
+      [0.31, 0.92],
+      [0.42, 1],
+      [0.74, 1],
+      [0.88, 0.92],
+      [0.97, 0.66],
+      [1, 0.44],
+      [0.99, 0.2],
+      [0.95, 0.13],
+      [0.05, 0.13],
+    ],
+    m,
+    paint(Y),
+  );
+  car.poly(
+    [
+      [0.23, 0.65],
+      [0.35, 0.89],
+      [0.6, 0.91],
+      [0.6, 0.64],
+    ],
+    DARK,
+    3,
+  );
+  car.poly(
+    [
+      [0.65, 0.64],
+      [0.65, 0.9],
+      [0.78, 0.89],
+      [0.87, 0.66],
+    ],
+    DARK,
+    3,
+  );
+  car.dash(0.38, 0.69, 4, 0.86, SLATE, 3.4, 2);
+  car.line(0.625, 0.9, 0.625, 0.22, m, 1.6);
+  car.line(0.215, 0.6, 0.215, 0.24, m, 1.6);
+  car.dash(0.53, 0.54, 3, 0.54, SLATE, 7);
+  car.line(0.23, 0.4, 0.62, 0.4, WHITE, 6);
+  car.ell(0.075, 0.43, 1.7, 1.9, LAMP, 6.6);
+  car.box(0.955, 0.54, 0.99, 0.4, TAIL, 5.6);
+  car.box(0.02, 0.19, 0.98, 0.12, DARK, 2.2);
+  for (const q of [0.19, 0.81]) car.wheel(q, 0.13, h * 0.17, WHITE, 0);
 }
-function prius(p, L, m) {                      // the third one, measured from a photo: hood and windshield nearly one line, highest over the middle, a tail that stays up, and windows whose lower edge climbs to the back
-  const h = L * .335, car = chassis(p, L, h), {X, Y} = car;
-  car.poly([[.07, .13], [.02, .18], [0, .3], [.002, .44], [.014, .53], [.05, .595], [.13, .655], [.245, .725], [.3, .8], [.36, .88], [.43, .945], [.5, .985], [.56, 1], [.64, .995], [.72, .97], [.8, .925], [.88, .875], [.948, .835], [.958, .8], [.968, .68], [.986, .58], [1, .46], [.998, .3], [.985, .19], [.93, .14]], m, (a, b) => { const belt = Y(.6 + a / L * .12); return b < Y(.9) ? 6.6 : b < belt - 1 ? 5.8 : b < belt + 1 ? 6.6 : 5 - (b - belt) * .15; });   // light catches the crease below the windows
-  car.poly([[.25, .65], [.3, .755], [.36, .84], [.43, .905], [.5, .95], [.57, .965], [.65, .955], [.725, .925], [.79, .87], [.825, .81], [.805, .74], [.56, .69]], DARK, .7);   // black posts and frames, and four panes
-  const pane = (...pts) => car.poly(pts, GLASS, (a, b) => { const q = (a + b * .8) / L; return Math.abs(q - .185) < .022 || Math.abs(q - .405) < .018 ? 4.6 : 2 + (b - Y(.95)) * .14; }); pane([.272, .67], [.325, .775], [.325, .678]); pane([.348, .69], [.348, .81], [.43, .89], [.5, .935], [.543, .945], [.543, .712]); pane([.575, .715], [.575, .945], [.65, .935], [.722, .905], [.752, .745]); pane([.775, .755], [.752, .885], [.785, .855], [.808, .805], [.796, .76]);
-  car.box(.312, .775, .35, .69, m, 6); car.line(.312, .69, .35, .69, m, 3); car.line(.32, .64, .33, .2, m, 3); car.line(.56, .67, .56, .2, m, 3); car.line(.772, .72, .765, .46, m, 3); car.line(.765, .46, .72, .3, m, 3); car.line(.31, .26, .715, .28, m, 6.2); car.line(.31, .225, .7, .235, m, 3);   // mirror, doors, sill
-  for (const [q, v] of [[.49, .6], [.69, .635]]) { car.dash(q, v, 4, v, WHITE, 6.4); car.dash(q, v - .035, 4, v - .035, m, 2.6); }
-  car.poly([[.03, .43], [.05, .52], [.12, .575], [.2, .61], [.175, .53], [.1, .44]], DARK, 2.4); car.poly([[.045, .45], [.06, .51], [.12, .555], [.17, .575], [.15, .52], [.1, .46]], WHITE, 6.6); car.box(.07, .52, .105, .47, LAMP, 7); car.line(.15, .55, .17, .56, CLAY, 6); car.box(.004, .33, .04, .24, DARK, 1.6); car.box(.055, .36, .075, .27, WHITE, 5);   // swept-back lamps, the grille, a fog light
-  car.poly([[.925, .83], [.952, .83], [.97, .69], [.945, .69]], WHITE, 6); car.poly([[.945, .7], [.968, .7], [.988, .55], [.96, .55]], TAIL, 5.6); car.line(.885, .885, .952, .845, m, 7); car.box(.94, .2, .992, .15, DARK, 2);   // clear above, red below
-  for (const q of [.205, .808]) { car.ell(q, .23, h * .25, h * .25, DARK, 1.2, 0, .1); wheel(p, X(q), Y(.19), h * .205, WHITE, 0); p.ell(X(q), Y(.19), h * .155, h * .155, WHITE, 5.4, 0, .4); for (let k = 0; k < 5; k++) { const a = k * TURN / 5 + .3; for (const r of [.085, .115]) p.put(X(q) + Math.cos(a) * h * r, Y(.19) + Math.sin(a) * h * r, DARK, 1.6); } }
+function prius(p, L, m) {
+  // the third one, measured from a photo: hood and windshield nearly one line, highest over the middle, a tail that stays up, and windows whose lower edge climbs to the back
+  const h = L * 0.335,
+    car = chassis(p, L, h),
+    { X, Y } = car;
+  car.poly(
+    [
+      [0.07, 0.13],
+      [0.02, 0.18],
+      [0, 0.3],
+      [0.002, 0.44],
+      [0.014, 0.53],
+      [0.05, 0.595],
+      [0.13, 0.655],
+      [0.245, 0.725],
+      [0.3, 0.8],
+      [0.36, 0.88],
+      [0.43, 0.945],
+      [0.5, 0.985],
+      [0.56, 1],
+      [0.64, 0.995],
+      [0.72, 0.97],
+      [0.8, 0.925],
+      [0.88, 0.875],
+      [0.948, 0.835],
+      [0.958, 0.8],
+      [0.968, 0.68],
+      [0.986, 0.58],
+      [1, 0.46],
+      [0.998, 0.3],
+      [0.985, 0.19],
+      [0.93, 0.14],
+    ],
+    m,
+    (a, b) => {
+      const belt = Y(0.6 + (a / L) * 0.12);
+      return b < Y(0.9) ? 6.6 : b < belt - 1 ? 5.8 : b < belt + 1 ? 6.6 : 5 - (b - belt) * 0.15;
+    },
+  ); // light catches the crease below the windows
+  car.poly(
+    [
+      [0.25, 0.65],
+      [0.3, 0.755],
+      [0.36, 0.84],
+      [0.43, 0.905],
+      [0.5, 0.95],
+      [0.57, 0.965],
+      [0.65, 0.955],
+      [0.725, 0.925],
+      [0.79, 0.87],
+      [0.825, 0.81],
+      [0.805, 0.74],
+      [0.56, 0.69],
+    ],
+    DARK,
+    0.7,
+  ); // black posts and frames, and four panes
+  const pane = (...pts) =>
+    car.poly(pts, GLASS, (a, b) => {
+      const q = (a + b * 0.8) / L;
+      return Math.abs(q - 0.185) < 0.022 || Math.abs(q - 0.405) < 0.018
+        ? 4.6
+        : 2 + (b - Y(0.95)) * 0.14;
+    });
+  pane([0.272, 0.67], [0.325, 0.775], [0.325, 0.678]);
+  pane([0.348, 0.69], [0.348, 0.81], [0.43, 0.89], [0.5, 0.935], [0.543, 0.945], [0.543, 0.712]);
+  pane([0.575, 0.715], [0.575, 0.945], [0.65, 0.935], [0.722, 0.905], [0.752, 0.745]);
+  pane([0.775, 0.755], [0.752, 0.885], [0.785, 0.855], [0.808, 0.805], [0.796, 0.76]);
+  car.box(0.312, 0.775, 0.35, 0.69, m, 6);
+  car.line(0.312, 0.69, 0.35, 0.69, m, 3);
+  car.line(0.32, 0.64, 0.33, 0.2, m, 3);
+  car.line(0.56, 0.67, 0.56, 0.2, m, 3);
+  car.line(0.772, 0.72, 0.765, 0.46, m, 3);
+  car.line(0.765, 0.46, 0.72, 0.3, m, 3);
+  car.line(0.31, 0.26, 0.715, 0.28, m, 6.2);
+  car.line(0.31, 0.225, 0.7, 0.235, m, 3); // mirror, doors, sill
+  for (const [q, v] of [
+    [0.49, 0.6],
+    [0.69, 0.635],
+  ]) {
+    car.dash(q, v, 4, v, WHITE, 6.4);
+    car.dash(q, v - 0.035, 4, v - 0.035, m, 2.6);
+  }
+  car.poly(
+    [
+      [0.03, 0.43],
+      [0.05, 0.52],
+      [0.12, 0.575],
+      [0.2, 0.61],
+      [0.175, 0.53],
+      [0.1, 0.44],
+    ],
+    DARK,
+    2.4,
+  );
+  car.poly(
+    [
+      [0.045, 0.45],
+      [0.06, 0.51],
+      [0.12, 0.555],
+      [0.17, 0.575],
+      [0.15, 0.52],
+      [0.1, 0.46],
+    ],
+    WHITE,
+    6.6,
+  );
+  car.box(0.07, 0.52, 0.105, 0.47, LAMP, 7);
+  car.line(0.15, 0.55, 0.17, 0.56, CLAY, 6);
+  car.box(0.004, 0.33, 0.04, 0.24, DARK, 1.6);
+  car.box(0.055, 0.36, 0.075, 0.27, WHITE, 5); // swept-back lamps, the grille, a fog light
+  car.poly(
+    [
+      [0.925, 0.83],
+      [0.952, 0.83],
+      [0.97, 0.69],
+      [0.945, 0.69],
+    ],
+    WHITE,
+    6,
+  );
+  car.poly(
+    [
+      [0.945, 0.7],
+      [0.968, 0.7],
+      [0.988, 0.55],
+      [0.96, 0.55],
+    ],
+    TAIL,
+    5.6,
+  );
+  car.line(0.885, 0.885, 0.952, 0.845, m, 7);
+  car.box(0.94, 0.2, 0.992, 0.15, DARK, 2); // clear above, red below
+  for (const q of [0.205, 0.808]) {
+    car.ell(q, 0.23, h * 0.25, h * 0.25, DARK, 1.2, 0, 0.1);
+    wheel(p, X(q), Y(0.19), h * 0.205, WHITE, 0);
+    p.ell(X(q), Y(0.19), h * 0.155, h * 0.155, WHITE, 5.4, 0, 0.4);
+    for (let k = 0; k < 5; k++) {
+      const a = (k * TURN) / 5 + 0.3;
+      for (const r of [0.085, 0.115])
+        p.put(X(q) + Math.cos(a) * h * r, Y(0.19) + Math.sin(a) * h * r, DARK, 1.6);
+    }
+  }
 }
-function sedan(p, L, m) {                      // three boxes, four doors, no opinions
-  const h = L * .31, car = chassis(p, L, h), {Y} = car; car.poly([[0, .24], [0, .48], [.03, .57], [.24, .65], [.36, .93], [.44, 1], [.68, 1], [.77, .95], [.88, .7], [.985, .67], [1, .56], [1, .24], [.97, .14], [.03, .14]], m, paint(Y));
-  car.poly([[.265, .635], [.375, .89], [.445, .955], [.505, .955], [.505, .635]], DARK, 2.6); car.poly([[.525, .635], [.525, .955], [.7, .955], [.765, .91], [.85, .66], [.84, .635]], DARK, 2.6); car.dash(.36, .68, 4, .87, SLATE, 3.4, 2); for (const q of [.515, .735]) car.line(q, .62, q, .24, m, 1.6); for (const q of [.44, .65]) car.dash(q, .55, 3, .55, SLATE, 6.4);
-  car.line(.02, .45, .98, .47, m, 5.8); car.poly([[.005, .45], [.02, .55], [.1, .59], [.09, .47]], LAMP, 6.4); car.box(.94, .64, 1, .49, TAIL, 5.6); car.box(-.005, .3, .04, .22, SLATE, 5); car.box(.02, .22, .98, .13, DARK, 2.2); for (const q of [.18, .81]) car.wheel(q, .14, h * .22);
+function sedan(p, L, m) {
+  // three boxes, four doors, no opinions
+  const h = L * 0.31,
+    car = chassis(p, L, h),
+    { Y } = car;
+  car.poly(
+    [
+      [0, 0.24],
+      [0, 0.48],
+      [0.03, 0.57],
+      [0.24, 0.65],
+      [0.36, 0.93],
+      [0.44, 1],
+      [0.68, 1],
+      [0.77, 0.95],
+      [0.88, 0.7],
+      [0.985, 0.67],
+      [1, 0.56],
+      [1, 0.24],
+      [0.97, 0.14],
+      [0.03, 0.14],
+    ],
+    m,
+    paint(Y),
+  );
+  car.poly(
+    [
+      [0.265, 0.635],
+      [0.375, 0.89],
+      [0.445, 0.955],
+      [0.505, 0.955],
+      [0.505, 0.635],
+    ],
+    DARK,
+    2.6,
+  );
+  car.poly(
+    [
+      [0.525, 0.635],
+      [0.525, 0.955],
+      [0.7, 0.955],
+      [0.765, 0.91],
+      [0.85, 0.66],
+      [0.84, 0.635],
+    ],
+    DARK,
+    2.6,
+  );
+  car.dash(0.36, 0.68, 4, 0.87, SLATE, 3.4, 2);
+  for (const q of [0.515, 0.735]) car.line(q, 0.62, q, 0.24, m, 1.6);
+  for (const q of [0.44, 0.65]) car.dash(q, 0.55, 3, 0.55, SLATE, 6.4);
+  car.line(0.02, 0.45, 0.98, 0.47, m, 5.8);
+  car.poly(
+    [
+      [0.005, 0.45],
+      [0.02, 0.55],
+      [0.1, 0.59],
+      [0.09, 0.47],
+    ],
+    LAMP,
+    6.4,
+  );
+  car.box(0.94, 0.64, 1, 0.49, TAIL, 5.6);
+  car.box(-0.005, 0.3, 0.04, 0.22, SLATE, 5);
+  car.box(0.02, 0.22, 0.98, 0.13, DARK, 2.2);
+  for (const q of [0.18, 0.81]) car.wheel(q, 0.14, h * 0.22);
 }

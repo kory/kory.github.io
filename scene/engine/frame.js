@@ -1,7 +1,8 @@
 /* ---------- one frame, back to front ---------- */
 // L is the world position of the left edge of the screen. Nearer things move further when the visitor looks around, so M is used for the middle ground and N for the foreground.
 const lookingAt = () => {
-  const L = Math.round(cx - W / 2), [midShift, nearShift] = SCENE.parallax.map((k) => look * k);
+  const L = Math.round(cx - W / 2),
+    [midShift, nearShift] = SCENE.parallax.map((k) => look * k);
   return { L, M: L + midShift, N: L + nearShift, midShift, nearShift };
 };
 function render(t) {
@@ -28,7 +29,7 @@ function paintFrame(t) {
   foggedSparks(t);
   whoStands(t);
   lookCloser(t);
-  if (WEATHER.rain > .5) ZONES = ZONES.filter((z) => !SCENE.lost.test(z.name));
+  if (WEATHER.rain > 0.5) ZONES = ZONES.filter((z) => !SCENE.lost.test(z.name));
   lightUp();
   paintingOn(LAYER.after);
   rainOver(t, view);

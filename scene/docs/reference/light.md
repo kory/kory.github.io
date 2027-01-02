@@ -2,16 +2,16 @@
 
 ## Light
 
-| Function | Use |
-|---|---|
-| `halo(x, y, rx, ry, colour, strength, row)` | A visible glow that lights its surroundings. |
-| `sheen(x, y, rx, ry, colour, strength)` | A visible glow that lights nothing. Use it for anything that blinks. |
-| `gleam(x, y, colour, strength)` | One glowing dot. |
-| `beam(x, y, long, wide, colour, strength)` | The cone of a headlight. |
-| `light(x, y, reach, colour, strength, row)` | Light without a visible source. |
-| `torch(x, y, reach, colour, strength, row, way)` | Light in one direction: -1 is left, 1 is right. |
-| `beacon(x, y, reach, colours, strength, row)` | A rotating light. |
-| `casts((t) => [...])` | A distant light such as the moon. The fields are listed at `FARLIGHT` in `engine/lights.js`. |
+| Function                                         | Use                                                                                          |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `halo(x, y, rx, ry, colour, strength, row)`      | A visible glow that lights its surroundings.                                                 |
+| `sheen(x, y, rx, ry, colour, strength)`          | A visible glow that lights nothing. Use it for anything that blinks.                         |
+| `gleam(x, y, colour, strength)`                  | One glowing dot.                                                                             |
+| `beam(x, y, long, wide, colour, strength)`       | The cone of a headlight.                                                                     |
+| `light(x, y, reach, colour, strength, row)`      | Light without a visible source.                                                              |
+| `torch(x, y, reach, colour, strength, row, way)` | Light in one direction: -1 is left, 1 is right.                                              |
+| `beacon(x, y, reach, colours, strength, row)`    | A rotating light.                                                                            |
+| `casts((t) => [...])`                            | A distant light such as the moon. The fields are listed at `FARLIGHT` in `engine/lights.js`. |
 
 `row` is the row where the lamp touches the ground. Colours from `ink`, `pack` or `tint` work for all of them.
 
@@ -19,12 +19,12 @@
 
 `fixture({power, light, glow, colour, flicker})` describes a lamp once. The [guide to lamps](../how-to/add-lamps.md) shows how to use it.
 
-| Method | Use |
-|---|---|
+| Method                                 | Use                                            |
+| -------------------------------------- | ---------------------------------------------- |
 | `lamp.shine(x, y, row, {much, reach})` | Shows the light on this frame. `much` dims it. |
-| `lamp.paint(p, draw)` | Paints the lit part of a drawing. |
-| `lamp.carries(draw)` | Ties other glowing things to the same power. |
-| `lamp.on` | How much power there is, from 0 to 1. |
+| `lamp.paint(p, draw)`                  | Paints the lit part of a drawing.              |
+| `lamp.carries(draw)`                   | Ties other glowing things to the same power.   |
+| `lamp.on`                              | How much power there is, from 0 to 1.          |
 
 `sources({NAME: (t) => share, ...})` declares power sources. Each function returns how much of the source is out.
 
@@ -44,12 +44,12 @@ const TIME = times({
 
 The scene decides about the weather with the [settings](scene-settings.md) `raining` and `windy`. The engine calculates the consequences and keeps them in `WEATHER`, with values from 0 to 1.
 
-| Field | Meaning |
-|---|---|
-| `WEATHER.rain` | how hard it is raining at the moment |
-| `WEATHER.rained` | how wet the ground is |
-| `WEATHER.storm` | how far a downpour has built up |
-| `WEATHER.flood` | how far the street is under water |
+| Field            | Meaning                              |
+| ---------------- | ------------------------------------ |
+| `WEATHER.rain`   | how hard it is raining at the moment |
+| `WEATHER.rained` | how wet the ground is                |
+| `WEATHER.storm`  | how far a downpour has built up      |
+| `WEATHER.flood`  | how far the street is under water    |
 
 `wind(x, t)` is the strength of the wind at a place, from 0 to 1 in a breeze and up to 4 in a storm. `flagInWind(x, t)` and `adrift()` help with flags and with light things that fall.
 

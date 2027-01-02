@@ -19,12 +19,29 @@ Create the file `scene/harbor/lighthouse.js`. The build includes every JavaScrip
 
 ```js
 const lighthouseArt = drawing(20, 46, 10, 43, (p) => {
-  p.poly([[-5, 0], [5, 0], [3, -30], [-3, -30]], K.SNOW, 6);
+  p.poly(
+    [
+      [-5, 0],
+      [5, 0],
+      [3, -30],
+      [-3, -30],
+    ],
+    K.SNOW,
+    6,
+  );
   p.box(-5, -12, 5, -7, K.RED, 5);
   p.box(-4, -24, 4, -19, K.RED, 5);
   p.box(-4, -31, 5, -30, K.INK, 3);
   p.box(-2, -36, 3, -31, K.GOLD, 6);
-  p.poly([[-4, -36], [5, -36], [0, -41]], K.RED, 4);
+  p.poly(
+    [
+      [-4, -36],
+      [5, -36],
+      [0, -41],
+    ],
+    K.RED,
+    4,
+  );
 });
 ```
 
@@ -38,7 +55,8 @@ Add this below the drawing:
 
 ```js
 onto('lawn', (t, L) => {
-  const x = 760 - L, y = 264 + oy;
+  const x = 760 - L,
+    y = 264 + oy;
   named('lighthouse', () => place(lighthouseArt, x, y, 1, L));
 });
 ```
@@ -76,7 +94,7 @@ gag('lighthouse', {
   start({ n }) {
     LIGHTHOUSE.at = clock;
     play([
-      [n, 'FINE. I WILL SHINE ANYWAY.', .3],
+      [n, 'FINE. I WILL SHINE ANYWAY.', 0.3],
       ['farmer', 'WHO ORDERED A LIGHTHOUSE?', 3.5],
     ]);
   },
@@ -91,7 +109,8 @@ The lamp should only shine during the gag. Replace the `onto` block with this on
 
 ```js
 onto('lawn', (t, L) => {
-  const x = 760 - L, y = 264 + oy;
+  const x = 760 - L,
+    y = 264 + oy;
   named('lighthouse', () => place(lighthouseArt, x, y, 1, L));
   if (playing(LIGHTHOUSE, t)) {
     const much = during(t - LIGHTHOUSE.at, LIGHTHOUSE.stay, 1, 2);

@@ -2,22 +2,27 @@
 // A paint is a number that combines a material with one of eight shades, from 0 (dark) to 7 (light). The number 0 means no paint.
 // dye(WOOD, 4) makes a paint. madeOf(paint) returns its material, and shadeIn(paint) its shade.
 // The table LUT holds the colours. People and animals have brighter materials of their own, such as K.RED. Any material can be used for anything.
-const dye = (m, shade = 0) => 1 + m * 8 + shade, madeOf = (paint) => paint - 1 >> 3, shadeIn = (paint) => paint - 1 & 7;
-const rgb = (h) => [h >> 16 & 255, h >> 8 & 255, h & 255],
+const dye = (m, shade = 0) => 1 + m * 8 + shade,
+  madeOf = (paint) => (paint - 1) >> 3,
+  shadeIn = (paint) => (paint - 1) & 7;
+const rgb = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255],
   mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)],
-  pack = (c) => (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
+  pack = (c) => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
 const tint = (hex) => pack(rgb(hex));
 const blend = (a, b, t) =>
-  ((((a & 0xff00ff) * (16 - t) + (b & 0xff00ff) * t) / 16 & 0xff00ff) |
-    (((a & 0xff00) * (16 - t) + (b & 0xff00) * t) / 16 & 0xff00) | 0xff000000) >>> 0;
-const bytes = (c) => [c & 255, c >> 8 & 255, c >> 16 & 255],
+  (((((a & 0xff00ff) * (16 - t) + (b & 0xff00ff) * t) / 16) & 0xff00ff) |
+    ((((a & 0xff00) * (16 - t) + (b & 0xff00) * t) / 16) & 0xff00) |
+    0xff000000) >>>
+  0;
+const bytes = (c) => [c & 255, (c >> 8) & 255, (c >> 16) & 255],
   moonlit = (c) => {
     const [r, g, b] = bytes(c);
-    return [r * .3 + 5, g * .38 + 8, b * .6 + 22];
+    return [r * 0.3 + 5, g * 0.38 + 8, b * 0.6 + 22];
   },
   midnight = (c) => {
-    const [r, g, b] = bytes(c), l = (r + g + b) / 3;
-    return [8 + l * .13, 13 + l * .17, 36 + l * .3];
+    const [r, g, b] = bytes(c),
+      l = (r + g + b) / 3;
+    return [8 + l * 0.13, 13 + l * 0.17, 36 + l * 0.3];
   };
 // You can add as many materials as you like. A dot has two bytes for its paint (1 + material * 8 + shade), and the tables grow automatically (INKCOUNT).
 const RAMP = {
@@ -61,7 +66,8 @@ const RAMP = {
   WATER: [0x2a5a8c, 0xf7f6f4], // Water in the air: drops, spray, a jet.
   SLUDGE: [0x47331f, 0xa37a50], // The same from a sewer.
 };
-const numbered = (ramps, from = 0) => Object.fromEntries(Object.keys(ramps).map((name, m) => [name, from + m]));
+const numbered = (ramps, from = 0) =>
+  Object.fromEntries(Object.keys(ramps).map((name, m) => [name, from + m]));
 const {
   FIR,
   SIDE,
@@ -134,14 +140,20 @@ const FOLK = {
   K = numbered(FOLK, Object.keys(RAMP).length);
 // Light passes through these materials, so they never get a bright edge from the sun or a lamp (onEdge, lights.js). They are marked in the byte of the colour that is 255 for all others.
 const EDGELESS = [WATER, SLUDGE],
-  madeLike = (was, c) => (c & 0xffffff | was & 0xff000000) >>> 0; // Changes the colour and keeps that mark.
+  madeLike = (was, c) => ((c & 0xffffff) | (was & 0xff000000)) >>> 0; // Changes the colour and keeps that mark.
 const LUT = (() => {
-  const all = [...Object.values(RAMP).map((ends) => [ends, 1.15]), ...Object.values(FOLK).map((ends) => [ends, 1])],
+  const all = [
+      ...Object.values(RAMP).map((ends) => [ends, 1.15]),
+      ...Object.values(FOLK).map((ends) => [ends, 1]),
+    ],
     out = new Uint32Array(8 + all.length * 8);
   all.forEach(([ends, bend], m) => {
     const [a, b] = ends.map(rgb);
     for (let s = 0; s < 8; s++) {
-      out[dye(m, s)] = madeLike((EDGELESS.includes(m) ? m : 255) << 24, pack(mix(a, b, Math.pow(s / 7, bend))));
+      out[dye(m, s)] = madeLike(
+        (EDGELESS.includes(m) ? m : 255) << 24,
+        pack(mix(a, b, Math.pow(s / 7, bend))),
+      );
     }
   });
   return out;
@@ -149,5 +161,6 @@ const LUT = (() => {
 const INKCOUNT = LUT.length; // The number of different paints.
 const ink = (m, q) => LUT[dye(m, q)]; // The colour of a material in one of its shades.
 const paints = (q, ...m) => m.map((m) => ink(m, q));
-const WARMTH = pack([255, 206, 120]), BEAM = pack([255, 226, 160]); // The colours of lamplight and headlights.
+const WARMTH = pack([255, 206, 120]),
+  BEAM = pack([255, 226, 160]); // The colours of lamplight and headlights.
 const packed = (...list) => list.map((c) => pack(c)); // Several colours at once, each as [red, green, blue].

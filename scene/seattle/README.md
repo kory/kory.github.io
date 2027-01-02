@@ -6,19 +6,19 @@ Build it with `deno run -A scene/build.ts seattle` from the root of the reposito
 
 ## Files
 
-| Path | Contents |
-|---|---|
-| `scene.js` | The settings: the size of the world, the horizon, the road, the zones. |
-| `painting.js` | The order of painting for one frame. |
-| `place/` | The sky, the mountains, the street and the garden. |
-| `life/` | People and animals that are always there, and the flags. |
-| `vehicles/` | Vehicles that drive by or are parked. `parked.js` contains the cars at the kerb. |
-| `sea/` | The ferry and the other boats. |
-| `gags/` | One file for each gag. Each starts with a description. |
-| `worlds/` | The 1920s, which the DeLorean leads to. |
-| `talk.js`, `clicks.js` | What people say when nothing is happening, and the reactions in the garden. |
-| `music.js` | The tunes for day and night. |
-| `art/` | The photo behind the sky, its palette, and the outline of the mountains. |
+| Path                   | Contents                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `scene.js`             | The settings: the size of the world, the horizon, the road, the zones.           |
+| `painting.js`          | The order of painting for one frame.                                             |
+| `place/`               | The sky, the mountains, the street and the garden.                               |
+| `life/`                | People and animals that are always there, and the flags.                         |
+| `vehicles/`            | Vehicles that drive by or are parked. `parked.js` contains the cars at the kerb. |
+| `sea/`                 | The ferry and the other boats.                                                   |
+| `gags/`                | One file for each gag. Each starts with a description.                           |
+| `worlds/`              | The 1920s, which the DeLorean leads to.                                          |
+| `talk.js`, `clicks.js` | What people say when nothing is happening, and the reactions in the garden.      |
+| `music.js`             | The tunes for day and night.                                                     |
+| `art/`                 | The photo behind the sky, its palette, and the outline of the mountains.         |
 
 `place/big-clouds.js` is not part of the page. The top of the file explains how to switch it on.
 

@@ -23,7 +23,10 @@ gag('kite', {
   during: 'HELP!',
   start({ n }) {
     KITE.at = clock;
-    play([[n, 'GOODBYE!', .2], ['kory', 'LET GO OF THE STRING.', 3]]);
+    play([
+      [n, 'GOODBYE!', 0.2],
+      ['kory', 'LET GO OF THE STRING.', 3],
+    ]);
   },
 });
 ```
@@ -59,7 +62,7 @@ gag('pizza', { comes: PIZZACAR, where: ['road', 'lawn'], on: PIZZARUN, start: ()
 Your drawing function runs on every frame. Use `firstIn` for anything that must happen a single time during the gag, such as a burst of sparks:
 
 ```js
-if (t - KITE.at > 3 && firstIn(KITE, 'snaps')) sparkle(x, y, 20, [20, 50], [.5, 1]);
+if (t - KITE.at > 3 && firstIn(KITE, 'snaps')) sparkle(x, y, 20, [20, 50], [0.5, 1]);
 ```
 
 It returns true once each time the act runs, and you never have to reset it. Put it last in the condition, because asking counts as doing it.

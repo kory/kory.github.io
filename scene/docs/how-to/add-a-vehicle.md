@@ -8,7 +8,11 @@ Draw the vehicle as if it drove to the left. The engine mirrors it when it comes
 
 ```js
 const MILK = {
-  name: 'milk', wait: 12, speed: 70, body: 66, tall: 26,
+  name: 'milk',
+  wait: 12,
+  speed: 70,
+  body: 66,
+  tall: 26,
   art: portrait(78, 34, (p) => truck(p, 78, WHITE)),
 };
 drives(MILK);
@@ -29,8 +33,8 @@ const MILKSTOP = stops(8);
 
 clicks({
   milk({ n }) {
-    if (!isOn(MILKSTOP)) parkAt(MILKSTOP, inView(W * .4));
-    takeTurns(n, ['FRESH MILK!', 'WHOLE OR SKIMMED?'], .6);
+    if (!isOn(MILKSTOP)) parkAt(MILKSTOP, inView(W * 0.4));
+    takeTurns(n, ['FRESH MILK!', 'WHOLE OR SKIMMED?'], 0.6);
   },
 });
 ```
@@ -44,18 +48,31 @@ Positions on the street are always positions in the world. `inView(W * .4)` conv
 Plan the walk as an errand, which is a list of steps, and pass it to `getsOut`:
 
 ```js
-const MILKRUN = act(0), MILKMAN = { h: 24, top: K.SNOW, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN };
+const MILKRUN = act(0),
+  MILKMAN = { h: 24, top: K.SNOW, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN };
 
 function delivers(door) {
   const park = parkAt(MILKSTOP, DOORS[door].x);
   if (!park) return false;
-  const front = doorstep(door), way = wayTo([park.at + fromNose(20), 338], front, { more: [park.box] });
-  const when = getsOut(MILKRUN, MILKSTOP, park.still, errand([
-    { way, speed: 44, doing: 'goes' },
-    { at: front, secs: 2, doing: 'rings' },
-    { way, from: 1, to: 0, speed: 44, doing: 'returns' },
-  ], true));
-  play([['milk', 'MILK!', park.wait + .5], ['door' + door, 'AT LAST.', when('rings') + .5]]);
+  const front = doorstep(door),
+    way = wayTo([park.at + fromNose(20), 338], front, { more: [park.box] });
+  const when = getsOut(
+    MILKRUN,
+    MILKSTOP,
+    park.still,
+    errand(
+      [
+        { way, speed: 44, doing: 'goes' },
+        { at: front, secs: 2, doing: 'rings' },
+        { way, from: 1, to: 0, speed: 44, doing: 'returns' },
+      ],
+      true,
+    ),
+  );
+  play([
+    ['milk', 'MILK!', park.wait + 0.5],
+    ['door' + door, 'AT LAST.', when('rings') + 0.5],
+  ]);
   return true;
 }
 

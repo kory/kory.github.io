@@ -1,0 +1,20 @@
+# bun fmt: prints what Prettier prints, with single quotes and lines of up to 100 characters.
+[fmt]
+singleQuote = true
+printWidth = 100
+ignorePatterns = [
+  "/musics/",
+  "/retouchedphotos/",
+  "/scene/seattle/seattle.js",
+  "/scene/seattle/art/",
+]
+
+# bun lint: ESLint's recommended rules, and typescript-eslint's for TypeScript.
+[lint]
+ignorePatterns = ["/scene/seattle/seattle.js"]
+
+# The files of a scene share one scope, so a single file can't show whether a name exists or is used.
+# scene/lint.ts checks these two rules on the joined script.
+[[lint.overrides]]
+files = ["scene/*/**/*.js"]
+rules = { "no-undef" = "off", "no-unused-vars" = "off" }
