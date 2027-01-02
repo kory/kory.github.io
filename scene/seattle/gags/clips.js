@@ -7,7 +7,7 @@ function spotted() {                                 // [x, y, lying down?, whic
   const top = (x, y0, y1, hit) => { for (let y = y0; y < y1; y++) if (hit(x, y)) return y; return 0; }, line = WIRES, round = (n, x, y, rx, ry, turn = 0) => row(n, 0, 1 - 1 / n, q => [x + Math.cos((q + turn) * TURN) * rx, y + Math.sin((q + turn) * TURN) * ry, 1, GARDEN]);
   const wireAt = x => { const k = line.findIndex((p, i) => i && p[0] >= x), [a, b] = line[k - 1], [c, d] = line[k], q = (x - a) / (c - a); return lerp(b, d, q) + arch(q) * 5; };
   const garland = cx0 => { const x = Math.round(cx0), y0 = top(x, 90, 220, (u, v) => mid.is(u, v, FIR)); return [2, 2, 3, 4, 4, 5, 6, 6].flatMap((n, r) => { const y = y0 + 9 + r * 9, wide = Math.min(20, 3 + r * 3); return row(n, -1, 1, u => [x + u * wide, y + (1 - u * u) * 3 + (r & 1), 1, FAR]); }); };
-  const ridge = x => { if (!PANO) return 130; const u = Math.round(x - X0), y = top(u, 0, PANO.h, (a, b) => PANO.d[b * PANO.w + a]); return RANGEFOOT - PANO.h + 1 + y; };
+  const ridge = x => { if (!PANO) return 130; const u = Math.round(x - X0), y = top(u, 0, PANO.h, (a, b) => PANO.d[b * PANO.w + a]); return HORIZON - PANO.h + 1 + y; };
   const pavement = row(16, 448, 73, x => [x, 361, 1, PAVEMENT]);   // the first one right below the window, and on from there
   return [...pavement, ...row(16, 40, 600, x => [x, wireAt(x) + 9, 0, FAR]), ...row(32, 34, 598, x => [x, (top(Math.round(x), 172, 226, (u, v) => mid.is(u, v, ROOF)) || 205) - 1, 1, FAR]),
     ...row(32, 22, 610, x => [x, 320, 1, STREETWARD]), ...round(8, 212, 373, 14, 4), ...round(24, 262, 400, 45, 17, .02), ...garland(139), ...garland(499), ...row(64, 20, 612, x => [x, ridge(x), 1, FAR])];

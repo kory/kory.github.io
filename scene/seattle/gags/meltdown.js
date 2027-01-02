@@ -4,7 +4,7 @@ const thawing = (when, c) => (c & 0xffffff | Math.max(1, when * 255) << 24) >>> 
 const BARE = brush(`vec4 rock = picture(AT); if (rock.a == 0. || rock.a > K.x) discard; paint(mix(rock.rgb, C, K.y), K.z / 16.);`);
 const SHIMMER = shader(`uniform sampler2D PICTURE; uniform float T, HEAT, FEET; void main() { float v = FEET - float(P.y); int s = int(nearest(sin(v * .42 + T * 7.) * 1.5 * HEAT * (1. - v / 62.))); if (s == 0) discard; retouch(texelFetch(PICTURE, clamp(P + ivec2(s, 0), ivec2(0), VIEW - 1), 0).rgb); }`);
 let THAW = null; function meltdown(t, L) {           // every dot of snow turns to bare rock, the low ones first, and comes back the other way round
-  const k = heat(t); if (k < .01 || !PANO) return; const {w, h, d} = PANO, X = X0 - L - look * .7, Y = RANGEFOOT + oy - h + 1;
+  const k = heat(t); if (k < .01 || !PANO) return; const {w, h, d} = PANO, X = X0 - L - look * .7, Y = HORIZON + oy - h + 1;
   if (!THAW) { THAW = image(w, h, new Uint32Array(w * h)); const dark = rgb(0x3a3860), lite = rgb(0x82749c), warm = rgb(0xe2a890); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = d[y * w + x]; if (v && madeOf(v) === 3 && y < foothills[x]) THAW.paint[y * w + x] = thawing(clamp(.12 + (1 - y / h) * .6 + (noise(x * .13, y * .2) - .5) * .5 + bay(x, y) * .06, .05, .97), pack(mix(mix(dark, lite, shadeIn(v) / 7), warm, .2))); } }
   BARE(X, Y, w, h, {art: THAW, c: pack(moonlit(pack([112, 100, 128]))), k: [k, 12 * NIGHT.level / 16, 13 + 2 * NIGHT.level | 0, 0], overlay: true});
 }

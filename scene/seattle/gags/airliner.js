@@ -13,7 +13,7 @@ const CHEMTRAIL = brush(`
 // the trail begins a little way behind it (tail), or one couldn't make out its shape
 const TRAIL = {at: -99, box: null};                    // where it can be clicked
 const farShift = () => { const {L} = lookingAt(); return L + look * .7; };                                                     // it slides along with the mountains
-const topOfRange = x => { if (!PANO) return 130; const u = clamp(Math.round(x - X0), 0, PANO.w - 1); let y = 0; while (y < PANO.h - 1 && !PANO.d[y * PANO.w + u]) y++; return RANGEFOOT - PANO.h + 1 + y; };
+const topOfRange = x => { if (!PANO) return 130; const u = clamp(Math.round(x - X0), 0, PANO.w - 1); let y = 0; while (y < PANO.h - 1 && !PANO.d[y * PANO.w + u]) y++; return HORIZON - PANO.h + 1 + y; };
 const jetSpot = t => {                               // where it is, and how steep
   const j = AIRLINER, end = j.fell ?? t, x = j.from + j.d * CRUISE * (Math.min(t, end) - j.at); if (j.fell === null || t < j.fell) return {x, y: j.row, steep: 0};
   const k = Math.min(1, (t - j.fell) / SINKING); return {x: lerp(x, j.down.x, k), y: lerp(j.row, j.down.y, k * k), steep: k};
