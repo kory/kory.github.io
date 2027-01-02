@@ -1,6 +1,8 @@
 /* ---------- somebody with a clipboard walks by and buys houses. Ask him, and he talks the old lady out of the yellow one, has it knocked down, and stacks a box of three stories on the lot, as soon as the city has finished discussing it. The neighbours have opinions about the character of the neighbourhood, and in the end everything is put back ---------- */
 const BOXLIGHT = fixture({light: [50, 1]});
-const BUYER = Object.assign(stroller({row: 301, speed: 13, every: [40, 110], first: 15 + Math.random() * 45, ahead: 30}), {talks: -99}), SUIT = {h: 26, top: K.DENIM, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, lead: 1, slim: 1.12, tie: K.RED, shoe: K.BROWN}, HELMET = {...SUIT, hat: K.GOLD, poses: null}, SENIOR = {h: 21, top: K.PLUM, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, slim: 1.1};
+// a jacket that is open at the top, a white shirt and a red tie
+const suitAndTie = (p, {H, hip, sh, o}) => { const x = Math.round(sh[0] + H * .05), y = Math.round(sh[1]), low = Math.round(hip - H * .06); p.poly([[x - 1, y - 1], [x + 2, y - 1], [x + 2, low], [x + 1, low]], K.SNOW, 6.6); p.line(x + 1, y, x + 1, low, K.RED, 5); p.line(x - 2, y, x, low, o.top, 2); p.line(-H * .08, hip + H * .05, H * .1, hip + H * .05, o.top, 2.6); };
+const BUYER = Object.assign(stroller({row: 301, speed: 13, every: [40, 110], first: 15 + Math.random() * 45, ahead: 30}), {talks: -99}), SUIT = {h: 26, top: K.DENIM, leg: K.DENIM, skin: K.SKINA, hair: K.BROWN, lead: 1, slim: 1.12, wears: suitAndTie, shoe: K.BROWN}, HELMET = {...SUIT, hat: K.GOLD, poses: null}, SENIOR = {h: 21, top: K.PLUM, leg: K.CREAM, skin: K.SKINA, hair: K.GREY, bun: 1, slim: 1.1};
 const SITE = closure(), DEAL = act(0, {}), LOT = {x: 211, y: 246}, PITCH = {x: 126, y: 288}, HOOK = 120;   // LOT: the middle of the house, and the ground it stands on. PITCH: where the machines stand, on the neighbour's lawn. HOOK: how high up the crane's is
 const SPIELS = ['I BUY HOUSES. ANY CONDITION.', 'CASH. NO INSPECTION. NO QUESTIONS.', 'ANYBODY OLD LIVE AROUND HERE?', 'THIS STREET HAS SO MUCH UNUSED SKY.'];
 const clipboard = drawing(7, 9, 3, 6, p => { p.box(-2, -5, 3, 2, K.BROWN, 4); p.box(-1, -4, 2, 1, K.SNOW, 7); p.box(0, -6, 1, -4, K.GREY, 6); }), suitcase = drawing(11, 10, 5, 8, p => { p.box(-4, -6, 5, 1, K.BROWN, 4.6); p.box(-4, -3, 5, -2, K.TAN, 5); p.box(-1, -8, 2, -7, K.INK, 3); });
@@ -76,7 +78,7 @@ function strikeDeal() {                              // he is at the door, and n
   T.leaves = wayTo(doorstep(i, 2, 7), [right, 301]); T.drive = (PITCH.x - from) / 64;
   T.knock = .3; T.sold = T.knock + 12; T.dig = T.sold + 2.6; T.hits = [0, 1.3, 2.6].map(k => T.dig + T.drive + 1.2 + k); T.flat = T.hits[2] + 1; T.permit = T.flat + 3.4; T.years = T.permit + 9; T.build = T.permit + 15.6; T.floors = [0, 2.3, 4.6].map(k => T.build + T.drive + 2.6 + k); T.done = T.floors[2] + .6; T.power = T.floors[2] + 6;
   T.march = T.done + 8; T.fine = T.march + 15; T.again = T.fine + 1.2; T.hits2 = T.hits.map(h => h - T.dig + T.again); T.gone = T.hits2[2] + 1; T.home = T.gone + Math.max(1.6, T.drive * .7); T.back = T.home + T.drive + 3; T.end = T.back + 14; T.packs = T.back + 3.4 - T.leaves.long / 48;
-  Object.assign(s, {at: clock, stay: T.end, T, from, piece: null, road: false, mixes: null, clear: null, perch: 0, opened: 0, box: false, dusts: 0}); const {x: hx, y: hy} = s.walk.way.at(1); T.stands = [hx, hy]; s.walk = null;
+  Object.assign(s, {at: clock, stay: T.end, T, from, piece: null, mixes: null, clear: null, perch: 0, opened: 0, box: false, dusts: 0}); const {x: hx, y: hy} = s.walk.way.at(1); T.stands = [hx, hy]; s.walk = null;
   s.crowd = [[74, 337, -1, 5], [94, 326, -1, 0], [124, 338, -1, 2], [135, 327, -1, 1], [160, 337, -1], [170, 326, -1, 3], [181, 338, 1, 4], [205, 330, 1], [236, 326, 1, 6], [248, 337, 1]].map(([x, y, side, sign], id) => ({x, y, side, id, sign, high: [1, 3, 5, 8].includes(id) ? 21 : 0, o: CROWDED[1][(id * 3 + 1) % 8], name: {2: 'picket0', 4: 'picket1', 7: 'picket2'}[id]}));   // high: some of the signs are held up higher, so that they can all be read
   s.stay = T.end = Math.max(T.back + 14, T.back + 12 + tillOff(156, -1, 32), ...s.crowd.map(c => T.back + 11.4 + c.id * .1 + tillOff(c.x, c.side, HOMEWARD)));   // it isn't over before everybody has walked off
   const own = 'developer', lady = 'senior', city = 'clerk', [tells, asks, adds] = nextLine(PROCESS, 'process');
@@ -144,7 +146,7 @@ onto('lawn', (t, L) => {
   if (a > T.sold + .4 && a < T.flat + .4) signUp(soldSign, 151 - L, a - T.sold - .4, T.flat + .4 - a);
 });
 onto('road', (t, L) => {                             // the concrete comes by road, like it should
-  const s = DEAL; if (s.T && !s.road && playing(s, t) && t - s.at > s.T.dig) { s.road = true; close(SITE, DEAL, () => {}, ['road']); }   // for the concrete, and then for the protest
+  const s = DEAL; if (s.T && playing(s, t) && t - s.at > s.T.dig && firstIn(s, 'road')) close(SITE, DEAL, () => {}, ['road']);   // for the concrete, and then for the protest
   if (!s.T || !playing(s, t)) return; const x = parkedAt(t - s.at, s.T.build - .8, s.T.done + 1.4); if (x === null) return; s.mixes ??= isGuest(SITE); if (!s.mixes) return; const y = 332 + oy, X = Math.round(x - 46) - L, p = mixer(Math.floor(t * 5) & 7); throwShade(p, X, y, 1, L); groundedAt(y, () => cast(p, X, y - (x !== PITCH.x && t * 9 & 1), 1)); zoneAt('mixer', X, y, 52, 48, 0);
 });
 afoot(t => {

@@ -47,7 +47,7 @@ const steaming = (t, x, y) => stream(t, 9, .5, (q, i) => puff(x + (cell(i, 411) 
 const sparks = (t, x, y, wide, high, strong) => { for (let i = 0; i < 26 * strong; i++) { const q = (t * 2.2 + cell(i, 412)) % 1, r = i / 26 * TURN + t; put(x + Math.cos(r) * wide * (.8 + q * .5), y + Math.sin(r) * high * (.8 + q * .5), i & 1 ? FLUX : ink(WHITE, 7), (1 - q) * 16 * strong | 0); } };
 // asked: the engine runs from that moment on, and it leaves as soon as nobody is in the way. It has a lane to itself, so it needn't wait for the traffic
 function departure(t) {
-  if (!JUMP.asked) return; const waited = t - JUMP.asked; if (t - IN_THE_WAY.at < .1 && waited > 1.6 && !JUMP.honked) { JUMP.honked = true; say('BEEP BEEP! COMING OUT!', 'delorean'); }
+  if (!JUMP.asked) return; const waited = t - JUMP.asked; if (t - IN_THE_WAY.at < .1 && waited > 1.6 && firstIn(JUMP, 'honks', JUMP.asked)) { say('BEEP BEEP! COMING OUT!', 'delorean'); }
   if (waited < .3 || t - IN_THE_WAY.at < .1) return; JUMP.asked = 0; JUMP.at = t; JUMP.edge = lookingAt().M; play([['kory', 'WHY IS EVERYTHING BROWN?', 11.6], ['delorean', 'WHAT YEAR IS IT?', PARKS + .2], ['horseless1', 'WHERE IS YOUR HORSE?', 17], ['door1', 'FOR SALE: $3,000. OUTRAGEOUS!', 18.6], ['delorean', 'NOPE. NOPE. NOPE.', TURNS], ['kory', 'WAIT! BUY ME A HOUSE!', 22.9], ['delorean', 'THE HOUSES COST $3,000. I PANICKED.', LANDED + .8], ['kory', 'SO YOU BOUGHT ONE. RIGHT?', LANDED + 4], ['delorean', 'THEY DID NOT TAKE CARDS.', LANDED + 6.6]]);
 }
 const idling = t => JUMP.asked || playing(JUMP, t) && t - JUMP.at < 1;   // still parked, but not for long
@@ -91,7 +91,7 @@ gag('delorean', {
   dry: true, soaked: 'NOT WITHOUT LIGHTNING.',
   hint: `${TAP} THE DELOREAN 3 TIMES. BRING A HAT.`, hinted: {first: 3}, clicks: 3, on: () => JUMP.asked || playing(JUMP), during: ({n}) => say(JUMP.asked ? 'HOLD ON. PEDESTRIANS.' : 'VWOOOP!', n), busy: ['ONE DISASTER AT A TIME.', 'I HAVE A TIME MACHINE. I CAN WAIT.', 'NOT YET. OR ALREADY. HARD TO SAY.'],
   before: [({n}) => { if (flip(GULLWING)) takeTurns(n, ["WHERE WE'RE GOING, WE DON'T NEED ROADMAPS.", '1.21 GIGAFLOPS!', 'GREAT SCOTT! IT SHIPPED ON TIME.'], .8); else say('VWOOOP!', n); }],
-  start({n}) { if (GULLWING.open) flip(GULLWING); JUMP.asked = clock; JUMP.honked = false; IN_THE_WAY.at = -99; summon(TIMECAR); say('88 MILES PER HOUR. HOLD MY COFFEE.', n); },
+  start({n}) { if (GULLWING.open) flip(GULLWING); JUMP.asked = clock; IN_THE_WAY.at = -99; summon(TIMECAR); say('88 MILES PER HOUR. HOLD MY COFFEE.', n); },
 });
 clicks({
   horseless: lines('AHOOGA!', 'ANY COLOR YOU LIKE, AS LONG AS IT IS BLACK.', '20 HORSEPOWER. 0 PARAMETERS.', 'NO OVER THE AIR UPDATES. NO AIR IN THE TIRES, EITHER.'),

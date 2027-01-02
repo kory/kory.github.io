@@ -19,7 +19,7 @@ function offTheyGo() {
 // n: how many she has caught so far, and how far along this one is
 const caughtBy = (k, o) => { const n = k.plan.steps.filter(s => s.doing === 'catch' && o.a >= s.begins + s.takes * .7).length; return n; };
 afoot(t => {
-  const j = JARS; if (t > j.next) { const free = !HOMETIME.on && !raining(t) && !olden(t) && !showtime() && t > backBy('sister0', 'sister1') && atPost(); j.next = t + (free ? rnd(60, 130) : 6); if (free) offTheyGo(); }
+  const j = JARS; if (isDue(j, t, () => !HOMETIME.on && !raining(t) && !olden(t) && !showtime() && t > backBy('sister0', 'sister1') && atPost())) { j.next = t + rnd(60, 130); offTheyGo(); }
   return j.crowd.flatMap(k => {
     const a = t - k.at, o = k.plan.now(a); if (!o) return []; const grabs = o.doing === 'catch', n = caughtBy(k, {a}), [p, hx, hy] = grabs ? k.eats(1, o.y) : k.runs(o.s, o.y);
     return [{x: o.x, y: o.y, d: o.moving ? o.d : 1, p, name: k.name, tall: 20, hop: grabs ? arch(clamp((o.since - REACH * .35) / (REACH * .45))) * 7 : 0, then(X, Y, d) {

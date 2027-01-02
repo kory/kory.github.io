@@ -34,7 +34,7 @@ gag('robotaxi', {
   hello: 'REROUTING...', where: ['road'],
   hint: 'IS ANYBODY DRIVING THAT THING?', hinted: {passing: true}, on: ROBOTAXI, during: 'STILL THINKING.',
   start({n}) {
-    const park = parkAt(ROBOTAXI, ONROAD.turned ? W * .55 : beforeVan(80, W * .25)); if (!park) return false; STUCK = queueUp();
+    const park = parkAt(ROBOTAXI, ONROAD.turned ? inView(W * .55) : beforeVan(80, inView(W * .25))); if (!park) return false; STUCK = queueUp();
     play([[n, 'OBJECT DETECTED.', .8], [n, 'I AM 51% SURE THAT IS A BUNNY.', 3], ['stuck0', 'HONK!', 6.2], ['stuck1', 'HOOOONK!', 7], [n, 'RECALCULATING. NOW 50%.', 8.2], ['stuck0', 'IT HAS EARS! GO AROUND!', 10.6], [n, 'COULD BE A PLASTIC BAG WITH EARS.', 13], ['crossing', 'I WILL JUST GET IN.', BOARDING - 1.8], [n, 'PASSENGER DETECTED. WELCOME, PLASTIC BAG.', BOARDING + 1.4]], park.wait);
   },
 });

@@ -2,7 +2,9 @@
 // on: he is out there on foot. side: 0 across the street, where he goes from door to door, 1 ours. d: which way. way, s: where he is going, and how far along he is. todo: the doors he still has to go to. drops: since when he has been standing at one
 const MAIL = {on: false, out: Math.random() < .45, next: 8 + Math.random() * 30, side: 0, d: 1, way: null, s: 0, leg: '', todo: [], drops: -99, talks: -99, last: 0, told: false};
 const MAILRUN = act(0, {kind: '', trip: NaN, way: null, side: 0, d: 1}), MAILSTOP = stops(6.4), MAILROWS = [295, 370];   // a row of his own on either sidewalk, so nobody walks through him. Across the street that is the far edge of it, well behind the fish stall
-const POSTIE = {h: 23, top: K.POSTAL, leg: K.INK, bare: 1, skin: K.SKINB, hair: K.BROWN, helmet: K.SNOW, satchel: K.DENIM, lead: 1, bold: 1}, POSTIES = [POSTIE, {...POSTIE, h: 28}], FLEEING = POSTIES.map(o => ({...o, lead: 0, run: 1}));   // shorts all year round, and he never wears a raincoat. It is in the motto
+// a big one on the hip: a wide strap across the chest, a flap, a white mark on the front, nearly an eagle, and a letter that didn't fit
+const satchel = (p, {H, hip, sh}) => { const m = K.DENIM, wide = Math.round(H * .37), tall = Math.round(H * .34), x = Math.round(-H * .27), y = Math.round(hip - H * .13); for (const k of [0, 1]) p.line(sh[0] + H * .06 + k, sh[1] - 1, x + wide - 3 + k, y, m, k ? 1 : 2.4); p.line(sh[0] - H * .05, sh[1], x + 1, y, m, 1); p.box(x + 2, y - 3, x + 5, y, K.SNOW, 7); p.box(x + 5, y - 2, x + 7, y, K.CREAM, 5); p.box(x, y, x + wide, y + tall - 1, m, 0); p.box(x + 1, y + tall - 1, x + wide - 1, y + tall, m, 0); const flap = Math.round(tall * .4); p.box(x + 1, y + 1, x + wide - 1, y + tall - 1, m, 3.4); p.box(x + 1, y, x + wide - 1, y + flap, m, 5.6); p.box(x + 1, y + flap, x + wide - 1, y + flap + 1, m, 1); const u = x + (wide >> 1), v = y + flap + 2, big = tall > 8; p.box(u - 2, v, u + 2, v + 1, K.SNOW, 7); if (big) p.box(u - 3, v + 1, u, v + 2, K.SNOW, 7), p.put(u + 2, v, K.SNOW, 7); };
+const POSTIE = {h: 23, top: K.POSTAL, leg: K.INK, bare: 1, skin: K.SKINB, hair: K.BROWN, helmet: K.SNOW, wears: satchel, lead: 1, bold: 1}, POSTIES = [POSTIE, {...POSTIE, h: 28}], FLEEING = POSTIES.map(o => ({...o, lead: 0, run: 1}));   // shorts all year round, and he never wears a raincoat. It is in the motto
 const MAILDOGS = [{l: 13, tall: .5, c: K.HONEY, collar: K.RED}, {l: 11, tall: .3, c: K.AUBURN, sock: K.SNOW, perk: 1}, {l: 15, tall: .52, c: K.CREAM, fluff: 1}, {l: 8, tall: .42, c: K.GREY, fluff: 1, perk: 1}, {l: 12, tall: .5, c: K.INK, sock: K.TAN, perk: 1}], DOGGAP = 14;
 const POSTMARK = ['#.#..##..#...#..##..#.#', '#.#.#....##.##.#..#.#.#', '#.#..#...#.#.#.####.#.#', '#.#...#..#...#.#..#.#.#', '###.##...#...#.#..#.#.###'];   // US MAIL
 const mailTruck = portrait(68, 40, p => {             // the one with the sloping nose and the big flat side, as old as most people who drive it
@@ -72,7 +74,7 @@ gag(['mailman', 'mailtruck'], {
   start({n, z}) {
     const r = MAILRUN, {M} = lookingAt(), ends = streetEnds();
     if (n === 'mailtruck') {
-      const park = parkAt(MAILSTOP, ONROAD.turned ? W * .5 : W * .3); if (!park) return false; leavesAt(MAILSTOP, park.still + 3.8); const {wait} = park, to = ONROAD.turned ? W - (park.at - M) : park.at - M + 68;
+      const park = parkAt(MAILSTOP, inView(ONROAD.turned ? W * .5 : W * .3)); if (!park) return false; leavesAt(MAILSTOP, park.still + 3.8); const {wait} = park, to = ONROAD.turned ? W - (park.at - M) : park.at - M + 68;
       Object.assign(r, {at: clock, kind: 'truck', trip: ONROAD.trip, stay: wait + MAILSTOP.stay + (to + 100) / MAILTRUCK.speed}); hold(r.stay);
       play([[n, 'WAIT. DO YOU HEAR THAT?', wait + .3], ['maildog0', 'WOOF! WOOF! WOOF!', wait + 3.2], [n, 'NOT THE DOGS! ANYTHING BUT THE DOGS!', wait + 4.6], ['maildog2', 'WE JUST WANT TO TALK!', wait + 6.6], ['kory', 'TAIL LATENCY IS UP AGAIN.', wait + 9.4]]); return;
     }

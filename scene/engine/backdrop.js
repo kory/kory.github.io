@@ -310,13 +310,17 @@ function rest(T) {
   }
   T.dots = Float32Array.from(dots);
   T.many = dots.length / 4;
-  T.layers = layersOf(T, dots);
   T.sheet = texture(
     'numbers',
     T.length,
     2,
     Float32Array.from([...T.flatMap((b) => [b.a, b.len, b.par, 0]), ...T.flatMap((b) => [b.r, b.ph, b.d, 0])]),
   ); // what the wind needs to know about every joint
+  T.list = feed({ size: 16, ways: [[4, 'FLOAT', 0]], data: T.dots }, {
+    size: 4,
+    ways: [[1, 'FLOAT', 0]],
+    data: layersOf(T, dots),
+  });
   T.still = true;
 }
 // how many leaves lie on top of each other where this one is, for every dot: one at the edge of a tree, eight or more in the middle. To see something through them, all of them have to go (TREE)
@@ -389,19 +393,7 @@ function drawTree(T, shift, t) {
 // all its dots, ready to be drawn
 function dotsOf(T) {
   if (!T.still) rest(T);
-  if (!T.on) {
-    T.on = gl.createVertexArray();
-    gl.bindVertexArray(T.on);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, T.dots, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, T.layers, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 4, 0);
-  }
-  gl.bindVertexArray(T.on);
+  reading(T.list);
 }
 function treeAt(T, X, Y, shift, t) {
   dotsOf(T);

@@ -48,12 +48,12 @@ function thiefComes(park, n) {
   play([[n, 'DELIVERY!'], ['thrower', 'JUST LEAVE IT ANYWHERE. THEY SAID.', at + 4.6], ['thief', 'HEHEHE. FREE STUFF.', T - 1.6], ['thief', 'GLITTER?!', T + POOF + .2], ['thief', 'THIS ONE IS MOVING. MUST BE A PHONE.', T + STEP2 - .6], ['stowaway', 'HISSSS!', T + PEEK + .2], ['thief', 'IT IS ON MY HEAD! IT IS ON MY HEAD!', T + PEEK + 1.6], ['thief', 'OK. ONE MORE.', T + STEP3 + .2], ['bigbox', 'THANK YOU FOR CHOOSING EXPRESS.', T + TAKEN2 + .2, {up: 30}], ['kory', nextLine(['HE GOT SAME DAY DELIVERY.', 'RETURN TO SENDER.'], 'sameday'), T + TAKEN2 + 1.8]]);
   th.pops = false; return true;
 }
-onto('lawn', t => { const th = THIEF, b = thiefAt(t); if (th.kind === 'thief' && playing(th, t) && b > POOF && !th.pops) { th.pops = true; groundedAt(LOOTROW - NARROW + oy + 2, () => spray(LOOTS[0].x - lookingAt().M, LOOTROW - NARROW + oy - 8, 80, [-46, 46], [-70, -14], [ink(K.PINK, 7), ink(K.GOLD, 7), ink(K.TEAL, 7), ink(K.SNOW, 7)], {g: 60, life: 2.2, s: 1})); } });
+onto('lawn', t => { const th = THIEF, b = thiefAt(t); if (th.kind === 'thief' && playing(th, t) && b > POOF && firstIn(th, 'pops')) { groundedAt(LOOTROW - NARROW + oy + 2, () => spray(LOOTS[0].x - lookingAt().M, LOOTROW - NARROW + oy - 8, 80, [-46, 46], [-70, -14], [ink(K.PINK, 7), ink(K.GOLD, 7), ink(K.TEAL, 7), ink(K.SNOW, 7)], {g: 60, life: 2.2, s: 1})); } });
 function amazon(x, y, bump, L) {
   driveBy('amazon', 42, [95, -24])(parcelVan, x, y, bump, L); const a = stoodFor(AMAZON); if (a < .3 || a > standsFor(AMAZON)) return;
   const sneaky = THIEF.kind === 'thief', hx = x + 108, busy = sneaky ? LOOTS.some(o => a > o.out - .1 && a < o.out + .3) : CARTONS.some(b => a > b.out - .1 && a < b.out + .2 || a > b.back + FLIGHT_OF_BOX - .2 && a < b.back + FLIGHT_OF_BOX + .1), p = pose(THROWER, -1, person); named('thrower', () => place(p, hx, y + 3, 1, L, busy ? clock * 12 & 1 : 0));
-  if (sneaky) { for (const o of LOOTS) { const q = (a - o.out) / FLIGHT_OF_BOX; if (q >= 0 && q < 1) groundedAt(y + 1, () => blit(lootArt(o.wide, o.high, false), lerp(hx + 6, across(o.x - L), q), lerp(y - 12, LOOTROW - NARROW + oy, q) - arch(q) * 26)); } return; }
-  for (const b of CARTONS) for (const [q, home] of [[(a - b.out) / FLIGHT_OF_BOX, 0], [(a - b.back) / FLIGHT_OF_BOX, 1]]) if (q >= 0 && q < 1) { const k = home ? 1 - q : q; carton(lerp(hx + 6, across(b.x - L), k), lerp(y - 12, b.y + oy, k) - arch(k) * 26, b.wide); }
+  if (sneaky) { for (const o of LOOTS) { const q = (a - o.out) / FLIGHT_OF_BOX; if (q >= 0 && q < 1) groundedAt(y + 1, () => blit(lootArt(o.wide, o.high, false), ...inAnArc(q, [hx + 6, y - 12], [across(o.x - L), LOOTROW - NARROW + oy], 26))); } return; }
+  for (const b of CARTONS) for (const [q, home] of [[(a - b.out) / FLIGHT_OF_BOX, 0], [(a - b.back) / FLIGHT_OF_BOX, 1]]) if (q >= 0 && q < 1) { const k = home ? 1 - q : q; carton(...inAnArc(k, [hx + 6, y - 12], [across(b.x - L), b.y + oy], 26), b.wide); }
 }
 drives({wait: 13, speed: 76, body: 98, pullsIn: 120, long: 130, draw: amazon});
 onto('lawn', boxPile);
@@ -63,7 +63,7 @@ gag('amazon', {
  
   hint: 'WHAT DID THE NEIGHBORS ORDER NOW?', hinted: {passing: true}, on: [AMAZON, THIEF], kinds: {pile: ['SAME DAY', 'They ordered everything, and sent it all back.'], thief: ['PORCH PIRATE', 'Somebody came for the boxes. The boxes were ready for him.', 'NOT EVERYBODY WHO COMES FOR A PACKAGE LIVES THERE.']}, kind: () => THIEF.kind, during: 'PLEASE SIGN FOR ALL OF IT.',
   start({n, z}) {
-    const park = parkAt(AMAZON, ONROAD.turned ? beforeVan(3, W * .3) : beforeVan(124, W * .1), (at, aside) => !aside || roomFor(at + fromNose(108), 329 - aside, 6)); if (!park) return false; THIEF.kind = oneOf(THIEFDECK, ['pile', 'thief']); if (THIEF.kind === 'thief') return thiefComes(park, n); leavesAt(AMAZON, park.still + 26.4);
+    const park = parkAt(AMAZON, ONROAD.turned ? beforeVan(3, inView(W * .3)) : beforeVan(124, inView(W * .1)), (at, aside) => !aside || roomFor(at + fromNose(108), 329 - aside, 6)); if (!park) return false; THIEF.kind = oneOf(THIEFDECK, ['pile', 'thief']); if (THIEF.kind === 'thief') return thiefComes(park, n); leavesAt(AMAZON, park.still + 26.4);
     play([[n, 'DELIVERY!'], ['thrower', 'ONE...', 1.7], ['thrower', 'TWO...', 3.4], ['thrower', 'UH. MANY.', 5.6], ['kory', 'DID THEY NOT GET A VAN YESTERDAY?', 8.4], ['shopper', 'IT WAS ALL ON SALE!', 12.4], ['thrower', 'DO YOU NEED ANY OF IT?', 14.5], ['shopper', '...NO. TAKE IT BACK.', RETURNS - 1.8], ['thrower', 'SEE YOU TOMORROW.', RETURNS + 5], ['door1', 'OOH! A LIGHTNING DEAL!', RETURNS + 6.8]], park.still - clock);
   },
 });

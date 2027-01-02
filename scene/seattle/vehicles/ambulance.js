@@ -72,7 +72,7 @@ gag(['ambulance', 'medbot', 'patient'], {
   },
   start() {
     if (dispatched('medic', 'ambulance')) return;
-    const {x} = ONROAD, {M} = lookingAt(), drive = brakingWay(MEDICONE.speed) * (ONROAD.turned ? -1 : 1), wait = pullUp(MEDIC, freeKerb(x + M - drive, M) - M); if (wait === null) return false; MEDIC.more = 0; treat(wait + BRAKE);
+    const {x} = ONROAD, {M} = lookingAt(), drive = brakingWay(MEDICONE.speed) * (ONROAD.turned ? -1 : 1), wait = pullUp(MEDIC, freeKerb(x + M - drive, M)); if (wait === null) return false; MEDIC.more = 0; treat(wait + BRAKE);
   },
 });
 drives(MEDICONE);

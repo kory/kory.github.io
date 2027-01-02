@@ -8,7 +8,7 @@ drives(HAULER);
 const RUBBISH = ['GARBAGE COLLECTION DAY! BRING OUT YOUR CODE!', 'YOU WROTE THIS BY HAND? AWW. IN IT GOES.', 'SIX MONTHS OF YOUR WORK? CLAUDE REDID IT AT LUNCH.', 'DO NOT CRY. CLAUDE KEPT ONE OF YOUR COMMENTS.', 'GARBAGE IN, CLAUDE OUT.', 'ONE MAN\'S TRASH IS CLAUDE\'S CONTEXT WINDOW.', 'YOUR CLEVER ONE-LINER? CLAUDE CALLED IT "A GOOD START".', 'I USED TO COME WEEKLY. NOW I COME EVERY COMMIT.', 'CAREFUL, THAT BAG IS YOUR ENTIRE 2023.', 'CLAUDE SAYS YOU\'RE ABSOLUTELY RIGHT. THEN IT CALLED ME.', 'RELAX. NEXT WEEK I HAUL AWAY WHAT CLAUDE WROTE.'];
 // it drives on to the gap before the white van, where you can see what happens. rewrite: and somebody has more to throw away (gags/rewrite.js)
 function cleanUp(rewrite) {
-  const park = parkAt(DUMP, ONROAD.turned ? clamp(95 - lookingAt().M, 66, W - 136) : beforeVan(dumpster().room, W - 190 + 178 - dumpster().room)); if (!park) return false; const {wait} = park, far = wait > 2; Object.assign(DUMP, {called: clock, stay: dumpster().stay, again: Infinity}); if (far) say('LOOKING FOR PARKING. THIS IS SEATTLE.', 'garbage');
+  const park = parkAt(DUMP, ONROAD.turned ? clamp(95, inView(66), inView(W - 136)) : beforeVan(dumpster().room, inView(W - 190 + 178 - dumpster().room))); if (!park) return false; const {wait} = park, far = wait > 2; Object.assign(DUMP, {called: clock, stay: dumpster().stay, again: Infinity}); if (far) say('LOOKING FOR PARKING. THIS IS SEATTLE.', 'garbage');
   if (rewrite) oldCode(park.at); else takeTurns('garbage', RUBBISH, far ? wait + 1.1 : .5);
 }
 gag('garbage', {

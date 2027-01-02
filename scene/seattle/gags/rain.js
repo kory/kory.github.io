@@ -1,5 +1,5 @@
 /* ---------- click a cloud and it rains for a while (weather.js does the rest). Nobody opens an umbrella: this is Seattle. The big ships can't see each other any more, and say so ---------- */
-const DRIZZLE = act(50, {began: -99, cleared: -99, joked: -99, joke: 0, next: 0, turn: 0, pours: false, told: false, wet: 0}), raining = t => playing(DRIZZLE, t) && (DRIZZLE.pours ? 2 : 1), RARELY = 1 / 8;   // pours: this time the street will be under water
+const DRIZZLE = act(50, {began: -99, cleared: -99, joked: -99, joke: 0, next: 0, turn: 0, pours: false, wet: 0}), raining = t => playing(DRIZZLE, t) && (DRIZZLE.pours ? 2 : 1), RARELY = 1 / 8;   // pours: this time the street will be under water
 // once in a while it is raining already when somebody comes by
 if (!DEV && Math.random() < 1 / 15) { DRIZZLE.at = 0; DRIZZLE.pours = Math.random() < RARELY; rainedAlready(DRIZZLE.pours); }
 const FOGHORNS = ['freighter', 'ferry', 'carrier'], BLIND = ['HOOOOOOONK.', 'HOOOONK?', 'HOOOOOOOOOONK!', 'MARCO.', 'POLO.', 'HOOOONK. LOW CONFIDENCE AHEAD.'];
@@ -31,7 +31,7 @@ onto('light', t => {
 const LAKE = [[['kory', 'THE STREET IS NOW A DATA LAKE.'], ['patio1', 'I PREDICTED RAIN. NOT THIS.', 3.2]], [['kory', 'BUFFER OVERFLOW.'], ['picnic', 'DID YOU CLEAN THE STORM DRAIN?', 2.4], ['kory', 'IT WAS ON THE ROADMAP.', 4.8]], [['picnic', 'THE CAR IS FLOATING.'], ['kory', 'FLOATING POINT ERROR.', 2.6]]];
 const SOAKED = ['THANK YOU. VERY MUCH.', 'I WAS ALMOST DRY!', 'THAT WAS A FULL BATCH.', 'NOW I AM A WET LAB.'];
 onto('road', (t, L) => {
-  const {flood, storm} = WEATHER; if (storm > .75 && raining(t) && !DRIZZLE.told && !showtime()) { DRIZZLE.told = true; byThemselves(freshPick(LAKE)); }
+  const {flood, storm} = WEATHER; if (storm > .75 && raining(t) && !showtime() && firstIn(DRIZZLE, 'lake', DRIZZLE.began)) byThemselves(freshPick(LAKE));
   if (flood > .6 && t > DRIZZLE.wet && trafficSpeed() > .8 && !showtime()) { const x = ONROAD.turned ? ONROAD.shown - 40 : W - ONROAD.shown + 40, z = ZONES.find(z => /^person\d+$/.test(z.name) && Math.abs(middle(z) - x) < 26 && onScreen(middle(z), -20)); if (z) { DRIZZLE.wet = t + 12; say(nextLine(SOAKED), z.name, .5); } }
   if (flood < .45) return; const X = SCENE.left - 30 + (t * 13 + 200) % (SCENE.wide + 60) - L, y = 325 + oy + (Math.sin(t * 2.1) > .3 ? 1 : 0); if (!onScreen(X, 10)) return; groundedAt(326 + oy, () => cast(DUCK, X, y, 1)); zoneAt('sailor', X, y, 6, 9, 2);
 });
@@ -59,7 +59,7 @@ sighting('forecast', {minor: true, title: 'I PREDICTED THIS', about: 'Everybody 
 gag('cloud', {
   colour: 'sky', weather: true, rains: true, ends: clearsUp, waits: () => GAGS.find(g => g.name === 'cross' && g.on()), busy: ['IN A MINUTE. THERE IS A SHOW ON.', 'I DO NOT RAIN ON PARADES.'], on: () => !!raining(clock), hint: `SEATTLE TIP: ${TAP} A CLOUD.`,
   start({n}) {
-    Object.assign(DRIZZLE, {at: clock, began: clock, pours: Math.random() < RARELY, told: false}); DRIZZLE.stay = DRIZZLE.pours ? 80 : 50; say(DRIZZLE.pours ? 'OH, THIS ONE IS A BIG ONE.' : 'DRIP. DROP.', n);
+    Object.assign(DRIZZLE, {at: clock, began: clock, pours: Math.random() < RARELY}); DRIZZLE.stay = DRIZZLE.pours ? 80 : 50; say(DRIZZLE.pours ? 'OH, THIS ONE IS A BIG ONE.' : 'DRIP. DROP.', n);
     if (!showtime()) { const joke = freshPick(FORECASTS); Object.assign(DRIZZLE, {joke: FORECASTS.indexOf(joke), joked: clock}); byThemselves(joke()); }
   },
 });

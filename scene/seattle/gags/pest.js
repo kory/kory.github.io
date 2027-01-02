@@ -22,12 +22,12 @@ const SALESPITCHES = [
 // pulls over, and then it is one or the other
 function pestCall() {
   const kind = oneOf(PESTTURNS, ['sales', 'ants']), o = curbside(PESTSTOP, 27, true); if (!o) { PESTTURNS.push(kind); return false; }
-  const from = [o.way.at(0).x, o.way.at(0).y], at = o.still + STEPS_OUT; Object.assign(PESTJOB, {kind, door: o.door, next: null, at, rung: 0}); (kind === 'sales' ? sells_ : infested)(o, from, at); PESTJOB.stay = PESTJOB.plan.secs; leavesAt(PESTSTOP, at + PESTJOB.plan.secs + STEPS_OUT + .1); return true;
+  Object.assign(PESTJOB, {kind, door: o.door, next: null}); (kind === 'sales' ? sells_ : infested)(o, [o.way.at(0).x, o.way.at(0).y]); return true;
 }
-function sells_({door, box, wait}, from, at) {
+function sells_({door, box, wait, still}, from) {
   const j = PESTJOB, next = doorsBy(DOORS[door].x, doorsInView(6)).find(i => i !== door) ?? null, {one, two} = nextLine(SALESPITCHES, 'pitches'), spot = i => doorstep(i, 9, 5), more = [box], steps = [{way: wayTo(from, spot(door), {more}), speed: 46, doing: 'comes'}, {at: spot(door), secs: 1, d: -1, doing: 'rings'}, {at: spot(door), secs: 7.8, d: -1, doing: 'pitch1'}];
   if (next !== null) steps.push({way: wayTo(spot(door), spot(next)), speed: 50, doing: 'again'}, {at: spot(next), secs: 1, d: -1, doing: 'rings2'}, {at: spot(next), secs: 6.6, d: -1, doing: 'pitch2'}); steps.push({way: wayTo(spot(next ?? door), from, {more}), speed: 54, doing: 'goes'});
-  const plan = errand(steps, true), who = {s: 'salesguy', 1: 'door' + door, 2: 'door' + next, k: 'kory'}, says = (lines_, doing) => lines_.map(([n, text, s]) => [who[n], text, at - clock + plan.when(doing) + s + .2]); Object.assign(j, {plan, next});
+  const t = getsOut(j, PESTSTOP, still, errand(steps, true), {next}), who = {s: 'salesguy', 1: 'door' + door, 2: 'door' + next, k: 'kory'}, says = (lines_, doing) => lines_.map(([n, text, s]) => [who[n], text, t(doing) + s + .2]);
   play([['pest', 'DEBUG PEST CONTROL! WE ARE EVERYWHERE!', wait + .3], ...says(one, 'pitch1'), ...next === null ? [] : says(two, 'pitch2')]);
 }
 /* the real thing. HILLS: where they live, in front of every house, in rows as on our side */
@@ -41,10 +41,10 @@ const LOOT = [   // whatever they can get hold of
   drawing(15, 17, 7, 15, p => { p.box(-5, -14, -3, -5, K.BROWN, 4); p.box(-5, -6, 6, -4, K.BROWN, 5); p.box(-5, -4, -3, 1, K.BROWN, 3); p.box(4, -4, 6, 1, K.BROWN, 4); p.box(-5, -13, 1, -11, K.BROWN, 5); }),                                   // a chair
 ];
 const FREIGHT = 24;                                    // how many dots behind each other those come
-function infested({door, box, wait}, from, at) {
+function infested({door, box, wait, still}, from) {
   const j = PESTJOB, hill = HILLS[door], spot = [hill[0] + 17, hill[1] + 3], way = wayTo(from, spot, {more: [box]}); j.trail = route([doorstep(door, 0, 1), [lerp(DOORS[door].x + 4, hill[0], .35), hill[1] - 8], [hill[0], hill[1] - 2]]);
-  j.plan = errand([{way, speed: 44, doing: 'comes'}, {at: spot, secs: 1.6, d: -1, doing: 'looks'}, {at: spot, secs: 3.8, d: -1, doing: 'sprays'}, {at: spot, secs: 2.2, d: -1, doing: 'oops'}, {way, from: 1, to: 0, speed: 30, doing: 'carried'}], true); j.began = clock; answer(door, true);
-  const t = doing => at - clock + j.plan.when(doing), d = 'door' + door, [finds, ends] = nextLine([['THAT IS NOT A BUG. THAT IS A MULTI-AGENT SYSTEM.', 'CAN THEY DO THE DISHES?'], ['FORTY THOUSAND AGENTS. NO SUPERVISION.', 'STILL CHEAPER THAN THE MOVERS.']], 'ants');
+  const t = getsOut(j, PESTSTOP, still, errand([{way, speed: 44, doing: 'comes'}, {at: spot, secs: 1.6, d: -1, doing: 'looks'}, {at: spot, secs: 3.8, d: -1, doing: 'sprays'}, {at: spot, secs: 2.2, d: -1, doing: 'oops'}, {way, from: 1, to: 0, speed: 30, doing: 'carried'}], true), {began: clock}); answer(door, true);
+  const d = 'door' + door, [finds, ends] = nextLine([['THAT IS NOT A BUG. THAT IS A MULTI-AGENT SYSTEM.', 'CAN THEY DO THE DISHES?'], ['FORTY THOUSAND AGENTS. NO SUPERVISION.', 'STILL CHEAPER THAN THE MOVERS.']], 'ants');
   play([[d, 'HELP! THE ANTS TOOK MY TOASTER!', .9], ['pest', 'DEBUG PEST CONTROL! WE FIND BUGS!', wait + .3], ['sprayguy', finds, t('looks') - .6], ['sprayguy', 'PSSSSSHHHT!', t('sprays') + .9], ['ants', 'PATCHED IN VERSION 2.', t('oops') - .9], ['sprayguy', 'HEY! PUT ME DOWN!', t('carried') - .5], ['kory', nextLine(['CLOSED. WON\'T FIX.', 'SWARM INTELLIGENCE. HE HAD NO CHANCE.'], 'wontfix'), t('carried') + 1.6], [d, ends, t('carried') + 3.8]]);
 }
 const swarming = t => playing(PESTJOB, t) || PESTJOB.kind === 'ants' && t >= PESTJOB.began && t < PESTJOB.at + PESTJOB.stay, antAt = (X, Y, i) => { put(X, Y, ink(K.INK, 1)); put(X + 1, Y, ink(K.INK, 2)); if (clock * 11 + i & 1) put(X + 2, Y, ink(K.INK, 1)); };
@@ -58,7 +58,7 @@ onto('lawn', (t, L) => {
 afoot(t => {
   const j = PESTJOB, a = t - j.at, o = j.plan?.now(a); if (!o) return []; const {inside} = o;
   if (j.kind === 'sales') {
-    for (const [n, doing, door] of [[1, 'rings', j.door], [2, 'rings2', j.next]]) if (o.doing === doing && o.since > .5 && j.rung < n) { j.rung = n; answer(door, true); }
+    for (const [doing, door] of [['rings', j.door], ['rings2', j.next]]) if (o.doing === doing && o.since > .5 && firstIn(j, doing)) answer(door, true);
     return [{...o, who: SALESGUY, name: 'salesguy', then(X, Y, d, L, [hx, y]) { const x = hx + d; fill(x - 2, x + 3, y - 4, y + 3, ink(K.INK, 2)); fill(x - 1, x + 2, y - 3, y + 2, ink(K.TEAL, 7)); TABLETLIGHT.shine(x, y, Y + 3); }}];
   }
   const swarm = (X, Y, wide, n) => { for (let i = 0; i < n; i++) antAt(Math.round(X + (cell(i, 926) - .5) * wide + Math.sin(t * 6 + i)), Math.round(Y - cell(i, 927) * 3), i); };

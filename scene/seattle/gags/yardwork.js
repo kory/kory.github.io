@@ -18,7 +18,7 @@ const mower = sheet(20, 18, 6, 15, (p, f) => { p.line(-5, -11, 1, -4, K.GREY, 4)
 const trimmer = drawing(16, 8, 1, 5, p => { p.box(0, -3, 4, 1, K.GOLD, 5); p.box(4, -2, 14, 0, K.GREY, 6); for (let x = 5; x < 14; x += 2) p.put(x, -3, K.SNOW, 7); });
 function yardWork() {
   const {M} = lookingAt(), near = LAWNS.filter(({door, mow, bush}) => [...mow, bush[0]].every(x => onScreen(x - M, -10)) && freeHouse(door)), o = near.length > 1 ? freshPick(LAWNS, l => near.includes(l) ? 1 : 0) : near[0]; if (!o) return false;
-  const [x0, x1] = o.mow, park = parkAt(YARDSTOP, clamp(((x0 + x1) / 2 - 84) - M, 6, W - 94)); if (!park) return false; const {at: truck, still} = park, back = [truck + fromNose(88 + INCLINE + 15), 326 - park.aside], more = [park.box], [bx, by] = o.bush, side = bx > (x0 + x1) / 2 ? -1 : 1, spot = [bx + side * 17, by + 3];
+  const [x0, x1] = o.mow, park = parkAt(YARDSTOP, clamp((x0 + x1) / 2 - 84, inView(6), inView(W - 94))); if (!park) return false; const {at: truck, still} = park, back = [truck + fromNose(88 + INCLINE + 15), 326 - park.aside], more = [park.box], [bx, by] = o.bush, side = bx > (x0 + x1) / 2 ? -1 : 1, spot = [bx + side * 17, by + 3];
   const bed = {more, wide: 9, high: 12, clear: 15}, inside = [truck + fromNose(58), 326 - park.aside];
   const steps = [{way: wayTo(back, [x0, o.rows[0]], {...bed, out: inside}), doing: 'push'}]; o.rows.forEach((y, i) => {   // the mower stays between the ends of the row, and he goes round it to turn. If something stands in the way, he mows round that
     const right = !(i & 1), a = [right ? x0 : x1, y], b = [right ? x1 - MOWER : x0 + MOWER, y], free = Array.from({length: Math.ceil((x1 - x0) / 4)}, (_, k) => x0 + k * 4).every(x => roomFor(x, y, 5));
@@ -26,7 +26,7 @@ function yardWork() {
   });
   const facing_ = o.rows.length & 1 ? 1 : -1, last = [facing_ > 0 ? x1 - MOWER : x0 + MOWER, o.rows[o.rows.length - 1]]; steps.push({way: wayTo(last, spot), doing: 'walk'}, {at: spot, secs: 5, d: -side, doing: 'trim'}, {at: spot, secs: 4.4, d: -side, doing: 'admire'}, {way: wayTo(spot, last), doing: 'walk'}, {way: wayTo(last, back, {...bed, into: inside}), speed: 40, doing: 'push'});
   const plan = errand(steps), shape = freshPick(SHAPES), [ask, reply] = SHAPES[shape], at = still + .8, till = plan.secs, before = [...EARLIER, {...YARD}].filter(y => playing(y) && y.plan && y.lawn !== o); EARLIER.splice(0, Infinity, ...before); Object.assign(YARD, {plan, way: steps[0].way, shape, at, lawn: o, left: last, faces: facing_, stay: till + GROWSBACK}); leavesAt(YARDSTOP, at + till + .7);
-  const t = doing => at - clock + plan.when(doing), door = 'door' + o.door;
+  const t = whenIn(at, plan), door = 'door' + o.door;
   play([['yardtruck', 'KEN HERE. I HEAR SOMETHING IS OVERGROWN.', park.wait + .6], [door, 'JUST A LIGHT TRIM, PLEASE.', at - clock + 2.4], ['ken', 'PRUNING. IT IS WHAT I DO.', t('mow') + 1.6], [door, ask, t('admire') - .6], ['ken', reply, t('admire') + 1.6], ['kory', 'CAN KEN DO MY CODEBASE NEXT?', t('admire') + 4.4]]); return true;
 }
 afoot(() => rampDown(YARD.way, YARD.plan ? unloads({at: YARD.at, stay: YARD.plan.secs}) : 0));

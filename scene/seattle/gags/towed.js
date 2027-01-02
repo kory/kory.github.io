@@ -58,16 +58,15 @@ function overdue(wanted) {                        // wanted: the one that somebo
 }
 const EXCUSED = [['IT IS A CLASSIC!', 'IT IS A CLASSIC CASE.'], ['I WAS GOING TO MOVE IT!', 'IT SAYS THAT ON ALL OF THEM.'], ['IT WAS ONLY 71 HOURS!', 'ROUNDED UP. INT8.']];
 function writesUp(wanted = null, caller = null) {
-  const pick = overdue(wanted); if (!pick) return false; const {c, at, side, turned} = pick, {M} = lookingAt(), wait = pullUp(CITED, at - M); if (wait === null) return false;
+  const pick = overdue(wanted); if (!pick) return false; const {c, at, side, turned} = pick, {M} = lookingAt(), wait = pullUp(CITED, at); if (wait === null) return false;
   const still = wait + BRAKE, out = ONROAD.turned === (side < 0) ? -5 : bodyOf(METERMAID) + 5, spot = [side > 0 ? c.x + c.w + 6 : c.x - 6, 325], way = route([[at + fromNose(18), 338], [at + fromNose(out), 338], spot]), facing_ = -side;
-  const plan = errand([{way, speed: 30, doing: 'out'}, {at: spot, d: facing_, secs: 4.6, doing: 'writes'}, {at: spot, d: facing_, secs: 1.2, doing: 'sticks'}, {way, from: 1, to: 0, speed: 34, doing: 'back'}], true), t = doing => still + STEPS_OUT + plan.when(doing);
-  Object.assign(TOWJOB, {car: c, at: clock + still + STEPS_OUT, plan, ticket: clock + t('sticks') + .5, hooked: Infinity, owner: null, stands: null, caller}); leavesAt(CITED, clock + still + plan.secs + STEPS_OUT * 2 + .1);
+  const plan = errand([{way, speed: 30, doing: 'out'}, {at: spot, d: facing_, secs: 4.6, doing: 'writes'}, {at: spot, d: facing_, secs: 1.2, doing: 'sticks'}, {way, from: 1, to: 0, speed: 34, doing: 'back'}], true), t = getsOut(TOWJOB, CITED, clock + still, plan, {car: c, hooked: Infinity, owner: null, stands: null, caller}); TOWJOB.ticket = clock + t('sticks') + .5;
   play([['parking', caller === null ? 'THAT ONE HAS NOT MOVED IN 72 HOURS.' : 'SOMEBODY CALLED ABOUT THIS ONE.', wait + .2], ['warden', 'NO GRADIENT UPDATES SINCE MONDAY.', t('writes') + .4], ['warden', 'FLAGGED AS STALE.', t('sticks') + .3], ['kory', 'THE CITY HAS A GARBAGE COLLECTOR.', t('back') + .8]]);
   TOWJOB.toes = Math.random() < 1 / 6; summon(TOWTRUCK, hooksUp, ['road', 'farwalk'], turned); return true;
 }
 const ownerOf = (c, caller) => doorsBy(c.x + c.w / 2).find(i => i !== caller);
 function hooksUp() {
-  const j = TOWJOB, c = j.car, {M} = lookingAt(), at = ONROAD.turned ? c.x + c.w + BEHINDTRUCK : c.x - BEHINDTRUCK - 85, wait = FLEET.includes(c) ? pullUp(HOOKING, at - M) : null; if (wait === null) { j.car = null; return; }   // somebody was faster
+  const j = TOWJOB, c = j.car, {M} = lookingAt(), at = ONROAD.turned ? c.x + c.w + BEHINDTRUCK : c.x - BEHINDTRUCK - 85, wait = FLEET.includes(c) ? pullUp(HOOKING, at) : null; if (wait === null) { j.car = null; return; }   // somebody was faster
   j.stands = at; const still = wait + BRAKE, door = ownerOf(c, j.caller), d = DOORS[door], way = wayTo(doorstep(door), [c.x + c.w * .5, 307]), [cry, back] = nextLine(EXCUSED, 'excused'), leaves = still + 4.4;
   leavesAt(HOOKING, clock + still + 4.6); const comes = clock + leaves - way.long / STEPSBY + .6, plan = errand([{way, speed: STEPSBY, doing: 'runs'}, {at: way.at(1) && [way.at(1).x, way.at(1).y], d: ONROAD.turned ? 1 : -1, secs: 5, doing: 'shouts'}, {way, from: 1, to: 0, speed: 24, doing: 'home'}]);
   j.owner = {at: Math.max(clock + .2, comes), plan, door, who: {...HOMES[door % HOMES.length], h: 22, bold: 1}}; const runs = j.owner.at - clock + way.long / STEPSBY;

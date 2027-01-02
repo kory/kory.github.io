@@ -24,20 +24,19 @@ const TOPPINGS = [
   [['g', 'WHO ORDERED PINEAPPLE?'], ['d', 'THE NEIGHBORS. DEFINITELY.'], ['k', 'OUT OF DISTRIBUTION.']],
 ];
 function bringPizza() {
-  const o = curbside(PIZZASTOP, 26, true); if (!o) return false; const {door, still, wait} = o, at = still + STEPS_OUT, front = doorstep(door, 9, 5);   // beside the door, and not right in front of whoever opens it
+  const o = curbside(PIZZASTOP, 26, true); if (!o) return false; const {door, still, wait} = o, front = doorstep(door, 9, 5);   // beside the door, and not right in front of whoever opens it
   const from = o.way.at(0), way = wayTo([from.x, from.y], front, {more: [o.box]});
  
-  const plan = errand([{way, speed: 46, doing: 'brings'}, {at: front, secs: 1.1, doing: 'rings'}, {at: front, secs: 4.4, doing: 'hands'}, {way, from: 1, to: 0, speed: 52, doing: 'goes'}], true), t = doing => at - clock + plan.when(doing);
-  Object.assign(PIZZARUN, {plan, door, at, stay: plan.secs, rung: false}); waitsFor(PIZZASTOP, plan, at);
+  const t = getsOut(PIZZARUN, PIZZASTOP, still, errand([{way, speed: 46, doing: 'brings'}, {at: front, secs: 1.1, doing: 'rings'}, {at: front, secs: 4.4, doing: 'hands'}, {way, from: 1, to: 0, speed: 52, doing: 'goes'}], true), {door});
   play([['pizza', 'PAGLIACCI! HOT AND READY!', wait + .4], ...nextLine(TOPPINGS, 'toppings').map(([who, text], i) => [{g: 'pizzaguy', d: 'door' + door, k: 'kory'}[who], text, t('hands') + .2 + i * 2.5])]); return true;
 }
 afoot(t => {
-  const r = PIZZARUN, a = t - r.at, o = r.plan?.now(a); if (!o) return []; if (o.doing === 'rings' && o.since > .5 && !r.rung) { r.rung = true; answer(r.door, true); }
+  const r = PIZZARUN, a = t - r.at, o = r.plan?.now(a); if (!o) return []; if (o.doing === 'rings' && o.since > .5 && firstIn(r, 'rings')) answer(r.door, true);
   const given = o.doing === 'goes' ? 1 : o.doing === 'hands' ? clamp((o.since - 1.2) / 1.1) : 0;
   const [hx0, hy0] = doorstep(r.door, 1, 8), keeps = given === 1 && t - DOORS[r.door].at < VISIT - 1.5 ? [{x: hx0, y: hy0, then: (X, Y) => blit(pizzaBox, X, Y - 11)}] : [];   // whoever got it holds on to it until they are back inside
   return [...keeps, {...o, d: o.moving ? o.d : -1, who: PIZZAGUY, name: 'pizzaguy', then(X, Y, d, L, [hx, hy]) {
     blit(hotBag, hx + d * 2, hy + 6 + (o.moving && t * 7 & 1 ? 1 : 0), d); PIZZALIGHT.shine(X, Y - 10, Y + 4);
-    if (given > 0 && given < 1) blit(pizzaBox, Math.round(lerp(hx + d * 2, DOORS[r.door].x + 5 - L, given)), Math.round(lerp(hy, Y - 8, given) - arch(given) * 3));   // out of the bag, and over
+    if (given > 0 && given < 1) blit(pizzaBox, ...inAnArc(given, [hx + d * 2, hy], [DOORS[r.door].x + 5 - L, Y - 8], 3).map(Math.round));   // out of the bag, and over
   }}];
 });
 gag('pizza', {

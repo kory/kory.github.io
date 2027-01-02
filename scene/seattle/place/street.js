@@ -62,7 +62,7 @@ let DOWNLINE;
   const pole = (x, t) => { mid.box(x, t, x + 1.4, 205, WOOD, 1.4); mid.box(x - 4, t + 5, x + 5, t + 6, WOOD, 1.4); hangsCan(mid, x + 2, t + 9); }; for (const at of POLES) if (at[0] !== 202) pole(...at);
   const wire = (x0, y0, x1, y1, sag = 5) => { along(x0, y0, x1, y1, Math.max(x1 - x0, Math.abs(y1 - y0)), (x, y, q) => mid.put(Math.round(x), y + arch(q) * sag, DARK, 2)); }; WIRES.reduce((a, b) => (a[0] !== 202 && b[0] !== 202 && wire(...a, ...b), b));
   DOWNLINE = removable(mid, [50, 155, 384, 206], () => { pole(202, 161); wire(...WIRES[1], ...WIRES[2]); wire(...WIRES[2], ...WIRES[3]); });   // this one comes down in a storm: gags/outage.js
-  wire(372, 172, 381, 159, 2);   // the short pole's own line, up to its tall neighbour. The one on to the next is the fiber line, with the crow on it: gags/wifi.js
+  wire(372, 172, 381, 159, 2);   // the short pole's own line, up to its tall neighbour. The fiber line, with the crow on it, hangs between the tall ones: gags/wifi.js
 }
 conifer(mid, 139, 207, 61, 5, FIR, .66); { const R = seeded(8); for (let i = 0; i < 900; i++) { const t = Math.pow(R(), .7), y = 147 + t * 56, w = 4 + 15 * Math.pow(t, .7); mid.put(139 + (R() - .5) * 2 * w, y, FIR, 1 + R() * 2.4); } }   // the great dark tree
 dutchColonial(mid); garage(mid, NAVY); craftsman(mid, SAGE, CEDAR, BRICK); const panesBefore = LIGHTS.length, doorsBefore = DOORS.length, OLDHOUSE = removable(mid, [155, 180, 273, 249], () => bungalow(mid, 0, 1, BUTTER, CLAY, NAVY)); Object.assign(OLDHOUSE, {panes: LIGHTS.slice(panesBefore), door: doorsBefore}); rambler(mid);   // somebody is after the yellow one: gags/developer.js

@@ -58,13 +58,6 @@ function person(o, f) { // drawn walking to the right
   }
   p.tube(0, hip - H * .02, sh[0], sh[1] + H * .02, H * .082 * slim, H * .088 * slim, o.top, 4.6);
   const hx = sh[0] + Math.sin(lean) * H * .14 + H * .012, hy = sh[1] - H * .115;
-  if (o.tie !== undefined) { // a jacket that is open at the top, a white shirt and a tie
-    const x = Math.round(sh[0] + H * .05), y = Math.round(sh[1]), low = Math.round(hip - H * .06);
-    p.poly([[x - 1, y - 1], [x + 2, y - 1], [x + 2, low], [x + 1, low]], K.SNOW, 6.6);
-    p.line(x + 1, y, x + 1, low, o.tie, 5);
-    p.line(x - 2, y, x, low, o.top, 2);
-    p.line(-H * .08, hip + H * .05, H * .1, hip + H * .05, o.top, 2.6);
-  }
   p.tube(sh[0], sh[1], hx, hy, R * .8, R * .8, o.skin, 4);
   if (o.pony && o.hood === undefined) {
     p.tube(hx - H * .06, hy - H * .02, hx - H * .27, hy + H * .05 + Math.sin(a * 2) * 1.2, H * .05, H * .025, o.hair, 2);
@@ -81,29 +74,9 @@ function person(o, f) { // drawn walking to the right
     p.hand = drawArm(a, 0, o.lead || o.push);
     return p;
   }
-  if (o.bald) { // a high dome that shines, and what is left of the hair in a ring round the back. hair: its colour
-    const x = Math.round(hx), y = Math.round(hy); // the rim is darker: a low sun paints every edge in its own colour, and that would look like hair
-    p.box(x - 1, y - 6, x + 2, y - 5, o.skin, 0);
-    p.box(x - 2, y - 5, x + 3, y - 4, o.skin, 1);
-    p.box(x - 3, y - 4, x + 3, y + 1, o.skin, 6);
-    p.box(x - 3, y - 4, x - 2, y - 2, o.skin, 3);
-    p.box(x, y - 4, x + 2, y - 3, K.SNOW, 7);
-    p.put(x, y - 3, K.SNOW, 7);
-    p.box(x - 3, y - 1, x - 1, y + 2, o.hair, 1.6);
-  } else p.ell(hx - H * .018, hy - H * .035, H * .07, H * .058, o.hair, o.silver ? 1.4 : 4.4);
+  if (!o.bald) p.ell(hx - H * .018, hy - H * .035, H * .07, H * .058, o.hair, o.silver ? 1.4 : 4.4);
   if (o.bun) p.ell(hx - H * .08, hy - H * .06, H * .035, H * .035, o.hair, 4);
   if (o.silver) { for (const [u, v] of [[-.05, -.06], [0, -.075], [.03, -.06]]) p.put(hx + H * u, hy + H * v, K.GREY, 4); }
-  if (o.leather) {
-    const x = sh[0], y = sh[1];
-    p.line(x + H * .06, y + 1, x + H * .04, hip - 1, K.SNOW, 5);
-    p.line(x - H * .06, y + 2, x - H * .08, hip - 2, K.GREY, 4.4);
-    p.line(x + H * .02, y, x, hip, K.GREY, 3);
-    p.box(x - 2, y - 1, x + H * .1, y + 1, K.INK, 3.4);
-    p.put(x + H * .08, y - 1, K.SNOW, 6);
-    p.box(-H * .09, hip - 1, H * .09, hip, K.GREY, 3.4);
-    p.put(hx + H * .045, hy + H * .012, K.INK, 1);
-    p.put(hx + H * .01, hy + H * .012, K.INK, 5);
-  } // it shines, and he wears glasses
   if (o.shades) {
     p.line(hx - H * .01, hy - H * .012, hx + H * .075, hy - H * .012, K.INK, 0);
     p.put(hx + H * .05, hy + H * .012, K.INK, 0);
@@ -117,26 +90,7 @@ function person(o, f) { // drawn walking to the right
     p.line(hx - H * .12, hy - H * .035, hx + H * .13, hy - H * .035, o.helmet, 5);
   }
   if (o.bag !== undefined) p.ell(-H * .1, hip - H * .17, H * .055, H * .09, o.bag, 4);
-  if (o.satchel !== undefined) { // a big one on the hip: a wide strap across the chest, a flap, a white mark on the front, and a letter that didn't fit
-    const m = o.satchel,
-      wide = Math.round(H * .37),
-      tall = Math.round(H * .34),
-      x = Math.round(-H * .27),
-      y = Math.round(hip - H * .13);
-    for (const k of [0, 1]) p.line(sh[0] + H * .06 + k, sh[1] - 1, x + wide - 3 + k, y, m, k ? 1 : 2.4);
-    p.line(sh[0] - H * .05, sh[1], x + 1, y, m, 1);
-    p.box(x + 2, y - 3, x + 5, y, K.SNOW, 7);
-    p.box(x + 5, y - 2, x + 7, y, K.CREAM, 5);
-    p.box(x, y, x + wide, y + tall - 1, m, 0);
-    p.box(x + 1, y + tall - 1, x + wide - 1, y + tall, m, 0);
-    const flap = Math.round(tall * .4);
-    p.box(x + 1, y + 1, x + wide - 1, y + tall - 1, m, 3.4);
-    p.box(x + 1, y, x + wide - 1, y + flap, m, 5.6);
-    p.box(x + 1, y + flap, x + wide - 1, y + flap + 1, m, 1);
-    const u = x + (wide >> 1), v = y + flap + 2, big = tall > 8; // nearly an eagle, or from further away just something white
-    p.box(u - 2, v, u + 2, v + 1, K.SNOW, 7);
-    if (big) p.box(u - 3, v + 1, u, v + 2, K.SNOW, 7), p.put(u + 2, v, K.SNOW, 7);
-  }
+  o.wears?.(p, { H, hip, sh, hx, hy, o }); // whatever only this one wears. H: how tall they are, hip: its row, sh: [x, y] of the shoulders, hx, hy: the middle of the head
   p.hand = drawArm(a, 0, o.lead || o.push);
   return p;
 }

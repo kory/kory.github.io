@@ -4,8 +4,8 @@ const RIDELIGHT = fixture({power: POWER.BATTERY, light: [44, 1]});
 const besideCar = (at, u, left, aside) => [at + fromNose(u), left !== ONROAD.turned ? 339 - aside : aside ? 309 : 324];
 // pulls over near one of the doors in view: {door, d, way: from the car to the door, still: when it stands}, or nothing
 function curbside(stop, u, left, across = false) {   // across: right across the driveway of the garage
-  const {M} = lookingAt(), door = doorsInView(10).find(i => !across || Math.abs(DOORS[i].x - DRIVEWAY) < 120); if (door === undefined) return null; const d = DOORS[door], long = bodyOf(ONROAD.c);
-  const park = parkAt(stop, across ? DRIVEWAY - M : clamp(d.x - M - long / 2, 6, W - long - 6), (at, aside) => roomFor(...besideCar(at, u, left, aside), 6), across && [[DRIVEWAY, DRIVEWAY]]); if (!park) return null;
+  const door = doorsInView(10).find(i => !across || Math.abs(DOORS[i].x - DRIVEWAY) < 120); if (door === undefined) return null; const d = DOORS[door], long = bodyOf(ONROAD.c);
+  const park = parkAt(stop, across ? DRIVEWAY : clamp(d.x - long / 2, inView(6), inView(W - long - 6)), (at, aside) => roomFor(...besideCar(at, u, left, aside), 6), across && [[DRIVEWAY, DRIVEWAY]]); if (!park) return null;
   return {...park, door, d, way: wayTo(besideCar(park.at, u, left, park.aside), doorstep(door, 0, 1), {more: [park.box]})};
 }
 
@@ -17,11 +17,12 @@ const EATING = [
   ['ONE BURRITO. FOUR FEES.', 'THE FRIES ARE COLD. THE APP SAYS THEY ARE HOT.', 'HE TRUSTS THE MODEL.'],
   ['PHOTO TAKEN. IT WAS MY THUMB.', 'I ORDERED SUSHI. THIS IS A CHARGER.', 'CLOSE ENOUGH. SAME EMBEDDING.'],
 ];
+// eaten: when somebody has taken it in
+const takesFood = (still, door, plan) => getsOut(DINNER, DINNERSTOP, still, plan, {door, stay: plan.secs + 9, eaten: still + STEPS_OUT + plan.when('back') + 3.4});
 function dropFood() {
   const across = !shutter.open && !GARAGE.out && !playing(SAWING) && reachable(DRIVEWAY) && oneOf(PARKSBADLY, [true, false]);
-  const o = curbside(DINNERSTOP, 25, true, across); if (!o) return false; if (across && o.aside) return inTheWayOf(o); const {door, d, way, still, wait} = o, front = doorstep(door, 0, 1), at = still + STEPS_OUT;
-  const plan = errand([{way, speed: 44, doing: 'bring'}, {at: front, secs: 1.3, doing: 'drop'}, {at: front, secs: 1.9, doing: 'photo'}, {way, from: 1, to: 0, speed: 58, doing: 'back'}], true), t = doing => at - clock + plan.when(doing), [first, second, third] = nextLine(EATING, 'dinners');
-  Object.assign(DINNER, {plan, door, at, stay: plan.secs + 9, eaten: at + plan.when('back') + 3.4, opened: false}); waitsFor(DINNERSTOP, plan, at);
+  const o = curbside(DINNERSTOP, 25, true, across); if (!o) return false; if (across && o.aside) return inTheWayOf(o); const {door, d, way, still, wait} = o, front = doorstep(door, 0, 1);
+  const t = takesFood(still, door, errand([{way, speed: 44, doing: 'bring'}, {at: front, secs: 1.3, doing: 'drop'}, {at: front, secs: 1.9, doing: 'photo'}, {way, from: 1, to: 0, speed: 58, doing: 'back'}], true)), [first, second, third] = nextLine(EATING, 'dinners');
   play([['eats', '1 MILE. ONLY $$$$$$$$.', wait + .4], ['foodguy', first, t('drop') + .2], ['door' + door, second, t('back') + 2.6], ['kory', third, t('back') + 5.6]]); return true;
 }
 /* ---------- the same, right across a driveway. The garage opens, and somebody would like a word ---------- */
@@ -37,13 +38,12 @@ function inTheWayOf({door, d, way, still, at: car, aside, wait, box}) {
   const inside = route([[269, 242 + NARROW], [286, 242 + NARROW]]), over = wayTo([286, 243 + NARROW], spot, {more: [box]}), comes = [{way: inside, speed: 22, doing: 'inside'}, {way: over, speed: 46, doing: 'comes'}];
   const opens = at + 1.4, there = opens + 1.1 + errand(comes).secs, script = nextLine(ROWS_OVER_IT, 'rows'), done = there + 5 * 2.5, bring = [{way, speed: 44, doing: 'bring'}, {at: front, secs: 1.3, doing: 'drop'}, {at: front, secs: .8, doing: 'photo'}, {way, from: 1, to: 0, speed: 64, doing: 'back'}];
   const plan = errand([...bring, {at: [cx, cy], secs: Math.max(.6, done - at - errand(bring).secs), d: side, doing: 'argue'}], true);
-  Object.assign(DINNER, {plan, door, at, stay: plan.secs + 9, eaten: at + plan.when('back') + 3.4, opened: false}); waitsFor(DINNERSTOP, plan, at);
-  const leaves = at + plan.secs + 2.2, his = errand([...comes, {at: spot, secs: leaves - there, d: -side, doing: 'yell'}, {way: over, from: 1, to: 0, speed: 30, doing: 'goes'}, {way: inside, from: 1, to: 0, speed: 22, doing: 'inside'}]);
-  Object.assign(STANDOFF, {plan: his, at: opens, stay: 1.1 + his.secs + .3, opened: false});
+  takesFood(still, door, plan); const leaves = at + plan.secs + 2.2, his = errand([...comes, {at: spot, secs: leaves - there, d: -side, doing: 'yell'}, {way: over, from: 1, to: 0, speed: 30, doing: 'goes'}, {way: inside, from: 1, to: 0, speed: 22, doing: 'inside'}]);
+  Object.assign(STANDOFF, {plan: his, at: opens, stay: 1.1 + his.secs + .3});
   play([['eats', '1 MILE. ONLY $$$$$$$$.', wait + .4], ['garage', 'HONK! HONK!', opens - clock + .9], ...script.map(([who, text], i) => [{i: 'irate', f: 'foodguy', k: 'kory'}[who], text, there - clock - .6 + i * 2.5])]); return true;
 }
 afoot(t => {
-  const b = STANDOFF, a = t - b.at - 1.1, on = playing(b, t); if (on && !b.opened) { b.opened = true; Object.assign(shutter, {open: true, at: t, secs: b.stay}); }
+  const b = STANDOFF, a = t - b.at - 1.1, on = playing(b, t); if (on && firstIn(b, 'opens')) Object.assign(shutter, {open: true, at: t, secs: b.stay});
   const o = on && b.plan.now(a); if (!o) return []; const n = clamp(Math.floor((o.y - 266) / 11), 0, 3), who = IRATE[n], step = o.moving ? footing(o.walked / stride(who.h)) : -1, up = o.doing === 'yell' && t * 1.9 % 1 < .55;
   if (o.doing === 'inside') return [{x: o.x, y: o.y, name: 'irate', tall: 16, then: (X, Y) => inGarage(lookingAt().M, () => cast(pose(stooped(who), step, person), X, Y, o.d))}];
   return [{x: o.x, y: o.y, d: o.d, p: pose(up ? POINTING[n] : who, step, person), name: 'irate', tall: who.h, hop: up && t * 1.9 % 1 < .15 ? 1 : 0, then(X, Y) {   // the belt, and light enough to see who is yelling at whom
@@ -52,7 +52,7 @@ afoot(t => {
 });
 afoot(t => {
   const f = DINNER, a = t - f.at; if (!f.plan || a < -STEPS_OUT || a > f.stay) return []; const o = f.plan.now(a), d = DOORS[f.door], all = [], has = o && o.doing === 'bring';
-  if (t > f.eaten - 2.2 && !f.opened) { f.opened = true; answer(f.door, true); }   // somebody comes to get it as soon as nobody is looking
+  if (t > f.eaten - 2.2 && firstIn(f, 'opens')) answer(f.door, true);   // somebody comes to get it as soon as nobody is looking
   if (!has && t < f.eaten) all.push({x: d.x + 9, y: d.foot + NARROW + 1.5, p: TAKEOUT});
   if (o) all.push({...o, who: has || o.doing === 'photo' ? FOODGUY : HANDSFREE, name: 'foodguy', tall: 24, then(X, Y, d, L, [x, y]) {
     if (has) blit(TAKEOUT, x + d, y + 9 + (o.moving && t * 7 & 1 ? 1 : 0)); if (o.doing === 'photo') { fill(x, x + 2, y - 3, y + 1, ink(K.INK, 2)); if (NIGHT.level) light(x, y - 2, 26, [.7, .85, 1], .5 * NIGHT.level, Y); }   // by the light of his phone

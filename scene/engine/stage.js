@@ -1,6 +1,14 @@
 /* ---------- the stage: what is going on, who says what, and the sparks that fly ---------- */
 // everything that happens for a while: when it began, and how long it lasts
 const act = (stay, more) => ({ at: -99, stay, ...more }), playing = (a, t = clock) => t >= a.at && t - a.at < a.stay;
+// what happens only once each time something is on: if (a > 3 && firstIn(HAUL, 'pops')) sparkle(...). Nobody has to remember that it has happened, or to forget it for the next time
+// Asking counts as doing it, so ask last. run: what tells this time from the next one, if that isn't when it began (at)
+const firstIn = (it, what, run = it.at) => {
+  const did = it.did ||= {};
+  if (did[what] === run) return false;
+  did[what] = run;
+  return true;
+};
 // is any of these on, or planned already? An act or a stop counts from the moment it is set, even if it only begins later: a car is still on its way to where it stops. A closure (road.js), or a vehicle, counts as soon as it is sent for. Anything else says so itself: () => ...
 const isOn = (...its) =>
   its.flat().some((it) =>
@@ -178,6 +186,13 @@ const onCue = (a, t) => {
   a.next = t + a.every;
   STAGE.softly = Math.max(STAGE.softly, t + a.stay);
   return true;
+};
+// what comes by itself now and then: has it been long enough (it.next)? If it can't come just then, it tries again `soon` seconds later. Whoever asks says when the next time is: it.next = ...
+const isDue = (it, t, free, soon = 6) => {
+  if (!(t > it.next)) return false;
+  if (free()) return true;
+  it.next = t + soon;
+  return false;
 };
 // in the middle of a line of a scene, or about to say one. However often they are clicked then, they don't talk over it
 const onStage = (n) => sayings.some((b) => b.scripted && b.name === n && clock > b.t0 - 1.6 && clock < b.t0 + b.life);

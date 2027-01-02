@@ -16,7 +16,7 @@ const bookish = (a, [from, to]) => clamp((a - from) / (to - from)) * BOOKS;
 onto('lawn', (t, L) => {
   const o = LIBRARY, on = playing(o, t), a = on ? t - o.at - o.comes : -99, X = SHELFAT[0] - L, Y = SHELFAT[1] - NARROW + oy; if (olden(t) || !onScreen(X, 40)) return; const out = bookish(a, READS), back = bookish(a, PUTSBACK), mouth = [X + 15, Y - 12];
   named('library', () => place(libraryArt(Math.round(BOOKS - Math.ceil(out) + Math.floor(back)), a > 1.3 && a < PUTSBACK[1] + .8), X, Y, 1, L));
-  const flies = (n, from, to) => { const i = Math.floor(n), k = n - i; if (n <= 0 || n >= BOOKS) return; groundedAt(Y + 4, () => blit(bookArt(i, k > .3 && k < .8), lerp(from[0], to[0], k), lerp(from[1], to[1], k) - arch(k) * 9)); }, shelf = [X, Y - 18]; flies(out, shelf, mouth); flies(back, mouth, shelf);
+  const flies = (n, from, to) => { const i = Math.floor(n), k = n - i; if (n <= 0 || n >= BOOKS) return; groundedAt(Y + 4, () => blit(bookArt(i, k > .3 && k < .8), ...inAnArc(k, from, to, 9))); }, shelf = [X, Y - 18]; flies(out, shelf, mouth); flies(back, mouth, shelf);
   if (a > READS[0] && a < READS[1]) stream(t, 6, 2, (q, i) => put(mouth[0] + 6 + (cell(i, 1011) - .5) * 14, mouth[1] - 8 - q * 14, ink(K.TEAL, 7), 14 * (1 - q)), 1010);   // what it makes of them
 });
 afoot(t => {

@@ -178,8 +178,17 @@ const thereAndBack = (way, t, { sets, home = Infinity, speed = 44, back = speed,
   const { x, y } = way.at(1);
   return { x, y, d, moving: false, there: true };
 };
+// in how many seconds from now that part of it begins, as play wants to know: const when = whenIn(at, plan), and then when('rings') + .5. at: when the errand began, or will
+const whenIn = (at, plan) => (doing) => at - clock + plan.when(doing);
 // whoever pulled over waits until the one who got out (at) has done that errand and is back inside
 const waitsFor = (stop, plan, at) => leavesAt(stop, at + plan.secs + STEPS_OUT + .1);
+// all of it: somebody gets out as soon as the car stands still, runs their errand (fromCar), gets in again, and it drives off. it: the act that is, and gets to know the plan. Gives when(doing)
+const getsOut = (it, stop, still, plan, more) => {
+  const at = still + STEPS_OUT;
+  Object.assign(it, { plan, at, stay: plan.secs, ...more });
+  waitsFor(stop, plan, at);
+  return whenIn(at, plan);
+};
 // several things in a row. steps: {way, speed, from, to} to walk (part of) a way, with to < from for backwards, or {at: [x, y], secs, d} to stay somewhere (where the last one ended, if at is left out); doing: any name for it
 // fromCar: they get out of a car first, and into it again at the end (inside). That takes STEPS_OUT each time, before the first step and after the last
 // now(a), a seconds in: where they are {x, y, d, moving, walked, s}, what they are doing, how far along that is (k) and for how long already (since), or nothing once it is over. when(doing): when that begins

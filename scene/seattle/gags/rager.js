@@ -1,6 +1,6 @@
 /* ---------- when the little ones are in bed, somebody older comes out of the baseball house and looks at a phone. The parents are away. Three clicks, and it gets out of hand ---------- */
 const PARTYLIGHTS = fixture();
-const TEEN = {h: 22, top: K.PLUM, leg: K.INK, skin: K.SKINB, hair: K.INK, slim: .9}, RAGER = act(60, {over: 0, sent: false}), RAID = stops(12), PHONE = pack([170, 215, 255]), DISCO = packed([255, 70, 170], [70, 220, 255], [190, 110, 255]), partyHouse = () => DOORS.findIndex(d => d.x === 343);
+const TEEN = {h: 22, top: K.PLUM, leg: K.INK, skin: K.SKINB, hair: K.INK, slim: .9}, RAGER = act(60, {over: 0}), RAID = stops(12), PHONE = pack([170, 215, 255]), DISCO = packed([255, 70, 170], [70, 220, 255], [190, 110, 255]), partyHouse = () => DOORS.findIndex(d => d.x === 343);
 const CROWD = Array.from({length: 13}, (_, i) => ({h: 19 + cell(i, 500) * 4, top: [K.RED, K.TEAL, K.GOLD, K.PINK, K.MOSS, K.SNOW, K.DENIM][i % 7], leg: i % 3 ? K.DENIM : K.INK, skin: [K.SKINA, K.SKINB, K.SKINC, K.SKIND, K.SKINE][i % 5], hair: [K.INK, K.BROWN, K.BLOND, K.AUBURN][i % 4], long: i & 1, x: 318 + (i * 37 % 104), y: 253 + cell(i, 502) * 15, late: 1.6 + i * .55}));
 function teenager(t, L) {
   const i = partyHouse(), on = NIGHT.on && !raining(t), at = Math.max(NIGHT.at, on ? DRIZZLE.at + DRIZZLE.stay : DRIZZLE.began), a = t - at, out = on ? clamp((a - 10) / 1.8) : TEEN.out ? 1 - clamp(a / 1.8) : 0; if (on && out === 1) TEEN.out = true; if (!on && out === 0) TEEN.out = false; if (!out) return;
@@ -15,7 +15,7 @@ const atTheParty = ([x0, y0, x1, y1]) => x0 > 300 && x1 < 400 && y0 > 217 && y1 
 const isOver = at => { RAGER.over = at; RAGER.stay = Math.min(RAGER.stay, at - RAGER.at + 10); };   // by then the last one is gone
 const partying = t => playing(RAGER, t) ? smooth(1.5, 3.5, t - RAGER.at) * (RAGER.over ? 1 - smooth(0, 1.6, t - RAGER.over) : 1) : 0;
 function rager(t, L) {
-  if (!playing(RAGER, t)) return; const a = t - RAGER.at, on = partying(t), {over} = RAGER; if (a > 17 && !RAGER.sent && !over) { RAGER.sent = true; summon(COPS, breaksItUp); } if ((a > 50 || !NIGHT.on || raining(t)) && !over) isOver(t);
+  if (!playing(RAGER, t)) return; const a = t - RAGER.at, on = partying(t), {over} = RAGER; if (a > 17 && !over && firstIn(RAGER, 'police')) summon(COPS, breaksItUp); if ((a > 50 || !NIGHT.on || raining(t)) && !over) isOver(t);
   // three colours, taking turns slowly, out of every window and over the lawn. The light does the rest
   PARTYLIGHTS.carries(() => DISCO.forEach((c, i) => { const l = on * Math.max(0, Math.sin(t * 2.2 + i / 3 * TURN)); light(318 + i * 34 - L, 230 + oy, 125, c, l, 252 + oy); light(310 + i * 42 - L, 238 + oy, 90, c, l * .8, 268 + oy); for (const w of LIGHTS) if (atTheParty(w)) stencil(w.glass, w[0] - L, w[1] + oy, c, l * 12); }));
   if (on > .3 && PARTYLIGHTS.on > .5) stream(t, 9, .3, (q, i) => { const x = 304 + cell(i, 503) * 92 + Math.sin(q * 7 + i) * 4 - L, y = 224 - q * 46 + oy, c = DISCO[i % 3], l = (1 - q) * 16 | 0; dots(x, y, [[0, 0], [1, 0], [0, 1], [1, 1], [2, -4], [2, -3], [2, -2], [2, -1], [2, 0], [3, -4], [4, -3]], c, l); });
@@ -25,7 +25,7 @@ function rager(t, L) {
   });
 }
 function breaksItUp() {
-  if (RAGER.over) return; const wait = pullUp(RAID, clamp(330 - lookingAt().M, 40, W - 120)); if (wait === null) return; RAID.stay = 12; isOver(clock + wait + 2.6);
+  if (RAGER.over) return; const wait = pullUp(RAID, clamp(330, inView(40), inView(W - 120))); if (wait === null) return; RAID.stay = 12; isOver(clock + wait + 2.6);
   play([['police', 'SEATTLE POLICE. WHOSE HOUSE IS THIS?', .5], ['guest1', 'RUN!!!', 2.4], ['teen', 'WHAT PARTY?', 4.6], ['police', 'YOUR HOUSE WAS PURPLE.', 6.6], ['teen', 'IT IS A VERY SMART HOME.', 9]], wait);
 }
 function cops(x, y, bump, L) {
@@ -33,7 +33,7 @@ function cops(x, y, bump, L) {
 }
 const COPS = {oneWay: true, wait: 16, speed: 66, draw: cops, long: 90};
 onto('lawn', rager, 1); onto('lawn', teenager, 2);
-function itIsOn() { Object.assign(RAGER, {at: clock, over: 0, sent: false, stay: 60}); comesOut(0, 9.6); play([['teen', 'OK. BUT JUST A FEW FRIENDS.'], ['guest3', 'WOOOOO!', 5], ['teen', 'THE GUEST LIST IS UNBOUNDED.', 7.2], ['door0', 'SOME OF US HAVE STANDUP AT 9!', 10.4], ['kory', 'IS THAT MUSIC, OR A FAN FAILING?', 13.2], ['guest5', 'TURN UP THE TEMPERATURE!', 16]]); hold(18); }
+function itIsOn() { Object.assign(RAGER, {at: clock, over: 0, stay: 60}); comesOut(0, 9.6); play([['teen', 'OK. BUT JUST A FEW FRIENDS.'], ['guest3', 'WOOOOO!', 5], ['teen', 'THE GUEST LIST IS UNBOUNDED.', 7.2], ['door0', 'SOME OF US HAVE STANDUP AT 9!', 10.4], ['kory', 'IS THAT MUSIC, OR A FAN FAILING?', 13.2], ['guest5', 'TURN UP THE TEMPERATURE!', 16]]); hold(18); }
 gag('teen', {
   colour: 'magenta', title: 'JUST A FEW FRIENDS', about: 'The teenager throws a house party, until the police turn up.', clue: 'AFTER DARK, THAT TEENAGER IS PLANNING SOMETHING.',
   where: () => ['road', plotOf(partyHouse())],

@@ -21,12 +21,12 @@ const MEANING = [[['picnic', 'LOOK! A RAINBOW!'], ['kory', 'SEVEN CLASSES. NO LA
 const ALLTHEWAY = [[['kory', 'DOUBLE RAINBOW! ALL THE WAY!'], ['picnic', 'WHAT DOES IT MEAN?', 3], ['kory', 'IT MEANS THE BASEMENT IS WET.', 5.8]], [['kory', 'TWO RAINBOWS. ONE IS DISTILLED FROM THE OTHER.'], ['picnic', 'OH MY GOD. IT IS SO BRIGHT.', 3.6]]];
 onto('mountains', (t, L) => {
   const r = RAINBOW_, wet = !!raining(t); if (wet && WEATHER.rain > .8) r.armed = true; if (wet && WEATHER.storm > .5) r.big = true;
-  if (r.armed && !wet) { const {big} = r; r.armed = r.big = false; if ((big || Math.random() < .5) && !NIGHT.on && NIGHT.level < .2 && !olden(t)) Object.assign(r, {at: t, stay: big ? 50 : 40, double: big, told: false, dug: -99, r: W > H ? 104 : 64, x: L + (W > H ? W * .68 : W * .6)}); }   // on the far side from the sun
+  if (r.armed && !wet) { const {big} = r; r.armed = r.big = false; if ((big || Math.random() < .5) && !NIGHT.on && NIGHT.level < .2 && !olden(t)) Object.assign(r, {at: t, stay: big ? 50 : 40, double: big, dug: -99, r: W > H ? 104 : 64, x: L + (W > H ? W * .68 : W * .6)}); }   // on the far side from the sun
   const n = shinesNow(t); if (n <= .02) return; const {r: R, x} = r, X = x - L, y = HORIZON + oy + 1, wide = Math.ceil(R * 1.5) * 2, high = Math.ceil(R * 1.5);
   SPECTRUM(X - wide / 2, y - high, wide, high, {overlay: true, k: [R, n, R * .145, t], k2: [smooth(0, 1, (t - r.at - 1) / DRAWS), flowsNow(t), +r.double, 0]}); if (n < .25) return;
   const drawn_ = smooth(0, 1, (t - r.at - 1) / DRAWS); for (const d of [-1, 1]) { const m = n * (d < 0 ? 1 : smooth(.9, 1, drawn_)), u = X + d * R * .93; sheen(u, y - 3, 26, 12, pack([255, 236, 214]), 4.6 * m); sheen(u + Math.sin(t * .4) * 5, y - 1, 15, 7, pack([255, 222, 236]), 4 * m); }   // the mist it stands in
   stream(t, 15, 3.4, (q, i) => { const a = Math.PI * (.06 + .88 * cell(i, 871)), on = Math.sin(q * Math.PI) * n * (drawn_ > 1 - a / Math.PI ? 1 : 0); if (on > .1) gleam(X + Math.cos(a) * (R - 6) + Math.sin(t * .8 + i) * 2, y - Math.sin(a) * (R - 6) + q * 15, pack([255, 250, 226]), 13 * on); }, 870);   // and what drifts down from it
-  if (!r.told && t - r.at > DRAWS + 2 && !showtime() && onScreen(X, 0)) { r.told = true; byThemselves(nextLine(r.double ? ALLTHEWAY : MEANING, 'meaning' + r.double)); }
+  if (t - r.at > DRAWS + 2 && !showtime() && onScreen(X, 0) && firstIn(r, 'told')) byThemselves(nextLine(r.double ? ALLTHEWAY : MEANING, 'meaning' + r.double));
   // all along it, and a little beside it, because it is thin on a phone. The second one counts as well (the same radii as in SPECTRUM)
   const wide_ = R * .145, far = r.double ? R * 1.24 + wide_ * 1.5 : R, on = (q, from, to, miss) => q > from - miss && q < to + miss;
   zone('rainbow', X - far - 4, y - far - 4, X + far + 4, y, (u, v, miss) => { const q = Math.hypot(u - X, v - y); return on(q, R - wide_, R, miss + 4) || r.double && on(q, R * 1.24, far, miss); });

@@ -1,5 +1,7 @@
 /* ---------- moving: arcs, stops, streams, and ways to walk ---------- */
 const arch = (k) => Math.sin(k * TURN / 2), settle = (k) => 1 - (1 - k) ** 2; // up and down again; rolling to a stop. Both go from 0 to 1
+// whatever is thrown, or flies over there: where it is, k of the way from one spot to the other, `high` above the straight line in the middle. With high below 0 it hangs instead: a wire. e: how far along it is, if it doesn't go at an even speed
+const inAnArc = (k, [x0, y0], [x1, y1], high, e = k) => [lerp(x0, x1, e), lerp(y0, y1, e) - arch(k) * high];
 // a timetable of [when, ...]: which two entries q lies between, and how far along
 const legAt = (table, q) => {
   const n = Math.max(1, table.findIndex((row) => row[0] > q)), from = table[n - 1], to = table[n];

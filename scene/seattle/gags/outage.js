@@ -1,5 +1,5 @@
 /* ---------- the power goes out: a transformer blows, or a storm takes the pole down with it. Seattle City Light drives by, goes round into the alley, and a bucket comes up behind the roofs. They also connect the new house (developer.js). Truck and crew from the city's own photos ---------- */
-const BLACKOUT = act(0, {kind: 'boom', up: 0, piece: null, rained: -1, pole: 2}), DEADPOLE = {x: 202, top: 161, foot: 205}, FIXES = {rises: 1.6, upright: [2, 3.6], strung: [3.6, 5.6], light: 6.4, sinks: 8, over: 10.2}, HELDUP = 8, UPTHERE = [15, -3];
+const BLACKOUT = act(0, {kind: 'boom', up: 0, piece: null, pole: 2}), DEADPOLE = {x: 202, top: 161, foot: 205}, FIXES = {rises: 1.6, upright: [2, 3.6], strung: [3.6, 5.6], light: 6.4, sinks: 8, over: 10.2}, HELDUP = 8, UPTHERE = [15, -3];
 const fixing = t => BLACKOUT.up && t >= BLACKOUT.up ? t - BLACKOUT.up : -1;
 const powerless = t => playing(BLACKOUT, t) ? smooth(.15, .5, t - BLACKOUT.at) * (1 - smooth(FIXES.light, FIXES.light + 1.2, fixing(t))) : 0;   // how dark it is in all the houses
 const atHouse = i => POLES[i][0] === DEADPOLE.x, alleySide = (i = BLACKOUT.pole) => atHouse(i) ? ['road', plotOf(OLDHOUSE.door)] : ['road'];   // one of them stands right behind the yellow house
@@ -32,7 +32,7 @@ function bucketUp(x, y, base, t, busy) {
   if (NIGHT.level > .1) sheen(x, y - 8, 30, 22, pack([255, 240, 205]), 6 * NIGHT.level);   // their work light
   fill(x - 7, x + 8, y - 5, y + 3, glows(K.SNOW, 6)); fill(x - 7, x + 8, y - 5, y - 4, glows(K.GREY, 4)); fill(x + 6, x + 8, y - 4, y + 3, glows(K.GREY, 5)); fill(x - 7, x + 8, y + 2, y + 3, glows(K.GREY, 4));
 }
-const cable = (x0, y0, x1, y1, sag) => { let [a, b] = [x0, y0]; for (let i = 1; i <= 14; i++) { const q = i / 14, u = lerp(x0, x1, q), v = lerp(y0, y1, q) + arch(q) * sag; streak(a, b, u, v, ink(DARK, 4)); [a, b] = [u, v]; } };
+const cable = (x0, y0, x1, y1, sag) => { let [a, b] = [x0, y0]; for (let i = 1; i <= 14; i++) { const [u, v] = inAnArc(i / 14, [x0, y0], [x1, y1], -sag); streak(a, b, u, v, ink(DARK, 4)); [a, b] = [u, v]; } };
 const deadPoleArt = drawing(14, 50, 6, 46, p => { p.box(0, -44, 1.4, 0, WOOD, 3); p.box(-4, -39, 5, -38, WOOD, 3); hangsCan(p, 2, -35); });
 onto('trees', (t, M) => {
   const b = BLACKOUT, on = playing(b, t), [x_, top_] = POLES[on ? b.pole : 2], X = x_ - M, Y = DEADPOLE.foot + oy, top = top_ + oy;
@@ -58,7 +58,7 @@ const OVERDRAWN = [{when: () => !DELIVERY.hot && DELIVERY.at + PLUGGED, found: '
 const overdraws = t => OVERDRAWN.find(o => { const at = o.when(); if (at === false || t < at || t > at + 1 || o.last === at) return false; o.last = at; return true; });
 // once in a while, when the street is under water
 function stormsOut(t, X) {
-  const b = BLACKOUT; if (!(raining(t) && DRIZZLE.pours && WEATHER.storm > .6) || b.rained === DRIZZLE.began || showtime() || !onScreen(X, -10) || DEAL.walk || playing(DEAL)) return; b.rained = DRIZZLE.began; if (Math.random() < .6) acting(alleySide(2), () => strikes('storm'), PART.file);
+  const b = BLACKOUT; if (!(raining(t) && DRIZZLE.pours && WEATHER.storm > .6) || showtime() || !onScreen(X, -10) || DEAL.walk || playing(DEAL) || !firstIn(b, 'storm', DRIZZLE.began)) return; if (Math.random() < .6) acting(alleySide(2), () => strikes('storm'), PART.file);
 }
 function strikes(kind, pole = 2, truck = false) {     // truck: it is their truck that has been clicked, so they have seen it themselves
   const name = 'pole' + pole; Object.assign(BLACKOUT, {pole, at: clock, stay: Infinity, kind, up: 0}); if (!crewDrives()) summon(CREWTRUCK, () => play([['citylight', 'CITY LIGHT. WE TAKE THE ALLEY.', .4]]), alleySide());
@@ -80,6 +80,6 @@ const PLUGSIN = {x: 279, top: 180, wall: [253, 168]};
 onto('trees', (t, M) => {
   const s = DEAL; if (!s.T || !playing(s, t)) return; const {T} = s, from = T.power - 5.2, a = t - s.at - from, falls = t - s.at - T.hits2[0], k = smooth(0, 2.4, a) * (1 - smooth(8, 10.6, a)); if (a < 0 || falls > .5) return;
   groundedAt(DEADPOLE.foot + 8 + oy, () => { const q = smooth(3, 5, a) * (1 - smooth(0, .5, falls)), x = PLUGSIN.x + 9 - M, y = 168 + oy, [u, v] = PLUGSIN.wall; if (q > 0) cable(x, y, lerp(x, u - M, q), lerp(y + 24, v + oy, q), 4); if (k > 0) bucketUp(PLUGSIN.x - M, lerp(DEADPOLE.foot + 34, PLUGSIN.top, k) + oy, [PLUGSIN.x + 30 - M, DEADPOLE.foot + 26 + oy], t, a > 2.4 && a < 7); });
-  if (a > 5.2 && s.plugged !== s.at) { s.plugged = s.at; say(nextLine(['ONE BLACK BOX, PLUGGED IN.', 'IT DRAWS MORE THAN THE BLOCK.'], 'plugged'), 'lineman0'); }
+  if (a > 5.2 && firstIn(s, 'plugged')) { say(nextLine(['ONE BLACK BOX, PLUGGED IN.', 'IT DRAWS MORE THAN THE BLOCK.'], 'plugged'), 'lineman0'); }
 });
 sighting('hookup', {minor: true, title: 'PLUG AND PRAY', about: 'City Light connects the new house to the grid.', clue: 'THREE STORIES NEED A LOT OF POWER. WATCH THE ALLEY.', on: () => DEAL.T && playing(DEAL) && Math.abs(clock - DEAL.at - DEAL.T.power - .5) < 1.5 && onScreen(PLUGSIN.x - lookingAt().M, -10)});

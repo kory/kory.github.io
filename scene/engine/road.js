@@ -243,10 +243,14 @@ const groundOf = (at, long, aside = 0) => {
   const foot = SCENE.walkable.row(SCENE.road.y + oy) - aside;
   return [at, foot - 9, at + long, foot + 1];
 };
+// Where something stands on the street is always said in the world. Whoever thinks in the picture, 40 dots from its left edge, say, asks where that is: inView(40)
+const inView = (u) => u + lookingAt().M;
 // pull over at a spot where it can be seen: it drives on until then. Tells how many seconds that takes, or nothing if somebody else is standing there
 const pullUp = (stop, spot, gap = null) => { // gap: the one at the kerb that it takes (kerbSpot)
   if (!hail(stop)) return null;
-  const { x, c: { speed } } = ONROAD, wait = Math.max(0, (ONROAD.turned ? spot - x : x - spot) - brakingWay(speed)) / speed;
+  const { x, c: { speed } } = ONROAD,
+    far = spot - inView(x),
+    wait = Math.max(0, (ONROAD.turned ? far : -far) - brakingWay(speed)) / speed;
   stop.at += wait;
   if (gap) Object.assign(stop, { aside: gap.up, by: gap.by, backs: gap.by && .4 + gap.by / 24 });
   return wait;
@@ -256,7 +260,6 @@ const reachable = (at) => {
   const { c, x } = ONROAD, slows = brakingWay(c.speed), { M } = lookingAt(), long = bodyOf(c);
   return at - M >= 4 && at - M <= W - long - 4 && (ONROAD.turned ? at - M >= x + slows : at - M <= x - slows);
 };
-// the same, for a spot in the picture: where in the world it will stand, and when it stands still
 // the nearest gap at the kerb, if whoever is on the road pulls in at all (pullsIn) and can still get there: {at: where in the world, up: how many rows further up that is, by}. want: in the world
 // by: if it is a little too late for that one (BACKS dots at most), it stops behind it and backs in, by this much
 const BACKS = 50;
@@ -279,13 +282,13 @@ const kerbSpot = (want, fits = () => true, gaps = null) => {
 // Of all the places it can still get to, it takes one where you can see it (openest, inview.js), and not too far from the one it wanted. fits(at): is that a good place otherwise?
 // Whoever has pullsIn (how many dots further it would go for that) doesn't stand in the road if there is a gap at the kerb: it pulls in there. The scene says where the gaps are (road.kerb). aside: how many rows further up it stands then
 // Gives {at, wait, still, aside, box}. box: what it takes up on the ground, for wayTo. fits(at, aside). gaps: other places at the kerb than the usual ones, [[from, to], ...]: where nobody should park, say
-const parkAt = (stop, wanted, fits = () => true, gaps = null) => {
+const parkAt = (stop, want, fits = () => true, gaps = null) => {
   const { turned, c, x } = ONROAD, slows = brakingWay(c.speed), { M } = lookingAt(), long = bodyOf(c);
-  const want = wanted + M, gap = kerbSpot(want, fits, gaps);
+  const gap = kerbSpot(want, fits, gaps);
   const spots = [];
   for (let u = 4; u <= W - long - 4; u += 4) if (reachable(u + M) && fits(u + M, 0)) spots.push(u + M);
-  const spot = (gap?.at ?? openest(spots, want, long) ?? want) - M;
-  const at = gap?.at ?? (turned ? Math.max(x + slows, spot) : Math.min(x - slows, spot)) + M,
+  const spot = gap?.at ?? openest(spots, want, long) ?? want;
+  const at = gap?.at ?? (turned ? Math.max(x + M + slows, spot) : Math.min(x + M - slows, spot)),
     aside = gap?.up || 0,
     wait = pullUp(stop, spot, gap);
   if (wait === null) return null;

@@ -1,8 +1,8 @@
 /* ---------- there is a fiber line over the brick house, and a crow on it. Every click brings more of them, until the line snaps, and there is no internet on the whole street. So everybody comes outside, and they meet each other. Then Quantum Fiber climbs up and strings it again ---------- */
 const OFFLINE = act(0, {crowd: [], fixed: Infinity, guy: null}), FIBERSTOP = stops(8), DASHES = 130;
-// the line: from pole to pole, lower than the power. Crows, one more after each click. SNAPS: how long after the last ones have landed it gives way
-const SPAN = [[373, 172], [445, 175]], FLOCKS = [1, 2, 3, 4], ALLOFTHEM = 5, CROWS = {n: 1, came: [-99], sag: 3, left: null}, SNAPS3 = 2.2, LADDER = [399, 263], ROOFEDGE = 219, UPONTOP = [385, 198], MENDS = {up: .8, climbs: 2.4, walks: 1, works: 3.4};
-const onLine = (q, sag) => [lerp(SPAN[0][0], SPAN[1][0], q), lerp(SPAN[0][1], SPAN[1][1], q) + arch(q) * sag], perch3 = i => [.8, .28, .6, .08, .95][i];
+// the line: from pole to pole, right below the power, so that whoever sits on it is in front of the hills and not of the water. Crows, one more after each click. SNAPS: how long after the last ones have landed it gives way
+const SPAN = [[382, 162], [445, 172]], FLOCKS = [1, 2, 3, 4], ALLOFTHEM = 5, CROWS = {n: 1, came: [-99], sag: 3, left: null}, SNAPS3 = 2.2, LADDER = [399, 263], ROOFEDGE = 219, UPONTOP = [385, 199], UPTHEPOLE = 13, MENDS = {up: .8, climbs: 2.4, walks: 2, works: 3.4};
+const onLine = (q, sag) => inAnArc(q, ...SPAN, -sag), perch3 = i => [.26, .5, .74, .05, .93][i];
 const ladder = drawing(9, 54, 4, 52, p => { for (const x of [-3, 3]) p.box(x, -50, x + 1, 1, K.GREY, 6); for (let y = -47; y < 0; y += 5) p.box(-2, y, 3, y + 1, K.GREY, 4); });
 // a white pickup with a topper, from a photo: purple and teal at the back, rainbow streamers, and a unicorn who rides along
 const fiberTruck = portrait(90, 44, p => {
@@ -36,7 +36,8 @@ onto('trees', (t, M) => {
 // up the ladder, and over the roof to the pole. s: seconds since he got to the foot of it
 const upThere = s => {
   const {up, climbs, walks, works} = MENDS, down = up + climbs + walks + works, [x, y] = LADDER, at = s < up + climbs ? clamp((s - up) / climbs) : s < down + walks ? 1 : 1 - clamp((s - down - walks) / climbs), over = smooth(0, 1, s < down ? (s - up - climbs) / walks : 1 - (s - down) / walks);
-  return {x: lerp(x, UPONTOP[0], over), y: lerp(lerp(y, ROOFEDGE, at), UPONTOP[1], over), climbs: at < 1, moves: at > 0 && at < 1 || over > 0 && over < 1, over, done: down + walks + climbs};
+  const roof = clamp(over / .55), pole = clamp((over - .55) / .45);   // over the roof, and then up the pole
+  return {x: lerp(x, UPONTOP[0], roof), y: lerp(lerp(y, ROOFEDGE, at), UPONTOP[1], roof) - UPTHEPOLE * pole, climbs: at < 1, moves: at > 0 && at < 1 || over > 0 && over < 1, over, done: down + walks + climbs};
 };
 onto('houses', (t, L) => {
   const g = OFFLINE.guy; if (!playing(OFFLINE, t) || !g) return; const s = t - g.there; if (s < 0 || s > g.stays) return; const k = smooth(0, MENDS.up, s) * (1 - smooth(g.stays - .7, g.stays, s)), [x, y] = LADDER, foot = y - NARROW + oy; groundedAt(foot + 1, () => tucked(ladder, x - L, foot + Math.round((1 - k) * 50), foot + 1));
@@ -49,9 +50,9 @@ function goesDown() {
   summon(FIBERTRUCK, comesToFix, ['road'], false);
 }
 function comesToFix() {
-  const o = OFFLINE, {M} = lookingAt(), park = parkAt(FIBERSTOP, LADDER[0] - 64 - M, (at, aside) => roomFor(...besideCar(at, 36, true, aside), 6)); if (!park) { o.fixed = clock + 4; o.stay = clock + 12 - o.at; return; }
+  const o = OFFLINE, park = parkAt(FIBERSTOP, LADDER[0] - 64, (at, aside) => roomFor(...besideCar(at, 36, true, aside), 6)); if (!park) { o.fixed = clock + 4; o.stay = clock + 12 - o.at; return; }
   const way = wayTo(besideCar(park.at, 36, true, park.aside), LADDER, {more: [park.box]}), sets = Math.max(park.still + STEPS_OUT, o.at + 18 - way.long / 46), there = sets + way.long / 46, {up, climbs, walks, works} = MENDS, stays = upThere(0).done + .7, fixed = there + up + climbs + walks + works;
-  const plan = errand([{way, speed: 46, doing: 'comes'}, {secs: stays, doing: 'fixes'}, {way, from: 1, to: 0, speed: 46, doing: 'goes'}], true), end = sets + plan.secs; Object.assign(o, {guy: {plan, sets, there, stays}, fixed}); leavesAt(FIBERSTOP, end + STEPS_OUT + .1); o.stay = Math.max(end, fixed + 12) + .5 - o.at;
+  const plan = errand([{way, speed: 46, doing: 'comes'}, {secs: stays, doing: 'fixes'}, {way, from: 1, to: 0, speed: 46, doing: 'goes'}], true), end = sets + plan.secs; Object.assign(o, {guy: {plan, sets, there, stays}, fixed}); waitsFor(FIBERSTOP, plan, sets); o.stay = Math.max(end, fixed + 12) + .5 - o.at;
   const a = clock; play([['fiberguy', nextLine(['I AM BOTH LATE AND ON TIME.', 'I SAID BETWEEN 8 AND THURSDAY.'], 'superposed'), sets + .6 - a], ['fiberguy', nextLine(['TOO MANY CROWS. DENIAL OF SERVICE.', 'CROWS. IT IS ALWAYS CROWS.'], 'dos'), fixed - 3 - a], ['fiberguy', 'FIXED! HELLO? I NEED A SIGNATURE.', fixed + .3 - a], ['kory', nextLine(['THE WI-FI IS UP. THE NEIGHBORS ARE DOWN.', 'SOCIAL NETWORK: HALF A MINUTE OF UPTIME.'], 'uptime'), fixed + 4 - a], ['crow0', 'CAW.', fixed + 8.2 - a]]);
 }
 afoot(t => {

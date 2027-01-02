@@ -7,7 +7,7 @@ function oldCode(truck) {                            // truck: where it is going
   const r = REWRITE, {body, code} = dumpster(), tail = truck + fromNose(code.tail); r.door = doorsBy(tail, doorsInView(10))[0] ?? 0; const d = DOORS[r.door];
   r.way = wayTo(doorstep(r.door), [tail, 330], {more: [[truck, 326, truck + body, 336]]});
   r.at = DUMP.at + code.after; const takes = r.way.long / HURRIES; r.tossed = r.at + Math.max(takes - .4, 3) + 4.4;   // not before the whole story is told
-  r.stay = r.tossed - r.at + 1.4 + takes; r.code = code; r.hopper = fromNose(code.hopper); r.faces = ONROAD.turned ? 1 : -1; r.landed = false; DUMP.again = r.tossed - DUMP.at + 1.4; DUMP.stay = DUMP.again + 4;
+  r.stay = r.tossed - r.at + 1.4 + takes; r.code = code; r.hopper = fromNose(code.hopper); r.faces = ONROAD.turned ? 1 : -1; DUMP.again = r.tossed - DUMP.at + 1.4; DUMP.stay = DUMP.again + 4;
   const [shout, ask, reply] = nextLine(REGRETS, 'regrets'), at = r.at - clock, there = at + takes; play([['garbage', 'GARBAGE COLLECTION DAY! BRING OUT YOUR CODE!', Math.max(.4, DUMP.at - clock + .6)], ['coder', shout, at + .5], ['garbage', ask, Math.max(there - .4, at + 3)], ['coder', reply, Math.max(there - .4, at + 3) + 1.8], ['garbage', 'SAME TIME THURSDAY?', DUMP.at + DUMP.again - clock + 1.2], ['coder', 'MAKE IT WEDNESDAY.', DUMP.at + DUMP.again - clock + 3.2]]);
 }
 afoot(t => {
@@ -16,7 +16,7 @@ afoot(t => {
   return [{x, y, p, d: moving ? d : r.faces, door: r.door, name: 'coder', then(X, Y, d) { if (threw) return; blit(oldBox, X + d * (p.hand[0] + 1), Y + p.hand[1] + (moving && t * 9 & 1 ? 1 : 0)); if (moving) stream(t, 5, 1.1, (q, i) => put(X - d * (2 + q * 14), Y - 18 + q * 13 + Math.sin(q * 9 + i) * 2, ink(K.SNOW, 7), 15 * (1 - q) | 0)); }}];   // loose pages
 });
 function flyingCode(t, L) {                          // up, over the tailgate, and in. Or all the way over the truck, and in at the top
-  const r = REWRITE, {secs, high, arc} = r.code || {}, k = (t - r.tossed) / secs, X = DUMP.x + r.hopper, Y = 317 + oy - high; if (!(k >= 0 && k <= 3)) return; if (k < 1) groundedAt(330 + oy, () => spun(oldBox, lerp(r.x - L + r.faces * 6, X, k), lerp(312 + oy - 10, Y, k) - arch(k) * arc, k * 6 * r.faces)); else if (!r.landed) { r.landed = true; spray(X, Y - 2, 26, [-34, 34], [-60, -24], [K.SNOW, K.SNOW, K.GREY].map(m => ink(m, 7)), {g: 60, s: 2}); }
+  const r = REWRITE, {secs, high, arc} = r.code || {}, k = (t - r.tossed) / secs, X = DUMP.x + r.hopper, Y = 317 + oy - high; if (!(k >= 0 && k <= 3)) return; if (k < 1) groundedAt(330 + oy, () => spun(oldBox, ...inAnArc(k, [r.x - L + r.faces * 6, 312 + oy - 10], [X, Y], arc), k * 6 * r.faces)); else if (firstIn(r, 'lands', r.tossed)) { spray(X, Y - 2, 26, [-34, 34], [-60, -24], [K.SNOW, K.SNOW, K.GREY].map(m => ink(m, 7)), {g: 60, s: 2}); }
 }
 onto('road', flyingCode, 1);
 clicks({coder: lines('I LIKED VERSION TWO.', 'IT HAD COMMENTS. WITH FEELINGS.', 'THE NEW ONE IS SHORTER. IT DELETED THE TESTS.')});

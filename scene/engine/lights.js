@@ -93,7 +93,7 @@ void main() {
 }`,
   '',
 );
-let lightList = null;
+const LIGHTLIST = feed({ size: 48, each: true, ways: [[4, 'FLOAT', 0], [4, 'FLOAT', 16], [4, 'FLOAT', 32]] });
 const MANY = 400, LIGHTDATA = new Float32Array(MANY * 12);
 function addUp() {
   if (!usable(LAMPLIGHT)) return;
@@ -101,19 +101,7 @@ function addUp() {
   for (const [x, y, reach, [r, g, b], strong, row, way, inside] of LAMPS) {
     LIGHTDATA.set([x, y, reach, strong, r, g, b, 0, row, way, Math.min(.9, Math.sqrt(.012 / strong)), inside], n++ * 12);
   }
-  if (!lightList) {
-    lightList = { ways: gl.createVertexArray(), all: gl.createBuffer() };
-    gl.bindVertexArray(lightList.ways);
-    gl.bindBuffer(gl.ARRAY_BUFFER, lightList.all);
-    for (let i = 0; i < 3; i++) {
-      gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16);
-      gl.vertexAttribDivisor(i, 1);
-    }
-  }
-  gl.bindVertexArray(lightList.ways);
-  gl.bindBuffer(gl.ARRAY_BUFFER, lightList.all);
-  gl.bufferData(gl.ARRAY_BUFFER, LIGHTDATA.subarray(0, n * 12), gl.STREAM_DRAW);
+  reading(LIGHTLIST, LIGHTDATA.subarray(0, n * 12));
   paintOn(LAYER.sum);
   using(LAMPLIGHT, { DEEP: LAYER.now.depth, HORIZON: deepAt(SCENE.horizon + oy) });
   gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);

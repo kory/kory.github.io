@@ -53,7 +53,7 @@ uniform ivec4 AREA; void main() {
 }`;
 
 /* ---------- shaders and textures: made the first time they are needed, and made again if the card forgets them ---------- */
-const MADE = []; // everything that lives on the card
+const MADE = []; // everything that lives on the card. Whatever is made there is on this list by itself, with what the card gave for it in `on`. So nothing is missing when the card forgets it all. lost(): what else has to start over then
 const shader = (frag, vert = BOX, layers = LAYERS) => {
   const it = { frag, vert, layers, on: null };
   MADE.push(it);
@@ -107,9 +107,8 @@ const buildRest = () => {
 function warmUp(it) {
   const targets = it.onto?.() || (it.layers === LAYERS ? [LAYER.now, LAYER.after] : null); // onto: what it paints on, if that is something else
   if (!LAYER || !targets) return;
-  const { id, slots } = it.on;
-  it.strokes ? strokeList() : washing();
-  if (it.strokes) gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(SIZE), gl.STREAM_DRAW); // one stroke, no dots wide
+  const { id, slots } = compiled(it);
+  it.strokes ? reading(LISTED, new Uint8Array(SIZE)) : reading(NOLIST); // one stroke, no dots wide
   for (const on of targets) {
     paintOn(on);
     gl.useProgram(id);
@@ -244,6 +243,52 @@ const liveInks = (list) => {
   }
   return it;
 };
+
+/* ---------- lists of numbers for a shader to read: the corners of a model, the dots of a tree, the strokes of a frame ---------- */
+// feed({size, ways, data, each}, ...): size: how many bytes one entry has. ways: what is in it, in the order of the shader's locations: [how many, type, at which byte]. data: the numbers, if they never change. each: one entry for every copy (quad(n)), and not for every corner
+// Without any list it is for a shader that works everything out by itself
+const feed = (...lists) => {
+  const it = { lists, on: null, from: 0 };
+  MADE.push(it);
+  return it;
+};
+// which entry is the first to be read
+const readFrom = (it, first) => {
+  let i = 0;
+  it.from = first;
+  it.lists.forEach(({ size, ways }, k) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, it.all[k]);
+    for (const [n, type, at] of ways) {
+      if (type === 'FLOAT') gl.vertexAttribPointer(i++, n, gl.FLOAT, false, size, first * size + at);
+      else gl.vertexAttribIPointer(i++, n, gl[type], size, first * size + at);
+    }
+  });
+};
+// the next thing to be painted reads from this. fresh: new numbers for it, if they change all the time
+function reading(it, fresh = null) {
+  const born = !it.on;
+  if (born) it.on = gl.createVertexArray();
+  gl.bindVertexArray(it.on);
+  if (born) {
+    let i = 0;
+    it.all = it.lists.map(({ ways, data, each }) => {
+      const all = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, all);
+      if (data) gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      for (const _ of ways) {
+        gl.enableVertexAttribArray(i);
+        if (each) gl.vertexAttribDivisor(i, 1);
+        i++;
+      }
+      return all;
+    });
+    readFrom(it, 0);
+  }
+  if (!fresh) return;
+  if (it.from) readFrom(it, 0); // new numbers are read from the start
+  gl.bindBuffer(gl.ARRAY_BUFFER, it.all[0]);
+  gl.bufferData(gl.ARRAY_BUFFER, fresh, gl.STREAM_DRAW);
+}
 
 /* ---------- something to paint on: one texture, or several at once ---------- */
 // easel({colour, depth}): and then it.colour, it.depth are its textures
@@ -385,11 +430,7 @@ const mixing = (how) => {
   gl.enable(gl.BLEND);
   gl.blendFunc(...MIXED[how].map((k) => gl[k]));
 };
-let bare = null; // no list of strokes: a shader that works everything out by itself
-const washing = () => {
-  bare ||= gl.createVertexArray();
-  gl.bindVertexArray(bare);
-};
+const NOLIST = feed(); // for a shader that works everything out by itself
 // lay a shader over the picture, or over [x0, y0, x1, y1] of it. If it asks for PICTURE, it gets what has been painted so far
 function wash(it, values = {}, area = [0, 0, W, H]) {
   const a = [Math.max(0, area[0] | 0), Math.max(0, area[1] | 0), Math.min(W, area[2] | 0), Math.min(H, area[3] | 0)];
@@ -401,7 +442,7 @@ function wash(it, values = {}, area = [0, 0, W, H]) {
     gl.bindTexture(gl.TEXTURE_2D, textured(LAYER.before.colour));
     gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, W, H);
   }
-  washing();
+  reading(NOLIST);
   paintOn(EASEL);
   using(it, { AREA: a, PICTURE: LAYER.before.colour, ...values });
   mixing('over');
@@ -410,7 +451,7 @@ function wash(it, values = {}, area = [0, 0, W, H]) {
 // a shader that fills an easel of its own, w by h: something worked out beforehand, for another one to use
 function workOut(it, on, w, h, values = {}, { n = 1, add = false, wipe = true } = {}) {
   if (!usable(it)) return;
-  washing();
+  reading(NOLIST);
   paintOn(on, w, h);
   using(it, { AREA: [0, 0, w, h], VIEW: [w, h], ...values });
   if (add && wipe) gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
@@ -419,16 +460,23 @@ function workOut(it, on, w, h, values = {}, { n = 1, add = false, wipe = true } 
 }
 
 /* ---------- drawings, side by side on two big textures: one of paints (Sprite), one of finished colours (image) ---------- */
-const shelves = (kind, w, h) => ({ sheet: texture(kind, w, h), era: 1, x: 0, y: 0, tall: 0 });
+const shelves = (kind, w, h) => {
+  const on = { sheet: texture(kind, w, h), era: 0 };
+  on.sheet.lost = () => clearOut(on);
+  clearOut(on);
+  return on;
+};
+// empty again: whatever was on it is out of date (era), and gets a new place when it is needed
+const clearOut = (on) => {
+  on.era++;
+  on.x = on.y = on.tall = 0;
+};
 const ATLAS = shelves('dots', 2048, 2048), IMAGES = shelves('colour', 2048, 1024);
 // start over with empty ones before they are full, at the beginning of a frame, when nothing is waiting to be painted. In the middle of one it would spoil the order from far to near
 const tidyShelves = () => {
   freshInks();
   for (const on of [ATLAS, IMAGES]) {
-    if (on.y > on.sheet.h * .8) {
-      on.era++;
-      on.x = on.y = on.tall = 0;
-    }
+    if (on.y > on.sheet.h * .8) clearOut(on);
   }
 };
 // where a drawing is. When the shelves are full they are cleared, and whatever is still in use comes back by itself
@@ -485,7 +533,7 @@ const TURN_OF = new Int32Array(MOST),
   BYROW = new Uint32Array(MOST),
   SORTED = new ArrayBuffer(MOST * SIZE),
   SORTEDWHOLES = new Uint32Array(SORTED);
-let strokes = 0, list = null, cut = null; // cut: [x0, x1], while something shows only between two edges (within)
+let strokes = 0, cut = null; // cut: [x0, x1], while something shows only between two edges (within)
 // the two that everything else is made of, a box in one colour and a drawing. All others: brush()
 const BLOCK = 0,
   PICTURED = 1,
@@ -634,26 +682,11 @@ function flush() {
   strokes = 0;
   paintStrokes(LIST, n);
 }
-// ready to take in strokes
-const strokeList = () => {
-  list ||= { ways: gl.createVertexArray(), all: gl.createBuffer() };
-  gl.bindVertexArray(list.ways);
-  gl.bindBuffer(gl.ARRAY_BUFFER, list.all);
-  if (list.from === undefined) readFrom(0);
-};
-// which stroke on the list is the first to be painted
-const readFrom = (first) => {
-  const born = list.from === undefined;
-  list.from = first;
-  for (
-    const [i, type, at] of [[0, gl.SHORT, 0], [1, gl.SHORT, 8], [2, gl.UNSIGNED_INT, 16], [3, gl.FLOAT, 32], [4, gl.FLOAT, 48]]
-  ) {
-    if (born) gl.enableVertexAttribArray(i);
-    if (type === gl.FLOAT) gl.vertexAttribPointer(i, 4, type, false, SIZE, first * SIZE + at);
-    else gl.vertexAttribIPointer(i, 4, type, SIZE, first * SIZE + at);
-    if (born) gl.vertexAttribDivisor(i, 1);
-  }
-};
+const LISTED = feed({
+  size: SIZE,
+  each: true,
+  ways: [[4, 'SHORT', 0], [4, 'SHORT', 8], [4, 'UNSIGNED_INT', 16], [4, 'FLOAT', 32], [4, 'FLOAT', 48]],
+});
 function paintStrokes(from, n) {
   const all = new Uint32Array(from, 0, n * EACH), kindOf = (i) => all[i * EACH + 5] & 255, lotOf = (i) => BRUSHES[kindOf(i)].lot;
   if (rehearsing) {
@@ -665,8 +698,7 @@ function paintStrokes(from, n) {
     update(PALETTE.sheet, 0, sent, INKCOUNT, size - sent, PALETTE.all.subarray(sent * INKCOUNT, size * INKCOUNT));
     PALETTE.sent = size;
   }
-  strokeList();
-  gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(from, 0, n * SIZE), gl.STREAM_DRAW);
+  reading(LISTED, new Uint8Array(from, 0, n * SIZE));
   paintOn(EASEL);
   mixing('over');
   for (let i = 0; i < n;) { // in their order, as many at a time as belong to the same lot
@@ -681,7 +713,7 @@ function paintStrokes(from, n) {
       RING: [SPREAD.r, SPREAD.mode],
       SEEN: LAYER.seen.depth,
     });
-    if (list.from !== first) readFrom(first);
+    if (LISTED.from !== first) readFrom(LISTED, first);
     quad(i - first);
   }
 }
@@ -705,7 +737,7 @@ const FINISH = shader(
 function show() {
   flush();
   if (!usable(FINISH)) return;
-  washing();
+  reading(NOLIST);
   using(FINISH, {
     AREA: [0, 0, W, H],
     PAINT: LAYER.after.colour,
@@ -739,11 +771,9 @@ if (gl) {
     for (const it of MADE) {
       it.on = it.id = null;
       it.fresh = true;
+      it.lost?.();
     }
-    for (const it of [ATLAS, IMAGES]) it.era++, it.x = it.y = it.tall = 0;
-    for (const T of TREES) T.on = null;
     strokes = 0;
-    list = bare = lightList = null;
     if (ready) render(clock);
     buildRest();
   });

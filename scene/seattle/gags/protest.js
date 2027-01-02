@@ -41,7 +41,7 @@ const HEMMEDIN = {wait: 40, speed: 80, body: 72, long: 130, draw(x, y, bump, L) 
 const MARCHROUTE = closure();
 const backedUp = t => { const a = t - PROTEST.at - PROTEST.sets + 1.6; return a <= 0 ? 0 : BACKSUP * (a < 1.4 ? a * a / 2.8 : a - .7); };
 function argue() {
-  const p = PROTEST, {M} = lookingAt(), nose = p.middle + p.d * (p.half + 30), wait = pullUp(BLOCKADE, ONROAD.turned ? nose - 72 - M : nose - M); if (wait === null) return;
+  const p = PROTEST, {M} = lookingAt(), nose = p.middle + p.d * (p.half + 30), wait = pullUp(BLOCKADE, ONROAD.turned ? nose - 72 : nose); if (wait === null) return;
   const a = clock - p.at, begins = Math.max(a + wait + 1.2, p.comes + 9.6), script = p.quarrel.map(([who, text], i) => [{c: 'blocked', h: 'activist', m: 'marcher' + (i & 1 ? 0 : 2)}[who], text, begins - a + i * 2.3]), ends = begins + p.quarrel.length * 2.3; p.sets = ends + 1.4;
   p.stay = p.sets + tillOff(p.middle, p.d, WALKS, p.half + 50) + 1; BLOCKADE.stay = p.at + p.stay - BLOCKADE.at;
   play([...script, ['blocked', 'OK! OK! BEEP. BEEP. BEEP.', ends - a], ['marcher0', 'WE DID IT! WE ENDED TRAFFIC!', ends - a + 3], ['activist', 'SAME TIME TOMORROW! AFTER PILATES!', ends - a + 5.6], ['kory', 'I JUST WANTED MY PACKAGE.', ends - a + 8.4]]); hold(p.stay - a);

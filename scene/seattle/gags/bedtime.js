@@ -1,5 +1,5 @@
 /* ---------- bedtime. At nightfall he comes over from the path, takes the baby and both girls inside, and comes back to sit down next to his wife. The baby is always carried. If there is a delivery to sign for just then, he takes them in first and hurries back. In the morning they all run out again. When it rains it is the same, only that the grown-ups go in as well, all four of them ---------- */
-const BED = {dad: null, mom: 0, kids: 0, led: false, asleep: false, ahead: 1, last: 0, since: -99, said: 0}, DAD = {h: 36, top: K.MOSS, leg: K.DENIM, skin: K.SKINA, hair: K.HONEY}, CARRYING = {...DAD, poses: null, push: 1}, WIFE = {h: 33, top: K.INK, leg: K.DENIM, skin: K.SKINA, hair: K.HONEY, long: 1}, SISTERS = [{h: 24, top: K.CREAM, leg: K.TAN, skin: K.SKINA, hair: K.HONEY, long: 1}, {h: 22, top: K.PINK, leg: K.PLUM, skin: K.SKINA, hair: K.HONEY, long: 1}];
+const BED = {dad: null, mom: 0, kids: 0, led: false, asleep: false, ahead: 1, last: 0, since: -99}, DAD = {h: 36, top: K.MOSS, leg: K.DENIM, skin: K.SKINA, hair: K.HONEY}, CARRYING = {...DAD, poses: null, push: 1}, WIFE = {h: 33, top: K.INK, leg: K.DENIM, skin: K.SKINA, hair: K.HONEY, long: 1}, SISTERS = [{h: 24, top: K.CREAM, leg: K.TAN, skin: K.SKINA, hair: K.HONEY, long: 1}, {h: 22, top: K.PINK, leg: K.PLUM, skin: K.SKINA, hair: K.HONEY, long: 1}];
 const armful = drawing(12, 14, 6, 7, p => { p.ell(0, 2, 3.4, 3.2, K.CREAM, 6); p.ell(0, -2.4, 2.9, 2.8, K.SKINA, 6.2, 0, .5); p.box(-2, -6, 2, -5, K.HONEY, 6); eyes(p, [-1, 1], -3, true); });
 const QUILTSIDE = [304, 404];
 // the way from the quilt to his usual spot, and from there down the path and into the house, which is behind us. post, end: how far that is
@@ -17,7 +17,7 @@ function bedtime(t) {
   else if (b.kids > 0 && !b.asleep) { b.kids = Math.max(0, b.kids - 62 * dt); walk(post, 46); }   // it got dark while they were still on their way out: back to the quilt first
   else if (needed) { if (!b.asleep || t - b.since > .6) walk(post, 66); }
   else if (b.asleep && HOMETIME.rain) { walk(end, 46); if (b.dad === end && b.cocoa !== HOMETIME.at && !showtime()) { b.cocoa = HOMETIME.at; byThemselves([['picnic', 'HOT CHOCOLATE FOR THE WHOLE BATCH!', 1]]); } }
-  else if (b.asleep) { if (t - b.since > 4.5) walk(0, 46); if (b.dad === 0 && b.said !== HOMETIME.at && !showtime()) { b.said = HOMETIME.at; byThemselves([['kory', 'ASLEEP. AFTER ONLY 40 EPOCHS.', .8], ['picnic', 'SIT. BEFORE THEY RESPAWN.', 3.6]]); } }
+  else if (b.asleep) { if (t - b.since > 4.5) walk(0, 46); if (b.dad === 0 && !showtime() && firstIn(b, 'said', HOMETIME.at)) { byThemselves([['kory', 'ASLEEP. AFTER ONLY 40 EPOCHS.', .8], ['picnic', 'SIT. BEFORE THEY RESPAWN.', 3.6]]); } }
   else if (t - HOMETIME.at > 5 && t > backBy('kory', 'sister0', 'sister1')) { walk(0, 46); if (b.dad === 0) { b.led = true; b.ahead = 1; b.kids = 1; if (!showtime()) byThemselves(HOMETIME.rain ? [['picnic', 'EVERYBODY INSIDE. YOU ARE DRIPPING.', .2], ['sister1', 'BUT DROPOUT IS GOOD FOR US!', 2.4]] : [['picnic', 'BEDTIME. EVERYBODY.', .2], ['sister1', 'BUT WE ARE NOT TIRED!', 2.4]]); } }
 }
 afoot(t => {

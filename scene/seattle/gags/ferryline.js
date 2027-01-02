@@ -11,7 +11,7 @@ function ferryLine(x, y, bump, L) {                  // x is where the gap is: o
 }
 function comesThrough() {                            // it stops where the gap is beside the white van, if that can be seen
   say('BEEP BEEP! FERRY LINE, COMING THROUGH!', 'inline0'); for (const wait of [0, .8, 1.6]) sparkle(ONROAD.x - 36 - wait * 62, SCENE.road.y + oy - 24, 14, [12, 26], [.7, 1.2], undefined, wait);   // look here, not at the boat
-  const van = VAN.x - lookingAt().M, wait = pullUp(LINEUP, van > GAP && van < W ? van - GAP : W * .2); if (wait === null) return; LINEUP.stay = 31; (LINE.scene === 'police' ? uproar : tooSlow)(wait);
+  const van = VAN.x - lookingAt().M, wait = pullUp(LINEUP, van > GAP && van < W ? VAN.x - GAP : inView(W * .2)); if (wait === null) return; LINEUP.stay = 31; (LINE.scene === 'police' ? uproar : tooSlow)(wait);
 }
 const LINE = {oneWay: true, wait: 17, speed: 62, lead: GAP, long: lineLong(), draw: ferryLine, art: INLINE[INLINE.length - 1]};
 // one of two stories, by turns; which comes first is drawn when the page opens: somebody cuts the line, or somebody in it owns a time machine

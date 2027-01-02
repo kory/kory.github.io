@@ -17,7 +17,9 @@ const bimmerArt = portrait(84, 34, p => {             // a sedan with the propor
   }
 });
 // at: when he has come to a stop. Seconds after that: he gets OUT, the gull lets go at DROPS, it LANDS, and he is back IN and off
-const JERK = act(0, {trip: NaN, x: 0, way: null}), BMWSTOP = stops(24), JERKOUT = 1.2, DROPS = 12.2, LANDS = 12.75, BACKIN = 20, BALD = {h: 26, top: K.PINK, leg: K.INK, skin: K.SKINA, hair: K.BROWN, bald: 1, slim: 1.25, lead: 1}, HOOD = 19;
+// a high dome that shines, and what is left of the hair in a ring round the back. The rim is darker: a low sun paints every edge in its own colour, and that would look like hair
+const dome = (p, {hx, hy, o}) => { const x = Math.round(hx), y = Math.round(hy); p.box(x - 1, y - 6, x + 2, y - 5, o.skin, 0); p.box(x - 2, y - 5, x + 3, y - 4, o.skin, 1); p.box(x - 3, y - 4, x + 3, y + 1, o.skin, 6); p.box(x - 3, y - 4, x - 2, y - 2, o.skin, 3); p.box(x, y - 4, x + 2, y - 3, K.SNOW, 7); p.put(x, y - 3, K.SNOW, 7); p.box(x - 3, y - 1, x - 1, y + 2, o.hair, 1.6); };
+const JERK = act(0, {trip: NaN, x: 0, way: null}), BMWSTOP = stops(24), JERKOUT = 1.2, DROPS = 12.2, LANDS = 12.75, BACKIN = 20, BALD = {h: 26, top: K.PINK, leg: K.INK, skin: K.SKINA, hair: K.BROWN, bald: 1, wears: dome, slim: 1.25, lead: 1}, HOOD = 19;
 // sunglasses by day. After dark even he takes them off, and then you can see him glare. And a goatee
 const FACE_ = night => [...night ? [[1, -25, K.SNOW, 7], [2, -25, K.INK, 1], [4, -25, K.SNOW, 7], [1, -26, K.BROWN, 1], [2, -26, K.BROWN, 1], [4, -26, K.BROWN, 1]] : [0, 1, 2, 3, 4].map(u => [u, -25, K.INK, 1]).concat([[1, -24, K.INK, 2], [2, -24, K.INK, 0], [4, -24, K.INK, 1]]), [2, -22, K.BROWN, 1], [3, -22, K.BROWN, 2], [3, -21, K.BROWN, 1]];
 const jerkAt = t => t - JERK.at;
@@ -36,7 +38,7 @@ const EGOS = [
 ], VERDICTS = ['AND THAT IS WHAT WE CALL A DROPOUT.', 'THE REWARD FUNCTION WORKS.', 'FINALLY, SOME GROUND TRUTH.'], ROADTALK = ['MOVE! I DRIVE A BMW!', 'TURN SIGNAL? ON A BMW THAT COSTS EXTRA.', 'THE SPEED LIMIT IS FOR TOYOTAS.', 'IT IS LEASED. TELL NOBODY.', 'I DO NOT TAILGATE. I MENTOR.'];
 const inTheOpen = x => !TREES.some(q => q.y > 318 && Math.abs(q.x - x) < 10) && !PARKED.some(c => x > c.x - 6 && x < c.x + c.w + 6);   // he wants to be seen: not behind a tree, and not behind a parked car
 function showsOff() {
-  const park = parkAt(BMWSTOP, W * .42, at => inTheOpen(at + fromNose(6))); if (!park) return false; const j = JERK, out = [park.at + fromNose(36), 339], front = [park.at + fromNose(6), 342];
+  const park = parkAt(BMWSTOP, inView(W * .42), at => inTheOpen(at + fromNose(6))); if (!park) return false; const j = JERK, out = [park.at + fromNose(36), 339], front = [park.at + fromNose(6), 342];
   Object.assign(j, {at: park.still, stay: BACKIN + 1.4, trip: ONROAD.trip, x: park.at + fromNose(HOOD), way: route([out, front]), d: ONROAD.turned ? 1 : -1}); leavesAt(BMWSTOP, park.still + BACKIN + 1); const s = park.still - clock, [[who, one], [him, two]] = nextLine(EGOS, 'egos');
   play([['bimmer', 'I CAN STOP HERE. IT IS A BMW.', s + .2], ['baldguy', 'DO YOU KNOW WHO I AM?', s + 2.8], [who, one, s + 5.4], [him, two, s + 8.2], ['jerkgull', 'SQUAWK!', s + DROPS - .9], ['baldguy', 'MY PAINT!!!', s + LANDS + .5], ['kory', nextLine(VERDICTS, 'verdicts'), s + 15], ['baldguy', "I WANT TO SPEAK TO THE BIRD'S MANAGER!", s + 17.4], ['kory', 'NO TURN SIGNAL. CLASSIC BMW.', s + BACKIN + 2.2]]); return true;
 }

@@ -50,13 +50,13 @@ function gameday(t, L) {
   }
   for (const [from, u0, to, u1, high] of now.ball) if (a >= from && a < to) { const k = (a - from) / (to - from); shade(at(lerp(u0, u1, k)), 316 + oy, 3, 1); groundedAt(330 + oy, () => blit(PIGSKIN, at(lerp(u0, u1, k)), 289 - arch(k) * high + oy)); }
   for (const [i, [when, u]] of (now.hits || []).entries()) if (a >= when && g.hit === i) { g.hit++; spray(at(u), 308 + oy, 14, [-40, 40], [-30, -8], SKITTLES(), {g: 80, s: 2}); }
-  if (now.glory && a > now.glory && !g.done) { g.done = true; spray(at(.34), 294 + oy, 40, [-60, 60], [-90, -40], g.kind === 'beast' ? SKITTLES() : TEAMLIGHTS(), {g: 60, s: 2}); }
+  if (now.glory && a > now.glory && firstIn(g, 'glory')) { spray(at(.34), 294 + oy, 40, [-60, 60], [-90, -40], g.kind === 'beast' ? SKITTLES() : TEAMLIGHTS(), {g: 60, s: 2}); }
 }
 onto('road', gameday, 2);
 const FIELD = closure();
 function kickOff() {
   const g = GAMEDAY, {M} = lookingAt(), {spot, lines: script} = PLAYS[g.kind];
-  Object.assign(g, {stay: PLAYS[g.kind].stay, at: clock, left: spot && onScreen(spot - M, -40, -130) ? spot : M + W * .44, wide: Math.min(W, 480), done: false, hit: 0}); play(script);
+  Object.assign(g, {stay: PLAYS[g.kind].stay, at: clock, left: spot && onScreen(spot - M, -40, -130) ? spot : M + W * .44, wide: Math.min(W, 480), hit: 0}); play(script);
 }
 const TWELVELINES = ['GO HAWKS!', 'I\'M JUST HERE SO I WON\'T GET FINED.', 'YOU KNOW WHY I\'M HERE.', 'BEAST MODE!', 'WHY NOT US?', 'YOU MAD, BRO?', 'THE SEPARATION IS IN THE PREPARATION.', 'LEGION OF BOOM!', 'TAKE CARE OF Y\'ALL CHICKEN.', 'WE SHOULD HAVE RUN THE BALL.'];
 gag('flag1', { 

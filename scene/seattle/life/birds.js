@@ -7,7 +7,7 @@ const birdArt = sheet(20, 20, 10, 16, (p, i, f) => {                            
 const bird = (i, f) => f < 2 ? living(birdArt(i, f)) : birdArt(i, f);
 const TREETOPS = [[314, 328], [355, 332], [240, 287], [304, 286], [381, 346], [368, 351]];     // blossoms, maple, and the birdhouse roof
 BIRDS.forEach(b => { b.home = [410 + b.x, 387 + b.y]; b.from = b.to = b.home; b.at = -99; b.trip = 1; });
-const whereIs = (b, t) => { const k = clamp((t - b.at) / b.trip), e = smooth(0, 1, k); return {k, x: lerp(b.from[0], b.to[0], e), y: lerp(b.from[1], b.to[1], e) - arch(k) * Math.min(34, 8 + Math.abs(b.to[0] - b.from[0]) * .2)}; };
+const whereIs = (b, t) => { const k = clamp((t - b.at) / b.trip), [x, y] = inAnArc(k, b.from, b.to, Math.min(34, 8 + Math.abs(b.to[0] - b.from[0]) * .2), smooth(0, 1, k)); return {k, x, y}; };
 function flit(b, to) { const now = whereIs(b, clock); b.from = [now.x, now.y]; b.to = to; b.at = clock; b.trip = .9 + Math.hypot(to[0] - now.x, to[1] - now.y) / 75; }
 const HIDEOUT = [368, 364], indoorsBird = (o, t) => o.to === HIDEOUT && t - o.at >= o.trip;   // in the birdhouse, while it rains
 const freeTop = () => { const free = TREETOPS.filter(q => !BIRDS.some(o => o.to === q)); return free[Math.random() * free.length | 0]; };
@@ -27,12 +27,12 @@ const drawGull = (p, f, fly) => {
 const gullArt = sheet(28, 24, 14, 18, (p, f, fly, crow) => {
   drawGull(p, f, fly); if (!crow) return; const eye = [], beak = []; for (let y = -18; y < 6; y++) for (let x = -14; x < 14; x++) { const v = p.at(x, y); if (!v) continue; const m = madeOf(v); if (m === K.GOLD) beak.push([x, y]); else if (m === K.INK && x > 1) eye.push([x, y]); p.put(x, y, K.INK, m === K.GREY ? 1 : 0); }
   if (!fly || f !== 1) for (const [x, y] of beak) if (y < -3) { p.put(x, y, K.GREY, 3); if (!p.at(x, y + 1)) p.put(x, y + 1, K.INK, 0); }
-  for (let x = -14; x < 14; x++) for (let y = -18; y < 5; y++) if (p.at(x, y)) { if (y < -2) p.put(x, y, K.GREY, x > 1 ? 6 : 4); break; } for (const [x, y] of eye.slice(0, 1)) p.put(x, y, K.GLOW, 7);
+  for (let x = -14; x < 14; x++) for (let y = -18; y < 5; y++) if (p.at(x, y)) { if (y < -2) p.put(x, y, K.GREY, x > 1 ? 7 : 6); break; } for (const [x, y] of eye.slice(0, 1)) p.put(x, y, K.GLOW, 7);
 });
 const gull = (f, fly, crow) => fly ? gullArt(f, fly, crow) : living(gullArt(f, fly, crow));   // up in the air nobody bows
 function gulls(now, L) {
   GULLS.forEach((g, i) => { const leg = g.sit + HOP, t = landed('gull' + i, now, t => mod(t + g.skip, leg) > g.sit || g.slip && t - g.slip[2] < 1.8), u = t + g.skip, n = Math.floor(u / leg), q = u - n * leg, at = k => g.spots[mod(k, g.spots.length)], [x0, y0] = at(n), [x1, y1] = at(n + 1); let X = x0, Y = y0, d = at(n)[0] < at(n - 1)[0] ? -1 : 1, fly = q > g.sit, f = 0;
-    if (fly) { const k = (q - g.sit) / HOP, e = smooth(0, 1, k); X = lerp(x0, x1, e); Y = lerp(y0, y1, e) - arch(k) * 26; d = Math.sign(x1 - x0); f = k > .55 && k < .82 ? 3 : Math.floor(t * 8 + i) & 3; } else { const r = (t + i * 3) % 5; f = ago('gull' + i) < 1 || r < .5 ? 2 : r > 3 && r < 3.9 ? 1 : 0; }
+    if (fly) { const k = (q - g.sit) / HOP; [X, Y] = inAnArc(k, [x0, y0], [x1, y1], 26, smooth(0, 1, k)); d = Math.sign(x1 - x0); f = k > .55 && k < .82 ? 3 : Math.floor(t * 8 + i) & 3; } else { const r = (t + i * 3) % 5; f = ago('gull' + i) < 1 || r < .5 ? 2 : r > 3 && r < 3.9 ? 1 : 0; }
     // if his perch has gone from under him, he flies to the new one
     if (g.now && t - g.seen < .3 && Math.hypot(X - g.at[0], Y - g.at[1]) > 16) g.slip = [g.now[0] - X, g.now[1] - Y, t]; g.at = [X, Y]; g.seen = t; const slip = g.slip && t - g.slip[2] < 1.8 ? (t - g.slip[2]) / 1.8 : 1; if (slip < 1) { const e = 1 - smooth(0, 1, slip); X += g.slip[0] * e; Y += g.slip[1] * e - arch(slip) * 16; d = g.slip[0] > 0 ? -1 : 1; fly = true; f = Math.floor(t * 9 + i) & 3; }
     g.now = [X, Y]; X -= L; const off = hiding(.4 + i * .9, 3.4); if (off === 1) return; if (off) { X += off * off * W; Y -= Math.sin(off * TURN / 4) * 70; d = HOMETIME.rain ? 1 : -1; fly = true; f = Math.floor(t * 9 + i) & 3; }   // away with the wind, and back again
