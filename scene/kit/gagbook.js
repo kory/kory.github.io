@@ -3,6 +3,7 @@
   const el = (tag, how, ...inside) => { const e = Object.assign(document.createElement(tag), how); e.append(...inside); return e; };
   // hidden gags (bonus, gags.js): not a word about them, and they don't count, until one has been found, or until everything else has been. Then they have a section of their own, above the others
   const all = () => GAGS.filter(g => g.title && (!g.bonus || seenIn(g).length)), secret = '? ? ?';
+  const noSecrets = () => foundAll() || GAGS.every(g => !g.title || !g.bonus || seenIn(g).length);   // nothing left to keep quiet about: everything else has been found, or all of the hidden ones have
   const sections = [() => GAGS.filter(g => g.title && g.bonus && (foundAll() || seenIn(g).length)), () => GAGS.filter(g => g.title && !g.bonus && !g.minor), () => GAGS.filter(g => g.title && !g.bonus && g.minor)];
   const button = el('button', {type: 'button', className: 'tally'}), count = el('p'), lists = [el('ul'), el('ul'), el('ul', {className: 'mini'})], shut = el('button', {type: 'button', textContent: 'Close'}), again = el('button', {type: 'button', className: 'again'}), hints = el('button', {type: 'button', className: 'hints'}); hints.setAttribute('role', 'switch');
   // a name says what it was if you point at it, or tap it. A row of question marks has a light bulb: click it for a hint. The bulb stays on for as long as the book remembers that, also once it has been found
@@ -34,8 +35,8 @@
     again.hidden = !seen && !hints; again.textContent = sure ? 'Forget all?' : 'Reset'; count.textContent = `${seen} of ${ways} seen`;
     parts.forEach(([head, many], i) => {
       const some = sections[i](), found = some.filter(g => seenIn(g).length).length, seen = some.flatMap(seenIn).length, ways = some.flatMap(kindsOf).length; head.hidden = lists[i].hidden = !some.length;
-      // the gags first, and then, smaller, all their variations. How many hidden ones there are is a secret, too, as long as they are
-      many.replaceChildren(el('b', {}, !i && !foundAll() ? `${found} found` : `${found}/${some.length}`), ...ways > some.length ? [el('span', {}, `${seen}/${ways} variations`)] : []);
+      // the gags first, and then, smaller, all their variations. How many hidden ones there are is a secret, too, until the last of them has been found
+      many.replaceChildren(el('b', {}, !i && !noSecrets() ? `${found} found` : `${found}/${some.length}`), ...ways > some.length ? [el('span', {}, `${seen}/${ways} variations`)] : []);
     });
     used.hidden = !hints; used.title = 'Hints used'; used.replaceChildren(lamp_(), ' ' + hints); used.setAttribute('aria-label', hints + (hints === 1 ? ' hint' : ' hints') + ' used');
   };

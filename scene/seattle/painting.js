@@ -25,7 +25,7 @@ function theStreet(t, s, {M, N, midShift, nearShift}) {
 
   // our side of the street
   raisedBy(NARROW, () => { for (const c of PARKED) parkedShade(c, M); apart(...PARKED.map(c => () => ages(t, () => { parked(c, c.id === 7 && playing(dream, t) ? parkedInks(PURPLE()) : unlit); facing(c.turned, c.x - M, c.w, () => carZone(c.id, c.x - M, c.y + oy, c.w, c.h)); }, () => antique(c, M, c.id))),
-    () => { throwShade(bikeArt, 410 - M, 354 + oy, 1, M); blit(bikeArt, 410 - M, 354 + oy); spotAt('bike0', M, 402, 341, 418, 356); },
+    () => { throwShade(bikeArt, 423 - N, 356 + oy, 1, N); blit(bikeArt, 423 - N, 356 + oy); spotAt('bike0', N, 415, 343, 431, 358); },
     () => bunnies(0, s, M), () => drawOnto('kerb', s, M), () => drawTree(TREES[0], nearShift, t), () => paperclips(t, oy + NARROW, PAVEMENT), () => climber(s, N, false), () => walkers(1, t, N), () => drawOnto('pavement', s, N)); });
 }
 function theGarden(t, s, {N, nearShift}) {

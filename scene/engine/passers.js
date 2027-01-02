@@ -10,6 +10,34 @@ const WALKERS = [],
     }
     WALKERS.push(...all);
   };
+/* not everybody is out at once: SCENE.strollers says how many may be, on either side. Whoever comes to the end of the street, out of the picture, goes home if somebody else is waiting, and the one who has waited longest sets out instead.
+   So they all come by, one after the other. Nobody new sets out while there is a show on */
+const homeSince = (w) => w.home ?? null,
+  setsOut_ = (w, t, span) => { // at the very beginning of their way
+    const begins = w.v > 0 ? 0 : span - .01;
+    w.lag = t - (begins - w.at * span) / w.v;
+    w.home = null;
+    w.lap = lapNow(w, t, span);
+  },
+  lapNow = (w, t, span) => Math.floor((w.at * span + w.v * (t - w.lag)) / span);
+function takingTurns(side, t, span) {
+  const mine = WALKERS.filter((w) => w.side === side), most = SCENE.strollers;
+  if (mine.length <= most) return mine;
+  if (mine.every((w) => w.lap === undefined)) { // as the page opens: some of them, anywhere along the street
+    shuffled([...mine]).forEach((w, i) => Object.assign(w, { lap: lapNow(w, t, span), home: i < most ? null : i - 99 }));
+  }
+  for (const w of mine) {
+    if (homeSince(w) !== null || CALL.w === w || lapNow(w, t, span) === w.lap) continue;
+    Object.assign(w, { home: t, here: null });
+  }
+  const out = mine.filter((w) => homeSince(w) === null);
+  if (out.length < most && !showtime()) {
+    const next = mine.filter((w) => homeSince(w) !== null).sort((a, b) => a.home - b.home)[0];
+    setsOut_(next, t, span);
+    out.push(next);
+  }
+  return out;
+}
 // one caller at a time: they gather at the foot of the path, go up it side by side with their backs to us, knock, step back for a chat, and come down again facing us
 // middling: where the first of them walks, so that together they are in the middle
 const CALL = { w: null, door: 0, at: 0, up: 0, next: 2, step: 0, chat: 9 }, // chat: how long they stay at the door
@@ -107,7 +135,7 @@ function strolling(w, t, span) { // along our own pavement. lag: how many second
   return { x: where(), y: laneOf(w.side, w.v), go: Math.abs(w.v) * (t - w.lag), d, stand: how === 'wait' };
 }
 function walkers(side, t, L) {
-  const [, span] = walkOf(), list = WALKERS.filter((w) => w.side === side).sort((a, b) => a.v - b.v); // leftward walkers keep to the far edge, so they are drawn first
+  const [, span] = walkOf(), list = takingTurns(side, t, span).sort((a, b) => a.v - b.v); // leftward walkers keep to the far edge, so they are drawn first
   for (const w of list) {
     const id = WALKERS.indexOf(w),
       far = side ? strolling(w, t, span) : calling(w, t, L),

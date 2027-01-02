@@ -10,7 +10,7 @@ const player = creature(32, 26, 16, 23, (p, i, pose, f) => {   // drawn facing l
   ARMS[pose].forEach(([a, b, c, d], k) => { const s = k ? 1 : -1; p.tube(Math.sign(a) * 2, -8.6, a, b, .9, .8, top, 5.6); p.tube(a, b, c, d, .8, .7, K.SKINA, 5.6); if (i && !k && pose !== 'windup' && pose !== 'thrown' && pose !== 'oops') p.ell(c, d, 1.9, 1.9, K.BROWN, 6); });
 });
 const GAME = {at: -99, kind: 'hit', n: 0, last: 0, done: false, to: [397, 258]}, BROKEN = {at: -99}, LONG = {miss: 5, hit: 6.4, smash: 9.5}, EXCUSES = ['IT WAS THE DOG!', 'LEARNING RATE TOO HIGH!', 'WE OVERSHOT THE MINIMUM.', 'THAT ONE IS AN OUTLIER.'];
-const PANES = [[385, 223], [372, 223], [446, 223]].map(([x, y]) => LIGHTS.findIndex(l => l[0] === x && l[1] === y));
+const PANES = [[385, 223], [372, 223], [359, 223]].map(([x, y]) => LIGHTS.findIndex(l => l[0] === x && l[1] === y));
 function pitch(t, kind) { const n = GAME.n++; Object.assign(GAME, {at: t, kind, done: false, pane: PANES[n % 3], to: [386 + cell(n, 182) * 22, 254 + cell(n, 183) * 6]}); if (kind === 'smash') GAME.last = t; }
 // at nightfall, or when it rains, they're called in; afterwards they come back out. True while there is no game
 function dinner(t, L) {

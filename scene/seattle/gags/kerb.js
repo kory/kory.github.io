@@ -2,7 +2,7 @@
 const KERBLIFE = act(0, {every: 45}), MOVER = {car: null, spot: null, coming: false, ready: 0, at: Infinity, from: 0}, OWNER = {way: null, at: -99, home: false, door: 0, who: null};
 const farKerb = () => MOVER.car && MOVER.coming && !MOVER.spot.ours ? [...FLEET, MOVER.car] : FLEET;   // whoever is about to park there has the place already
 // where a vehicle this long could stand over there: [from, to] for its left end. Anywhere at the kerb where no car is parked, and not in front of the fish stall, the driveway or the lemonade. The hydrant? Around here nobody minds
-const KEEPCLEAR = [{x: 172, w: 52}, {x: 262, w: 47}, {x: LEMONS - 14, w: 28}], KERBENDS = [-40, 690];
+const KEEPCLEAR = [{x: 190, w: 34}, {x: 262, w: 47}, {x: LEMONS - 14, w: 28}], KERBENDS = [-40, 690];
 const gapsFor = long => {
   let free = KERBENDS[0]; const gaps = []; for (const o of [...farKerb(), ...KEEPCLEAR, {x: KERBENDS[1], w: 0}].sort((a, b) => a.x - b.x)) { gaps.push([free, o.x - 3 - long]); free = Math.max(free, o.x + o.w + 3); }
   return gaps.filter(([a, b]) => a <= b);

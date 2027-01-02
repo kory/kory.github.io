@@ -1,10 +1,10 @@
 /* ---------- somebody in a striped shirt and a bobble hat. He is always somewhere, and always peeking out from behind something. Find him, and he hides somewhere else ---------- */
-// where: x and y, the row he stands in, as on our side of the street (footing, scene.js), just behind whatever hides him. rim: how far up that reaches: he shows from there on. size: he is smaller across the street
+// where: x and y, the row he stands in, as on our side of the street (footing, scene.js), just behind whatever hides him. rim: how far up that reaches: he shows from there on. size: he is smaller across the street. car: it may drive off, and then he has to be out of there
 const HIDINGS = {
-  roof: {x: 349, y: 217, rim: 218, size: 1}, van: {x: 240, y: 340, rim: 318, size: 1.25}, bed: {x: 489, y: 340, rim: 322, size: 1.25}, angel: {x: 205, y: 384, rim: 385, size: 1.5}, hedge: {x: 420, y: 371, rim: 372, size: 1.5},
+  roof: {x: 349, y: 217, rim: 218, size: 1}, van: {x: 240, y: 340, rim: 318, size: 1.25, car: 6}, bed: {x: 489, y: 340, rim: 322, size: 1.25, car: 7}, angel: {x: 205, y: 384, rim: 385, size: 1.5}, hedge: {x: 420, y: 371, rim: 372, size: 1.5},
 };
 // at: since when he has been there. found: when somebody clicked him. BOXED: how long the detector looks at him
-const WALDO = {spot: null, at: -99, last: '', found: -99}, BOXED = 5, STAYS = 80, POPS = .5;
+const WALDO = {ducks: Infinity, spot: null, at: -99, last: '', found: -99}, BOXED = 5, STAYS = 80, POPS = .5;
 const striped = creature(24, 30, 11, 27, (p, size, wave) => {   // from the waist up. wave: his hand, 0 to 2
   const box = (a, b, c, d, ...how) => p.box(Math.round(a * size), Math.round(b * size), Math.round(c * size), Math.round(d * size), ...how), stripes = (a, b, c, d) => { const x0 = Math.round(a * size), x1 = Math.round(c * size); for (let v = Math.round(b * size); v < Math.round(d * size); v++) p.box(x0, v, x1, v + 1, Math.floor(v / (size > 1.4 ? 2 : 1.01)) & 1 ? K.RED : K.SNOW, Math.floor(v / (size > 1.4 ? 2 : 1.01)) & 1 ? 4.6 : 6.6); };
   stripes(-3, -6, 4, 0); if (wave) { stripes(4, -7 - wave, 5.4, -3); box(4, -9 - wave, 6, -7 - wave, K.SKINA, 6); }
@@ -12,11 +12,12 @@ const striped = creature(24, 30, 11, 27, (p, size, wave) => {   // from the wais
   const y = Math.round(-9 * size); for (const x of size > 1.2 ? [-1, 3] : [-1, 2]) { if (size > 1.2) { p.box(x - 1, y - 1, x + 2, y + 2, K.INK, 1); p.put(x, y, K.SNOW, 7); } else p.put(x, y, K.INK, 1); } if (size > 1.2) p.line(-2, y, 4, y, K.INK, 1), p.put(-1, y, K.SNOW, 7), p.put(3, y, K.SNOW, 7); p.put(Math.round(1.4 * size), Math.round(-6.8 * size), K.RED, 3);   // glasses, and a smile
   box(-3, -13, 4, -11, K.RED, 5); box(-2.6, -14, 3.4, -13, K.SNOW, 6.6); box(-1.6, -15, 2.4, -14, K.RED, 5); box(-.6, -16.4, 1.4, -15, K.RED, 6);
 });
-const whereCanHe = () => Object.keys(HIDINGS).filter(k => { const h = HIDINGS[k], L = lerp(lookingAt().M, lookingAt().N, SCENE.walkable.slide(h.y)); return k !== WALDO.last && onScreen(h.x - L, -8); });
+const whereCanHe = () => Object.keys(HIDINGS).filter(k => { const h = HIDINGS[k], L = lerp(lookingAt().M, lookingAt().N, SCENE.walkable.slide(h.y)); return k !== WALDO.last && !(h.car && onATrip(h.car)) && onScreen(h.x - L, -8); });
 afoot(t => {
   const w = WALDO, boxed = t - w.found; if (timeNow(t) === 2) { w.spot = null; return []; }
-  if (!w.spot || t - w.at > (w.found > w.at ? w.found - w.at + BOXED + 14 : STAYS)) { const all = whereCanHe(); if (all.length) Object.assign(w, {spot: w.last = all[Math.random() * all.length | 0], at: t}); if (!all.length || !w.spot) return []; }
-  const h = HIDINGS[w.spot], till = w.found > w.at ? w.found + BOXED : w.at + STAYS - POPS, up = smooth(0, POPS, t - w.at) * (1 - smooth(0, POPS * 2, t - till)); if (up <= 0) return [];
+  if (w.spot && HIDINGS[w.spot].car && onATrip(HIDINGS[w.spot].car)) w.ducks = Math.min(w.ducks, t);   // before they are at the car
+  if (!w.spot || t > w.ducks + POPS * 2 || t - w.at > (w.found > w.at ? w.found - w.at + BOXED + 14 : STAYS)) { const all = whereCanHe(); if (all.length) Object.assign(w, {ducks: Infinity, spot: w.last = all[Math.random() * all.length | 0], at: t}); if (!all.length || !w.spot) return []; }
+  const h = HIDINGS[w.spot], till = Math.min(w.ducks, w.found > w.at ? w.found + BOXED : w.at + STAYS - POPS), up = smooth(0, POPS, t - w.at) * (1 - smooth(0, POPS * 2, t - till)); if (up <= 0) return [];
   const wave = w.found > w.at && boxed < BOXED - 1 ? 1 + (t * 5 & 1) : 0, down = Math.round((1 - up) * 17 * h.size), sway = Math.sin(t * .5) > .93 ? 1 : 0;   // now and then he looks round the corner
   return [{x: h.x, y: h.y, today: true, then(X, Y) {
     const top = Y + h.rim - h.y, art = striped(h.size, wave); tucked(art, X + sway, top + down, top + 1); if (up === 1) zone('waldo', X - 5 * h.size, top - 16 * h.size, X + 6 * h.size, top + 1);
@@ -24,7 +25,7 @@ afoot(t => {
 });
 // the detector: its box is much too big at first, and closes in on him. [x0, y0, x1, y1] on the screen, with the label on top of it
 const DETECTS = t => {
-  const w = WALDO, a = t - w.found, h = w.spot && HIDINGS[w.spot]; if (!h || a < 0 || a > BOXED - .3) return null; const X = h.x - lerp(lookingAt().M, lookingAt().N, SCENE.walkable.slide(h.y)), Y = h.rim - NARROW + oy, k = 1 - smooth(0, .9, a);
+  const w = WALDO, a = t - w.found, h = w.spot && HIDINGS[w.spot]; if (!h || a < 0 || a > BOXED - .3 || t > w.ducks) return null; const X = h.x - lerp(lookingAt().M, lookingAt().N, SCENE.walkable.slide(h.y)), Y = h.rim - NARROW + oy, k = 1 - smooth(0, .9, a);
   return [Math.round(X - 7 * h.size - k * 34), Math.round(Y - 18 * h.size - k * 22) - 8, Math.round(X + 8 * h.size + k * 26), Math.round(Y + 2 + k * 18)];
 };
 onto('light', t => {

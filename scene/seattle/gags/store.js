@@ -3,14 +3,14 @@
      car: 6, home: [x, y]            which of the parked cars, and where it stands
      people: [{from, who, name, as}] who goes along, from where. name: what they are called otherwise, as: and on the way
      door: [near, into]              how they get to it, and where they disappear behind it
-     wants: {at, art, name}          what is missing. That is what one clicks. stays: it isn't taken along. buys: but they come home with a new one
+     brings: {who, art}              what they do come home with, and which of them carries it
      haul: [{at, art, on}]           what else there was. Where it ends up, and where it rides, seen from the front of the car
      rider: {art(f, rests), on, at, rests}   and somebody who came with it. rests: how many rows are hidden once they sit there
      heads: [[u, v, who]], stays     who can be seen through the windows, and who is still in there at the end
      says(m, a) })                   what there is to say. a: how long ago it began */
 const STORERUNS = [], LEAVESIN = 2.8, COMESIN = 4, TOTHECAR = 76;
 const headArt = sheet(9, 9, 4, 8, (p, who) => { if (who === 3) { p.ell(0, -3, 3.4, 3.2, K.BROWN, 5); p.put(-3, -6, K.BROWN, 4); p.put(3, -6, K.BROWN, 4); p.ell(-1, -2, 1.4, 1, K.TAN, 6); } else { p.ell(0, -3, 2.6, 2.8, K.SKINA, 5); p.box(-3, -7, 3, -5, K.HONEY, 5); if (who) p.box(2, -6, 4, -1, K.HONEY, 4); } p.put(-2, -3, K.INK, 0); });
-const carNamed = id => PARKED.find(c => c.id === id);
+const carNamed = id => PARKED.find(c => c.id === id), onATrip = id => STORERUNS.some(m => m.car === id && playing(m));   // from the moment they run to it until everything is back in its place
 trips(() => STORERUNS.filter(m => playing(m)).flatMap(m => m.going.map(({name}, i) => ({name, from: m.at + i * .25, back: m.at + m.back[i]}))));
 const storeRun = how => { const m = Object.assign(act(0, {ways: [], back: [], going: []}), how, {street: closure()}); STORERUNS.push(m); return m; };
 // where the car is by now, and whether it rolls
@@ -34,10 +34,8 @@ onto('kerb', (t, L) => { for (const m of STORERUNS) {
 } });
 // while the road isn't free yet
 onto('verge', t => { for (const m of STORERUNS) { const sits = t - m.at - Math.max(...m.ways.map((w, i) => w.long / TOTHECAR + i * .25)); if (playing(m, t) && m.off1 === Infinity && sits > 1.2 + m.waits * 4.5) { m.waits++; say(nextLine(['SEAT BELTS, EVERYBODY.', 'AFTER YOU.', 'ANY DAY NOW.', 'NO, NO. YOU GO FIRST.'], 'merge'), 'car' + m.car); } } });
-for (const [where, far] of [['kerb', true], ['path', false]]) onto(where, (t, L) => { for (const m of STORERUNS) { const {at: [x, y], art, name, stays} = m.wants; if (y < 361 !== far) continue;   // on the strip of grass, or in the garden. Whoever walks by is in between
-  if (olden(t) || !stays && playing(m, t) && t - m.at > (m.brings || 0) * .25 && t - m.at < m.back[m.brings || 0]) continue; named(name, () => place(art, x - L, y + oy, 1, L)); } });
 afoot(t => STORERUNS.flatMap(m => { if (!playing(m, t)) return []; const a = t - m.at;
-  return m.ways.flatMap((way, i) => { const {who, as} = m.going[i], o = thereAndBack(way, a, {sets: i * .25, home: m.in2 + .5 + i * .3, speed: TOTHECAR, back: TOTHECAR * .8}); return o && !o.there ? [{...o, who, name: as, tall: who.h, then: i !== Math.min(m.brings || 0, m.going.length - 1) || m.wants.stays && !(m.wants.buys && o.home) ? undefined : (X, Y, d) => blit(m.wants.art, X + d * 8, Y - 13)}] : []; });
+  return m.ways.flatMap((way, i) => { const {who, as} = m.going[i], o = thereAndBack(way, a, {sets: i * .25, home: m.in2 + .5 + i * .3, speed: TOTHECAR, back: TOTHECAR * .8}); return o && !o.there ? [{...o, who, name: as, tall: who.h, then: !o.home || !m.brings || i !== Math.min(m.brings.who, m.going.length - 1) ? undefined : (X, Y, d) => blit(m.brings.art, X + d * 8, Y - 13)}] : []; });
 }));
 // they run to the car at once, and drive off as soon as the road is free
 function goShopping(m, where) { const [near, into] = m.door; m.going = HOMETIME.on ? [{...m.people[0], from: QUILTSIDE}] : m.people; Object.assign(m, {at: clock, stay: Infinity, ways: m.going.map(p => wayTo(p.from, near, {into})), off1: Infinity, in1: Infinity, off2: Infinity, in2: Infinity, back: m.going.map(() => Infinity), waits: 0}); close(m.street, m, () => setsOut(m), where); }
@@ -53,7 +51,7 @@ const bearArt = sheet(26, 24, 13, 21, (p, f, bathes) => {   // f: which way he i
   for (const s of [-1, 1]) p.tube(s * 6, -6, s * (bathes ? 11 : 8), bathes ? -7 : -3, 1.9, 1.8, K.BROWN, 4);
 });
 const MILK = storeRun({
-  car: 6, brings: 2, home: [203, 343], door: [[292, 341], [250, 336]], people: [{from: [470, 391], who: DAD, name: 'kory', as: 'daddy'}, ...SISTERS.map((who, i) => ({from: [249 + i * 28, 403], who, name: 'sister' + i, as: 'shopgirl' + i}))], wants: {at: [222, 353], art: milkArt, name: 'milk', stays: true, buys: true},
+  car: 6, brings: {who: 2, art: milkArt}, home: [203, 343], door: [[292, 341], [250, 336]], people: [{from: [470, 391], who: DAD, name: 'kory', as: 'daddy'}, ...SISTERS.map((who, i) => ({from: [249 + i * 28, 403], who, name: 'sister' + i, as: 'shopgirl' + i}))],
   haul: [
     {at: [262, 353], on: [42, -27], art: drawing(54, 12, 27, 9, p => { p.poly([[-26, -6], [-18, -2], [18, -2], [26, -6], [17, -5], [-17, -5]], K.RED, 5); p.poly([[-26, -6], [-17, -5], [17, -5], [26, -6], [14, -7], [-14, -7]], K.GOLD, 6); p.box(-5, -7, 6, -5, K.INK, 1); })},
     {at: [376, 353], on: [34, -30], art: drawing(42, 20, 21, 17, p => { p.ell(0, -12, 19, 3.6, K.GREY, 6); p.box(-19, -12, 20, -2, K.BROWN, 5); for (let x = -18; x < 20; x += 4) p.box(x, -11, x + 1, -2, K.BROWN, 3.4); p.ell(0, -1.6, 19, 2, K.BROWN, 3); p.ell(0, -12, 19, 3.6, K.GREY, 6.4); p.ell(0, -12, 17, 2.7, AZURE, 6); })},
@@ -61,19 +59,21 @@ const MILK = storeRun({
   ], rider: {name: 'bear', art: bearArt, on: [34, -38], at: [376, 353], rests: 11}, heads: [[26, -20, 0], [45, -20, 1], [58, -20, 2]], stays: [70, -20, 3],
   says(m) { const [sale, asks] = nextLine([['THEY HAD A SALE.', 'WHAT IS THE BEAR FOR?'], ['THE SAMPLES WERE GOOD.', 'IS THAT A HOT TUB?']], 'sale'); return [['car6', 'TO COSTCO!', m.off1 - .6], ['car6', sale, m.in1 + 2.9], ['picnic', asks, m.in1 + 5], ['car6', 'IT CAME WITH THE HOT TUB.', m.in1 + 7], ['picnic', 'DID YOU GET THE MILK?', m.in1 + 9.3], ['car6', '...', m.in1 + 11.3], ['car6', 'CAN WE KEEP THE BEAR?', m.in2 + .2], ['kory', 'ONE MILK. NOTHING ELSE.', m.back[0] + .2], ['picnic', nextLine(['THIS IS OAT MILK.', 'WE ALSO NEED EGGS.'], 'oat'), m.back[0] + 6.4]]; },
 });
-gag('milk', {
-  colour: 'sky', title: 'SCOPE CREEP', about: 'Kory and the girls went to Costco in the white van, to get milk. Just milk.', clue: 'THERE IS AN EMPTY MILK CARTON IN FRONT OF THE WHITE VAN.', hint: 'WE ARE OUT OF MILK. AGAIN.', dry: true, cast: ['picnic', 'car6'], finishes: true,
-  hello: () => say('WE ARE OUT OF MILK. JUST MILK, OK?', 'picnic'), where: SHOPSIN, rides: [MILK.street], on: [MILK, MILK.street], during: 'THEY WENT TO GET MILK. JUST MILK.', when: () => !olden(clock), otherwise: 'EMPTY.', waits: notReady, busy: 'EMPTY.', start: () => goShopping(MILK, SHOPSIN),
+// the first click only opens the door, and the second one is the trip (the bear in there: vehicles/minivan.js)
+const opensFirst = (h, words) => ({n}) => { if (!h.open) flip(h); say(words, n); }, shuts = h => { if (h.open) flip(h); };
+gag(['milk', 'car6'], {
+  clicks: 2, before: [opensFirst(slider, 'BEEP BEEP!')], forgets: slider.secs + 1, hinted: {name: 'car6'},
+  colour: 'sky', title: 'SCOPE CREEP', about: 'Kory and the girls went to Costco in the white van, to get milk. Just milk.', clue: `${TAP} THE WHITE VAN TWICE.`, hint: 'WE ARE OUT OF MILK. AGAIN.', dry: true, cast: ['picnic', 'car6'], finishes: true,
+  hello: () => say('WE ARE OUT OF MILK. JUST MILK, OK?', 'picnic'), where: SHOPSIN, rides: [MILK.street], on: [MILK, MILK.street], during: 'JUST MILK.', when: () => !olden(clock), otherwise: 'CLUNK!', waits: notReady, busy: 'WE ARE OUT OF MILK.', start() { shuts(slider); goShopping(MILK, SHOPSIN); },
 });
 // the truck
-const toolbox = drawing(19, 14, 9, 12, p => { p.box(-8, -7, 9, 1, K.RED, 5); p.box(-8, -7, 9, -6, K.RED, 6.6); p.box(-8, 0, 9, 1, K.RED, 3); p.box(-4, -11, 5, -10, K.INK, 3); for (const x of [-4, 4]) p.box(x, -10, x + 1, -7, K.INK, 3); p.box(-1, -6, 2, -3, K.GREY, 6); });
 const tableSaw = drawing(44, 32, 22, 29, p => {   // four thousand dollars, and it has one job. He will use it once
   p.box(-9, -14, 11, 0, K.GREY, 3); p.box(-9, -14, -7, 0, K.GREY, 5); p.box(-11, -1, 13, 1, K.INK, 2); p.box(-19, -17, 20, -14, K.GREY, 6.6); p.box(-19, -15, 20, -14, K.GREY, 4); p.box(13, -20, 15, -14, K.GOLD, 6); p.box(-19, -20, 15, -18, K.GOLD, 6);
   for (let u = -6; u <= 6; u++) for (let v = 0; v < 7; v++) { const r = Math.hypot(u, v); if (r < 6.6) p.put(u - 2, -18 - v, K.GREY, r > 5.4 ? (u + v & 1 ? 7 : 3) : 7); } p.put(-2, -19, K.INK, 2);
   p.ell(-15, -9, 2.6, 2.6, K.INK, 2); p.box(-13, -10, -9, -9, K.GREY, 5); p.box(-7, -10, 11, -3, K.GOLD, 6); letters('$4999', -7, -9, (x, y) => p.put(x, y, K.INK, 1));
 });
 const SCREW = storeRun({
-  car: 7, home: [424, 343], door: [[513, 341], [450, 336]], people: [{from: [470, 391], who: DAD, name: 'kory', as: 'handyman'}], wants: {at: [456, 353], art: toolbox, name: 'toolbox', stays: true},
+  car: 7, home: [424, 343], door: [[513, 341], [450, 336]], people: [{from: [470, 391], who: DAD, name: 'kory', as: 'handyman'}],
   haul: [
     {at: [300, 353], on: [60, -23], art: drawing(54, 14, 27, 11, p => { for (let i = 0; i < 5; i++) { p.box(-26 + i, -2 - i * 2, 26 - (i * 5) % 7, -i * 2, BUTTER, 6 - (i & 1)); p.box(-26 + i, -1 - i * 2, 26 - (i * 5) % 7, -i * 2, BUTTER, 3); } p.box(20, -6, 25, -2, TAIL, 5); })},
     {at: [356, 352], on: [71, -32], art: drawing(18, 22, 8, 19, p => { p.box(2, -18, 8, -8, K.SNOW, 6); p.box(1, -19, 9, -17, K.SNOW, 7); p.ell(-2, -9, 6, 2, K.SNOW, 7); p.ell(-2, -9, 4, 1, AZURE, 5); p.poly([[-7, -8], [5, -8], [3, 0], [-3, 0]], K.SNOW, 5); p.box(-4, 0, 6, 1, K.SNOW, 4); })},
@@ -81,8 +81,9 @@ const SCREW = storeRun({
   ], heads: [[29, -20, 0]],
   says(m) { const [boast, asks] = nextLine([['THERE WERE NO LINES.', 'WHAT DID THAT COST?'], ['I FOUND THE SCREW AISLE. I THINK.', 'WHOSE TOILET IS THAT?']], 'aisle'); return [['car7', 'TO HOME DEPOT!', m.off1 - .6], ['car7', boast, m.in1 + 2.9], ['picnic', asks, m.in1 + 5], ['car7', 'IT HAD A COUPON.', m.in1 + 7], ['picnic', 'DID YOU GET THE SCREW?', m.in1 + 9.6], ['car7', '...', m.in1 + 11.5], ['kory', 'ONE SCREW.', m.back[0] + .2], ['kory', nextLine(['IT IS THE WRONG SIZE.', 'IT IS A NAIL.'], 'size'), m.back[0] + 4]]; },
 });
-gag('toolbox', {
-  colour: 'orange', title: 'DEPENDENCY HELL', about: 'Kory took the green truck to Home Depot, because he needed one screw.', clue: 'KORY LEFT HIS TOOLBOX NEXT TO THE GREEN TRUCK.', hint: 'THAT SHELF NEEDS ONE MORE SCREW.', dry: true, cast: ['picnic', 'car7'], finishes: true,
-  hello: () => say('I NEED ONE SCREW. BACK IN 10 MINUTES.', 'kory'), where: SHOPSIN, rides: [SCREW.street], on: [SCREW, SCREW.street], during: 'HE WENT TO GET ONE SCREW.', when: () => !olden(clock), otherwise: 'CLANK.', waits: notReady, busy: 'CLANK.', start: () => goShopping(SCREW, SHOPSIN),
+gag(['toolbox', 'car7'], {
+  clicks: 2, before: [opensFirst(gate, 'TIMBER!')], forgets: gate.secs + 1, hinted: {name: 'car7'},
+  colour: 'orange', title: 'DEPENDENCY HELL', about: 'Kory took the green truck to Home Depot, because he needed one screw.', clue: `${TAP} THE GREEN TRUCK TWICE.`, hint: 'THAT SHELF NEEDS ONE MORE SCREW.', dry: true, cast: ['picnic', 'car7'], finishes: true,
+  hello: () => say('I NEED ONE SCREW. BACK IN 10 MINUTES.', 'kory'), where: SHOPSIN, rides: [SCREW.street], on: [SCREW, SCREW.street], during: 'JUST ONE SCREW.', when: () => !olden(clock), otherwise: 'CLUNK!', waits: notReady, busy: 'I NEED ONE SCREW.', start() { shuts(gate); goShopping(SCREW, SHOPSIN); },
 });
 clicks({bear: lines('I AM ALSO 30% OFF.', 'NO RETURNS.', 'GRR. THAT IS, AAAAH.'), daddy: lines('JUST MILK. HOW HARD CAN IT BE?'), handyman: lines('TEN MINUTES. IN AND OUT.'), shopgirl: lines('SHOTGUN!', 'CAN WE GET A PONY?')});

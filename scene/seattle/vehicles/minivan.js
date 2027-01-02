@@ -37,7 +37,7 @@ function slideDoor(t, vx, vy) {
   if (!inside) bear();
 }
 const vanArt = drawing(88, 40, 4, 34, p => { odyssey(p, 79); });
-gag('car6', {
+sighting('car6', {
   minor: true, title: 'ONE LARGE TEDDY', about: 'The van door slides open, and the teddy bear in the car seat gets out and dances.', clue: 'SOMEBODY IS ASLEEP IN THE WHITE VAN.', on: () => TEDDY.out === 1 && visible(zoneOf('teddy')),
-  start: swings(slider, 'BEEP BEEP!', 'CLUNK!'),
+  // who opens it: gags/store.js
 });

@@ -41,6 +41,7 @@ setting({
   ground: {top: 244, deep: 40, near: 372, takes: kinds(GRASS, WALK, HEDGE, STREET, TULIP, DAFF, BLOOM, LILAC, LEAF)},
   bend: y => y < 262 ? clamp((226 - y) / 80, 0, 1.25) * 2.4 : .55,   // tall trees lean most at the top
   pavements: [{y: 280, shade: 281, doorShade: 244}, {y: 364, shade: 346}], walk: [SOW - 60, SOWN + 120],
+  strollers: 3,   // on either side of the street. The others wait for their turn
   // on foot. Both sides of the street are measured as on ours, so the other one is NARROW further up in the picture
   walkable: {
     zones: ['lawn', 'farwalk', 'road', 'nearwalk', 'garden'],              // a gag in one of these is down here, among the trees
@@ -66,4 +67,4 @@ setting({
   thinks(name) { if (name === 'baby') poked.baby = clock; },
   missed(x, y) { if (y === undefined || y >= HORIZON + oy - 62 || raining(clock)) return false; SHOOTING.at = clock; burst(x, y, 1, () => ({vx: rnd(70, 110) * (Math.random() < .5 ? -1 : 1), vy: rnd(24, 40), life: 1.1, star: 1})); return true; },   // empty sky: a shooting star
 });
-setting({windows: {front: [217, 246], nobody: l => potted(l) || l === CALLOUT.pane || CALLOUT.kind && l[0] === CALLOUT.pane?.[0] || (playing(RAGER) || TEEN.out) && atTheParty(l) || playing(BROKEN) && l === LIGHTS[BROKEN.pane]}, sunset: {rise: 36}, flight: {water: {row: () => HORIZON + oy, free: x => freeWater(x)}}, swarm: {near: [346, 62], far: [252 + NARROW, 22]}});
+setting({windows: {front: [217, 246], nobody: l => l === CLIPWINDOW || potted(l) || l === CALLOUT.pane || CALLOUT.kind && l[0] === CALLOUT.pane?.[0] || (playing(RAGER) || TEEN.out) && atTheParty(l) || playing(BROKEN) && l === LIGHTS[BROKEN.pane]}, sunset: {rise: 36}, flight: {water: {row: () => HORIZON + oy, free: x => freeWater(x)}}, swarm: {near: [346, 62], far: [252 + NARROW, 22]}});

@@ -1,7 +1,7 @@
 /* ---------- a real one: something is burning, somebody has keeled over on the lawn, or there is a burglar (gags/arrest.js). Click the fire truck, the ambulance or the police and every other time or so it is on its way to one of these. Once in a while it happens all by itself ---------- */
 const CALLOUT = {kind: null, at: -99, there: Infinity, over: 0, coming: false, home: null, pane: null}, BYITSELF = act(5, {every: 230}), GETS_THERE = 60;
 // where somebody lies, where the one who called stands and waves (at a fire, down on the pavement, out of the way), and which windows can catch fire
-const HOUSECALLS = [{door: 0, lies: [86, 262], calls: [57, 262], panes: [[35, 227, 48, 238], [139, 222, 147, 234]]}, {door: 1, lies: [188, 263], calls: [167, 260], panes: [[182, 221, 190, 233], [171, 221, 179, 233]]}, {door: 2, lies: [347, 263], calls: [388, 270], panes: [[385, 223, 395, 235], [446, 223, 453, 230]]}];
+const HOUSECALLS = [{door: 0, lies: [86, 262], calls: [57, 262], panes: [[35, 227, 48, 238], [139, 222, 147, 234]]}, {door: 1, lies: [188, 263], calls: [167, 260], panes: [[182, 221, 190, 233], [171, 221, 179, 233]]}, {door: 2, lies: [347, 263], calls: [388, 270], panes: [[385, 223, 395, 235], [359, 223, 369, 235]]}];
 const FIRES = [['MY GPU IS ON FIRE!', 'TRIED TURNING IT OFF?', 'AND LOSE THE RUN?!'], ['I WAS ONLY MAKING TOAST!', 'YOUR TOAST IS OVERFITTED.', 'IT GENERALIZED TO THE CURTAINS.'], ['THE CHATBOT SAID IT WAS SAFE!', 'DID IT CITE A SOURCE?', 'A DRAGON.'], ['MY LAPTOP IS COMPILING!', 'HOW LONG HAS IT BEEN AT IT?', 'SINCE TUESDAY.']];
 const FAINTS = [['HELP! SOMEBODY OPENED THE CLOUD BILL!', 'HOW MANY ZEROS?', 'ALL OF THEM.'], ['HELP! IT\'S THE TAB FINGER!', 'WHAT WERE YOU ACCEPTING?', 'EVERYTHING.'], ['HELP! TOO MUCH FRESH AIR!', 'FIRST TIME OUTSIDE?', 'SINCE 2019.'], ['HELP! SOMEBODY READ THE TERMS OF SERVICE!', 'ALL OF THEM? NOBODY SURVIVES THAT.', 'I... AGREE...']];
 // what somebody shouts, what whoever comes has to say to that, and the answer. BRINGS: who is sent for
@@ -9,7 +9,7 @@ const CASEBOOK = {fire: FIRES, medic: FAINTS, arrest: CRIMES}, BRINGS = {fire: (
 for (const kind of ['fire', 'medic', 'arrest']) surprise(() => { const turned = Math.random() < .5; if (emergencyCall(kind, turned ? -280 : W + 80, lookingAt().M, turned)) summon(BRINGS[kind](), null, ['road'], turned); });
 const onCall = kind => CALLOUT.kind === kind, middleOf = ([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
 // where it would have to stop for that house, if all of it can be seen from here
-const alongTheKerb = () => [...farKerb(), {x: 172, w: 52}, {x: HYDRANTAT - 11, w: 22}, {x: LEMONS - 14, w: 28}];   // the parked cars; the bin and the fish stall; the hydrant; the lemonade
+const alongTheKerb = () => [...farKerb(), {x: 190, w: 34}, {x: HYDRANTAT - 11, w: 22}, {x: LEMONS - 14, w: 28}];   // the parked cars; the fish stall; the hydrant; the lemonade
 // turned: it comes from the left, and has its back that way
 const parksAt = {fire: (h, pane, L, turned) => { const x = middleOf(pane)[0] - L; return turned ? x < W - 14 && x > 84 ? x - 157 : null : x > 14 && x + 84 < W ? x - 36 : null; }, medic(h, pane, L, turned) {   // as near as it can get, with a gap to go through
     if (turned) { const x = h.lies[0] - L, near = x + 19, spots = [clamp(near, 59, W - 99), ...alongTheKerb().flatMap(c => [c.x + c.w + 67 - L, c.x - L])].filter(s => s >= 59 && s <= W - 99 && kerbFree(s + L, 97, alongTheKerb(), true)); return x > 40 && x < W - 14 && spots.length ? openest(spots.map(s => s + L), near + L, 80) - L : null; }

@@ -41,13 +41,16 @@ function whoIsIn(l, i, t) {
   const every = 22 + cell(i, 700) * 16, turn = t / every + cell(i, 701) * 20, n = Math.floor(turn), a = (turn - n) * every, stay = every * (.6 + cell(n, i + 40) * .3); if (cell(n * 7 + i, 702) > .36 || a > stay) return null;
   return {what: cell(n + i * 5, 703) * pastimes(l).length | 0, who: cell(n * 3 + i, 704) * HOMES.length | 0, a, stay, from: cell(n + i, 705) < .5 ? -1 : 1};
 }
+// somebody in this window: a drawing as large as ROOM, off and rise: how far they are from the middle and below the sill. A gag can put its own people there (and then says so in WINDOWS.nobody)
+function inWindow(l, art, t, L, {off = 0, rise = 0} = {}) {
+  const [x0, y0, x1, y1] = l, w = x1 - x0, h = y1 - y0; if (!l.glass?.any) return; const {u, v} = spriteAt(art), down = Math.max(0, Math.round(shadeAt(l, t) * h));
+  INDOORS(x0 - L, y0 + oy, w, h, {art: l.glass, row: litInks(11 * NIGHT.level * WINDOWLAMP.on | 0), k: [u, v, Math.floor(w / 2) - 9 + Math.round(off), h - ROOM[1] + 1 + rise], k2: [down, 0, 0, 0]});   // at night the lamp is on in there
+}
 function indoors(t, L) {
-  const lit = 11 * NIGHT.level * WINDOWLAMP.on | 0, inks = litInks(lit);   // at night the lamp is on in there
   LIGHTS.forEach((l, i) => {
-    const [x0, y0, x1, y1] = l, w = x1 - x0, h = y1 - y0; if (!onScreen(x0 - L, 20)) return; const o = whoIsIn(l, i, t); if (!o) return;
+    const [x0, , x1] = l, w = x1 - x0; if (!onScreen(x0 - L, 20)) return; const o = whoIsIn(l, i, t); if (!o) return;
     const {what, who, a, stay, from} = o, list = pastimes(l), does = list[what], far = 1 - during(a, stay, 1.8), busy = far === 0, off = does.cat ? 0 : from * far * (w / 2 + 6) + (does.paces && busy ? Math.sin((a - 1.8) * .9) * Math.min(2, w / 4) : 0), rise = does.cat ? far * 12 : 0;
-    const {u, v} = spriteAt(atHome(+(list === LITTLE), busy || does.cat ? what : -1, Math.floor(a * (busy ? does.speed : 5)) & 3, who)), down = Math.max(0, Math.round(shadeAt(l, t) * h));
-    INDOORS(x0 - L, y0 + oy, w, h, {art: l.glass, row: inks, k: [u, v, Math.floor(w / 2) - 9 + Math.round(off), h - ROOM[1] + 1 + rise], k2: [down, 0, 0, 0]});
+    inWindow(l, atHome(+(list === LITTLE), busy || does.cat ? what : -1, Math.floor(a * (busy ? does.speed : 5)) & 3, who), t, L, {off, rise});
   });
 }
 // somebody at the window answers, and the shade stays where it is. It is only for windows with nobody in them

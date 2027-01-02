@@ -177,7 +177,7 @@ const TINTS = {
   brown: [134, 86, 48],
   slate: [92, 98, 120],
 };
-const WEARS = new Map(), // whose colour is which: {rgb, ink, paper, seen: when it was last needed}
+const WEARS = new Map(), // whose colour is which: {rgb, ink, paper, filled, empty, seen: when it was last needed}
   BEGUN = new Map(), // which gag of a file has been clicked last
   FORGETS = 5,
   ALIKE = 75;
@@ -189,7 +189,8 @@ const tintFor = (wanted, others) => {
     const all = Object.values(TINTS), left = all.filter(free);
     rgb = (left.length ? left : all)[Math.random() * (left.length || all.length) | 0];
   }
-  return { rgb, ink: pack(rgb), paper: pack(rgb.map((v) => Math.round(lerp(255, v, .15)))) };
+  const mixed = (much) => pack(rgb.map((v) => Math.round(lerp(255, v, much))));
+  return { rgb, ink: pack(rgb), paper: mixed(.15), filled: mixed(.36), empty: mixed(.05) }; // on the way to a gag: filled, as far as the box has been filled in, and empty, the rest of it
 };
 const markOf = (b) => {
   if (!b.marked && !b.golden) return null;

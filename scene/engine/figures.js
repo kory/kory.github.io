@@ -175,7 +175,8 @@ function dog(o, f) { // a trot: opposite corners move together
   p.neck = [L * .45, by - L * .15];
   return p;
 }
-const footing = (q) => Math.floor(q * CYCLE) % CYCLE, striding = (o, s) => pose(o, footing(s / stride(o.h)), person);
+const footing = (q) => mod(Math.floor(q * CYCLE), CYCLE), // which step of it: never a negative one, that would be somebody who stands still
+  striding = (o, s) => pose(o, footing(s / stride(o.h)), person);
 // what somebody wears just now. In the rain whoever is out puts on a jacket and pulls up the hood, each at a moment of their own, and small dogs get a coat. slicker: its colour, if not that of what they wear anyway. Children's are yellow. bold: never wears one
 const WARDROBE = new Map();
 const rainwear = (o) => {

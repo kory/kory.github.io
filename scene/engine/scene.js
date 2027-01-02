@@ -92,6 +92,7 @@ const SCENE = {
   // names for the parts of the world that a gag can take up (where, in gags.js): [left, far, right, near], see stage.js. The engine itself only knows 'road'. homes: in which of them the houses stand (plotOf, doors.js). atOnce: how many gags may go on at the same time, wherever they are, or nobody can follow
   zones: { road: [-1e4, 300, 1e4, 340] },
   homes: null,
+  strollers: Infinity, // how many of those who are out for a walk may be out at once, on either side of the street (passers.js)
   atOnce: 3,
   // people and words
   greetings: ['HELLO!'],

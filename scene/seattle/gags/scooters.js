@@ -1,11 +1,11 @@
 /* ---------- somebody has left a Lime scooter on the strip of grass. Look again, and there are three, all over the sidewalk, and nobody gets past. Then there are many, and then they have a leader. Afterwards some kid rides one back, and drops it there ---------- */
-const SCOOTERS = act(0, {n: 1, size: 1, came: [0], from: [], out: 0, turned: -99, left: null, kid: null, fell: -99, up: -98}), SCOOTSAT = 418, SCOOTROW = 314, HERDS = [1, 3, 7], ROLLING_ = 54, ARRIVES3 = 150;
+const SCOOTERS = act(0, {n: 1, size: 1, came: [0], from: [], out: 0, turned: -99, left: null, kid: null, fell: -99, up: -98}), SCOOTSAT = 156, SCOOTROW = 314, HERDS = [1, 3, 7], ROLLING_ = 54, ARRIVES3 = 150;
 const scooterArt = sheet(26, 32, 12, 29, (p, f) => {
   const g = 1, L_ = (x0, y0, x1, y1, m, q, w) => p.line(Math.round(x0 * g), Math.round(y0 * g), Math.round(x1 * g), Math.round(y1 * g), m, q, w); L_(-7, -3, 5, -3, K.MOSS, 6, 2); L_(6, -3, 4, -17, K.SNOW, 6, 2); L_(1, -18, 6, -17, K.INK, 2); L_(5, -8, 5, -13, K.MOSS, 7);
   for (const x of [-7, 7]) { p.ell(x * g, -1.6, 2.2, 2, K.INK, 1.4); p.put(Math.round(x * g) + [0, 1, 0, -1][f], -2 + [-1, 0, 1, 0][f], K.GREY, 6); } p.put(Math.round(6 * g), Math.round(-15 * g), LAMP, 7);
 });
 const crownArt = drawing(9, 7, 4, 5, p => { p.box(-3, -2, 4, 1, K.GOLD, 6); for (const x of [-3, 0, 3]) p.put(x, -3, K.GOLD, 7); });
-const INTHEWAY = [[392, 303], [400, 299], [408, 295], [384, 300], [413, 296], [421, 300], [428, 304]], TURNSOFF = 40;   // right across the sidewalk. They come and go on the grass, and turn off it at the last moment
+const INTHEWAY = [[130, 303], [138, 299], [146, 295], [122, 300], [151, 296], [159, 300], [166, 304]], TURNSOFF = 40;   // right across the sidewalk. They come and go on the grass, and turn off it at the last moment
 onto('verge', (t, L) => {
   const s = SCOOTERS, on = playing(s, t), a = t - s.at; if (olden(t)) return; if (!on && s.n === 0 && !s.kid && t > s.at + s.stay + 3 && !HOMETIME.rain) ridesOneBack(t);
   const k = s.kid; if (k && s.n === 0 && t >= k.at + k.rides) { Object.assign(s, {n: 1, came: [-99], from: [], fell: t + .25, up: 1e9}); say(nextLine(['NOT MY SCOOTER.', 'DONE WITH IT.', 'SOMEBODY WILL PICK IT UP.'], 'dumped'), 'litterer'); }
@@ -31,7 +31,7 @@ afoot(t => {
 });
 const moreScooters = e => { const s = SCOOTERS, n = HERDS[HERDS.indexOf(s.n) + 1] ?? HERDS[2]; if (!s.out) Object.assign(s, {out: 1, turned: clock, up: Math.min(s.up, clock)}); s.left = null; for (let i = s.n; i < n; i++) Object.assign(s.came, {[i]: clock + (i - s.n) * .22}), s.from[i] = lookingAt().M - 24; s.n = n; say(n === 3 ? nextLine(['OH, LOOK. THREE SCOOTERS.', 'I CALLED TWO FRIENDS.'], 'three') : nextLine(['WE ARE MANY. WE ARE IN YOUR WAY.', 'THIS IS A SIDEWALK. IT IS OURS.'], 'many'), e.n); };
 gag('scooter', {
-  colour: 'lime', title: 'SWARM OF EXPERTS', about: 'One scooter was left on the grass. Then there were many, and then they had a leader. Nobody could use the sidewalk meanwhile.', clicks: 3, before: [moreScooters], clue: 'ONE SCOOTER, ON THE GRASS NEXT TO THE LEMONADE. 3 CLICKS.', hint: 'WHO LEFT THAT SCOOTER THERE? 3 TIMES!', on: SCOOTERS, during: 'DING! DING!', where: [[372, 292, 436, 320]], forgets: 24, forgotten() { const s = SCOOTERS; Object.assign(s, {left: {at: clock, n: s.n}, n: 1, out: 0, turned: clock}); say('FINE. WE ARE GOING.', 'scooter'); }, when: () => !olden(clock) && SCOOTERS.n > 0, otherwise: 'DING!',
+  colour: 'lime', title: 'SWARM OF EXPERTS', about: 'One scooter was left on the grass. Then there were many, and then they had a leader. Nobody could use the sidewalk meanwhile.', clicks: 3, before: [moreScooters], clue: 'ONE SCOOTER, ON THE GRASS, LEFT OF THE MAN WHO SELLS FISH. 3 CLICKS.', hint: 'WHO LEFT THAT SCOOTER THERE? 3 TIMES!', on: SCOOTERS, during: 'DING! DING!', where: [[108, 292, 176, 312]], forgets: 24, forgotten() { const s = SCOOTERS; Object.assign(s, {left: {at: clock, n: s.n}, n: 1, out: 0, turned: clock}); say('FINE. WE ARE GOING.', 'scooter'); }, when: () => !olden(clock) && SCOOTERS.n > 0, otherwise: 'DING!',
   hello: 'WE HAVE CHOSEN A LEADER.',
   start() {
     const s = SCOOTERS, far = streetEnds()[1] - SCOOTSAT + 60; Object.assign(s, {at: clock, stay: 6 + far / ROLLING_ + 1.6, n: 0, out: 0, turned: clock, came: [...s.came.slice(0, HERDS[2])]});

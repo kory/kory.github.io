@@ -24,6 +24,9 @@ function boxPile(t, L) {                             // on the neighbour's lawn,
   if (top < PILE.y) zone('shopper', X - 34, top + oy - (up > 0 ? 14 : 0), X + 34, PILE.y + oy);
 }
 /* or three boxes, and somebody who doesn't live there comes for them. In the first one there is glitter, in the second a raccoon, and the third one is bigger than he is */
+const raccoonArt = creature(18, 16, 9, 14, (p, blink) => {
+  p.tube(0, 0, 0, -4, 3, 2.8, K.GREY, 3); p.ell(0, -7, 3.6, 2.9, K.GREY, 4.4); for (const k of [-1, 1]) { p.ell(k * 2.8, -9.6, 1.2, 1.2, K.GREY, 3); p.box(k * 2 - 1, -8, k * 2 + 1, -6, K.INK, .6); if (!blink) p.put(k < 0 ? -2 : 1, -7, K.SNOW, 7); p.ell(k * 2.6, -2, 1, .9, K.INK, 2); } p.box(-1, -6, 1, -4, K.SNOW, 6); p.put(0, -5, K.INK, 0); p.put(-1, -5, K.INK, 0);
+});
 const THIEF = act(0, {way: null, kind: 'pile'}), LOOTS = [{x: 172, wide: 8, high: 7, out: 1.2}, {x: 190, wide: 12, high: 10, out: 2.5}, {x: 214, wide: 24, high: 19, out: 3.9}], LOOTROW = 288, CREEP = {h: 24, top: K.GREY, leg: K.INK, skin: K.SKINA, hair: K.INK, hat: K.INK, push: 1}, THIEFDECK = [], POOF = 1.3, STEP2 = 4.4, PEEK = 6, STEP3 = 10, TAKEN2 = 12, CARRIED = 5;
 const lootArt = sheet(30, 30, 15, 27, (p, wide, high, wheels) => { const a = -(wide >> 1), up = wheels ? 3 : 0; p.box(a, -high - up, a + wide, -up, K.TAN, (u, v) => v === -high - up ? 6.6 : u > a + wide - 3 ? 3 : 5); p.box(-1, -high - up, 1, -up, K.CREAM, 5); for (let u = a + 3; u < a + wide - 4; u++) p.put(u, -(high >> 1) - up + (u > a + 4 && u < a + wide - 6 ? 1 : 0), K.BROWN, 3); if (wheels) { for (const x of [a + 4, a + wide - 5]) { p.ell(x, -2, 2.8, 2.6, K.INK, 1.4); p.put(x, -2, K.GREY, 6); } p.box(a + wide - 2, -high, a + wide, -high + 3, LAMP, 7); } });
 const thiefAt = t => t - THIEF.at - THIEF.comes, dragged2 = b => 30 * (b - TAKEN2) ** 2 + 20 * (b - TAKEN2);

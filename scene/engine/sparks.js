@@ -70,13 +70,13 @@ const toots = (text, x, y, drift, q) => ({ n, z }) => {
   say(text, n, 0, { beside: z.x0 > 40 ? -1 : 1 });
   spray(x(z), z.y0 + y, 12, drift, [-16, -5], [ink(SIDE, q)], { life: 2, s: 2 });
 };
-// a golden ticket: a gag has just begun. An edge and paper in the colour of that gag, a star on the corner, and every few seconds a soft shine passes over it. Until then only a part of it is filled in, from the left. K: how long it has been there, and how much of it is filled in
+// a golden ticket: a gag has just begun. An edge and paper in the colour of that gag, a star on the corner, and every few seconds a soft shine passes over it. Until then only a part of it is filled in, from the left, in a stronger colour than the rest, so that one sees at a glance how far it is. K: how long it has been there, and how much of it is filled in
 const STARGLOW = pack([255, 250, 224]),
   STAR = [[0, -2], [0, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [0, 1], [0, 2]],
   TICKET = brush(`
-  ivec2 e = min(AT, BIG - 1 - AT); int edge = min(e.x, e.y); if (e.x + e.y < 2 || (float(AT.x) + bay(AT.x, AT.y) * 5. - 2.) / float(BIG.x) > K.y + (K.y >= 1. ? 1. : 0.)) discard; vec2 at = vec2(AT) / vec2(BIG);
+  ivec2 e = min(AT, BIG - 1 - AT); int edge = min(e.x, e.y); if (e.x + e.y < 2 || (float(AT.x) + bay(AT.x, AT.y) * 7. - 3.) / float(BIG.x) > K.y + (K.y >= 1. ? 1. : 0.)) discard; vec2 at = vec2(AT) / vec2(BIG);
   bool rim = edge == 0 || e.x + e.y == 2; float shine_ = K.y < 1. ? 0. : max(0., 1. - abs(float(AT.x) + float(AT.y) * .6 + 24. - mod(K.x * 34., 190.)) / 9.);
-vec3 c = rim ? mix(mix(C, vec3(1.), .18), C * .82, at.y) : mix(mix(C2, vec3(1.), .5), mix(C2, C, .26), floor(at.y * 4. + bay(AT.x, AT.y)) / 4.); solid(mix(c, vec3(1., 1., .94), shine_ * (rim ? .8 : .55)), 0);`);
+vec3 c = rim ? mix(mix(C, vec3(1.), .18), C * .82, at.y) : mix(mix(C2, vec3(1.), K.y < 1. ? .3 : .5), mix(C2, C, K.y < 1. ? .16 : .26), floor(at.y * 4. + bay(AT.x, AT.y)) / 4.); solid(mix(c, vec3(1., 1., .94), shine_ * (rim ? .8 : .55)), 0);`);
 let spokenAt = 0;
 // one of them. With a row, that is where they fly, and whatever stands nearer is in front of them. Without, they are in front of everything
 function spark(b, t) {
@@ -185,7 +185,8 @@ function reactions(t) {
       told = mark || b.hint || b.waits || b.golden,
       faint = b.aside ? 9 : 16,
       solid_ = told ? faint : Math.min(faint, 14),
-      paper = b.hint ? HINTPAPER : b.waits ? WAITPAPER : mark ? mark.paper : plain;
+      filling = b.golden && b.golden[1] < 1,
+      paper = b.hint ? HINTPAPER : b.waits ? WAITPAPER : filling && tint ? tint.empty : mark ? mark.paper : plain;
     const gold = b.golden && tint ? still.matches ? b.golden[1] : lerp(...b.golden, smooth(.1, .8, t - b.t0)) : 0;
     if (gold < 1) {
       if (mark) { // a frame in its colour
@@ -196,7 +197,9 @@ function reactions(t) {
       fill(x, x + w, y + 1, y + tall - 1, paper, solid_);
       fill(x + 1, x + w - 1, y + tall - 1, y + tall, paper, solid_);
     }
-    if (gold > 0) TICKET(x - 1, y - 1, w + 2, tall + 2, { c: tint.ink, c2: tint.paper, k: [t - b.t0, gold, 0, 0] });
+    if (gold > 0) {
+      TICKET(x - 1, y - 1, w + 2, tall + 2, { c: tint.ink, c2: gold < 1 ? tint.filled : tint.paper, k: [t - b.t0, gold, 0, 0] });
+    }
     const at_ = clamp(at[0], x + 3, x + w - 5), left = x > z.x0;
     for (let j = 0; j < 3 && (aside || !b.aside); j++) { // the little tail, narrower and narrower: [x0, x1, y0, y1]
       const part = aside
@@ -221,7 +224,7 @@ function reactions(t) {
           mark.ink,
         );
       }
-      fill(...part, gilt ? tint.paper : paper, solid_);
+      fill(...part, gilt ? gold < 1 ? tint.filled : tint.paper : paper, solid_);
     }
     b.lines.forEach((line, n) =>
       words(line, x + (b.hint || b.waits ? 11 : 3), y + 3 + n * 7, b.waits && n >= b.plain ? WAITINK : dark, faint)
