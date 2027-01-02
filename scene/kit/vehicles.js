@@ -839,7 +839,7 @@ function suburban(p, L, m) {
   // black, and nobody asks who is in it: a long flat roof, a tall square nose, dark glass all the way back, and a little chrome
   const h = L * 0.335,
     car = chassis(p, L, h),
-    { X, Y } = car;
+    { Y } = car;
   car.poly(
     [
       [0.002, 0.2],

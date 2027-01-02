@@ -73,8 +73,7 @@ function nightSky(t, L, between) {
   }
   if (between) between();
   const x = SCENE.moon()[0] - L,
-    y = moonRow(),
-    r = 12;
+    y = moonRow();
   sheen(x, y, 42, 42, pack([190, 205, 255]), 5 * n);
   MOONDISC(x - 12, y - 12, 25, 25, { art: MOONFACE });
   if (n > 0.5) zoneAt('moon', x, y, 12, 12, 12);

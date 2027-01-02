@@ -260,14 +260,14 @@ clicks({
           )
         : how === 'climb'
           ? nextLine(
-              ['CLIMBING THE GRADIENT!', 'DEPTH FIRST! DEPTH FIRST!', 'DO NOT TELL MY MOM.'],
+              ['A SQUIRREL TAUGHT ME THIS!', 'DEPTH FIRST! DEPTH FIRST!', 'DO NOT TELL MY MOM.'],
               'girl climbing',
             )
           : nextLine(
               [
-                'LAST ONE TO THE TREE IS A LINEAR MODEL!',
-                'CANNOT TALK! TRAINING RUN!',
-                'FIVE MORE MINUTES! THAT IS LIKE, TEN EPOCHS!',
+                'LAST ONE UP IS A GROWN-UP!',
+                'CANNOT TALK! THE GROUND IS LAVA!',
+                'FIVE MORE MINUTES! STARTING TOMORROW!',
                 'I AM FASTER THAN YOUR WIFI!',
               ],
               'girl running',

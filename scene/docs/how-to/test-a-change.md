@@ -1,10 +1,17 @@
 # How to test a change
 
-There are three checks: a build that reports mistakes, a comparison of pictures, and a single picture at a chosen moment. All of them expect macOS with Google Chrome in the Applications folder.
+There are four checks: the linter, a build that reports mistakes, a comparison of pictures, and a single picture at a chosen moment. The last three expect macOS with Google Chrome in the Applications folder.
+
+## Format and lint
+
+    bun fmt
+    bun lint
+
+The first command puts every file into the same layout. The second one reports likely bugs, names that don't exist, and variables that nothing uses.
 
 ## Look for mistakes
 
-    deno run -A scene/build.ts seattle --dev
+    bun scene/build.ts seattle --dev
 
 This writes `preview.js`, a readable version with extra checks. The checks run when a page loads it, and `look.sh` and `same.sh` both do that. They report unknown options, unknown zones and layers, two things with the same name, and creatures that an effect has forgotten.
 

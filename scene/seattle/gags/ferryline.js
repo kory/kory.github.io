@@ -86,7 +86,7 @@ const REMARKS = [
   'VASHON WANTS A BRIDGE? VASHON DOES NOT WANT A BRIDGE.',
   'BIG WAVE FOR THE TOURISTS ON THE TOP DECK!',
 ];
-function stuckAt0(x, y, a, bump, L) {
+function stuckAt0(x, y, a, bump) {
   // It revs, moves forward, and bumps into the car in front.
   const rev = during(a - 7.4, 3.2, 0.5, 0.3),
     creep = Math.round(4 * (smooth(8, 10.4, a) - smooth(11, 12.4, a))),

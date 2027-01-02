@@ -372,7 +372,7 @@ const APPLECUP = [
     ['cougar', 'CAN YOU PLAY SOMETHING ELSE?'],
     ['bandsman0', 'WE WERE TRAINED ON ONE SONG.'],
     ['cougar', 'I CAN HEAR IT IN MY SLEEP!'],
-    ['handler', 'THAT IS CALLED TRANSFER LEARNING.'],
+    ['handler', 'THEN WE ARE DOING IT RIGHT.'],
   ],
 ];
 const note = (x, y, l) => {

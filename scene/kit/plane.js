@@ -250,12 +250,12 @@ const laneTime = (t) => t - ROLL.late - ROLL.slow * smooth(0, ROLL.takes, t - RO
 const ONWATER = [
     'I AM A FLOATING POINT OPERATION.',
     'NO RUNWAY. JUST VIBES.',
-    'WE ARE IN A LOCAL MINIMUM.',
+    'TECHNICALLY WE ARE A BOAT NOW.',
   ],
-  LEAVING = ['BACK TO THE CLOUD.', 'LEARNING RATE: CLIMBING.'],
+  LEAVING = ['BACK TO THE CLOUD.', 'THE DUCKS LET US GO FIRST.'],
   GROUNDED = [
-    'WAITING FOR THE SKY TO CONVERGE.',
-    'VISIBILITY: ZERO SHOT.',
+    'WAITING FOR SUMMER. IT IS ON A TUESDAY.',
+    'VISIBILITY: I CAN SEE THE PROPELLER.',
     'I AM NOT PARKED. I AM IDLE COMPUTE.',
   ],
   LANDING = [
@@ -278,7 +278,7 @@ const rollRoom = (t, now) => {
 };
 const canRoll = (t, now) => now.n <= 78 && rollRoom(t, now).room >= now.n * 0.42;
 const stunt = (t) => {
-  if (WHEEL.at !== null) return 'NOT NOW. I AM BACKPROPAGATING.';
+  if (WHEEL.at !== null) return 'NOT NOW. I AM FLYING BY HAND. BOTH HANDS.';
   // The answer to a click: a barrel roll if there is room. If the plane is too close, it waves with its wings. Returns what it is going to do.
   const now = lane(laneTime(t));
   if (!now || t - ROLL.begun < ROLL.takes) return 'DO A BARREL ROLL!';
@@ -636,7 +636,7 @@ const SWIMS = 'GOING DOWN FOR A SWIM!',
     TRIP.wish = true;
     return false;
   };
-function foamBehind(X, Y, { n, d, speed, u }) {
+function foamBehind(X, Y, { n, d, speed }) {
   // White water behind it, more at a higher speed, and a little around it while it stands.
   const foot = Math.round(Y + n * 0.125),
     c = ink(WATER, 7),

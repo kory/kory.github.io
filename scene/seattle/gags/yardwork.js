@@ -278,7 +278,6 @@ function yard(y, t, L) {
       bush: [bx, by],
     } = y.lawn,
     grown = smooth(y.stay - 6, y.stay, a),
-    o = y.plan.now(a),
     up = oy - NARROW;
   const art = mown(y.lawn),
     long = x1 - x0;
@@ -320,10 +319,10 @@ onto(
   -4,
 );
 const KENSAYS = [
-  'RANDOM FOREST? THAT IS EXTRA.',
+  'THE BIG ONES? I MOW. I DO NOT CLIMB.',
   'I ONLY DO REAL TREES. NOT DECISION TREES.',
-  'GRASS IS JUST A GREEN GRADIENT.',
-  'I MOW IN BATCHES.',
+  'I DO NOT HAVE A LAWN. I HAVE A BALCONY.',
+  'THE STRIPES ARE FREE. SWIRLS COST EXTRA.',
 ];
 gag('yardtruck', {
   walks: true,
@@ -352,7 +351,7 @@ gag('yardtruck', {
 clicks({
   ken: lines(
     'MIND THE CLIPPINGS.',
-    'DROPOUT IS JUST LEAF BLOWING.',
+    'I BLOW THE LEAVES NEXT DOOR. NEXT DOOR BLOWS THEM BACK.',
     'I HAVE A GREEN THUMB AND A RED MOWER.',
   ),
 });

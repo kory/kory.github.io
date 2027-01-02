@@ -36,7 +36,6 @@ function oldCode(truck) {
     { body, code } = dumpster(),
     tail = truck + fromNose(code.tail);
   r.door = doorsBy(tail, doorsInView(10))[0] ?? 0;
-  const d = DOORS[r.door];
   r.way = wayTo(doorstep(r.door), [tail, 330], { more: [[truck, 326, truck + body, 336]] });
   r.at = DUMP.at + code.after;
   const takes = r.way.long / HURRIES;

@@ -14,8 +14,7 @@ const boarding = (bus, i) => (ONROAD.turned ? [bus + fromNose(27), 339] : [bus +
   }; // No parked car may block the door.
 function busStop() {
   // home: it is evening, and they are on their way back. The bus stops where no tree hides it.
-  const { M } = lookingAt(),
-    home = NIGHT.on,
+  const home = NIGHT.on,
     park = parkAt(BUSSTOP, clamp(74, inView(6), inView(W - 156)), (at) =>
       [0, 1, 2, 3].every((i) => canBoard(at, i)),
     );
@@ -33,7 +32,6 @@ function busStop() {
     .slice(0, many)
     .map((o, i) => {
       const door = doors[i % doors.length],
-        d = DOORS[door],
         way = wayTo(doorstep(door), boarding(bus, i), { more: [park.box] }),
         takes = way.long / TROT,
         late = !home && i === many - 1 ? 3.4 : 0; // Nobody steps in front of the bus before it stands still. One child is always late.
@@ -60,7 +58,7 @@ function busStop() {
     end = SCHOOLRUN.on[many - 1],
     at = (t) => t - clock;
   if (!one) {
-    say('NOBODY AT THIS STOP. EMPTY BATCH.', 'schoolbus');
+    say('NOBODY AT THIS STOP. BEST STOP OF THE DAY.', 'schoolbus');
     return;
   }
   play(
@@ -74,9 +72,9 @@ function busStop() {
         ]
       : [
           ['schoolbus', 'ALL ABOARD! BATCH SIZE: ' + many + '.', wait + 0.4],
-          ['door' + one.door, 'DID YOU PACK YOUR CONTEXT?', at(one.sets) + 0.8],
+          ['door' + one.door, 'DID YOU PACK YOUR LUNCH?', at(one.sets) + 0.8],
           ['pupil' + end.i, 'WAIT! CLAUDE ATE MY HOMEWORK!', at(end.sets) + 0.5],
-          ['schoolbus', 'NEXT STOP: SUPERVISED LEARNING.', at(last) + 0.7],
+          ['schoolbus', 'NEXT STOP: MATH. SORRY.', at(last) + 0.7],
         ],
   );
 }

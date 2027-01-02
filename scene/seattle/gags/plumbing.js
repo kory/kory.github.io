@@ -87,7 +87,7 @@ const hydrantArt = drawing(16, 20, 8, 17, (p) => {
   // Yellow, like all hydrants in Seattle.
   const Y = K.GOLD;
   p.box(-4, -1, 5, 1, K.GREY, 3);
-  p.box(-3, -11, 4, -1, Y, (x, y) => 5.6 - x * 0.5);
+  p.box(-3, -11, 4, -1, Y, (x) => 5.6 - x * 0.5);
   p.box(-4, -3, 5, -2, Y, 4);
   p.ell(0.5, -11, 3.6, 3, Y, 6);
   p.box(-4, -11, 5, -10, Y, 3.6);
@@ -465,9 +465,9 @@ const BURSTS = {
         'WRONG KIND OF PIPELINE.',
       ],
       [
-        'RIGHTY TIGHTY. THAT IS THE WHOLE MODEL.',
+        'RIGHTY TIGHTY. THAT TOOK ME 20 YEARS TO LEARN.',
         'WHAT DO WE OWE YOU?',
-        'PAY PER TOKEN. IT WAS A LOT OF TOKENS.',
+        'HOW MUCH DO YOU HAVE?',
       ],
     ],
     sewer: [
@@ -476,8 +476,8 @@ const BURSTS = {
         ['p', 'CLAY PIPE. WE PROBABLY PUT IT IN OURSELVES.', 0.6],
         ['h', 'IS THAT A TRENCH IN MY YARD?', 3.4],
         ['p', 'IT IS A DEEP NETWORK.', 5.6],
-        ['k', 'ROOTS EVERYWHERE. RANDOM FOREST.', 8.2],
-        ['p', 'PLASTIC. GOOD FOR ANOTHER 100 EPOCHS.', 11.4],
+        ['k', 'ROOTS EVERYWHERE. THE TREE SAYS HELLO.', 8.2],
+        ['p', 'PLASTIC. IT WILL OUTLIVE US ALL.', 11.4],
         ['h', 'AND MY LAWN?', 14],
         ['p', 'OUT OF SCOPE.', 15.8],
       ],
@@ -520,8 +520,7 @@ function bursts(kind) {
 }
 function plumbs() {
   // The van has arrived. It stops beside the problem and not in front of it.
-  const { M } = lookingAt(),
-    o = GUSHER,
+  const o = GUSHER,
     sewer = o.kind === 'sewer',
     spot = sewer ? [TRENCH.x1 + 5, 284] : [HYDRANT.x + 9, HYDRANT.y + 0.5],
     clear = (at) =>
@@ -648,7 +647,7 @@ gag(['hydrant', 'manhole', 'oneill'], {
     say({ hydrant: 'FSSSSHHH!', manhole: 'GLUG.', oneill: 'WE HAVE SEEN WORSE. IN 1917.' }[n], n),
   busy: ({ n }) => say(CLINKS[n][0], n),
   otherwise: 'CLINK.',
-  start({ n, z }) {
+  start({ n }) {
     if (n !== 'oneill') {
       bursts(n === 'manhole' ? 'sewer' : 'hydrant');
       callsONeill();

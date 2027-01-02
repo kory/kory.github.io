@@ -431,7 +431,7 @@ function freighterToday(t, L, wtop) {
     zig: true,
   });
   streak(X + 42, y - 1 + ((t * 3) & 1), X + 46, y + 1, ink(WHITE, 7), 9); // the bow wave
-  stream(t, 7, 0.22, (q, i) => {
+  stream(t, 7, 0.22, (q) => {
     puff(X - 21 - q * 11, y - 16 - q * 6, 1 + q * 3, 1 + q * 2, ink(SIDE, 3), 6 * (1 - q));
   });
   heel(X, y, list, 48, 26);

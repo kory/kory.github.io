@@ -89,13 +89,13 @@ gag('swing', {
       return;
     }
     if (SWING.home > 0) {
-      say(HOMETIME.on && SWING.home >= 1 ? 'CREEEAK.' : 'LAST ONE HOME IS A STALE GRADIENT!', n);
+      say(HOMETIME.on && SWING.home >= 1 ? 'CREEEAK.' : 'LAST ONE HOME DOES THE DISHES!', n);
       return;
     }
     SWING.push = clock;
     takeTurns(n, [
       'WHEEEE! MOMENTUM!',
-      'HIGHER! MY LEARNING RATE CAN TAKE IT!',
+      'HIGHER! I ONLY THREW UP ONCE!',
       'I KEEP OVERSHOOTING THE MINIMUM!',
       'I AM NOT CONVERGING AND I LOVE IT!',
     ]);

@@ -227,7 +227,7 @@ const BELAIRSIDE = portrait(84, 30, (p) => {
       [0.62, 0.42],
     ],
     SLATE,
-    (a, b) => 5.8 + (Math.round(a) & 1) * 0.9,
+    (a) => 5.8 + (Math.round(a) & 1) * 0.9,
   );
   car.line(0.5, 0.54, 0.97, 0.72, WHITE, 7);
   car.line(0.56, 0.42, 0.97, 0.4, WHITE, 7); // the wedge

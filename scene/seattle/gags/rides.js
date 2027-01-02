@@ -83,7 +83,7 @@ function dropFood() {
   const o = curbside(DINNERSTOP, 25, true, across);
   if (!o) return false;
   if (across && o.aside) return inTheWayOf(o);
-  const { door, d, way, still, wait } = o,
+  const { door, way, still, wait } = o,
     front = doorstep(door, 0, 1);
   const t = takesFood(
       still,
@@ -149,7 +149,7 @@ const ROWS_OVER_IT = [
     ['k', 'BLOCKING CALL. SHOULD HAVE BEEN ASYNC.'],
   ],
 ];
-function inTheWayOf({ door, d, way, still, at: car, aside, wait, box }) {
+function inTheWayOf({ door, way, still, at: car, aside, wait, box }) {
   const front = doorstep(door, 0, 1),
     at = still + STEPS_OUT,
     side = ONROAD.turned ? -1 : 1,

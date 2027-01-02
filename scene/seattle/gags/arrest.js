@@ -105,8 +105,8 @@ afoot((t) => {
     there = b > 0 && o.way,
     back = there ? b - o.trip - CUFFING : -1,
     long = there ? o.way.long : 0,
-    s = back > 0 ? long - back * ONFOOT : long;
-  got = there && s <= 0 ? -s / ONFOOT / STEPS_OUT : 0;
+    s = back > 0 ? long - back * ONFOOT : long,
+    got = there && s <= 0 ? -s / ONFOOT / STEPS_OUT : 0;
   if (got >= 1) PATROL.caught = ONROAD.trip; // In the back of the car until it has left.
   const all = [],
     k = clamp(a / 1.8),
@@ -158,9 +158,9 @@ afoot((t) => {
 });
 clicks({
   burglar: lines(
-    'NOTHING TO SEE HERE. ZERO TOKENS.',
+    'I AM RETURNING THIS. TO MY HOUSE.',
     'I AM JUST THE GARDENER.',
     'IT IS CALLED DISTILLATION!',
   ),
-  officer: lines('MOVE ALONG. NOTHING TO TRAIN ON.', 'WE HAVE A WARRANT AND A REGEX.'),
+  officer: lines('MOVE ALONG. THE STRIPES GAVE HIM AWAY.', 'WE HAVE A WARRANT AND A REGEX.'),
 });

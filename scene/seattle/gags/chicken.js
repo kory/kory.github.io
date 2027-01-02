@@ -118,7 +118,7 @@ function chicken(t, L) {
     p = henArt(f);
   named('chicken', () => place(p, X, HEN.y + oy, d, L, hop));
 }
-function revenge(t, L) {
+function revenge(t) {
   // The flock comes from both sides and heads for the nearest person.
   if (!playing(HEN, t)) return;
   const prey = zoneOf('kory') || zoneOf('picnic'),

@@ -153,7 +153,7 @@ const PADDLES = 4,
     box(0, -27 + cap, 1, -22 + cap, K.RED, 5);
     box(-2, -25 + cap, 3, -24 + cap, K.RED, 5); // The cap stays in the air a moment longer.
   });
-const lying = (p, y, o, f) => {
+const lying = (p, y, o) => {
     p.tube(-9, y, -1, y, 2.4, 2.4, o.top, 4.4);
     p.ell(-12, y - 0.4, 3.2, 3.2, o.skin, 5.8);
     p.ell(-14.4, y - 1, 1.8, 3, o.hair, 4);

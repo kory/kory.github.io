@@ -214,7 +214,7 @@ function gulls(now, L) {
       Y = y0,
       d = at(n)[0] < at(n - 1)[0] ? -1 : 1,
       fly = q > g.sit,
-      f = 0;
+      f;
     if (fly) {
       const k = (q - g.sit) / HOP;
       [X, Y] = inAnArc(k, [x0, y0], [x1, y1], 26, smooth(0, 1, k));

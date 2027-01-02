@@ -79,7 +79,7 @@ onto('houses', (t, L) => {
     back();
     s.piece = null;
     EAGLE.tops = null;
-    if (onScreen(X, 0) && !showtime()) say('PRUNED. RETRAINED. GOOD AS NEW.', 'evergreen' + i);
+    if (onScreen(X, 0) && !showtime()) say('GOOD AS NEW. DO NOT TELL THE OWLS.', 'evergreen' + i);
     return;
   }
   groundedAt(213 + oy, () => {

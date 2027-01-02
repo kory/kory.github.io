@@ -204,7 +204,7 @@ function answers(x, stop, L) {
     play([
       ['firefighter', ask, soon + 2.7],
       ['caller', reply, soon + 5.5],
-      ['firefighter', 'LOSS IS DOWN TO ZERO.', soon + 9.3],
+      ['firefighter', 'THE FIRE IS OUT. SO IS THE WARRANTY.', soon + 9.3],
       ['caller', 'THANK YOU! AND SORRY!', soon + 11.9],
     ]);
     return;

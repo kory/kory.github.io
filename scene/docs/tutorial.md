@@ -1,13 +1,13 @@
 # Tutorial: build your first scene
 
-In this tutorial you will create a scene, put a lighthouse in it, and make the lighthouse react to clicks. You need Deno and a browser with WebGL 2. Some JavaScript experience helps, but you don't need to know anything about graphics.
+In this tutorial you will create a scene, put a lighthouse in it, and make the lighthouse react to clicks. You need [Bun](https://bun.com) and a browser with WebGL 2. Some JavaScript experience helps, but you don't need to know anything about graphics.
 
 Run every command from the root of the repository.
 
 ## 1. Create the scene
 
-    deno run -A scene/new.ts harbor
-    deno run -A scene/build.ts harbor
+    bun scene/new.ts harbor
+    bun scene/build.ts harbor
 
 The first command copies the meadow scene into a new folder, `scene/harbor`. The second one combines the engine, the kit and your scene into a single file, `scene/harbor/harbor.js`.
 

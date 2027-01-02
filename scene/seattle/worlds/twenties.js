@@ -227,7 +227,7 @@ function oldShip(kind, X, y, t, d = 1) {
       t,
       10,
       0.16,
-      (q, i) =>
+      (q) =>
         puff(X + d * u - q * 26, y - v - q * 13, 1 + q * 5, 1 + q * 3, ink(K.INK, 4), 9 * (1 - q)),
       u + 50,
     );
@@ -297,7 +297,7 @@ clicks({
   horseless: lines(
     'AHOOGA!',
     'ANY COLOR YOU LIKE, AS LONG AS IT IS BLACK.',
-    '20 HORSEPOWER. 0 PARAMETERS.',
+    '20 HORSEPOWER. THE HORSE WAS FASTER.',
     'NO OVER THE AIR UPDATES. NO AIR IN THE TIRES, EITHER.',
   ),
 });

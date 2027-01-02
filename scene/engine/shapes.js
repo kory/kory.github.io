@@ -195,7 +195,7 @@ const pen = (X, Y, inks = LUT) => ({
       k2: [r0, r1, 0, 0],
     });
   },
-  ell(cx, cy, rx, ry, m, s = 3.5, rough = 0, k = 1) {
+  ell(cx, cy, rx, ry, m, s = 3.5, _rough = 0, k = 1) {
     const x = Math.floor(cx - rx),
       y = Math.floor(cy - ry);
     BALL(X + x, Y + y, Math.ceil(rx * 2) + 2, Math.ceil(ry * 2) + 2, {

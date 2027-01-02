@@ -1239,7 +1239,6 @@ const flower = (p, x, y, m, h) => {
 {
   // Next door, left of the driveway: steps beside the wall, then beds behind a low wall with grasses, small conifers, a dark red and a golden shrub, and a row of tall evergreens by the house.
   const R = seeded(83),
-    between = ranged(R),
     wall = (y) => 57 - (y - 372) * 0.42,
     stair = (y) => wall(y) - 14;
   grid(X0, 58, 372, TALL, (x, y) => {

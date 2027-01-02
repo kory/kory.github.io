@@ -68,7 +68,6 @@ const player = creature('player', 32, 26, 16, 23, (p, i, pose, f) => {
   if (pose === 'oops') p.box(-1, -11, 1, -9, K.RED, 4);
   else p.box(-1, -10, 1, -9, K.RED, 5);
   ARMS[pose].forEach(([a, b, c, d], k) => {
-    const s = k ? 1 : -1;
     p.tube(Math.sign(a) * 2, -8.6, a, b, 0.9, 0.8, top, 5.6);
     p.tube(a, b, c, d, 0.8, 0.7, K.SKINA, 5.6);
     if (i && !k && pose !== 'windup' && pose !== 'thrown' && pose !== 'oops')
@@ -80,9 +79,9 @@ const GAME = { at: -99, kind: 'hit', n: 0, last: 0, to: [397, 258] },
   LONG = { miss: 5, hit: 6.4, smash: 9.5 },
   EXCUSES = [
     'IT WAS THE DOG!',
-    'LEARNING RATE TOO HIGH!',
-    'WE OVERSHOT THE MINIMUM.',
-    'THAT ONE IS AN OUTLIER.',
+    'RUN! NO, WALK! LOOK NORMAL!',
+    "THAT WAS MY DAD'S GOOD BALL.",
+    'DOES ANYBODY HAVE 200 DOLLARS?',
   ];
 const PANES = [
   [385, 223],

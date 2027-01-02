@@ -233,10 +233,7 @@ gag('scooter', {
       ['scooterboss', 'WE RENT EACH OTHER. ROLL OUT!', 4.2],
       [
         'kory',
-        nextLine(
-          ['AGENTS. NO SUPERVISION. AS PREDICTED.', 'LAST MILE DELIVERY. OF THEMSELVES.'],
-          'rollout',
-        ),
+        nextLine(['ONE OF THEM HAS MY HELMET.', 'LAST MILE DELIVERY. OF THEMSELVES.'], 'rollout'),
         7.4,
       ],
     ]);

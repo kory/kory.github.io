@@ -92,13 +92,13 @@ function bedtime(t) {
     walk(end, 46);
     if (b.dad === end && b.cocoa !== HOMETIME.at && !showtime()) {
       b.cocoa = HOMETIME.at;
-      byThemselves([['picnic', 'HOT CHOCOLATE FOR THE WHOLE BATCH!', 1]]);
+      byThemselves([['picnic', 'HOT CHOCOLATE FOR EVERYBODY WITH DRY SOCKS!', 1]]);
     }
   } else if (b.asleep) {
     if (t - b.since > 4.5) walk(0, 46);
     if (b.dad === 0 && !showtime() && firstIn(b, 'said', HOMETIME.at)) {
       byThemselves([
-        ['kory', 'ASLEEP. AFTER ONLY 40 EPOCHS.', 0.8],
+        ['kory', 'ASLEEP. AFTER ONLY NINE GLASSES OF WATER.', 0.8],
         ['picnic', 'SIT. BEFORE THEY RESPAWN.', 3.6],
       ]);
     }
@@ -113,7 +113,7 @@ function bedtime(t) {
           HOMETIME.rain
             ? [
                 ['picnic', 'EVERYBODY INSIDE. YOU ARE DRIPPING.', 0.2],
-                ['sister1', 'BUT DROPOUT IS GOOD FOR US!', 2.4],
+                ['sister1', 'BUT WE WERE BEATING THE RAIN!', 2.4],
               ]
             : [
                 ['picnic', 'BEDTIME. EVERYBODY.', 0.2],

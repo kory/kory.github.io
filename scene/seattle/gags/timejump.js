@@ -188,7 +188,7 @@ function departure(t) {
 }
 const idling = (t) => JUMP.asked || (playing(JUMP, t) && t - JUMP.at < 1); // It is still parked, but about to leave.
 onto('kerb', departure, -2);
-const jumpRow = ({ y, k, air }) =>
+const jumpRow = ({ y, air }) =>
   air ? oy + lerp(Math.max(338, y), 216, clamp(air * 1.05)) : y + oy + 2; // The ground below it: first the street, and further away as it climbs.
 // A short piece of a line of fire. K: the height of the line at both ends, the size of the flames, and the time.
 const BURNING = brush(`
@@ -268,7 +268,7 @@ function flight(t, L, street) {
   const now = onItsWay(a, L);
   if (!now || (now.y < 352 && now.air < 0.02) !== !!street) return;
   L = camera(now.y);
-  const { x, y, k, yaw, pitch, air, steer } = now,
+  const { x, y, k, yaw, pitch, steer } = now,
     X = x - L,
     Y = y + oy,
     revving = TAKEOFFS.reduce(

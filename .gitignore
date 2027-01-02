@@ -3,3 +3,4 @@ scene/*/zz-*
 scene/*/same.txt
 scene/meadow/meadow.js
 .DS_Store
+node_modules/

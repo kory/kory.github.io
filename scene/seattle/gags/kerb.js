@@ -75,13 +75,13 @@ const OFFWEGO = [
     'FREEING UP MEMORY.',
     'I WILL NEVER GET THIS SPOT BACK.',
     'BYE! SAVE MY SPOT!',
-    'BACK IN FIVE EPOCHS.',
+    'BACK IN FIVE. TELL THE METER I LOVE IT.',
   ],
   PARKEDIT = [
-    'NAILED IT. ON THE THIRD EPOCH.',
+    'NAILED IT. NOBODY SAW THE FIRST TWO.',
     'PARALLEL PARKING. SINGLE THREADED.',
-    'IT FITS. I DID NOT EVEN OVERFIT.',
-    'CLOSE ENOUGH TO THE CURB. IT CONVERGED.',
+    'IT FITS. NOBODY OPEN A DOOR.',
+    'CLOSE ENOUGH. I CAN WALK TO THE CURB.',
   ];
 const fromCar = (list, deck, id, wait) => {
   const z = zoneOf('car' + id);
@@ -91,7 +91,6 @@ const fromCar = (list, deck, id, wait) => {
 const farCar = (c) => ({ ...c, y: c.y + NARROW }); // Its row as on our side.
 function walksOver(c, home, at) {
   const [door] = doorsBy(c.x + c.w / 2),
-    d = DOORS[door],
     way = wayTo(doorstep(door), byTheCar(farCar(c), c.w * 0.4));
   Object.assign(OWNER, {
     car: farCar(c),

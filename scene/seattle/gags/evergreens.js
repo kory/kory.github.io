@@ -256,7 +256,7 @@ const PINECONE = drawing(3, 5, 1, 4, (p) => {
 });
 SPECIALS.timber = {
   stay: 17,
-  start(T) {
+  start() {
     play([
       ['lumberjack', 'THIS MODEL NEEDS PRUNING.', 1.2],
       ['lumberjack', 'TIMBERRRRR!', 6.6],

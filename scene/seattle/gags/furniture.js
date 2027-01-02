@@ -82,8 +82,7 @@ const ENDS = {
 const endArt = sheet(12, 20, 6, 11, (p, thing) => ENDS[thing](p));
 const thingArt = sheet(36, 20, 18, 11, (p, thing) => THINGS[thing][1](p));
 function moveIn() {
-  const { M } = lookingAt(),
-    door = doorsInView(20)[0];
+  const door = doorsInView(20)[0];
   if (door === undefined) return false;
   const d = DOORS[door],
     turned = ONROAD.turned,
@@ -308,7 +307,7 @@ afoot((t) => {
 });
 surprise(() => summon(BOXTRUCK, moveIn, ['road'], false)); // The truck comes from the right, so its back door is free.
 const HAULERSAY = [
-  'DO YOU KNOW HOW MUCH A COUCH WEIGHTS?',
+  'I HAVE ONE GOOD KNEE. IT IS NOT MINE.',
   'WE ARE MOVING IT TO THE CLOUD. BY TRUCK.',
   'FRAGILE? IT ALL IS, IF YOU TRY.',
   'WE ALSO DO DATA MIGRATIONS.',

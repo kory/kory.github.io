@@ -178,5 +178,5 @@ gag('furniture', {
 });
 clicks({
   monkey: lines('BOING!', 'HIGHER!', 'I AM A MONKEY! OOH OOH!'),
-  mama: lines('FIVE KIDS. ZERO SLEEP.', 'I SAID NO JUMPING. THREE EPOCHS AGO.'),
+  mama: lines('FIVE KIDS. ZERO SLEEP.', 'I SAID NO JUMPING. I WAS NOT CITED.'),
 });

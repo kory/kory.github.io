@@ -68,22 +68,21 @@ function noise(x, y) {
 }
 // A square of soft noise, 256 dots wide, that repeats without a visible seam. Used for clouds, smoke and leaves that move in clumps.
 const SMOKE = (() => {
-    const w = (x, y, P) => {
-      const i = Math.floor(x),
-        j = Math.floor(y),
-        f = (q) => q * q * (3 - 2 * q),
-        u = f(x - i),
-        v = f(y - j),
-        g = (a, b) => cell((a % P) + 17, (b % P) + 90);
-      return lerp(lerp(g(i, j), g(i + 1, j), u), lerp(g(i, j + 1), g(i + 1, j + 1), u), v);
-    };
-    return new Float32Array(65536).map((_, i) => {
-      const x = i & 255,
-        y = i >> 8;
-      return w(x / 16, y / 16, 16) * 0.55 + w(x / 8, y / 8, 32) * 0.28 + w(x / 4, y / 4, 64) * 0.17;
-    });
-  })(),
-  smoke = (x, y) => SMOKE[((Math.floor(y) & 255) << 8) | (Math.floor(x) & 255)];
+  const w = (x, y, P) => {
+    const i = Math.floor(x),
+      j = Math.floor(y),
+      f = (q) => q * q * (3 - 2 * q),
+      u = f(x - i),
+      v = f(y - j),
+      g = (a, b) => cell((a % P) + 17, (b % P) + 90);
+    return lerp(lerp(g(i, j), g(i + 1, j), u), lerp(g(i, j + 1), g(i + 1, j + 1), u), v);
+  };
+  return new Float32Array(65536).map((_, i) => {
+    const x = i & 255,
+      y = i >> 8;
+    return w(x / 16, y / 16, 16) * 0.55 + w(x / 8, y / 8, 32) * 0.28 + w(x / 4, y / 4, 64) * 0.17;
+  });
+})();
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16),
   bay = (x, y) => BAY[(x & 3) + ((y & 3) << 2)];
 // Calls f for every dot in a box.

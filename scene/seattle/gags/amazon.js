@@ -417,7 +417,7 @@ gag('amazon', {
   },
   kind: () => THIEF.kind,
   during: 'PLEASE SIGN FOR ALL OF IT.',
-  start({ n, z }) {
+  start({ n }) {
     const park = parkAt(
       AMAZON,
       ONROAD.turned ? beforeVan(3, inView(W * 0.3)) : beforeVan(124, inView(W * 0.1)),

@@ -119,7 +119,7 @@ const SALESPITCHES = [
     two: [
       ['s', 'HI! YOUR NEIGHBOR JUST SIGNED UP!', 0],
       ['2', 'I HEARD THE WHOLE THING. GO AWAY.', 2.3],
-      ['k', 'ZERO-SHOT. ZERO SALES.', 5],
+      ['k', 'FOUR OUT OF TEN. NICE SHOES, THOUGH.', 5],
     ],
   },
   {

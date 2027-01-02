@@ -258,7 +258,6 @@ const HEMMEDIN = {
   draw(x, y, bump, L) {
     const p = PROTEST,
       art = (p.car ||= p.quarrel.car || freshPick(ORDINARY)),
-      a = clock - p.at,
       back = backedUp(clock),
       rolls = back > 0;
     if (p.sets === Infinity && ONROAD.shown > 40) argue();
@@ -278,7 +277,6 @@ const backedUp = (t) => {
 };
 function argue() {
   const p = PROTEST,
-    { M } = lookingAt(),
     nose = p.middle + p.d * (p.half + 30),
     wait = pullUp(BLOCKADE, ONROAD.turned ? nose - 72 : nose);
   if (wait === null) return;

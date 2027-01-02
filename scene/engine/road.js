@@ -212,7 +212,7 @@ const headOf = (art) =>
 // The position of a tail light: the red part at the very back of the drawing.
 const tailOf = (art) =>
   once(art, 'tail_', () => {
-    const { w, h, d, ox, oy } = art;
+    const { w, d, ox, oy } = art;
     let back = 0,
       n = 0,
       sum = 0;

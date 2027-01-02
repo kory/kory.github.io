@@ -409,7 +409,7 @@ gag(['mailman', 'mailtruck'], {
   },
   before: [MAILTALK],
   busy: ({ n }) => takeTurns(n, n === 'mailtruck' ? TRUCKTALK : MAILTALK),
-  start({ n, z }) {
+  start({ n }) {
     const r = MAILRUN,
       { M } = lookingAt(),
       ends = streetEnds();

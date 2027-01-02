@@ -317,7 +317,6 @@ function writesUp(wanted = null, caller = null) {
   const pick = overdue(wanted);
   if (!pick) return false;
   const { c, at, side, turned } = pick,
-    { M } = lookingAt(),
     wait = pullUp(CITED, at);
   if (wait === null) return false;
   const still = wait + BRAKE,
@@ -360,7 +359,6 @@ const ownerOf = (c, caller) => doorsBy(c.x + c.w / 2).find((i) => i !== caller);
 function hooksUp() {
   const j = TOWJOB,
     c = j.car,
-    { M } = lookingAt(),
     at = ONROAD.turned ? c.x + c.w + BEHINDTRUCK : c.x - BEHINDTRUCK - 85,
     wait = FLEET.includes(c) ? pullUp(HOOKING, at) : null;
   if (wait === null) {
@@ -370,7 +368,6 @@ function hooksUp() {
   j.stands = at;
   const still = wait + BRAKE,
     door = ownerOf(c, j.caller),
-    d = DOORS[door],
     way = wayTo(doorstep(door), [c.x + c.w * 0.5, 307]),
     [cry, back] = nextLine(EXCUSED, 'excused'),
     leaves = still + 4.4;

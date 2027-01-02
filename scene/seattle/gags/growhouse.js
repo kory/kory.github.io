@@ -57,7 +57,7 @@ function growhouse(t, L) {
   } // After a while nobody suspects anything, whether the visitor watches or not.
   if (!g) return;
   const l = GROWS[g.pane],
-    [x0, y0, x1, y1] = l,
+    [x0, y0, x1] = l,
     X = x0 - L,
     Y = y0 + oy,
     x = (x0 + x1) / 2 - L;

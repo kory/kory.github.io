@@ -114,8 +114,8 @@ gag('monger', {
     FISH.to = GULLS[i].now;
     takeTurns(n, [
       'ONE KING SALMON, FLYING AWAY!',
-      'FRESH DATA, STRAIGHT FROM THE SOUND!',
-      'CATCH OF THE EPOCH!',
+      'SO FRESH IT OWES ME MONEY!',
+      'HE WAS THIS BIG! HE IS STILL THIS BIG!',
     ]);
     say('MINE!', 'gull' + i, 1.7);
   },

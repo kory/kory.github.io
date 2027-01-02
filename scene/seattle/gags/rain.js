@@ -115,7 +115,7 @@ const LAKE = [
 const SOAKED = [
   'THANK YOU. VERY MUCH.',
   'I WAS ALMOST DRY!',
-  'THAT WAS A FULL BATCH.',
+  'THAT ONE HAD A LEAF IN IT.',
   'NOW I AM A WET LAB.',
 ];
 onto('road', (t, L) => {
@@ -203,8 +203,8 @@ gag('sunbreak', {
           'kory',
           nextLine([
             'EVERYBODY OUT! WE HAVE FOUR MINUTES.',
-            'FINALLY. SOME VITAMIN D REINFORCEMENT.',
-            'THE SKY HAS CONVERGED.',
+            'WHAT IS THAT WARM FEELING? IS IT LEGAL?',
+            'THIS IS THE WHOLE SUMMER. ENJOY IT.',
           ]),
           1.8,
         ],

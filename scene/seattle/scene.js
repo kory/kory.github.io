@@ -203,7 +203,7 @@ setting({
     'NOT IN THIS WEATHER.',
     'HAVE YOU LOOKED UP?',
     'RAIN CHECK. LITERALLY.',
-    'COME BACK WHEN IT HAS CONVERGED TO DRY.',
+    'COME BACK WHEN IT IS DRY. BRING A BOOK.',
   ],
   opens: ['kory', "KORY? OF COURSE I KNOW HIM. HE'S ME."],
   hosts: ['kory', 'picnic', 'patio1', 'patio0'],

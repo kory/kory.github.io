@@ -166,15 +166,12 @@ function walkers(side, t, L) {
       { go, visit } = far,
       base = far.x - L,
       y = far.y + oy,
-      { shade } = SCENE.pavements[side],
       d_ = Math.sign(w.v),
       reach = w.who.flatMap(([off, o, pet, brings]) => [
         off - 6,
         off + 6,
         off + d_ * (pet ? o.h * 0.5 + pet.l * 1.7 : brings ? 26 : 0),
-      ]),
-      ground =
-        far.y > SCENE.pavements[side].y - 1 ? shade : (SCENE.pavements[side].doorShade ?? shade);
+      ]);
     w.here = {
       t,
       a: far.x + Math.min(...reach),

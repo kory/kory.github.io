@@ -96,8 +96,7 @@ function paintHills() {
           );
         let c = mix(rgb(dark), rgb(lite), Math.round(q * 6) / 6);
         c = mix(c, mix(rgb(0xd6b0b4), rgb(0xffc08c), sun * 0.35), k + down * down * 0.16);
-        const edge = y - (h - top),
-          wide = sunny(X, 260),
+        const wide = sunny(X, 260),
           airy = clamp((1 - down) * 1.1) * wide; // The light comes from behind, so the surfaces are dark, the air glows, and the top edge is bright.
         c = mix(c, rgb(0x2c2a4e), 0.16 * down * (1 - wide * 0.1));
         c = mix(

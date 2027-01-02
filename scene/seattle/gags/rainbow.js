@@ -48,7 +48,7 @@ const flowsNow = (t) =>
 const MEANING = [
   [
     ['picnic', 'LOOK! A RAINBOW!'],
-    ['kory', 'SEVEN CLASSES. NO LABELS.', 2.6],
+    ['kory', 'THE SKY IS APOLOGIZING.', 2.6],
   ],
   [
     ['kory', 'FULL COLOR. NO BANDING. 8 BITS, TOPS.'],

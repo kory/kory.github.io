@@ -1,0 +1,11 @@
+{
+  "name": "kory.github.io",
+  "private": true,
+  "scripts": {
+    "build": "bun scene/build.ts seattle && bun scene/build.ts meadow",
+    "lint": "bun lint && bun scene/lint.ts"
+  },
+  "devDependencies": {
+    "terser": "5.36.0"
+  }
+}

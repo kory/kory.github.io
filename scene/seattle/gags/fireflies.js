@@ -21,7 +21,7 @@ function spotsFor(from, n, not) {
       Math.abs(x - PICNIC[0]) > 48 &&
       Math.abs(x - 210) > 28 &&
       roomFor(x, y, 8) &&
-      [...all, ...not].every(([a, b]) => Math.abs(a - x) > 26)
+      [...all, ...not].every(([a]) => Math.abs(a - x) > 26)
     )
       all.push([Math.round(x), Math.round(y)]);
   }
@@ -55,8 +55,8 @@ function offTheyGo() {
       nextLine(
         [
           'FIREFLIES! IN THE DAYTIME!',
-          'I NEED MORE SAMPLES!',
-          'GOTTA CATCH A WHOLE BATCH!',
+          'THIS ONE IS NAMED GARY!',
+          'THIS ONE IS ALSO NAMED GARY!',
           'SHHH. THEY ARE CHARGING.',
         ],
         'jars',

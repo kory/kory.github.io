@@ -2,7 +2,7 @@
 
 This folder contains an engine for interactive pixel-art scenes that run in a web browser, and the scenes built with it. The homepage of this site is one of those scenes. Visitors can look around, click on things, and set off short animated jokes, which the code calls gags.
 
-Everything is written in plain JavaScript and painted with WebGL 2. You need [Deno](https://deno.com) to build a scene. The published page has no dependencies.
+Everything is written in plain JavaScript and painted with WebGL 2. You need [Bun](https://bun.com) to build a scene. Run `bun install` once in the root of the repository. The published page has no dependencies.
 
 ## Folders
 
@@ -20,9 +20,9 @@ The engine only uses the engine. The kit uses the engine, and a scene uses both.
 
 Run these from the root of the repository.
 
-    deno run -A scene/build.ts seattle           # build the homepage scene
-    deno run -A scene/build.ts seattle --dev     # build a readable version with error checks
-    deno run -A scene/new.ts harbor              # create a new scene called "harbor"
+    bun scene/build.ts seattle           # build the homepage scene
+    bun scene/build.ts seattle --dev     # build a readable version with error checks
+    bun scene/new.ts harbor              # create a new scene called "harbor"
     scene/same.sh seattle                        # check that the pictures have not changed
 
 [Commands and scene.json](docs/reference/commands.md) describes all of them.

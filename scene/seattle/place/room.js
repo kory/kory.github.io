@@ -51,7 +51,7 @@ function livingRoom(side, h, px) {
           [lamp - 16, h * 0.56],
         ],
         LAMP,
-        (x, y) => 6.6 - Math.abs(x - lamp) * 0.12,
+        (x) => 6.6 - Math.abs(x - lamp) * 0.12,
       );
     } // a reading lamp
     const picture = (x, y, a, b, sky, land) => {

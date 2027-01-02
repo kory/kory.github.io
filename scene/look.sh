@@ -3,7 +3,7 @@
 #   scene/look.sh seattle noon 20 1728 1080 "s.pokeAll(); s.wait(1)"            one second after clicking everything
 #   scene/look.sh meadow night 20 1728 1000 "s.run('NIGHT.on = true; NIGHT.at = -99')"   run: anything at all, inside the scene
 # Saves to $OUT (default: a temporary folder). Builds the preview first
-cd "$(dirname "$0")" || exit 1; scene=$1; name=$2; OUT=${OUT:-${TMPDIR:-/tmp}/scene}; mkdir -p "$OUT"; [ -n "$BUILT" ] || deno run -A build.ts "$scene" --dev || exit 1
+cd "$(dirname "$0")" || exit 1; scene=$1; name=$2; OUT=${OUT:-${TMPDIR:-/tmp}/scene}; mkdir -p "$OUT"; [ -n "$BUILT" ] || bun build.ts "$scene" --dev || exit 1
 page=$scene/zz-$name.html; first=$(sed -n 's/.*"pages": *\["\([^"]*\)".*/\1/p' "$scene/scene.json"); script=$(sed -n 's/.*"out": *"\([^"]*\)".*/\1/p' "$scene/scene.json")
 up=$(dirname "$first")
 # the page as it is, except that whatever loads the published script loads the preview instead

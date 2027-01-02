@@ -412,7 +412,7 @@ const STORIES = [
         else panes_();
       },
       lap = (q) => (x, y) => (mod(y, 4) === 0 ? q - 1.6 : q);
-    p.box(-37, -28, 16, 0, STONE, (x, y) => 3.2 - (mod(x, 3) === 0 ? 1 : 0));
+    p.box(-37, -28, 16, 0, STONE, (x) => 3.2 - (mod(x, 3) === 0 ? 1 : 0));
     p.box(-31, -23, -3, 0, DARK, 1);
     const garage_ = () => {
       for (let r = 0; r < 4; r++)
@@ -434,7 +434,7 @@ const STORIES = [
     p.box(16, -28, 40, 0, DARK, 2.4);
     glass(14, -22, 21, -4, 1);
     glass(27, -21, 36, -5, 1);
-    p.box(14, -82, 40, -28, WHITE, (x, y) => 6 - (x === 27 ? 1.4 : 0));
+    p.box(14, -82, 40, -28, WHITE, (x) => 6 - (x === 27 ? 1.4 : 0));
     for (const y of [-62, -29]) p.box(13, y, 42, y + 2, DARK, 1);
     glass(20, -56, 37, -48, 1);
     p.box(19, -79, 40, -66, DARK, 1.2);
@@ -450,7 +450,7 @@ const STORIES = [
         [36, -84],
       ],
       WHITE,
-      (x, y) => (x > 34 ? 5 : 7),
+      (x) => (x > 34 ? 5 : 7),
     );
     p.box(29, -99, 38, -97, DARK, 1); // A fin on the roof, without any purpose.
     p.box(-43, -94, 15, -28, DARK, lap(3));
@@ -497,14 +497,12 @@ const STORIES = [
 // All times in seconds. knock: he is at the door. hits: the arm comes down. floors: the crane puts down a story.
 const HOMEWARD = 60;
 const setOff = (x) => {
-  const d = DOORS[OLDHOUSE.door],
-    way = wayTo([x, 301], doorstep(OLDHOUSE.door, 14, 12));
+  const way = wayTo([x, 301], doorstep(OLDHOUSE.door, 14, 12));
   Object.assign(DEAL, { walk: { way, at: clock, waits: false }, T: null });
 };
 function strikeDeal() {
   // He is at the door, and nothing else is going on there.
   const i = OLDHOUSE.door,
-    d = DOORS[i],
     s = DEAL,
     from = streetEnds()[0] - 150,
     right = streetEnds()[1] + 30,

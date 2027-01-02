@@ -178,7 +178,7 @@ function patio(t, L) {
     zoneAt('patio' + i, X, Y, 7, 21, 8);
     place(sitter(i, f), X + buzz(t + i * 0.02), Y, o.d, L);
     if (f !== 4 && f !== 2)
-      stream(t, 5, 0.5, (q, k) => {
+      stream(t, 5, 0.5, (q) => {
         dots(
           X + o.d * 9 + Math.sin(q * 7 + i) * 1.6,
           Y - 11 - q * 9,

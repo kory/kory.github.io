@@ -56,7 +56,7 @@ function teenager(t, L) {
 // While the teenager is outside, nobody else is home: nobody answers the door or appears at the windows.
 const NOTHOME = [
   'NOBODY IS HOME. I AM JUST A BACKGROUND PROCESS.',
-  'MY PARENTS ARE OUT. OF DISTRIBUTION.',
+  'I AM IN CHARGE. WHERE DO WE KEEP FORKS?',
   '404. PARENTS NOT FOUND.',
   'THEY WILL BE BACK. PROBABLY. I GIVE IT 80 PERCENT.',
 ];

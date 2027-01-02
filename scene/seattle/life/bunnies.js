@@ -8,7 +8,7 @@ function cat(t, L) {
   zoneAt('cat', X, Y, 11, 9, 6);
   blit(catArt(awake, f), X, Y);
   if (!awake)
-    stream(t, 2, 0.35, (q, i) => {
+    stream(t, 2, 0.35, (q) => {
       if (q < 0.85)
         dots(
           X - 9 - q * 4,

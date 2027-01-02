@@ -18,7 +18,7 @@ const sleeve = (p, o, x0, y0, x1, y1, x2, y2) => {
 const PASTIMES = [
   {
     speed: 2,
-    say: 'I AM GROWING A DECISION TREE.',
+    say: 'I HAVE KILLED EVERY PLANT BUT THIS ONE. IT KNOWS.',
     draw(p, o, f) {
       bust(p, o, -2);
       sleeve(p, o, 0, -4, 1, -5, 2, -6 + (f & 1));
@@ -174,7 +174,7 @@ const LITTLE = [
   },
   {
     speed: 1.4,
-    say: 'I AM A BACKGROUND PROCESS.',
+    say: 'I LIVE IN THE CHEAP PART OF THE PICTURE.',
     cat: true,
     draw(p, o, f) {
       p.box(-1, -3, 2, 0, K.INK, 4);

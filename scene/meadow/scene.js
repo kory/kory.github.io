@@ -1,5 +1,5 @@
 /* A farmhouse on a country road: the smallest complete scene, and a starting point for new ones.
-   It shows how to use the engine and the kit. Copy this folder, and build it with: deno run -A scene/build.ts meadow */
+   It shows how to use the engine and the kit. Copy this folder, and build it with: bun scene/build.ts meadow */
 
 /* ---------- the settings ---------- */
 const HILLS = 176,

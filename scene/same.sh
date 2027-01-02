@@ -3,7 +3,7 @@
 #                                   scene/same.sh seattle         after it: compare
 # Looks at 117 frames at three sizes, all three at the same time: quiet ones, ones after clicking everything, and night, rain, flood, past and bow (engine/dev.js). HOPS: something doesn't glide along with the ground when the view slides
 cd "$(dirname "$0")" || exit 1; scene=$1; sizes=("1728 1080" "1440 900" "500 844"); kept=$(mktemp -d)
-deno run -A build.ts "$scene" --dev || exit 1
+bun build.ts "$scene" --dev || exit 1
 for i in 0 1 2; do read -r w h <<< "${sizes[$i]}"; BUILT=1 TEST=1 WAIT=${WAIT:-50} ./look.sh "$scene" "same-$scene-$w" 20 "$w" "$h" | grep "HASH\|HOPS\|ERR\|Uncaught" > "$kept/$i" & done; wait
 all=$(cat "$kept"/?); rm -r "$kept"; echo "$all" | grep HOPS | sort -u; now=$(echo "$all" | grep -v HOPS)
 if [ "$(echo "$now" | grep -c HASH)" != 3 ]; then echo "NOT COMPARED: the scene didn't finish at every size"; echo "$now" | grep "ERR\|Uncaught"; exit 1; fi

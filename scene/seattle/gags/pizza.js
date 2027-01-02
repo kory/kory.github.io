@@ -154,7 +154,7 @@ const TOPPINGS = [
   [
     ['g', 'WHO ORDERED PINEAPPLE?'],
     ['d', 'THE NEIGHBORS. DEFINITELY.'],
-    ['k', 'OUT OF DISTRIBUTION.'],
+    ['k', 'I WILL EAT IT. AS A FAVOR.'],
   ],
 ];
 function bringPizza() {
@@ -235,7 +235,7 @@ gag('pizza', {
   hinted: { passing: true },
   on: PIZZASTOP,
   during: [
-    'THIRTY MINUTES OR IT IS STALE DATA.',
+    'THIRTY MINUTES OR I EAT IT MYSELF.',
     "NO, YOU CAN'T HAVE A SLICE.",
     'IT IS ELECTRIC. THE OVEN IS NOT.',
   ],

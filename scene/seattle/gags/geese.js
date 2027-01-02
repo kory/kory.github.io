@@ -9,7 +9,7 @@ const farGoose = sheet(14, 12, 6, 6, (p, f) => {
   p.line(0, 0, 2, up, K.PLUM, 2);
   p.line(1, 0, 3, up, K.PLUM, 3);
 }); // They are further away, so that a word fits into the sky.
-function convene(t, L) {
+function convene(t) {
   if (!playing(MEETING, t)) return;
   const a = t - MEETING.at,
     big = W > H,

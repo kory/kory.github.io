@@ -2,7 +2,7 @@
 
 This scene is the homepage of the site. It shows a street in West Seattle at sunset, with the Olympic Mountains behind the houses. `index.html` and `seattle.html` both load it.
 
-Build it with `deno run -A scene/build.ts seattle` from the root of the repository. The build writes `seattle.js`, so don't edit that file by hand. The [main README](../README.md) leads to the documentation of the engine.
+Build it with `bun scene/build.ts seattle` from the root of the repository. The build writes `seattle.js`, so don't edit that file by hand. The [main README](../README.md) leads to the documentation of the engine.
 
 ## Files
 
